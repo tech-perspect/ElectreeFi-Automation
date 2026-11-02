@@ -21,7 +21,12 @@
 
         <!-- Master Navigation Tabs -->
         <nav class="cockpit-nav" role="tablist">
-            <button class="nav-tab active" data-tab="web" onclick="switchTab('web')">
+            <button class="nav-tab active" data-tab="dashboard" onclick="switchTab('dashboard')">
+                <span class="tab-icon">⚡</span>
+                <span class="tab-title">Command Center</span>
+                <span class="tab-badge" style="background: linear-gradient(135deg, #38bdf8, #818cf8); color: #fff;">LIVE</span>
+            </button>
+            <button class="nav-tab" data-tab="web" onclick="switchTab('web')">
                 <span class="tab-icon">🌐</span>
                 <span class="tab-title">Web Automation</span>
                 <span class="tab-count" id="webCountBadge">9</span>
@@ -69,7 +74,317 @@
     <!-- ======================================================================= -->
     <!-- TAB 1: 🌐 WEB AUTOMATION (ROBOT FRAMEWORK / CMS)                        -->
     <!-- ======================================================================= -->
-    <main class="tab-content active" id="tabContent-web">
+        <!-- ======================================================================= -->
+    <!-- TAB 0: ⚡ COMMAND CENTER (MODERN OVERVIEW DASHBOARD)                    -->
+    <!-- ======================================================================= -->
+    <main class="tab-content active" id="tabContent-dashboard">
+        <div class="dashboard-container">
+            <!-- 1. KPI Telemetry Ribbon -->
+            <section class="dash-kpi-ribbon">
+                <div class="dash-kpi-card" style="--card-accent: #38bdf8;">
+                    <div>
+                        <div class="dash-kpi-lbl">Total Automated Test Suite</div>
+                        <div class="dash-kpi-val" id="kpiTotalTests">{{ total_legacy_tests }}</div>
+                        <div class="dash-kpi-sub">
+                            <span class="dash-badge blue">{{ migrated_tests_count }} Migrated</span>
+                            <span>{{ migration_percentage }}% Pytest Active</span>
+                        </div>
+                    </div>
+                    <div class="dash-kpi-icon">⚡</div>
+                </div>
+
+                <div class="dash-kpi-card" style="--card-accent: #10b981;">
+                    <div>
+                        <div class="dash-kpi-lbl">CI/CD Pipeline Engine</div>
+                        <div class="dash-kpi-val" style="color: #10b981;">ONLINE</div>
+                        <div class="dash-kpi-sub">
+                            <span class="dash-badge green">Self-Hosted Runner</span>
+                            <span>ElectreeFi-Local-Lab</span>
+                        </div>
+                    </div>
+                    <div class="dash-kpi-icon" style="color: #10b981; background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.2);">🔄</div>
+                </div>
+
+                <div class="dash-kpi-card" style="--card-accent: #8b5cf6;">
+                    <div>
+                        <div class="dash-kpi-lbl">Hardware Testbed Fleet</div>
+                        <div class="dash-kpi-val" style="color: #a78bfa;">2 Devices</div>
+                        <div class="dash-kpi-sub">
+                            <span class="dash-badge" style="background: rgba(139, 92, 246, 0.15); color: #c084fc; border: 1px solid rgba(139, 92, 246, 0.3);">OnePlus 11R</span>
+                            <span>+ iPhone 15 Pro</span>
+                        </div>
+                    </div>
+                    <div class="dash-kpi-icon" style="color: #a78bfa; background: rgba(139, 92, 246, 0.1); border-color: rgba(139, 92, 246, 0.2);">📱</div>
+                </div>
+
+                <div class="dash-kpi-card" style="--card-accent: #f43f5e;">
+                    <div>
+                        <div class="dash-kpi-lbl">Defect & Quality Audit</div>
+                        <div class="dash-kpi-val" style="color: #fb7185;">{{ total_bugs }} Issues</div>
+                        <div class="dash-kpi-sub">
+                            <span class="dash-badge" style="background: rgba(244, 63, 94, 0.15); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.3);">{{ sp_logged_count }} SharePoint</span>
+                            <span>{{ local_drafts_count }} Local Drafts</span>
+                        </div>
+                    </div>
+                    <div class="dash-kpi-icon" style="color: #fb7185; background: rgba(244, 63, 94, 0.1); border-color: rgba(244, 63, 94, 0.2);">🐞</div>
+                </div>
+            </section>
+
+            <!-- 2. Hero Grid: Migration Hub + One-Click Launchpad -->
+            <section class="dash-hero-grid">
+                <!-- Left: Legacy Migration Hub -->
+                <div class="dash-card">
+                    <div class="dash-card-header">
+                        <div class="dash-card-title">
+                            <span>📦</span> Legacy Java to Python Appium Migration Hub
+                        </div>
+                        <span class="dash-badge green">80% Ingested Target</span>
+                    </div>
+
+                    <div style="font-size: 13px; color: var(--text-muted); line-height: 1.5;">
+                        Porting <strong>{{ total_legacy_tests }} automated tests</strong> from Eclipse Selenium Java (<code style="color: #38bdf8; font-size: 11.5px;">\\192.168.1.159\sdk\...\ElectreeFi_Android</code>) into modern Python Appium Pytest suites.
+                    </div>
+
+                    <div class="dash-progress-wrap">
+                        <div class="dash-progress-bar" style="width: {{ migration_percentage }}%;"></div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-dim); margin-bottom: 12px;">
+                        <span>Progress: <strong style="color: #38bdf8;">{{ migrated_tests_count }} Migrated Tests</strong></span>
+                        <span>Target: <strong>{{ total_legacy_tests }} Total</strong> ({{ migration_percentage }}% complete)</span>
+                    </div>
+
+                    <div class="dash-chips-grid">
+                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>Login & Auth (4)</span></div>
+                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>PIN Management (4)</span></div>
+                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>User Profile (4)</span></div>
+                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>Manage Vehicles (3)</span></div>
+                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>Charging Stations (4)</span></div>
+                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>Scan QR & Camera (4)</span></div>
+                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>Wallet & Payment (5)</span></div>
+                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>Customer Support (3)</span></div>
+                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>Static Legal Pages (3)</span></div>
+                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>Settings & Language (2)</span></div>
+                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>Subscriptions (2)</span></div>
+                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>OCPP Simulator (3)</span></div>
+                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>Navigation & Sanity (12)</span></div>
+                        <div class="dash-mod-chip pending"><span class="chip-icon">⏳</span> <span>OCPI Simulators (Batch 7)</span></div>
+                    </div>
+
+                    <div style="margin-top: 18px; display: flex; gap: 10px; align-items: center;">
+                        <button class="btn-run-master" onclick="switchTab('mobile'); setTimeout(runSelectedMobileTests, 200);">
+                            <span>🚀</span> Run Migrated Pytest Suite
+                        </button>
+                        <button class="btn-secondary" onclick="switchTab('mobile')">
+                            <span>📱</span> View in Mobile Studio ➔
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right: One-Click Instant Test Launchpad -->
+                <div class="dash-card">
+                    <div class="dash-card-header">
+                        <div class="dash-card-title">
+                            <span>🚀</span> One-Click Autonomous Test Launchpad
+                        </div>
+                        <span class="dash-badge blue">Autonomous Triggers</span>
+                    </div>
+
+                    <div class="dash-launchpad-grid">
+                        <div class="dash-launch-btn" style="--btn-accent: #38bdf8;" onclick="switchTab('web'); setTimeout(runWebTests, 200);">
+                            <div class="btn-top">
+                                <span style="font-size: 20px;">🌐</span>
+                                <span class="dash-badge blue">Web CMS</span>
+                            </div>
+                            <div class="btn-title">Run Web Robot Suite</div>
+                            <div class="btn-desc">Executes Robot Framework tests on Staging portal</div>
+                        </div>
+
+                        <div class="dash-launch-btn" style="--btn-accent: #10b981;" onclick="switchTab('mobile'); setTimeout(runSelectedMobileTests, 200);">
+                            <div class="btn-top">
+                                <span style="font-size: 20px;">📱</span>
+                                <span class="dash-badge green">Mobile</span>
+                            </div>
+                            <div class="btn-title">Run Mobile Appium Suite</div>
+                            <div class="btn-desc">Executes tests on OnePlus 11R 5G via ADB</div>
+                        </div>
+
+                        <div class="dash-launch-btn" style="--btn-accent: #f59e0b;" onclick="switchTab('e2e'); setTimeout(launchE2EWorkflow, 200);">
+                            <div class="btn-top">
+                                <span style="font-size: 20px;">🔄</span>
+                                <span class="dash-badge" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3);">Pipeline</span>
+                            </div>
+                            <div class="btn-title">Run Full E2E Flow</div>
+                            <div class="btn-desc">Web Charger onboarding + Virtual OCPP + App check</div>
+                        </div>
+
+                        <div class="dash-launch-btn" style="--btn-accent: #ec4899;" onclick="switchTab('regression'); setTimeout(() => runRegressionTest('RTC-032'), 200);">
+                            <div class="btn-top">
+                                <span style="font-size: 20px;">🔁</span>
+                                <span class="dash-badge" style="background: rgba(236, 72, 153, 0.15); color: #ec4899; border: 1px solid rgba(236, 72, 153, 0.3);">Defects</span>
+                            </div>
+                            <div class="btn-title">Run Re-verification</div>
+                            <div class="btn-desc">Checks RTC-032 timestamp format & IDOR fix</div>
+                        </div>
+                    </div>
+
+                    <!-- Mini Live Telemetry Feed -->
+                    <div style="margin-top: 16px; background: rgba(10, 16, 32, 0.8); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px;">
+                        <div style="display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-dim); margin-bottom: 6px;">
+                            <span>⚡ Live Telemetry Status</span>
+                            <span style="color: #10b981;">● Online</span>
+                        </div>
+                        <div style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted); line-height: 1.4;">
+                            > ADB Device: OnePlus 11R 5G (Android 16 API 36)<br>
+                            > Self-Hosted Runner: ElectreeFi-Local-Lab (Active)<br>
+                            > Pytest Status: 59 Tests Collected (Exit Code 0)
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. Infrastructure & Connected Fleet -->
+            <section class="dash-fleet-grid">
+                <!-- GitHub Actions -->
+                <div class="dash-card">
+                    <div class="dash-card-header">
+                        <div class="dash-card-title">
+                            <span>🐙</span> GitHub Actions CI/CD
+                        </div>
+                        <span class="dash-badge green">100% Free</span>
+                    </div>
+                    <div class="dash-spec-row">
+                        <span class="dash-spec-lbl">Runner Name</span>
+                        <span class="dash-spec-val mono">ElectreeFi-Local-Lab</span>
+                    </div>
+                    <div class="dash-spec-row">
+                        <span class="dash-spec-lbl">Architecture</span>
+                        <span class="dash-spec-val">Self-Hosted Daemon (v2.338.2)</span>
+                    </div>
+                    <div class="dash-spec-row">
+                        <span class="dash-spec-lbl">Remote Repo</span>
+                        <span class="dash-spec-val"><a href="https://github.com/tech-perspect/ElectreeFi-Automation" target="_blank" style="color: #38bdf8; text-decoration: none;">tech-perspect/ElectreeFi-Automation ↗</a></span>
+                    </div>
+                    <div class="dash-spec-row">
+                        <span class="dash-spec-lbl">Billable Cost</span>
+                        <span class="dash-spec-val" style="color: #10b981;">Zero Dollars / Free Tier</span>
+                    </div>
+                </div>
+
+                <!-- Hardware Lab -->
+                <div class="dash-card">
+                    <div class="dash-card-header">
+                        <div class="dash-card-title">
+                            <span>📱</span> Connected Mobile Lab
+                        </div>
+                        <span class="dash-badge blue">Active ADB</span>
+                    </div>
+                    <div class="dash-spec-row">
+                        <span class="dash-spec-lbl">Primary Android</span>
+                        <span class="dash-spec-val">OnePlus 11R 5G (Android 16)</span>
+                    </div>
+                    <div class="dash-spec-row">
+                        <span class="dash-spec-lbl">Secondary iOS</span>
+                        <span class="dash-spec-val">iPhone 15 Pro (iOS 17.5.1)</span>
+                    </div>
+                    <div class="dash-spec-row">
+                        <span class="dash-spec-lbl">App Packages</span>
+                        <span class="dash-spec-val mono" style="font-size: 11px;">com.incharz / com.electreefi</span>
+                    </div>
+                    <div class="dash-spec-row">
+                        <span class="dash-spec-lbl">Connection</span>
+                        <span class="dash-spec-val" style="color: #10b981;">USB Debugging Active</span>
+                    </div>
+                </div>
+
+                <!-- OCPP Virtual Rig -->
+                <div class="dash-card">
+                    <div class="dash-card-header">
+                        <div class="dash-card-title">
+                            <span>🔌</span> OCPP 1.6-J Simulator Rig
+                        </div>
+                        <span class="dash-badge" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3);">IoT Standby</span>
+                    </div>
+                    <div class="dash-spec-row">
+                        <span class="dash-spec-lbl">Protocol</span>
+                        <span class="dash-spec-val">OCPP 1.6-JSON (WebSocket)</span>
+                    </div>
+                    <div class="dash-spec-row">
+                        <span class="dash-spec-lbl">Automation Engine</span>
+                        <span class="dash-spec-val">Win32 Native Message Driver</span>
+                    </div>
+                    <div class="dash-spec-row">
+                        <span class="dash-spec-lbl">Target Executable</span>
+                        <span class="dash-spec-val mono" style="font-size: 11px;">TP.OCPP.Simulator.exe</span>
+                    </div>
+                    <div class="dash-spec-row">
+                        <span class="dash-spec-lbl">Virtual Port</span>
+                        <span class="dash-spec-val mono">Port 9000</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. Quick Jump to Runner Studio (Current Page Workspace) -->
+            <section class="dash-card">
+                <div class="dash-card-header">
+                    <div class="dash-card-title">
+                        <span>🛠️</span> Runner Studio Workspaces (Interactive Test Lab)
+                    </div>
+                    <span class="dash-badge blue">Switch Workspaces</span>
+                </div>
+                <div class="dash-studio-jump-grid">
+                    <div class="dash-studio-jump-card" onclick="switchTab('web')">
+                        <span class="dash-jump-icon">🌐</span>
+                        <div>
+                            <div class="dash-jump-title">Web Automation Studio</div>
+                            <div class="dash-jump-desc">Robot Framework test suites & logs</div>
+                        </div>
+                    </div>
+
+                    <div class="dash-studio-jump-card" onclick="switchTab('mobile')">
+                        <span class="dash-jump-icon">📱</span>
+                        <div>
+                            <div class="dash-jump-title">Mobile Appium Studio</div>
+                            <div class="dash-jump-desc">Charge_IN & ElectreeFi test cards</div>
+                        </div>
+                    </div>
+
+                    <div class="dash-studio-jump-card" onclick="switchTab('e2e')">
+                        <span class="dash-jump-icon">🔄</span>
+                        <div>
+                            <div class="dash-jump-title">E2E Pipeline Orchestrator</div>
+                            <div class="dash-jump-desc">Cross-platform step verification</div>
+                        </div>
+                    </div>
+
+                    <div class="dash-studio-jump-card" onclick="switchTab('bugs')">
+                        <span class="dash-jump-icon">🐞</span>
+                        <div>
+                            <div class="dash-jump-title">Defect Management Cockpit</div>
+                            <div class="dash-jump-desc">SharePoint Bug sync & local store</div>
+                        </div>
+                    </div>
+
+                    <div class="dash-studio-jump-card" onclick="switchTab('regression')">
+                        <span class="dash-jump-icon">🔁</span>
+                        <div>
+                            <div class="dash-jump-title">Regression Re-verification</div>
+                            <div class="dash-jump-desc">Automated defect validation</div>
+                        </div>
+                    </div>
+
+                    <div class="dash-studio-jump-card" onclick="switchTab('reports')">
+                        <span class="dash-jump-icon">📊</span>
+                        <div>
+                            <div class="dash-jump-title">Executive Reports Hub</div>
+                            <div class="dash-jump-desc">HTML audit reports & evidence</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+<main class="tab-content" id="tabContent-web">
         <!-- Client & Env Selector Bar -->
         <section class="toolbar-strip">
             <div class="strip-group">

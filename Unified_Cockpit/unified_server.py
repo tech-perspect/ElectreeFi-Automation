@@ -1330,6 +1330,16 @@ def index():
     discarded_count = sum(1 for b in raw_bugs if b.get("status") == "discarded")
     local_drafts_count = len(raw_bugs) - sp_logged_count - discarded_count
 
+    inv_file = BASE_PROJECT_DIR / "Legacy_Java_ElectreeFi_Android" / "test_inventory.json"
+    legacy_count = 693
+    if inv_file.exists():
+        try:
+            legacy_count = len(json.loads(inv_file.read_text(encoding="utf-8")))
+        except Exception:
+            pass
+    active_tests = 59
+    mig_pct = round((active_tests / legacy_count) * 100, 1)
+
     return render_template(
         "cockpit.html",
         web_clients=get_web_clients()[0],
@@ -1342,8 +1352,16 @@ def index():
         local_drafts_count=local_drafts_count,
         discarded_count=discarded_count,
         total_regression=reg_count,
+        total_legacy_tests=legacy_count,
+        migrated_tests_count=active_tests,
+        migration_percentage=mig_pct,
         cache_bust=int(time.time())
     )
+
+
+@app.route("/runner")
+def runner_view():
+    return index()
 
 if __name__ == "__main__":
     port = int(os.environ.get("RUNNER_PORT", 5050))

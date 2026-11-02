@@ -20,7 +20,7 @@ function toggleAllMobileCoverage(expand) {
    ElectreeFi Unified Cockpit v3.0 - Frontend Orchestration Engine
    ============================================================================== */
 
-let activeTab = 'web';
+let activeTab = 'dashboard';
 let activeWebClient = 'chargein';
 let webHeadless = true;
 let webEventSource = null;
@@ -1077,11 +1077,12 @@ async function pollAdbDevice() {
 // Global Polling Loop
 function initCockpit() {
     const hash = window.location.hash.replace('#', '');
-    if (hash && ['web', 'mobile', 'e2e', 'bugs', 'regression', 'reports'].includes(hash)) {
+    if (hash && ['dashboard', 'web', 'mobile', 'e2e', 'bugs', 'regression', 'reports'].includes(hash)) {
         switchTab(hash);
     } else {
-        loadWebTests('chargein');
+        switchTab('dashboard');
     }
+    loadWebTests('chargein');
 
     // Always fetch bugs and regression tests immediately
     loadBugsTable();
