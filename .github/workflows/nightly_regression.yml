@@ -76,6 +76,5 @@ jobs:
         with:
           name: nightly-mobile-results-${{ github.run_id }}
           path: |
-            D:\ElectreeFi\Automation\Appium\reports\**\*.html
-            D:\ElectreeFi\Automation\Appium\reports\**\*.png
-            D:\ElectreeFi\Automation\Appium\reports\**\*.xml
+            D:\ElectreeFi\Automation\Appium\reports\*.html
+            D:\ElectreeFi\Automation\Appium\reports\latest_run.html
