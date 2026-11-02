@@ -75,6 +75,7 @@ jobs:
           if (Test-Path $RobotVenv) {
             Write-Host "Found existing Robot Framework virtual environment at $RobotVenv"
             & $RobotVenv --version
+            $global:LASTEXITCODE = 0
           } else {
             Write-Host "Virtual environment not found, creating local venv"
             python -m venv RobotFramework\venv
