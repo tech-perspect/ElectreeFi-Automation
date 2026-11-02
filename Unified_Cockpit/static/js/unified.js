@@ -956,7 +956,7 @@ async function loadBugsTable() {
         const cDiscarded = document.getElementById('cockpitCountDiscarded'); if (cDiscarded) cDiscarded.textContent = discarded;
 
         const hBugs = document.getElementById('headerBugsCount'); if (hBugs) hBugs.textContent = bugs.length;
-        const bBadge = document.getElementById('bugsCountBadge'); if (bBadge) bBadge.textContent = bugs.length;
+        const bBadge = document.getElementById('bugsCountBadge'); if (bBadge) bBadge.textContent = spLogged;
 
         renderCockpitBugsTable();
     } catch (e) {
