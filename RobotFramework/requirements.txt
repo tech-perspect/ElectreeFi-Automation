@@ -1,0 +1,7 @@
+# Robot Framework Core
+robotframework>=7.0
+
+# Selenium and Web Automation
+selenium>=4.20.0
+robotframework-seleniumlibrary>=6.3.0
+webdriver-manager>=4.0.1

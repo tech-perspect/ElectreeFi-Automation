@@ -1,0 +1,63 @@
+{
+  "bugs_dir": "D:\\ElectreeFi\\Bugs",
+  "auto_draft_after_run": true,
+  "defaults": {
+    "category": "Issue",
+    "client_platform": "ElectreeFi",
+    "issue_with": "WEB",
+    "issue_status": "(1) Active",
+    "assigned_to": "chandan.kumar@techperspect.com",
+    "version_to_fix": "1.2.1.6"
+  },
+  "assignee_by_area": {
+    "Backend": "anuj.saini@techperspect.com",
+    "API": "anuj.saini@techperspect.com",
+    "DB": "rajkamal.verma@techperspect.com",
+    "UI/UX": "chandan.kumar@techperspect.com",
+    "Front-end": "chandan.kumar@techperspect.com",
+    "Android App": "ashish_yadav@techperspect.com",
+    "iOS App": "mahendra.lariya@techperspect.com"
+  },
+  "environment_by_host": {
+    "ev.electreefi.com": { "instance": "STAGING", "tested_on": "EVSP-STAGING", "client_platform": "ElectreeFi" },
+    "web-chargein.m-devsecops.com": { "instance": "STAGING", "tested_on": "MAHI-STAGING", "client_platform": "ChargeIn" },
+    "charging-dev.vidaworld.com": { "instance": "STAGING", "tested_on": "HMCL-DEV", "client_platform": "HEROMOTOCORP" }
+  },
+  "priority_by_tag": {
+    "severity_critical": "Critical",
+    "severity_high": "High",
+    "severity_medium": "Medium",
+    "severity_low": "Low"
+  },
+  "default_priority": "Medium",
+  "priority_choices": {
+    "Immediate": "(1) Immediate (has to be done immediately)",
+    "Critical": "(2) Critical (has to go in next release)",
+    "Critical-Later": "(3) Critical (has to go in next to next release)",
+    "High": "(4) High",
+    "Medium": "(5) Medium",
+    "Low": "(6) Low"
+  },
+  "max_extra_screenshots": 3,
+  "sharepoint": {
+    "site_url": "https://technologyperspective.sharepoint.com/electreefi",
+    "client_id": "7059d653-fa1f-468f-b37e-0972d4088a9b",
+    "list_title": "Portal-Issues-V2",
+    "item_url": "https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID={id}",
+    "_note": "Internal names come from sharepoint_fields.json (refresh with: pwsh -File Get-ListSchema.ps1)",
+    "fields": {
+      "title": "Title",
+      "client_platform": "Client_x0020__x002d__x0020_Platf",
+      "assigned_to": "AssignedTo",
+      "priority": "Priority",
+      "version_to_fix": "Version_x0020_on_x0020_which_x000",
+      "instance": "Instance_x0020_on_x0020_which_x0",
+      "description": "Comment",
+      "category": "Category",
+      "comments": "V3Comments",
+      "issue_status": "Status",
+      "issue_with": "Issuewithwhichplatform",
+      "tested_on": "Tested_x0020_On"
+    }
+  }
+}

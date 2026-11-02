@@ -1,0 +1,1320 @@
+"""
+ElectreeFi Unified Automation Cockpit Server (Port 5050)
+=========================================================
+Integrated Test Orchestration Platform combining:
+1. 🌐 Web Automation (Robot Framework / CMS)
+2. 📱 Mobile Automation (Appium / Charge_IN Android & iOS)
+3. 🔄 E2E Workflows (Cross-Platform Pipeline Orchestrator)
+4. 🐞 Defect Management (Local Bug Store & SharePoint Sync)
+5. 📊 Executive Intelligence Reports
+"""
+
+import os
+import sys
+import json
+import time
+import queue
+import shutil
+import signal
+import threading
+import subprocess
+from pathlib import Path
+from datetime import datetime
+from flask import Flask, request, jsonify, render_template, Response, send_from_directory, send_file, make_response, render_template_string
+
+# Force UTF-8 encoding on Windows
+if sys.platform == "win32":
+    try:
+        sys.stdout.reconfigure(encoding='utf-8')
+        sys.stderr.reconfigure(encoding='utf-8')
+    except Exception:
+        pass
+
+# Setup Base Paths
+COCKPIT_DIR = Path(__file__).resolve().parent
+if COCKPIT_DIR.parent.name.lower() == "automation":
+    AUTOMATION_ROOT = COCKPIT_DIR.parent
+    BASE_PROJECT_DIR = AUTOMATION_ROOT.parent
+else:
+    BASE_PROJECT_DIR = COCKPIT_DIR.parent
+    AUTOMATION_ROOT = BASE_PROJECT_DIR / "Automation"
+
+ROOT_DIR = BASE_PROJECT_DIR
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+# Dynamic resolution of Automation subsystems
+AUTOMATION_DIR = AUTOMATION_ROOT / "RobotFramework" if (AUTOMATION_ROOT / "RobotFramework").exists() else BASE_PROJECT_DIR / "automation"
+APPIUM_DIR = AUTOMATION_ROOT / "Appium" if (AUTOMATION_ROOT / "Appium").exists() else BASE_PROJECT_DIR / "appium"
+BUGS_DIR = BASE_PROJECT_DIR / "Bugs"
+AUTOMATION_RUNNER_DIR = BASE_PROJECT_DIR / "Extra" / "Legacy_Runners" / "automation-runner"
+
+# Ensure interactive Windows desktop attachment so child processes open on user screen
+try:
+    import desktop_helper
+except Exception:
+    pass
+
+os.environ["ELECTREEFI_ROBOT_DIR"] = str(AUTOMATION_DIR)
+
+# Ensure all relevant dirs are in sys.path
+for p in [str(COCKPIT_DIR), str(ROOT_DIR), str(AUTOMATION_ROOT), str(AUTOMATION_DIR), str(AUTOMATION_RUNNER_DIR), str(APPIUM_DIR), str(APPIUM_DIR / "utils")]:
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+# Flask Application Init
+app = Flask(__name__, template_folder=str(COCKPIT_DIR / "templates"), static_folder=str(COCKPIT_DIR / "static"))
+app.config['TEMPLATES_AUTO_RELOAD'] = True
+app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
+
+@app.after_request
+def add_cors_and_nocache(response):
+    response.headers['Access-Control-Allow-Origin'] = '*'
+    response.headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'
+    response.headers['Access-Control-Allow-Headers'] = 'Content-Type'
+    if request.path.startswith("/reports") or request.path.startswith("/api"):
+        response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate, max-age=0'
+    return response
+
+# ==============================================================================
+# 1. SHARED BUGS & SHAREPOINT INTEGRATION
+# ==============================================================================
+try:
+    from utils import bugs_page
+except Exception as e:
+    print(f"[WARN] bugs_page import failed: {e}")
+    bugs_page = None
+
+@app.route("/bugs")
+def view_bugs():
+    if not bugs_page:
+        return "Bugs module not available", 500
+    bugs = []
+    for b in bugs_page.load_index():
+        _, data, _ = bugs_page.get_bug(b["bug_id"])
+        bugs.append({**b, "priority": (data or {}).get("priority")})
+    return render_template_string(bugs_page.LIST_TEMPLATE, bugs=bugs, bugs_dir=str(BUGS_DIR))
+
+@app.route("/bugs/<bug_id>")
+def view_bug_detail(bug_id):
+    if not bugs_page:
+        return "Bugs module not available", 500
+    entry, bug, images = bugs_page.get_bug(bug_id)
+    if not entry:
+        return f"Bug {bug_id} not found", 404
+    bug = bug or {}
+    env = bug.get("environment") or {}
+    fields = [
+        ("Module", bug.get("module") or entry.get("module")),
+        ("Priority", bug.get("priority")),
+        ("Classification", bug.get("classification")),
+        ("Issue area", bug.get("issue_area")),
+        ("Assigned to", bug.get("assigned_to")),
+        ("Client / Platform", f"{bug.get('client_platform', '')} / {bug.get('issue_with', '')}".strip(" /")),
+        ("Instance / Tested on", f"{bug.get('instance', '')} / {bug.get('tested_on', '')}".strip(" /")),
+        ("Version to fix", bug.get("version_to_fix") or ("SharePoint default" if bug else "")),
+        ("Environment", " | ".join(str(v) for v in (env.get("url"), env.get("browser"), env.get("detected_at")) if v)),
+        ("Created", (entry.get("created_at") or "").replace("T", " ")),
+    ]
+    folder = Path(entry["folder"])
+    files = sorted(p.name for p in folder.iterdir() if p.is_file()) if folder.exists() else []
+    groups = bugs_page.screenshot_groups(images, bug.get("attachments", []), (bug.get("issue_with") or "").upper())
+    api = bugs_page.api_evidence(folder) if folder.exists() else []
+    return render_template_string(bugs_page.DETAIL_TEMPLATE, entry=entry, bug=bug, images=images, fields=fields,
+                                  files=files, groups=groups, api=api)
+
+@app.route("/bugs/<bug_id>/file/<name>")
+def view_bug_file(bug_id, name):
+    if not bugs_page:
+        return "Bugs module not available", 500
+    p = bugs_page.bug_file(bug_id, name)
+    if not p:
+        return "File not found", 404
+    return send_file(p)
+
+@app.route("/api/bugs", methods=["GET"])
+def api_get_bugs():
+    items = []
+    if bugs_page:
+        items = bugs_page.load_index()
+    else:
+        # Fallback to direct file read
+        idx_file = BUGS_DIR / "bugs_index.json"
+        if idx_file.exists():
+            try:
+                items = json.loads(idx_file.read_text(encoding="utf-8"))
+            except Exception:
+                pass
+    # Sort descending so newest bugs appear at the top
+    import re
+    def _num(b):
+        m = re.search(r'\d+', str(b.get("bug_id", "")))
+        return int(m.group(0)) if m else 0
+    items.sort(key=_num, reverse=True)
+    return jsonify(items)
+
+@app.route("/api/bugs/<bug_id>/sharepoint/preview", methods=["POST"])
+@app.route("/api/bugs/<bug_id>/preview", methods=["POST"])
+def api_bug_sp_preview(bug_id):
+    if not bugs_page:
+        return jsonify({"status": "error", "message": "Bugs tool missing"}), 500
+    entry, _, _ = bugs_page.get_bug(bug_id)
+    if not entry:
+        return jsonify({"status": "error", "message": f"Bug {bug_id} not found"}), 404
+    if entry.get("sharepoint_item_id"):
+        return jsonify({"status": "error", "message": f"Already logged as SharePoint item {entry['sharepoint_item_id']}."}), 400
+    code, out = bugs_page.run_log_bug(entry["bug_id"], dry_run=True, timeout=300)
+    ok = (code == 0) and ("DRY RUN" in out)
+    return jsonify({"status": "ok" if ok else "error", "output": out})
+
+_SP_LOCK = threading.Lock()
+
+@app.route("/api/bugs/<bug_id>/sharepoint/log", methods=["POST"])
+@app.route("/api/bugs/<bug_id>/log", methods=["POST"])
+def api_bug_sp_log(bug_id):
+    if not bugs_page:
+        return jsonify({"status": "error", "message": "Bugs tool missing"}), 500
+    if not _SP_LOCK.acquire(blocking=False):
+        return jsonify({"status": "error", "message": "Another bug is being logged to SharePoint right now - please wait."}), 409
+    try:
+        import re
+        entry, _, _ = bugs_page.get_bug(bug_id)
+        if not entry:
+            return jsonify({"status": "error", "message": f"Bug {bug_id} not found"}), 404
+        
+        folder = Path(entry.get("folder", ""))
+        sp_json_file = folder / "sharepoint.json"
+        
+        # If already logged, return the existing SharePoint info gracefully
+        if entry.get("sharepoint_item_id") or sp_json_file.exists():
+            item_id = str(entry.get("sharepoint_item_id") or "")
+            sp_url = entry.get("sharepoint_url") or ""
+            if sp_json_file.exists():
+                try:
+                    sp_rec = json.loads(sp_json_file.read_text(encoding="utf-8"))
+                    item_id = str(sp_rec.get("item_id") or item_id)
+                    sp_url = sp_rec.get("url") or sp_url
+                except Exception:
+                    pass
+            return jsonify({
+                "status": "ok",
+                "message": f"Already logged as SharePoint item #{item_id}",
+                "output": f"Bug {bug_id} is already logged to SharePoint as Issue #{item_id}\n{sp_url}",
+                "item_id": item_id,
+                "url": sp_url
+            })
+        
+        if entry.get("status") != "draft":
+            return jsonify({"status": "error", "message": f"Only draft bugs can be logged (status is '{entry.get('status')}')."}), 400
+        
+        code, out = bugs_page.run_log_bug(entry["bug_id"], dry_run=False, timeout=600)
+        
+        # Regex search in Log-Bug.ps1 output
+        m = re.search(r"logged as Issue ID (\d+)", out, re.I) or re.search(r"Created SharePoint item (\d+)", out, re.I) or re.search(r"item (\d+)", out, re.I)
+        url_m = re.search(r"https://\S+DispForm\.aspx\?ID=\d+", out)
+        item_id = m.group(1) if m else None
+        sp_url = url_m.group(0) if url_m else None
+        
+        # Check sharepoint.json if written by Log-Bug.ps1
+        if sp_json_file.exists():
+            try:
+                sp_rec = json.loads(sp_json_file.read_text(encoding="utf-8"))
+                if not item_id and sp_rec.get("item_id"):
+                    item_id = str(sp_rec["item_id"])
+                if not sp_url and sp_rec.get("url"):
+                    sp_url = sp_rec["url"]
+            except Exception:
+                pass
+        
+        if item_id:
+            # Synchronize bug.json
+            bug_json_path = folder / "bug.json"
+            if bug_json_path.exists():
+                try:
+                    bdata = json.loads(bug_json_path.read_text(encoding="utf-8"))
+                    bdata["status"] = "logged"
+                    bdata["sharepoint_synced"] = True
+                    bdata["local_only"] = False
+                    bdata["sharepoint_item_id"] = str(item_id)
+                    if sp_url:
+                        bdata["sharepoint_url"] = sp_url
+                    bug_json_path.write_text(json.dumps(bdata, indent=2, ensure_ascii=False), encoding="utf-8")
+                except Exception as _ex:
+                    print(f"[WARN] Failed to sync bug.json for {bug_id}: {_ex}")
+            
+            # Synchronize bugs_index.json
+            idx_file = BUGS_DIR / "bugs_index.json"
+            if idx_file.exists():
+                try:
+                    idx_data = json.loads(idx_file.read_text(encoding="utf-8"))
+                    for b in idx_data:
+                        if b.get("bug_id", "").upper() == bug_id.upper():
+                            b["status"] = "logged"
+                            b["sharepoint_synced"] = True
+                            b["local_only"] = False
+                            b["sharepoint_item_id"] = str(item_id)
+                            if sp_url:
+                                b["sharepoint_url"] = sp_url
+                            break
+                    idx_file.write_text(json.dumps(idx_data, indent=2, ensure_ascii=False), encoding="utf-8")
+                except Exception as _ex:
+                    print(f"[WARN] Failed to sync bugs_index.json for {bug_id}: {_ex}")
+            
+            status = "ok" if code == 0 else ("partial" if code == 2 else "ok")
+            return jsonify({
+                "status": status,
+                "output": out,
+                "item_id": item_id,
+                "url": sp_url
+            })
+        else:
+            return jsonify({
+                "status": "error",
+                "message": "Failed to extract SharePoint Item ID",
+                "output": out
+            })
+    finally:
+        _SP_LOCK.release()
+
+@app.route("/api/bugs/<bug_id>/discard", methods=["POST"])
+def api_bug_discard(bug_id):
+    try:
+        from utils import bug_autolock
+        entry = bug_autolock.set_status(bug_id, "discarded")
+        if not entry:
+            return jsonify({"status": "error", "message": f"{bug_id} not found"}), 404
+        if entry.get("error"):
+            return jsonify({"status": "error", "message": entry["error"]}), 400
+        return jsonify({"status": "ok", "bug_id": bug_id, "status_value": "discarded"})
+    except Exception as e:
+        import re
+        try:
+            target_num = int(re.sub(r"\D", "", bug_id) or 0)
+            norm_id = f"BUG-{target_num:03d}"
+            idx_file = BUGS_DIR / "bugs_index.json"
+            if idx_file.exists():
+                idx_data = json.loads(idx_file.read_text(encoding="utf-8"))
+                for b in idx_data:
+                    if int(re.sub(r"\D", "", b.get("bug_id", "")) or -1) == target_num:
+                        if b.get("status") == "logged":
+                            return jsonify({"status": "error", "message": "Already logged in SharePoint"}), 400
+                        b["status"] = "discarded"
+                        folder = Path(b.get("folder", ""))
+                        if (folder / "bug.json").exists():
+                            try:
+                                bd = json.loads((folder / "bug.json").read_text(encoding="utf-8"))
+                                bd["status"] = "discarded"
+                                (folder / "bug.json").write_text(json.dumps(bd, indent=2, ensure_ascii=False), encoding="utf-8")
+                            except Exception:
+                                pass
+                        break
+                idx_file.write_text(json.dumps(idx_data, indent=2, ensure_ascii=False), encoding="utf-8")
+                return jsonify({"status": "ok", "bug_id": norm_id, "status_value": "discarded"})
+        except Exception as _ex:
+            return jsonify({"status": "error", "message": str(_ex)}), 500
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route("/api/bugs/<bug_id>/restore", methods=["POST"])
+def api_bug_restore(bug_id):
+    try:
+        from utils import bug_autolock
+        entry = bug_autolock.set_status(bug_id, "draft")
+        if not entry:
+            return jsonify({"status": "error", "message": f"{bug_id} not found"}), 404
+        if entry.get("error"):
+            return jsonify({"status": "error", "message": entry["error"]}), 400
+        return jsonify({"status": "ok", "bug_id": bug_id, "status_value": "draft"})
+    except Exception as e:
+        import re
+        try:
+            target_num = int(re.sub(r"\D", "", bug_id) or 0)
+            norm_id = f"BUG-{target_num:03d}"
+            idx_file = BUGS_DIR / "bugs_index.json"
+            if idx_file.exists():
+                idx_data = json.loads(idx_file.read_text(encoding="utf-8"))
+                for b in idx_data:
+                    if int(re.sub(r"\D", "", b.get("bug_id", "")) or -1) == target_num:
+                        b["status"] = "draft"
+                        folder = Path(b.get("folder", ""))
+                        if (folder / "bug.json").exists():
+                            try:
+                                bd = json.loads((folder / "bug.json").read_text(encoding="utf-8"))
+                                bd["status"] = "draft"
+                                (folder / "bug.json").write_text(json.dumps(bd, indent=2, ensure_ascii=False), encoding="utf-8")
+                            except Exception:
+                                pass
+                        break
+                idx_file.write_text(json.dumps(idx_data, indent=2, ensure_ascii=False), encoding="utf-8")
+                return jsonify({"status": "ok", "bug_id": norm_id, "status_value": "draft"})
+        except Exception as _ex:
+            return jsonify({"status": "error", "message": str(_ex)}), 500
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route("/bugs/<bug_id>/file/<name>")
+@app.route("/bug-files/<bug_id>/<path:name>")
+def api_bug_file(bug_id, name):
+    if bugs_page:
+        mime, data = bugs_page.bug_file(bug_id, name)
+        if data:
+            return Response(data, mimetype=mime)
+    # Direct fallback
+    target = BUGS_DIR / bug_id / name
+    if not target.exists():
+        for b_dir in BUGS_DIR.glob(f"{bug_id}*"):
+            if (b_dir / name).exists():
+                target = b_dir / name
+                break
+    if target.exists():
+        return send_file(str(target))
+    return "File not found", 404
+
+# ==============================================================================
+# 2. WEB AUTOMATION (ROBOT FRAMEWORK / CMS)
+# ==============================================================================
+VENV_ROBOT = str(AUTOMATION_DIR / "venv" / "Scripts" / "robot.exe")
+VENV_PYTHON = str(AUTOMATION_DIR / "venv" / "Scripts" / "python.exe")
+TESTS_DIR = str(AUTOMATION_DIR / "tests")
+RESULTS_DIR = str(AUTOMATION_DIR / "results")
+GENERATE_REPORT_SCRIPT = str(AUTOMATION_DIR / "generate_report.py")
+
+web_execution_state = {
+    "is_running": False,
+    "status": "idle",
+    "client": "chargein",
+    "selected_tests": [],
+    "logs": [],
+    "start_time": None,
+    "duration": 0,
+    "exit_code": None
+}
+web_current_proc = None
+web_state_lock = threading.Lock()
+web_subscribers = []
+
+def notify_web_subscribers(data):
+    msg = f"data: {json.dumps(data) if isinstance(data, dict) else str(data)}\n\n"
+    for q in list(web_subscribers):
+        try:
+            q.put_nowait(msg)
+        except Exception:
+            if q in web_subscribers:
+                web_subscribers.remove(q)
+
+def get_web_clients():
+    try:
+        import server as robot_server
+        return robot_server.get_clients()
+    except Exception as e:
+        print(f"[WARN] Error loading clients: {e}")
+        return {"chargein": {"name": "Mahindra (Charge_IN)", "host": "https://web-chargein.m-devsecops.com"}}, "chargein"
+
+def discover_web_tests(client="chargein"):
+    try:
+        import server as robot_server
+        return robot_server.discover_all_tests(client)
+    except Exception as e:
+        print(f"[WARN] Error discovering web tests: {e}")
+        return []
+
+@app.route("/api/web/clients", methods=["GET"])
+@app.route("/api/clients", methods=["GET"])
+def api_web_clients():
+    clients, default = get_web_clients()
+    return jsonify({
+        "success": True,
+        "clients": clients,
+        "default": default
+    })
+
+@app.route("/api/web/tests", methods=["GET"])
+def api_web_tests():
+    client = request.args.get("client", "chargein")
+    modules = discover_web_tests(client)
+    return jsonify({
+        "success": True,
+        "client": client,
+        "modules": modules,
+        "total_modules": len(modules),
+        "total_tests": sum(len(m.get("tests", [])) for m in modules)
+    })
+
+@app.route("/api/web/run", methods=["POST"])
+def api_web_run():
+    global web_current_proc, web_execution_state
+    with web_state_lock:
+        if web_execution_state["is_running"]:
+            return jsonify({"success": False, "message": "A web execution is already in progress."}), 400
+
+    data = request.get_json() or {}
+    selected_tests = data.get("tests", [])
+    selected_suites = data.get("suites", [])
+    headless = data.get("headless", True)
+    browser = data.get("browser", "chrome")
+    env = data.get("env", "Staging")
+    trigger = data.get("trigger", "Unified Cockpit")
+    client = data.get("client", "chargein")
+
+    def _worker():
+        global web_current_proc, web_execution_state
+        with web_state_lock:
+            web_execution_state["is_running"] = True
+            web_execution_state["status"] = "running"
+            web_execution_state["logs"] = []
+            web_execution_state["start_time"] = time.time()
+            web_execution_state["duration"] = 0
+            web_execution_state["exit_code"] = None
+
+        log_banner = f"\n⚡ [WEB RUNNER] Launching Robot Framework Test Execution (Client: {client}, Env: {env}, Browser: {browser})...\n"
+        web_execution_state["logs"].append(log_banner)
+        notify_web_subscribers(log_banner)
+
+        # Build robot command
+        out_dir = str(AUTOMATION_DIR / "results" / client)
+        os.makedirs(out_dir, exist_ok=True)
+        cmd = [
+            VENV_ROBOT,
+            "--outputdir", out_dir,
+            "--variable", f"BROWSER:{browser}",
+            "--variable", f"HEADLESS:{str(headless).lower()}",
+            "--variable", f"ENV:{env}",
+            "--variable", f"CLIENT:{client}"
+        ]
+        for t in selected_tests:
+            cmd.extend(["--test", t])
+        for s in selected_suites:
+            cmd.extend(["--suite", s])
+        
+        target_test_dir = str(AUTOMATION_DIR / "tests" / client)
+        if not os.path.exists(target_test_dir):
+            target_test_dir = str(AUTOMATION_DIR / "tests")
+        cmd.append(target_test_dir)
+
+        try:
+            web_current_proc = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                cwd=str(AUTOMATION_DIR)
+            )
+
+            for line in iter(web_current_proc.stdout.readline, ''):
+                if line:
+                    web_execution_state["logs"].append(line)
+                    notify_web_subscribers(line)
+            
+            web_current_proc.wait()
+            exit_code = web_current_proc.returncode
+        except Exception as ex:
+            err_msg = f"\n❌ Execution Error: {ex}\n"
+            web_execution_state["logs"].append(err_msg)
+            notify_web_subscribers(err_msg)
+            exit_code = -1
+        finally:
+            with web_state_lock:
+                web_execution_state["is_running"] = False
+                web_execution_state["duration"] = round(time.time() - (web_execution_state["start_time"] or time.time()), 2)
+                web_execution_state["exit_code"] = exit_code
+                web_execution_state["status"] = "completed" if exit_code == 0 else "failed"
+
+            done_msg = f"\n🏁 Web Execution Finished with Exit Code {exit_code} (Duration: {web_execution_state['duration']}s).\n"
+            web_execution_state["logs"].append(done_msg)
+            notify_web_subscribers(done_msg)
+            notify_web_subscribers({
+                "type": "done",
+                "status": web_execution_state["status"],
+                "exit_code": exit_code,
+                "duration": web_execution_state["duration"]
+            })
+
+    threading.Thread(target=_worker, daemon=True).start()
+    return jsonify({"success": True, "message": "Web execution started."})
+
+@app.route("/api/web/stop", methods=["POST"])
+def api_web_stop():
+    global web_current_proc, web_execution_state
+    with web_state_lock:
+        if not web_execution_state["is_running"] or not web_current_proc:
+            return jsonify({"success": False, "message": "No active web execution."})
+        try:
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(web_current_proc.pid)], capture_output=True)
+            web_current_proc.terminate()
+        except Exception as e:
+            print(f"Error terminating web proc: {e}")
+        web_execution_state["is_running"] = False
+        web_execution_state["status"] = "cancelled"
+    return jsonify({"success": True, "message": "Web execution stopped."})
+
+@app.route("/api/web/status", methods=["GET"])
+def api_web_status():
+    with web_state_lock:
+        return jsonify({
+            "is_running": web_execution_state["is_running"],
+            "status": web_execution_state["status"],
+            "duration": round(time.time() - web_execution_state["start_time"], 1) if web_execution_state["is_running"] and web_execution_state["start_time"] else web_execution_state["duration"],
+            "exit_code": web_execution_state["exit_code"],
+            "log_lines": len(web_execution_state["logs"])
+        })
+
+@app.route("/api/web/stream")
+def api_web_stream():
+    def event_stream():
+        q = queue.Queue()
+        web_subscribers.append(q)
+        try:
+            for l in web_execution_state["logs"][-300:]:
+                yield f"data: {l}\n\n"
+            while True:
+                try:
+                    msg = q.get(timeout=25)
+                    yield msg
+                except queue.Empty:
+                    yield ": ping\n\n"
+        except GeneratorExit:
+            if q in web_subscribers:
+                web_subscribers.remove(q)
+
+    return Response(event_stream(), mimetype="text/event-stream")
+
+# ==============================================================================
+# 3. MOBILE AUTOMATION (APPIUM / CHARGE_IN ANDROID)
+# ==============================================================================
+try:
+    from utils.chargein_android_catalog import CHARGEIN_ANDROID_TESTS
+except Exception as e:
+    print(f"[WARN] Failed to import mobile catalog: {e}")
+    CHARGEIN_ANDROID_TESTS = []
+
+mobile_execution_state = {
+    "is_running": False,
+    "status": "idle",
+    "total": 0,
+    "completed": 0,
+    "passed": 0,
+    "failed": 0,
+    "current_test": "",
+    "current_test_id": "",
+    "test_results": {},
+    "logs": [],
+    "start_time": None,
+    "duration": 0
+}
+mobile_lock = threading.Lock()
+
+def detect_adb_device():
+    try:
+        proc = subprocess.run(["adb", "devices"], capture_output=True, text=True, timeout=3, check=False)
+        lines = [l.strip() for l in proc.stdout.splitlines() if l.strip() and not l.startswith("List of")]
+        if not any("device" in l for l in lines):
+            subprocess.run(["adb", "connect", "10.158.61.9:5037"], capture_output=True, text=True, timeout=3, check=False)
+            proc = subprocess.run(["adb", "devices"], capture_output=True, text=True, timeout=3, check=False)
+            lines = [l.strip() for l in proc.stdout.splitlines() if l.strip() and not l.startswith("List of")]
+        devices = []
+        for l in lines:
+            parts = l.split()
+            if len(parts) >= 2 and parts[1] == "device":
+                dev_id = parts[0]
+                name = "OnePlus 11R 5G" if ("a84e" in dev_id.lower() or "10.158" in dev_id) else f"Android Device ({dev_id})"
+                devices.append({"id": dev_id, "name": name, "status": "online"})
+        return devices
+    except Exception:
+        return []
+
+@app.route("/api/mobile/device", methods=["GET"])
+def api_mobile_device():
+    devs = detect_adb_device()
+    return jsonify({
+        "connected": len(devs) > 0,
+        "devices": devs,
+        "active_device": devs[0] if devs else None
+    })
+
+@app.route("/api/mobile/tests", methods=["GET"])
+@app.route("/api/tests", methods=["GET"])
+def api_mobile_tests():
+    # If called with ?type=web, route to web tests
+    if request.args.get("type") == "web":
+        return api_web_tests()
+    
+    # Otherwise return Charge_IN mobile tests catalog
+    category = request.args.get("category", "").lower()
+    tests = CHARGEIN_ANDROID_TESTS
+    if category and category != "all":
+        tests = [t for t in tests if category in t.get("module", "").lower()]
+    return jsonify(tests)
+
+def _emit_mobile_log(msg):
+    ts = datetime.now().strftime("%H:%M:%S")
+    formatted = f"[{ts}] {msg}"
+    mobile_execution_state["logs"].append(formatted)
+    print(formatted)
+
+@app.route("/api/mobile/run", methods=["POST"])
+@app.route("/api/run", methods=["POST"])
+def api_mobile_run():
+    # If payload contains 'suites' or 'headless' or client='electreefi', handle as web run
+    data = request.get_json() or {}
+    if "suites" in data or "headless" in data:
+        return api_web_run()
+
+    global mobile_execution_state
+    with mobile_lock:
+        if mobile_execution_state["is_running"]:
+            return jsonify({"status": "error", "message": "Mobile execution already running"}), 400
+
+    target_ids = data.get("tests", [])
+    if not target_ids:
+        # Default run all tests if none specified
+        target_ids = [t["id"] for t in CHARGEIN_ANDROID_TESTS]
+
+    target_tests = [t for t in CHARGEIN_ANDROID_TESTS if t["id"] in target_ids]
+    if not target_tests:
+        target_tests = CHARGEIN_ANDROID_TESTS[:1]
+
+    def _mobile_worker():
+        global mobile_execution_state
+        with mobile_lock:
+            mobile_execution_state["is_running"] = True
+            mobile_execution_state["status"] = "running"
+            mobile_execution_state["total"] = len(target_tests)
+            mobile_execution_state["completed"] = 0
+            mobile_execution_state["passed"] = 0
+            mobile_execution_state["failed"] = 0
+            mobile_execution_state["logs"] = []
+            mobile_execution_state["test_results"] = {}
+            mobile_execution_state["start_time"] = time.time()
+
+        _emit_mobile_log(f"📱 [MOBILE APPIUM] Launching execution for {len(target_tests)} mobile test scenario(s)...")
+
+        try:
+            from utils.chargein_phase3_runner import execute_phase3
+            # execute_phase3 accepts (target_tests, log_func, run_state, otp_state, client_key)
+            execute_phase3(
+                target_tests,
+                _emit_mobile_log,
+                mobile_execution_state,
+                {"waiting": False, "otp": None},
+                "chargein_android"
+            )
+        except Exception as mex:
+            _emit_mobile_log(f"❌ Mobile Suite Execution Exception: {mex}")
+        finally:
+            with mobile_lock:
+                mobile_execution_state["is_running"] = False
+                mobile_execution_state["duration"] = round(time.time() - (mobile_execution_state["start_time"] or time.time()), 2)
+                mobile_execution_state["status"] = "completed"
+            _emit_mobile_log(f"🏁 Mobile Suite Completed in {mobile_execution_state['duration']}s.")
+
+    threading.Thread(target=_mobile_worker, daemon=True).start()
+    return jsonify({"status": "ok", "message": f"Queued {len(target_tests)} mobile tests."})
+
+@app.route("/api/mobile/status", methods=["GET"])
+@app.route("/api/status", methods=["GET"])
+def api_mobile_status():
+    # If client param is passed or ?type=web, return web status
+    if request.args.get("type") == "web" or "client" in request.args:
+        return api_web_status()
+    with mobile_lock:
+        dur = round(time.time() - mobile_execution_state["start_time"], 1) if mobile_execution_state["is_running"] and mobile_execution_state["start_time"] else mobile_execution_state["duration"]
+        return jsonify({
+            "is_running": mobile_execution_state["is_running"],
+            "status": mobile_execution_state["status"],
+            "total": mobile_execution_state["total"],
+            "completed": mobile_execution_state["completed"],
+            "passed": mobile_execution_state["passed"],
+            "failed": mobile_execution_state["failed"],
+            "current_test": mobile_execution_state["current_test"],
+            "current_test_id": mobile_execution_state["current_test_id"],
+            "duration": dur,
+            "test_results": dict(mobile_execution_state.get("test_results", {})),
+            "connected_device": detect_adb_device()
+        })
+
+@app.route("/api/mobile/logs", methods=["GET"])
+@app.route("/api/logs", methods=["GET"])
+def api_mobile_logs():
+    return jsonify({"logs": mobile_execution_state["logs"][-300:]})
+
+@app.route("/api/mobile/abort", methods=["POST"])
+@app.route("/api/abort", methods=["POST"])
+def api_mobile_abort():
+    with mobile_lock:
+        mobile_execution_state["is_running"] = False
+        mobile_execution_state["status"] = "aborted"
+    _emit_mobile_log("🛑 Mobile execution aborted by user.")
+    return jsonify({"status": "ok", "message": "Mobile execution aborted."})
+
+# ==============================================================================
+# 4. E2E WORKFLOWS (CROSS-PLATFORM PIPELINE ORCHESTRATOR)
+# ==============================================================================
+E2E_WORKFLOWS = [
+    {
+        "id": "WF-01",
+        "title": "⚡ Full-Cycle Charger Onboarding, OCPP Handshake & Mobile Verification",
+        "description": "Cross-platform E2E workflow: Onboards Station & Charger in CMS Web with 8-decimal coordinates, configures Connectors, drafts & publishes Tariff, brings EVSE Online via OCPP 1.6-J Simulator, toggles 'Show Station on Map' in CMS, and verifies live discovery on Mobile App.",
+        "steps": [
+            {
+                "index": 1,
+                "id": "cms_login",
+                "phase": "Phase 1: Web CMS Onboarding",
+                "title": "CMS Login & reCAPTCHA Verification",
+                "platform": "🌐 Web (Robot)",
+                "summary": "Authenticate into web-chargein.m-devsecops.com with CPO credentials.",
+                "status": "pending",
+                "screenshot": "/reports/e2e_step1/selenium-screenshot-1.png",
+                "step_group": 1
+            },
+            {
+                "index": 2,
+                "id": "station_create",
+                "phase": "Phase 1: Web CMS Onboarding",
+                "title": "Station Creation (8-Decimals)",
+                "platform": "🌐 Web (Robot)",
+                "summary": "Create Community LT station with DLF address, postal code, and 8-decimal coordinates.",
+                "status": "pending",
+                "screenshot": "/reports/e2e_step1/step1_station_record_saved_successfully.png",
+                "step_group": 1
+            },
+            {
+                "index": 3,
+                "id": "charger_create",
+                "phase": "Phase 1: Web CMS Onboarding",
+                "title": "Charger Creation & Model Selection",
+                "platform": "🌐 Web (Robot)",
+                "summary": "Add charger popup modal with dynamic Charger ID (PCS...), auto manufacturer & model.",
+                "status": "pending",
+                "screenshot": "/reports/e2e_step1/step2_charger_record_saved_successfully.png",
+                "step_group": 1
+            },
+            {
+                "index": 4,
+                "id": "connector_config",
+                "phase": "Phase 1: Web CMS Onboarding",
+                "title": "Connector Configuration (Type-2 AC, Cable)",
+                "platform": "🌐 Web (Robot)",
+                "summary": "Configure Cable format, Type-2 AC connector, 3-Phase AC, 16A, 11kW capacity.",
+                "status": "pending",
+                "screenshot": "/reports/e2e_step1/step2b_connector_record_saved_successfully.png",
+                "step_group": 1
+            },
+            {
+                "index": 5,
+                "id": "price_publish",
+                "phase": "Phase 1: Web CMS Onboarding",
+                "title": "Tariff Configuration & Price Publish",
+                "platform": "🌐 Web (Robot)",
+                "summary": "Draft Fixed 15.00/kWh tariff and Publish via 'Applicable From Date' modal.",
+                "status": "pending",
+                "screenshot": "/reports/e2e_step1/step3b_price_published_successfully.png",
+                "step_group": 1
+            },
+            {
+                "index": 6,
+                "id": "station_settings",
+                "phase": "Phase 1: Web CMS Onboarding",
+                "title": "Station Settings & Load Management",
+                "platform": "🌐 Web (Robot)",
+                "summary": "Configure booking levels and submit 50kW smart load management current.",
+                "status": "pending",
+                "screenshot": "/reports/e2e_step1/station_settings_configured.png",
+                "step_group": 1
+            },
+            {
+                "index": 7,
+                "id": "tabs_verify",
+                "phase": "Phase 1: Web CMS Onboarding",
+                "title": "Tabs Verification (Photos, Staff, Audit)",
+                "platform": "🌐 Web (Robot)",
+                "summary": "Verify Upload Photos, Staff Details, Captive, Site Layout, and Audit History tabs.",
+                "status": "pending",
+                "screenshot": "/reports/e2e_step1/audit_history_verified.png",
+                "step_group": 1
+            },
+            {
+                "index": 8,
+                "id": "ocpp_handshake",
+                "phase": "Phase 2: OCPP Simulator",
+                "title": "OCPP 1.6-J Simulator Online Handshake",
+                "platform": "🔌 IoT / Simulator",
+                "summary": "Automate TP.OCPP.Simulator.exe: Disconnect, enter Charger ID, Connect, 6x Boot & 6x Heartbeat.",
+                "status": "pending",
+                "screenshot": "/reports/e2e_step1/charger_verified_in_grid.png",
+                "step_group": 2
+            },
+            {
+                "index": 9,
+                "id": "map_toggle",
+                "phase": "Phase 3: CMS Map Toggle",
+                "title": "CMS Map Visibility Toggle",
+                "platform": "🌐 Web (Robot)",
+                "summary": "Filter station by name in CMS list, open edit mode, toggle 'Show Station on Map' slider to ON, Submit.",
+                "status": "pending",
+                "screenshot": "/reports/e2e_step3/step3_map_toggle_saved_successfully.png",
+                "step_group": 3
+            },
+            {
+                "index": 10,
+                "id": "mobile_verify",
+                "phase": "Phase 4: Mobile Verification",
+                "title": "Mobile App Live Station Discovery",
+                "platform": "📱 Mobile (Appium)",
+                "summary": "Launch Charge_IN on target device, search station on map overlay, assert green online marker & price.",
+                "status": "pending",
+                "screenshot": "",
+                "step_group": 4
+            }
+        ]
+    },
+    {
+        "id": "WF-02",
+        "title": "⚡ Remote In-App RFID & Mobile Charging Session (Coming Soon)",
+        "description": "Complete user charging journey: Select station on mobile app, initiate remote start transaction via OCPP, stream meter values, and perform remote stop.",
+        "steps": []
+    },
+    {
+        "id": "WF-03",
+        "title": "⚡ Dynamic Tariff Update & Mobile App Price Sync (Coming Soon)",
+        "description": "Update charging tariff in CMS Web, trigger price publish, and verify real-time tariff reflection in Charge_IN mobile app.",
+        "steps": []
+    }
+]
+
+e2e_state = {
+    "is_running": False,
+    "workflow_id": "WF-01",
+    "status": "idle",
+    "current_step": 0,
+    "steps": [dict(s) for s in E2E_WORKFLOWS[0]["steps"]],
+    "context": {
+        "charger_id": "",
+        "station_name": "",
+        "ocpp_status": "",
+        "map_enabled": False,
+        "mobile_verified": False
+    },
+    "logs": [],
+    "start_time": None,
+    "duration": 0
+}
+e2e_lock = threading.Lock()
+
+def _emit_e2e_log(msg):
+    ts = datetime.now().strftime("%H:%M:%S")
+    line = f"[{ts}] {msg}"
+    e2e_state["logs"].append(line)
+    print(f"[E2E] {line}")
+
+@app.route("/api/e2e/workflows", methods=["GET"])
+def api_e2e_workflows():
+    return jsonify(E2E_WORKFLOWS)
+
+@app.route("/api/e2e/status", methods=["GET"])
+def api_e2e_status():
+    with e2e_lock:
+        dur = round(time.time() - e2e_state["start_time"], 1) if e2e_state["is_running"] and e2e_state["start_time"] else e2e_state["duration"]
+        
+        # Verify available screenshot files dynamically on disk
+        results_step1 = ROOT_DIR / "automation" / "results" / "e2e_step1"
+        results_step3 = ROOT_DIR / "automation" / "results" / "e2e_step3"
+
+        screenshot_map = {
+            0: results_step1 / "selenium-screenshot-1.png",
+            1: results_step1 / "step1_station_record_saved_successfully.png",
+            2: results_step1 / "step2_charger_record_saved_successfully.png",
+            3: results_step1 / "step2b_connector_record_saved_successfully.png",
+            4: results_step1 / "step3b_price_published_successfully.png",
+            5: results_step1 / "station_settings_configured.png",
+            6: results_step1 / "audit_history_verified.png",
+            7: results_step1 / "charger_verified_in_grid.png",
+            8: results_step3 / "step3_map_toggle_saved_successfully.png",
+        }
+        fallback_map = {
+            4: results_step1 / "step3_price_record_saved_successfully.png",
+            5: results_step1 / "step4_station_settings_record_saved_successfully.png",
+        }
+
+        for idx, s in enumerate(e2e_state["steps"]):
+            target_p = screenshot_map.get(idx)
+            if target_p and target_p.exists():
+                rel_path = target_p.relative_to(ROOT_DIR / "automation" / "results").as_posix()
+                s["screenshot"] = f"/reports/{rel_path}"
+            elif idx in fallback_map and fallback_map[idx].exists():
+                rel_path = fallback_map[idx].relative_to(ROOT_DIR / "automation" / "results").as_posix()
+                s["screenshot"] = f"/reports/{rel_path}"
+
+        # Sync with disk context file
+        ctx_file = ROOT_DIR / "e2e_context.json"
+        if ctx_file.exists():
+            try:
+                live_ctx = json.loads(ctx_file.read_text(encoding="utf-8"))
+                for k, v in live_ctx.items():
+                    e2e_state["context"][k] = v
+                if not e2e_state["is_running"]:
+                    if live_ctx.get("step1_status") == "PASSED":
+                        for i in range(7):
+                            e2e_state["steps"][i]["status"] = "passed"
+                    if live_ctx.get("step2_status") == "PASSED":
+                        e2e_state["steps"][7]["status"] = "passed"
+                    if live_ctx.get("step3_status") == "PASSED":
+                        e2e_state["steps"][8]["status"] = "passed"
+                    if live_ctx.get("step4_status") == "PASSED":
+                        e2e_state["steps"][9]["status"] = "passed"
+            except Exception:
+                pass
+
+        return jsonify({
+            "is_running": e2e_state["is_running"],
+            "workflow_id": e2e_state["workflow_id"],
+            "status": e2e_state["status"],
+            "current_step": e2e_state["current_step"],
+            "steps": e2e_state["steps"],
+            "context": e2e_state["context"],
+            "duration": dur,
+            "logs": e2e_state["logs"][-300:]
+        })
+
+@app.route("/api/e2e/run", methods=["POST"])
+def api_e2e_run():
+    global e2e_state
+    with e2e_lock:
+        if e2e_state["is_running"]:
+            return jsonify({"status": "error", "message": "An E2E workflow is already running."}), 400
+
+    data = request.get_json() or {}
+    workflow_id = data.get("workflow_id", "WF-01")
+    step_num = int(data.get("step", 0))
+    city = data.get("city", "")
+    headless = bool(data.get("headless", False))
+    device = data.get("device", "")
+
+    def _e2e_orchestrator_worker():
+        global e2e_state
+        with e2e_lock:
+            e2e_state["is_running"] = True
+            e2e_state["status"] = "running"
+            e2e_state["current_step"] = step_num if step_num > 0 else 1
+            e2e_state["start_time"] = time.time()
+            if step_num == 0 or step_num == 1:
+                e2e_state["logs"] = []
+                for s in e2e_state["steps"]:
+                    s["status"] = "pending"
+            elif 0 < step_num <= len(e2e_state["steps"]):
+                e2e_state["steps"][step_num - 1]["status"] = "running"
+
+        step_desc = f"Step {step_num}" if step_num > 0 else "Full Pipeline (Steps 1-3)"
+        _emit_e2e_log(f"🚀 [ORCHESTRATOR] Initialized Cross-Platform E2E for {step_desc}...")
+        if city:
+            _emit_e2e_log(f"🏙️ Target City Profile: '{city}'")
+        _emit_e2e_log(f"🖥️ Browser Mode: {'Headless' if headless else 'Visible Interactive Chrome'}")
+        if device:
+            _emit_e2e_log(f"📱 Target Device: '{device}'")
+
+        master_script = ROOT_DIR / "run_e2e_charger_flow.py"
+        cmd = [sys.executable, str(master_script), "--step", str(step_num), "--client", "chargein"]
+        if headless:
+            cmd.append("--headless")
+        else:
+            cmd.append("--visible")
+        if city:
+            cmd.extend(["--city", city])
+
+        try:
+            proc = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                cwd=str(ROOT_DIR)
+            )
+            for line in iter(proc.stdout.readline, ''):
+                if line:
+                    stripped = line.strip()
+                    _emit_e2e_log(stripped)
+                    # Dynamically detect step transitions and update step status in real-time
+                    with e2e_lock:
+                        # Phase 1 Sub-steps tracking
+                        if "STARTING STEP 1:" in stripped or "Login To Portal" in stripped or "Logging in" in stripped:
+                            e2e_state["steps"][0]["status"] = "running"
+                            e2e_state["current_step"] = 1
+                        elif "STEP 1 COMPLETE" in stripped or "step1_station_record_saved_successfully" in stripped or "Verify Charging Station Saved Successfully" in stripped:
+                            e2e_state["steps"][0]["status"] = "passed"
+                            e2e_state["steps"][1]["status"] = "passed"
+                            e2e_state["steps"][2]["status"] = "running"
+                            e2e_state["current_step"] = 3
+                        elif "STEP 2 COMPLETE" in stripped or "step2_charger_record_saved_successfully" in stripped:
+                            e2e_state["steps"][2]["status"] = "passed"
+                            e2e_state["steps"][3]["status"] = "running"
+                            e2e_state["current_step"] = 4
+                        elif "STEP 2B COMPLETE" in stripped or "step2b_connector_record_saved_successfully" in stripped:
+                            e2e_state["steps"][3]["status"] = "passed"
+                            e2e_state["steps"][4]["status"] = "running"
+                            e2e_state["current_step"] = 5
+                        elif "STEP 3 COMPLETE" in stripped or "Price Published" in stripped or "step3b_price_published" in stripped:
+                            e2e_state["steps"][4]["status"] = "passed"
+                            e2e_state["steps"][5]["status"] = "running"
+                            e2e_state["current_step"] = 6
+                        elif "STEP 4 COMPLETE" in stripped:
+                            e2e_state["steps"][5]["status"] = "running"
+                        elif "STEP 5 COMPLETE" in stripped:
+                            e2e_state["steps"][5]["status"] = "passed"
+                            e2e_state["steps"][6]["status"] = "running"
+                            e2e_state["current_step"] = 7
+                        elif "STEP 11 COMPLETE" in stripped or "ALL 11 STEPS COMPLETED" in stripped:
+                            e2e_state["steps"][6]["status"] = "passed"
+                        elif "STEP 1 PASSED" in stripped:
+                            for idx in range(7):
+                                e2e_state["steps"][idx]["status"] = "passed"
+                        elif "STEP 1 FAILED" in stripped:
+                            for idx in range(7):
+                                if e2e_state["steps"][idx]["status"] == "running":
+                                    e2e_state["steps"][idx]["status"] = "failed"
+                        # Phase 2 OCPP Simulator tracking
+                        elif "STARTING STEP 2:" in stripped:
+                            e2e_state["steps"][7]["status"] = "running"
+                            e2e_state["current_step"] = 8
+                        elif "STEP 2 PASSED" in stripped or "successfully brought ONLINE" in stripped:
+                            e2e_state["steps"][7]["status"] = "passed"
+                        elif "STEP 2 FAILED" in stripped:
+                            e2e_state["steps"][7]["status"] = "failed"
+                        # Phase 3 Map Toggle tracking
+                        elif "STARTING STEP 3:" in stripped:
+                            e2e_state["steps"][8]["status"] = "running"
+                            e2e_state["current_step"] = 9
+                        elif "STEP 3 PASSED" in stripped or "toggled ON for Station" in stripped:
+                            e2e_state["steps"][8]["status"] = "passed"
+                        elif "STEP 3 FAILED" in stripped:
+                            e2e_state["steps"][8]["status"] = "failed"
+                        # Phase 4 Mobile Appium tracking
+                        elif "STARTING STEP 4:" in stripped:
+                            e2e_state["steps"][9]["status"] = "running"
+                            e2e_state["current_step"] = 10
+                        elif "STEP 4 PASSED" in stripped:
+                            e2e_state["steps"][9]["status"] = "passed"
+            proc.wait()
+            exit_code = proc.returncode
+        except Exception as ex:
+            _emit_e2e_log(f"❌ Master script execution exception: {ex}")
+            exit_code = 1
+
+        with e2e_lock:
+            e2e_state["is_running"] = False
+            e2e_state["duration"] = round(time.time() - (e2e_state["start_time"] or time.time()), 2)
+            e2e_state["status"] = "completed" if exit_code == 0 else "failed"
+
+        _emit_e2e_log(f"🏁 E2E execution finished with status '{e2e_state['status']}' (Duration: {e2e_state['duration']}s).")
+
+    threading.Thread(target=_e2e_orchestrator_worker, daemon=True).start()
+    return jsonify({"status": "ok", "message": f"Launched E2E Step {step_num}."})
+    return jsonify({"status": "ok", "message": f"Launched E2E Step {step_num}."})
+
+@app.route("/api/e2e/stop", methods=["POST"])
+def api_e2e_stop():
+    with e2e_lock:
+        e2e_state["is_running"] = False
+        e2e_state["status"] = "aborted"
+    _emit_e2e_log("🛑 E2E Workflow aborted by user.")
+    return jsonify({"status": "ok", "message": "E2E Workflow stopped."})
+
+# ==============================================================================
+# 5. REPORTS SERVING
+# ==============================================================================
+@app.route("/reports/<path:filename>")
+def serve_general_report(filename):
+    # Try automation/results first, then appium/reports
+    for d in [str(RESULTS_DIR), str(APPIUM_DIR / "reports")]:
+        p = os.path.join(d, filename)
+        if os.path.exists(p):
+            return send_file(p)
+    return "Report not found", 404
+
+@app.route("/reports/executive")
+def serve_web_executive_report():
+    client = request.args.get("client", "chargein")
+    p = os.path.join(RESULTS_DIR, client, "Executive_Report.html")
+    if os.path.exists(p):
+        return send_file(p)
+    # Check general results
+    p2 = os.path.join(RESULTS_DIR, "Executive_Report.html")
+    if os.path.exists(p2):
+        return send_file(p2)
+    return f"Executive Report for client '{client}' not generated yet.", 404
+
+@app.route("/report")
+@app.route("/report.html")
+def serve_mobile_report():
+    p = APPIUM_DIR / "reports" / "report.html"
+    if p.exists():
+        return send_file(str(p))
+    return "Mobile test report not generated yet.", 404
+
+# ==============================================================================
+# 5b. REGRESSION TEST CASES & RE-VERIFICATION
+# ==============================================================================
+REGRESSION_FILE = ROOT_DIR / "regression_tests.json"
+
+regression_execution_state = {
+    "status": "idle",
+    "active_test": None,
+    "logs": [],
+    "start_time": None,
+    "duration": 0
+}
+regression_lock = threading.Lock()
+
+def _emit_regression_log(msg):
+    ts = datetime.now().strftime("%H:%M:%S")
+    with regression_lock:
+        regression_execution_state["logs"].append(f"[{ts}] {msg}")
+        if len(regression_execution_state["logs"]) > 200:
+            regression_execution_state["logs"].pop(0)
+
+@app.route("/api/regression/tests", methods=["GET"])
+def api_get_regression_tests():
+    if REGRESSION_FILE.exists():
+        try:
+            items = json.loads(REGRESSION_FILE.read_text(encoding="utf-8"))
+            return jsonify(items)
+        except Exception as e:
+            return jsonify({"status": "error", "message": str(e)}), 500
+    return jsonify([])
+
+@app.route("/api/regression/status", methods=["GET"])
+def api_regression_status():
+    with regression_lock:
+        return jsonify({
+            "status": regression_execution_state["status"],
+            "active_test": regression_execution_state["active_test"],
+            "logs": regression_execution_state["logs"],
+            "duration": round(time.time() - regression_execution_state["start_time"], 1) if regression_execution_state["start_time"] else 0
+        })
+
+@app.route("/api/regression/run", methods=["POST"])
+def api_run_regression():
+    data = request.get_json() or {}
+    test_id = data.get("test_id", "RTC-032")
+    
+    with regression_lock:
+        if regression_execution_state["status"] == "running":
+            return jsonify({"status": "error", "message": "A regression re-verification is already running."}), 400
+        regression_execution_state["status"] = "running"
+        regression_execution_state["active_test"] = test_id
+        regression_execution_state["logs"] = []
+        regression_execution_state["start_time"] = time.time()
+    
+    def _worker():
+        _emit_regression_log(f"Starting automated re-verification for {test_id} on connected device...")
+        script_path = str(APPIUM_DIR / "reverify_bug032.py")
+        py_exe = str(APPIUM_DIR / "venv" / "Scripts" / "python.exe")
+        if not os.path.exists(py_exe):
+            py_exe = sys.executable
+        
+        proc = subprocess.Popen(
+            [py_exe, "-u", script_path],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            bufsize=1
+        )
+        
+        for line in iter(proc.stdout.readline, ''):
+            if line:
+                _emit_regression_log(line.rstrip())
+        proc.stdout.close()
+        rc = proc.wait()
+        
+        with regression_lock:
+            regression_execution_state["status"] = "completed" if rc == 0 else "failed"
+        
+        try:
+            if REGRESSION_FILE.exists():
+                r_tests = json.loads(REGRESSION_FILE.read_text(encoding="utf-8"))
+                for t in r_tests:
+                    if t.get("id") == test_id or t.get("test_case_id") == test_id:
+                        t["last_run"] = datetime.now().strftime("%Y-%m-%d %H:%M")
+                        t["last_result"] = "PASSED" if rc == 0 else "FAILED"
+                        t["status"] = "verified_fixed" if rc == 0 else "pending_fix"
+                REGRESSION_FILE.write_text(json.dumps(r_tests, indent=2, ensure_ascii=False), encoding="utf-8")
+        except Exception as e:
+            _emit_regression_log(f"Failed to update regression_tests.json: {e}")
+        
+        _emit_regression_log(f"Re-verification finished with return code {rc} ({'PASSED' if rc == 0 else 'DEFECT STILL PRESENT'}).")
+
+    threading.Thread(target=_worker, daemon=True).start()
+    return jsonify({"status": "ok", "message": f"Re-verification launched for {test_id}"})
+
+@app.after_request
+def add_no_cache_headers(response):
+    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "0"
+    return response
+
+# ==============================================================================
+# 6. ROOT DASHBOARD RENDERER
+# ==============================================================================
+@app.route("/")
+def index():
+    reg_count = 1
+    if REGRESSION_FILE.exists():
+        try:
+            reg_count = len(json.loads(REGRESSION_FILE.read_text(encoding="utf-8")))
+        except Exception:
+            pass
+
+    raw_bugs = bugs_page.load_index() if bugs_page else []
+    if not raw_bugs:
+        idx_file = BUGS_DIR / "bugs_index.json"
+        if idx_file.exists():
+            try:
+                raw_bugs = json.loads(idx_file.read_text(encoding="utf-8"))
+            except Exception:
+                raw_bugs = []
+
+    import re
+    def _num(b):
+        m = re.search(r'\d+', str(b.get("bug_id", "")))
+        return int(m.group(0)) if m else 0
+    raw_bugs.sort(key=_num, reverse=True)
+
+    for b in raw_bugs:
+        if not b.get("priority"):
+            try:
+                f = Path(b.get("folder", "")) / "bug.json"
+                if f.exists():
+                    d = json.loads(f.read_text(encoding="utf-8"))
+                    b["priority"] = d.get("priority", "Medium")
+            except Exception:
+                b["priority"] = "Medium"
+
+    sp_logged_count = sum(1 for b in raw_bugs if b.get("sharepoint_item_id") or b.get("status") == "logged")
+    discarded_count = sum(1 for b in raw_bugs if b.get("status") == "discarded")
+    local_drafts_count = len(raw_bugs) - sp_logged_count - discarded_count
+
+    return render_template(
+        "cockpit.html",
+        web_clients=get_web_clients()[0],
+        total_mobile_tests=len(CHARGEIN_ANDROID_TESTS),
+        mobile_tests=CHARGEIN_ANDROID_TESTS,
+        e2e_workflows=E2E_WORKFLOWS,
+        total_bugs=len(raw_bugs),
+        bugs_list=raw_bugs,
+        sp_logged_count=sp_logged_count,
+        local_drafts_count=local_drafts_count,
+        discarded_count=discarded_count,
+        total_regression=reg_count,
+        cache_bust=int(time.time())
+    )
+
+if __name__ == "__main__":
+    port = int(os.environ.get("RUNNER_PORT", 5050))
+    print("\n" + "=" * 65)
+    print("  ⚡ ELECTREEFI UNIFIED TEST COCKPIT v3.0 (AUTONOMOUS ORCHESTRATOR)")
+    print(f"  🌐 Local Access URL: http://127.0.0.1:{port}")
+    print(f"  📱 Architecture:     Web (Robot) • Mobile (Appium) • E2E Workflows")
+    print(f"  🐞 Defect Tracker:   Connected to SharePoint (List: Portal-Issues-V2)")
+    print("=" * 65 + "\n")
+    app.run(host="0.0.0.0", port=port, debug=False, threaded=True)

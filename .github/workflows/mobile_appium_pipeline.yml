@@ -1,0 +1,90 @@
+name: Mobile Automation Pipeline (Appium)
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Target Mobile Platform'
+        required: true
+        default: 'Android'
+        type: choice
+        options:
+          - Android
+          - iOS
+      client:
+        description: 'Client app under test'
+        required: true
+        default: 'Charge_IN'
+        type: choice
+        options:
+          - Charge_IN
+          - ElectreeFi
+          - Vida
+      test_suite:
+        description: 'Target test suite or path (default: all Android tests)'
+        required: true
+        default: 'all'
+        type: string
+  push:
+    branches:
+      - main
+    paths:
+      - 'Appium/**'
+
+jobs:
+  run-mobile-tests:
+    name: Execute Mobile Appium Test Suite
+    runs-on: [self-hosted, Windows, X64]
+    defaults:
+      run:
+        shell: powershell
+
+    steps:
+      - name: Checkout Repository Code
+        uses: actions/checkout@v4
+
+      - name: Verify Environment and Hardware Devices
+        run: |
+          Write-Host "Checking Android ADB devices..."
+          adb devices -l
+          Write-Host "Checking iOS devices..."
+          $GoIos = "D:\ElectreeFi\Automation\Appium\tools\go-ios\ios.exe"
+          if (Test-Path $GoIos) {
+            & $GoIos list
+          } else {
+            Write-Host "go-ios utility not found, skipping iOS device probe"
+          }
+
+      - name: Check and Start Appium Server
+        run: |
+          $AppiumPort = 4723
+          $PortCheck = Test-NetConnection -ComputerName 127.0.0.1 -Port $AppiumPort -WarningAction SilentlyContinue
+          if ($PortCheck.TcpTestSucceeded) {
+            Write-Host "Appium server is already running on port $AppiumPort"
+          } else {
+            Write-Host "Starting Appium server on port $AppiumPort..."
+            Start-Process -FilePath "appium" -ArgumentList "--port 4723 --relaxed-security" -WindowStyle Minimized
+            Start-Sleep -Seconds 5
+          }
+
+      - name: Execute Android Appium Tests
+        if: github.event.inputs.platform == 'Android' || github.event.inputs.platform == ''
+        run: |
+          Set-Location D:\ElectreeFi\Automation\Appium
+          $env:JAVA_HOME = "C:\Program Files\Java\jdk-21.0.11"
+          $env:ANDROID_HOME = "D:\Android\Sdk"
+          $env:ANDROID_SDK_ROOT = "D:\Android\Sdk"
+
+          Write-Host "Executing Android tests..."
+          .\run_android_tests.ps1
+
+      - name: Publish Mobile Test Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appium-mobile-results-${{ github.run_id }}
+          path: |
+            D:\ElectreeFi\Automation\Appium\reports\**\*.html
+            D:\ElectreeFi\Automation\Appium\reports\**\*.png
+            D:\ElectreeFi\Automation\Appium\reports\**\*.xml
+          if-no-files-found: warn

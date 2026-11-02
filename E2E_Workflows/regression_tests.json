@@ -1,0 +1,41 @@
+[
+  {
+    "id": "RTC-032",
+    "test_case_id": "RTC-032",
+    "bug_id": "BUG-032",
+    "sharepoint_item_id": "9224",
+    "sharepoint_url": "https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=9224",
+    "title": "[Wallet] Discrepancy between Wallet Tab and Charger Popup: Inconsistent Logos (Lightning vs Mahindra Twin Peaks), Titles ('Wallet' vs 'Mahindra Wallet'), and Navigation Stack",
+    "module": "Wallet & Station Details",
+    "platform": "Android",
+    "status": "pending_fix",
+    "last_result": "FAILED",
+    "last_run": "2026-10-29 12:04",
+    "description": "Verify whether clicking 'GO TO WALLET' on the 'Please activate wallet' charger popup opens a unified wallet activation screen identical to the bottom navigation 'Wallet' tab, with matching branding logo (ElectreeFi lightning vs Mahindra Twin Peaks), screen title ('Wallet'), CTA button text ('Activate Wallet'), and active bottom navigation tabs.",
+    "precondition": [
+      "Charge_IN app installed and logged in on Android device.",
+      "Wallet is in inactive state for user account.",
+      "Station 'ChargeIN Gurgaon Hub 155040' is online with Available connector."
+    ],
+    "steps": [
+      "1. Tap 'Wallet' tab in bottom navigation bar and observe ElectreeFi lightning logo, title, and CTA label.",
+      "2. Return to Home map and tap search filter.",
+      "3. In search filter, enter starting 3-4 characters of station name ('Char') and select 'ChargeIN Gurgaon Hub 155040' from suggestions.",
+      "4. Tap available connector ('TYPE-2 AC Connector 1 PCS155040') to trigger 'Please activate wallet' dialog.",
+      "5. Tap 'GO TO WALLET' button.",
+      "6. Compare brand logo (Mahindra Twin Peaks vs Lightning), title ('Mahindra Wallet' vs 'Wallet'), CTA button ('Activate Mahindra Wallet' vs 'Activate Wallet'), top toolbar, and bottom navigation."
+    ],
+    "expected_result": "Both paths lead to a unified Wallet screen with consistent branding logo, title 'Wallet', CTA button 'Activate Wallet', and active bottom navigation bar.",
+    "actual_result": "Divergent screens: direct tab has lightning logo, 'Wallet', and 'Activate Wallet' with bottom nav, whereas popup launches standalone RazorPayIntroActivity titled 'Mahindra Wallet' with Mahindra Twin Peaks logo, 'Activate Mahindra Wallet', and no bottom nav.",
+    "verification_script": "D:\\ElectreeFi\\appium\\reverify_bug032.py",
+    "comparison_image": "/bugs/BUG-032/file/step6_wallet_screens_comparison.png",
+    "attachments": [
+      "step1_direct_wallet.png",
+      "step2_filter_search_dropdown.png",
+      "step3_station_details.png",
+      "step4_activate_wallet_popup.png",
+      "step5_external_photo_mahindra_wallet.png",
+      "step6_wallet_screens_comparison.png"
+    ]
+  }
+]

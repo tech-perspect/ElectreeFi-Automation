@@ -1,0 +1,342 @@
+{
+  "list_title": "Portal-Issues-V2",
+  "list_id": "b7378358-6e26-4a40-9113-f0db6d1852d9",
+  "item_count": 9004,
+  "attachments_on": true,
+  "read_at": "2026-10-13T16:22:26",
+  "fields": [
+    {
+      "title": "Title",
+      "internal_name": "Title",
+      "type": "Text",
+      "required": true,
+      "default": null,
+      "choices": null,
+      "lookup_list": null,
+      "rich_text": null
+    },
+    {
+      "title": "Client - Platform Name",
+      "internal_name": "Client_x0020__x002d__x0020_Platf",
+      "type": "Choice",
+      "required": true,
+      "default": "ElectreeFi",
+      "choices": [
+        "ElectreeFi",
+        "ProCharge",
+        "EVFast",
+        "IOCL",
+        "ELCOP",
+        "EVAMP",
+        "ION-Charge",
+        "CESL",
+        "SIPRADI",
+        "MAHINDRA",
+        "HYUNDAI",
+        "HEROMOTOCORP",
+        "VINFAST",
+        "MINDA",
+        "HAVELLS",
+        "TIREX",
+        "ChargeIn",
+        "Customer Support"
+      ],
+      "lookup_list": null,
+      "rich_text": null
+    },
+    {
+      "title": "Assigned To",
+      "internal_name": "AssignedTo",
+      "type": "User",
+      "required": true,
+      "default": null,
+      "choices": null,
+      "lookup_list": "{02172bdd-9b76-4932-822e-017bcd849542}",
+      "rich_text": null
+    },
+    {
+      "title": "Priority",
+      "internal_name": "Priority",
+      "type": "Choice",
+      "required": false,
+      "default": "(4) High",
+      "choices": [
+        "(1) Immediate (has to be done immediately)",
+        "(2) Critical (has to go in next release)",
+        "(3) Critical (has to go in next to next release)",
+        "(4) High",
+        "(5) Medium",
+        "(6) Low"
+      ],
+      "lookup_list": null,
+      "rich_text": null
+    },
+    {
+      "title": "Version on which this has to be done",
+      "internal_name": "Version_x0020_on_x0020_which_x000",
+      "type": "Choice",
+      "required": true,
+      "default": "1.2.1.6",
+      "choices": [
+        "1.2.1.4",
+        "1.2.1.5",
+        "1.2.1.6",
+        "1.2.1.7",
+        "1.2.1.8",
+        "1.2.1.9",
+        "1.2.2.0"
+      ],
+      "lookup_list": null,
+      "rich_text": null
+    },
+    {
+      "title": "Instance on which issues found",
+      "internal_name": "Instance_x0020_on_x0020_which_x0",
+      "type": "Choice",
+      "required": true,
+      "default": "STAGING",
+      "choices": [
+        "STAGING",
+        "PRODUCTION"
+      ],
+      "lookup_list": null,
+      "rich_text": null
+    },
+    {
+      "title": "Description",
+      "internal_name": "Comment",
+      "type": "Note",
+      "required": false,
+      "default": null,
+      "choices": null,
+      "lookup_list": null,
+      "rich_text": true
+    },
+    {
+      "title": "Category",
+      "internal_name": "Category",
+      "type": "Choice",
+      "required": false,
+      "default": "Issue",
+      "choices": [
+        "Issue",
+        "Suggestion",
+        "New Task",
+        "Client Feedback"
+      ],
+      "lookup_list": null,
+      "rich_text": null
+    },
+    {
+      "title": "Due Date",
+      "internal_name": "DueDate",
+      "type": "DateTime",
+      "required": false,
+      "default": null,
+      "choices": null,
+      "lookup_list": null,
+      "rich_text": null
+    },
+    {
+      "title": "Related Issues",
+      "internal_name": "RelatedIssues",
+      "type": "LookupMulti",
+      "required": false,
+      "default": null,
+      "choices": null,
+      "lookup_list": "{b7378358-6e26-4a40-9113-f0db6d1852d9}",
+      "rich_text": null
+    },
+    {
+      "title": "Comments",
+      "internal_name": "V3Comments",
+      "type": "Note",
+      "required": false,
+      "default": null,
+      "choices": null,
+      "lookup_list": null,
+      "rich_text": true
+    },
+    {
+      "title": "Issue Status",
+      "internal_name": "Status",
+      "type": "Choice",
+      "required": false,
+      "default": "(1) Active",
+      "choices": [
+        "(1) Active",
+        "(2) Resolved",
+        "(3) On Hold",
+        "(4) Closed",
+        "(5) Invalid",
+        "(6) Re-Open",
+        "(7) Duplicate",
+        "(8) Tested on staging and working fine, to be tested on production",
+        "(9) Tested and Closed on Production"
+      ],
+      "lookup_list": null,
+      "rich_text": null
+    },
+    {
+      "title": "Issue with which platform",
+      "internal_name": "Issuewithwhichplatform",
+      "type": "Choice",
+      "required": false,
+      "default": "WEB",
+      "choices": [
+        "WEB",
+        "ANDROID",
+        "IOS",
+        "POS DEVICE",
+        "CUSTOMER SUPPORT",
+        "CUSTOMER SUPPORT INTELLIGENCE/AI"
+      ],
+      "lookup_list": null,
+      "rich_text": null
+    },
+    {
+      "title": "Tested On",
+      "internal_name": "Tested_x0020_On",
+      "type": "Choice",
+      "required": true,
+      "default": "EVSP-STAGING",
+      "choices": [
+        "EVSP-STAGING",
+        "EVSP-PRODUCTION",
+        "HMIL-STAGING",
+        "HMIL-PRODUCTION",
+        "MAHI-STAGING",
+        "MAHI-PRODUCTION",
+        "IOCL-PRODUCTION",
+        "HMCL-DEV",
+        "HMCL-PROD"
+      ],
+      "lookup_list": null,
+      "rich_text": null
+    },
+    {
+      "title": "Version on which Issue fixed",
+      "internal_name": "Version_x0020_on_x0020_which_x00",
+      "type": "Choice",
+      "required": false,
+      "default": "1.2.1.5",
+      "choices": [
+        "1.2.1.2",
+        "1.2.1.3",
+        "1.2.1.4",
+        "1.2.1.5",
+        "1.2.1.6",
+        "1.2.1.7",
+        "1.2.1.8"
+      ],
+      "lookup_list": null,
+      "rich_text": null
+    },
+    {
+      "title": "Production Branch this was tested",
+      "internal_name": "Production_x0020_Branch_x0020_th",
+      "type": "Choice",
+      "required": false,
+      "default": null,
+      "choices": [
+        "V12.0.7",
+        "V12.0.8",
+        "V1.2.0.9",
+        "V1.2.1.0",
+        "V1.2.1.1"
+      ],
+      "lookup_list": null,
+      "rich_text": null
+    },
+    {
+      "title": "Reviewed",
+      "internal_name": "Reviewed",
+      "type": "Boolean",
+      "required": false,
+      "default": "0",
+      "choices": null,
+      "lookup_list": null,
+      "rich_text": null
+    },
+    {
+      "title": "Verification Status",
+      "internal_name": "Verification_x0020_Status",
+      "type": "Choice",
+      "required": false,
+      "default": "Not Verified by anyone",
+      "choices": [
+        "Not Verified by anyone",
+        "Verified by QA before resolving",
+        "Can be verified only on Staging"
+      ],
+      "lookup_list": null,
+      "rich_text": null
+    },
+    {
+      "title": "Verified After Deployment",
+      "internal_name": "Verified_x0020_After_x0020_Deplo",
+      "type": "MultiChoice",
+      "required": false,
+      "default": "Not validated",
+      "choices": [
+        "ElectreeFi Production",
+        "Vinfast Production",
+        "Minda Production",
+        "Mahindra MPC Production",
+        "Mahindra ME4U Production",
+        "IOCL Production",
+        "Hyundai Production",
+        "HMCL Production",
+        "Not validated"
+      ],
+      "lookup_list": null,
+      "rich_text": null
+    },
+    {
+      "title": "Issue fix type",
+      "internal_name": "Issue_x0020_fixed",
+      "type": "Choice",
+      "required": false,
+      "default": "Code level fix",
+      "choices": [
+        "Code level fix",
+        "SP fix",
+        "Data Script",
+        "UI Fix",
+        "Mobile App Side Fix"
+      ],
+      "lookup_list": null,
+      "rich_text": null
+    },
+    {
+      "title": "ID",
+      "internal_name": "ID",
+      "type": "Counter",
+      "required": false,
+      "default": null,
+      "choices": null,
+      "lookup_list": null,
+      "rich_text": null
+    },
+    {
+      "title": "Content Type",
+      "internal_name": "ContentType",
+      "type": "Computed",
+      "required": false,
+      "default": null,
+      "choices": null,
+      "lookup_list": null,
+      "rich_text": null
+    },
+    {
+      "title": "Attachments",
+      "internal_name": "Attachments",
+      "type": "Attachments",
+      "required": false,
+      "default": null,
+      "choices": null,
+      "lookup_list": null,
+      "rich_text": null
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+# Virtual environment
+venv/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Robot Framework logs and reports
+results/*.html
+results/*.xml
+results/*.png
+log.html
+report.html
+output.xml
+*.log
+
+# IDE & OS files
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

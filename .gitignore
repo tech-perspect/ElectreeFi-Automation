@@ -1,0 +1,52 @@
+# Python Environments & Cache
+*venv*/
+*env*/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.pytest_cache/
+
+# Binary Installation Packages, Binaries & Builds
+*.apk
+*.aab
+*.ipa
+*.zip
+*.tar.gz
+*.exe
+Appium/apps/
+Appium/builds/
+Appium/tools/go-ios/*.zip
+Appium/tools/wda/*.zip
+Appium/tools/wda/*.ipa
+
+# Test Execution Outputs and Run Histories
+results/
+RobotFramework/results/
+Appium/reports/
+Appium/reports/android_runs/
+output.xml
+log.html
+report.html
+
+# Mobile / Appium Logs and Media
+Appium/logs/
+Appium/screenshots/
+Appium/results/
+*.log
+*.png
+*.jpg
+*.jpeg
+
+# Operating System & IDE files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Local sensitive environment overrides
+.env
+local_config.json

@@ -1,0 +1,1284 @@
+
+// ==============================================================================
+// TEST COVERAGE AND SPECIFICATION INSPECTOR
+// ==============================================================================
+function toggleTestCoverage(testId) {
+    const el = document.getElementById(`cov-${testId}`);
+    if (el) {
+        const isHidden = (el.style.display === 'none' || !el.style.display);
+        el.style.display = isHidden ? 'block' : 'none';
+    }
+}
+
+function toggleAllMobileCoverage(expand) {
+    document.querySelectorAll('.mobile-test-coverage').forEach(el => {
+        el.style.display = expand ? 'block' : 'none';
+    });
+}
+
+/* ==============================================================================
+   ElectreeFi Unified Cockpit v3.0 - Frontend Orchestration Engine
+   ============================================================================== */
+
+let activeTab = 'web';
+let activeWebClient = 'chargein';
+let webHeadless = true;
+let webEventSource = null;
+let currentWebModules = [];
+
+// ==============================================================================
+// 1. MASTER NAVIGATION TABS
+// ==============================================================================
+function switchTab(tabId) {
+    activeTab = tabId;
+    window.location.hash = tabId;
+    document.querySelectorAll('.nav-tab').forEach(t => {
+        t.classList.toggle('active', t.getAttribute('data-tab') === tabId);
+    });
+    document.querySelectorAll('.tab-content').forEach(c => {
+        c.classList.toggle('active', c.id === `tabContent-${tabId}`);
+    });
+
+    if (tabId === 'bugs') {
+        loadBugsTable();
+    } else if (tabId === 'regression') {
+        loadRegressionTests();
+    }
+}
+
+// ==============================================================================
+// 2. WEB AUTOMATION (ROBOT FRAMEWORK)
+// ==============================================================================
+function selectWebClient(clientKey) {
+    activeWebClient = clientKey;
+    document.querySelectorAll('#webClientChips .chip-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.textContent.toLowerCase().includes(clientKey));
+    });
+    loadWebTests(clientKey);
+}
+
+function setWebHeadless(val) {
+    webHeadless = val;
+    document.getElementById('btnWebHeadless').classList.toggle('active', val);
+    document.getElementById('btnWebVisible').classList.toggle('active', !val);
+}
+
+async function loadWebTests(client = 'chargein') {
+    const listEl = document.getElementById('webTestsList');
+    listEl.innerHTML = '<div class="loading-shimmer">Scanning Robot test suites from D:\\ElectreeFi\\automation\\tests...</div>';
+
+    try {
+        const res = await fetch(`/api/web/tests?client=${client}`);
+        const data = await res.json();
+        currentWebModules = data.modules || [];
+        document.getElementById('webCountBadge').textContent = data.total_tests || 0;
+        renderWebModules(currentWebModules);
+    } catch (e) {
+        listEl.innerHTML = `<div class="term-line text-danger">Failed to discover web tests: ${e}</div>`;
+    }
+}
+
+function renderWebModules(modules) {
+    const listEl = document.getElementById('webTestsList');
+    if (!modules || modules.length === 0) {
+        listEl.innerHTML = '<div class="term-line dim">No test suites found for this client.</div>';
+        return;
+    }
+
+    let html = '';
+    modules.forEach((mod, mIdx) => {
+        const tests = mod.tests || [];
+        const modName = mod.module_name || mod.name || 'Test Module';
+        const modIcon = mod.icon || '📁';
+        html += `
+        <div class="web-mod-group" style="margin-bottom: 12px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                <label style="font-weight: 700; color: #38bdf8; font-size: 13px; display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" class="web-suite-chk" data-suite="${modName}" onchange="toggleSuiteTests(this, '${modName}')" checked>
+                    ${modIcon} ${modName} (${tests.length})
+                </label>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 4px; padding-left: 20px;">
+        `;
+        tests.forEach(t => {
+            const testName = t.name || t.test_name || 'Test';
+            const testSev = t.severity || '';
+            html += `
+                <label style="display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #cbd5e1; cursor: pointer; padding: 3px 0;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <input type="checkbox" class="web-test-chk" data-suite="${modName}" value="${testName}" checked>
+                        <span>${testName}</span>
+                    </div>
+                    ${testSev ? `<span class="test-sev sev-s2">${testSev}</span>` : ''}
+                </label>
+            `;
+        });
+        html += `</div></div>`;
+    });
+    listEl.innerHTML = html;
+}
+
+function toggleSuiteTests(suiteChk, suiteName) {
+    const checked = suiteChk.checked;
+    document.querySelectorAll(`.web-test-chk[data-suite="${suiteName}"]`).forEach(chk => chk.checked = checked);
+}
+
+function selectAllWebTests(checked) {
+    document.querySelectorAll('.web-suite-chk, .web-test-chk').forEach(chk => chk.checked = checked);
+}
+
+function selectWebPreset(preset) {
+    selectAllWebTests(false);
+    const kw = preset.toLowerCase();
+    document.querySelectorAll('.web-test-chk').forEach(chk => {
+        if (chk.value.toLowerCase().includes(kw) || (chk.getAttribute('data-suite') || '').toLowerCase().includes(kw)) {
+            chk.checked = true;
+            // Also check parent suite
+            const pSuite = document.querySelector(`.web-suite-chk[data-suite="${chk.getAttribute('data-suite')}"]`);
+            if (pSuite) pSuite.checked = true;
+        }
+    });
+}
+
+function filterWebTests() {
+    const q = document.getElementById('webSearchInput').value.toLowerCase();
+    document.querySelectorAll('.web-mod-group').forEach(grp => {
+        let matchCount = 0;
+        grp.querySelectorAll('.web-test-chk').forEach(tChk => {
+            const matches = tChk.value.toLowerCase().includes(q);
+            tChk.parentElement.style.display = matches ? 'flex' : 'none';
+            if (matches) matchCount++;
+        });
+        grp.style.display = (matchCount > 0 || q === '') ? 'block' : 'none';
+    });
+}
+
+async function runWebTests() {
+    const selected = [];
+    document.querySelectorAll('.web-test-chk:checked').forEach(c => selected.push(c.value));
+    if (selected.length === 0) {
+        alert('Please select at least one web test scenario.');
+        return;
+    }
+
+    const payload = {
+        tests: selected,
+        headless: webHeadless,
+        env: document.getElementById('webEnvSelect').value,
+        client: activeWebClient,
+        browser: 'chrome'
+    };
+
+    document.getElementById('btnRunWeb').disabled = true;
+    document.getElementById('btnStopWeb').disabled = false;
+    document.getElementById('webTerminalBody').innerHTML = '';
+
+    try {
+        const res = await fetch('/api/web/run', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const d = await res.json();
+        if (!d.success) {
+            alert(d.message || 'Error launching web run.');
+        } else {
+            connectWebSSE();
+        }
+    } catch (e) {
+        alert(`Failed to trigger web tests: ${e}`);
+    }
+}
+
+async function stopWebTests() {
+    try {
+        await fetch('/api/web/stop', { method: 'POST' });
+    } catch (e) {
+        console.error('Stop error:', e);
+    }
+}
+
+function connectWebSSE() {
+    if (webEventSource) {
+        webEventSource.close();
+    }
+    webEventSource = new EventSource('/api/web/stream');
+    const term = document.getElementById('webTerminalBody');
+
+    webEventSource.onmessage = (e) => {
+        if (!e.data || e.data.startsWith(': ping')) return;
+        try {
+            const parsed = JSON.parse(e.data);
+            if (parsed.type === 'done') {
+                document.getElementById('btnRunWeb').disabled = false;
+                document.getElementById('btnStopWeb').disabled = true;
+            }
+        } catch (_) {}
+
+        const line = document.createElement('div');
+        line.className = 'term-line';
+        line.textContent = e.data;
+        term.appendChild(line);
+        term.scrollTop = term.scrollHeight;
+    };
+}
+
+async function pollWebStatus() {
+    try {
+        const res = await fetch('/api/web/status');
+        const d = await res.json();
+        const badge = document.getElementById('webStatusBadge');
+        const title = document.getElementById('webStatusTitle');
+        const sub = document.getElementById('webStatusSub');
+
+        if (d.is_running) {
+            badge.className = 'status-indicator-badge running';
+            badge.textContent = 'RUNNING';
+            title.textContent = 'Robot Framework Executing...';
+            sub.textContent = `Streaming live console logs (${d.log_lines} lines logged)`;
+            document.getElementById('btnRunWeb').disabled = true;
+            document.getElementById('btnStopWeb').disabled = false;
+        } else {
+            document.getElementById('btnRunWeb').disabled = false;
+            document.getElementById('btnStopWeb').disabled = true;
+            if (d.status === 'completed') {
+                badge.className = 'status-indicator-badge completed';
+                badge.textContent = 'PASSED';
+                title.textContent = 'Execution Complete';
+            } else if (d.status === 'failed') {
+                badge.className = 'status-indicator-badge failed';
+                badge.textContent = 'FAILED';
+                title.textContent = 'Execution Failed';
+            } else {
+                badge.className = 'status-indicator-badge idle';
+                badge.textContent = 'IDLE';
+                title.textContent = 'Robot Framework Engine Idle';
+            }
+        }
+
+        document.getElementById('webMetricDuration').textContent = `${d.duration}s`;
+        document.getElementById('webMetricExit').textContent = d.exit_code !== null ? d.exit_code : '-';
+    } catch (_) {}
+}
+
+function clearWebLogs() { document.getElementById('webTerminalBody').innerHTML = ''; }
+function copyWebLogs() {
+    navigator.clipboard.writeText(document.getElementById('webTerminalBody').innerText);
+    alert('Web logs copied to clipboard.');
+}
+function openWebReport() { window.open('/reports/executive', '_blank'); }
+
+// ==============================================================================
+// 3. MOBILE AUTOMATION (APPIUM)
+// ==============================================================================
+function updateRunButtonCount() {
+    let count = 0;
+    document.querySelectorAll('.mobile-test-item').forEach(item => {
+        if (item.style.display !== 'none') {
+            const chk = item.querySelector('.mobile-chk');
+            if (chk && chk.checked) count++;
+        }
+    });
+    const btn = document.getElementById('btnRunMobile');
+    if (btn) {
+        btn.innerHTML = `<span>🚀</span> Run Selected Mobile Tests (${count})`;
+    }
+}
+
+function filterMobileCategory(cat) {
+    document.querySelectorAll('#mobileFilterPills .pill').forEach(p => {
+        p.classList.toggle('active', p.textContent.toLowerCase().includes(cat));
+    });
+
+    document.querySelectorAll('.mobile-test-item').forEach(item => {
+        const mod = (item.getAttribute('data-module') || '').toLowerCase();
+        const matches = (cat === 'all' || mod.includes(cat));
+        item.style.display = matches ? 'flex' : 'none';
+        
+        // Auto-check visible cards and uncheck hidden ones for the active filter
+        const chk = item.querySelector('.mobile-chk');
+        if (chk) {
+            chk.checked = matches;
+        }
+    });
+    updateRunButtonCount();
+}
+
+function filterMobileCards() {
+    const q = document.getElementById('mobileSearchInput').value.toLowerCase();
+    document.querySelectorAll('.mobile-test-item').forEach(item => {
+        const text = item.innerText.toLowerCase();
+        const matches = text.includes(q);
+        item.style.display = matches ? 'flex' : 'none';
+        const chk = item.querySelector('.mobile-chk');
+        if (chk) {
+            chk.checked = matches;
+        }
+    });
+    updateRunButtonCount();
+}
+
+function selectAllMobileTests(checked) {
+    document.querySelectorAll('.mobile-chk').forEach(c => {
+        const item = c.closest('.mobile-test-item');
+        if (item && item.style.display !== 'none') {
+            c.checked = checked;
+        }
+    });
+    updateRunButtonCount();
+}
+
+async function runSelectedMobileTests() {
+    const tests = [];
+    document.querySelectorAll('.mobile-test-item').forEach(item => {
+        if (item.style.display !== 'none') {
+            const chk = item.querySelector('.mobile-chk');
+            if (chk && chk.checked) {
+                tests.push(chk.value);
+            }
+        }
+    });
+    if (tests.length === 0) {
+        alert('Please select at least one visible mobile test case.');
+        return;
+    }
+    executeMobile(tests);
+}
+
+function runSingleMobileTest(testId) {
+    executeMobile([testId]);
+}
+
+async function executeMobile(tests) {
+    document.getElementById('btnRunMobile').disabled = true;
+    document.getElementById('btnStopMobile').disabled = false;
+    document.getElementById('mobileTerminalBody').innerHTML = '';
+
+    // Clear previous card status tags
+    document.querySelectorAll('.mobile-test-item').forEach(item => {
+        item.classList.remove('item-executing', 'item-passed', 'item-failed');
+        const tag = item.querySelector('.test-status-tag');
+        if (tag) tag.remove();
+        const playBtn = item.querySelector('.btn-single-run');
+        if (playBtn) playBtn.textContent = '▶';
+    });
+
+    try {
+        const res = await fetch('/api/mobile/run', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tests })
+        });
+        const d = await res.json();
+        if (d.status !== 'ok') {
+            alert(d.message || 'Mobile execution error.');
+        }
+    } catch (e) {
+        alert(`Failed to launch mobile execution: ${e}`);
+    }
+}
+
+async function abortMobileTests() {
+    const stopBtn = document.getElementById('btnStopMobile');
+    if (stopBtn) stopBtn.disabled = true;
+    try {
+        await fetch('/api/mobile/abort', { method: 'POST' });
+        // Immediately reflect aborted state on UI without waiting for next poll tick
+        const badge = document.getElementById('mobileStatusBadge');
+        if (badge) {
+            badge.className = 'status-indicator-badge aborted';
+            badge.textContent = 'ABORTED';
+        }
+        const title = document.getElementById('mobileStatusTitle');
+        if (title) title.textContent = 'Execution Aborted Immediately';
+        const sub = document.getElementById('mobileStatusSub');
+        if (sub) sub.textContent = 'Mobile suite halted by user request.';
+        document.getElementById('btnRunMobile').disabled = false;
+        
+        document.querySelectorAll('.mobile-test-item').forEach(item => {
+            if (item.classList.contains('item-executing')) {
+                item.classList.remove('item-executing');
+                const tag = item.querySelector('.test-status-tag');
+                if (tag) {
+                    tag.className = 'test-status-tag aborted';
+                    tag.textContent = '🛑 ABORTED';
+                }
+                const playBtn = item.querySelector('.btn-single-run');
+                if (playBtn) playBtn.textContent = '▶';
+            }
+        });
+    } catch (e) {
+        console.error('Abort mobile error:', e);
+    }
+}
+
+async function pollMobileStatus() {
+    try {
+        const res = await fetch('/api/mobile/status');
+        const d = await res.json();
+        const badge = document.getElementById('mobileStatusBadge');
+        const title = document.getElementById('mobileStatusTitle');
+        const sub = document.getElementById('mobileStatusSub');
+        const currentRunningId = d.current_test_id || '';
+
+        if (d.is_running) {
+            badge.className = 'status-indicator-badge running';
+            badge.textContent = 'RUNNING';
+            title.textContent = `Running: ${currentRunningId || 'Mobile Test'}`;
+            sub.textContent = d.current_test || 'Appium driver executing gestures & assertions...';
+            document.getElementById('btnRunMobile').disabled = true;
+            document.getElementById('btnStopMobile').disabled = false;
+        } else {
+            document.getElementById('btnRunMobile').disabled = false;
+            document.getElementById('btnStopMobile').disabled = true;
+            if (d.status === 'completed') {
+                badge.className = 'status-indicator-badge completed';
+                badge.textContent = 'COMPLETE';
+                title.textContent = 'Mobile Run Complete';
+            } else if (d.status === 'aborted') {
+                badge.className = 'status-indicator-badge aborted';
+                badge.textContent = 'ABORTED';
+                title.textContent = 'Mobile Run Aborted';
+            } else {
+                badge.className = 'status-indicator-badge idle';
+                badge.textContent = 'IDLE';
+                title.textContent = 'Appium Mobile Engine Idle';
+            }
+        }
+
+        document.getElementById('mobileMetricCompleted').textContent = `${d.completed} / ${d.total}`;
+        document.getElementById('mobileMetricPassed').textContent = d.passed;
+        document.getElementById('mobileMetricFailed').textContent = d.failed;
+        document.getElementById('mobileMetricDuration').textContent = `${d.duration}s`;
+
+        // Update Card Highlights and Execution Badges in the Left Explorer
+        document.querySelectorAll('.mobile-test-item').forEach(item => {
+            const tid = item.getAttribute('data-id');
+            const playBtn = item.querySelector('.btn-single-run');
+            let statusTag = item.querySelector('.test-status-tag');
+            if (!statusTag) {
+                statusTag = document.createElement('span');
+                statusTag.className = 'test-status-tag';
+                const metaTop = item.querySelector('.test-top');
+                if (metaTop) metaTop.appendChild(statusTag);
+            }
+
+            if (d.is_running && tid === currentRunningId) {
+                item.classList.add('item-executing');
+                statusTag.className = 'test-status-tag running';
+                statusTag.textContent = '⏳ RUNNING';
+                if (playBtn) playBtn.textContent = '⏳';
+                // Auto-scroll into view smoothly if not visible
+                if (!item.hasAttribute('data-scrolled-active')) {
+                    item.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    item.setAttribute('data-scrolled-active', 'true');
+                }
+            } else {
+                item.classList.remove('item-executing');
+                item.removeAttribute('data-scrolled-active');
+                if (playBtn && playBtn.textContent === '⏳') playBtn.textContent = '▶';
+
+                // Check completed result from test_results
+                if (d.test_results && d.test_results[tid]) {
+                    const r = d.test_results[tid];
+                    if (r === 'PASSED') {
+                        item.classList.add('item-passed');
+                        item.classList.remove('item-failed');
+                        statusTag.className = 'test-status-tag passed';
+                        statusTag.textContent = '✓ PASS';
+                    } else if (r === 'FAILED') {
+                        item.classList.add('item-failed');
+                        item.classList.remove('item-passed');
+                        statusTag.className = 'test-status-tag failed';
+                        statusTag.textContent = '✗ FAIL';
+                    } else if (r === 'ABORTED') {
+                        statusTag.className = 'test-status-tag aborted';
+                        statusTag.textContent = '🛑 ABORTED';
+                    }
+                }
+            }
+        });
+
+        // Update logs
+        const logRes = await fetch('/api/mobile/logs');
+        const logData = await logRes.json();
+        const term = document.getElementById('mobileTerminalBody');
+        term.innerHTML = logData.logs.map(l => `<div class="term-line">${l}</div>`).join('');
+        term.scrollTop = term.scrollHeight;
+    } catch (_) {}
+}
+
+function clearMobileLogs() { document.getElementById('mobileTerminalBody').innerHTML = ''; }
+function copyMobileLogs() {
+    navigator.clipboard.writeText(document.getElementById('mobileTerminalBody').innerText);
+    alert('Mobile logs copied to clipboard.');
+}
+function openMobileReport() { window.open('/report', '_blank'); }
+
+// ==============================================================================
+// 4. E2E WORKFLOWS (CROSS-PLATFORM PIPELINE)
+// ==============================================================================
+let e2eIsHeadless = false;
+
+function setE2EHeadless(headless) {
+    e2eIsHeadless = headless;
+    const btnVis = document.getElementById('btnE2EVisible');
+    const btnHdl = document.getElementById('btnE2EHeadless');
+    if (btnVis) btnVis.classList.toggle('active', !headless);
+    if (btnHdl) btnHdl.classList.toggle('active', headless);
+}
+
+function onWorkflowChange() {
+    const wfSelect = document.getElementById('e2eWorkflowSelect');
+    const subtitle = document.getElementById('e2eWorkflowSubtitle');
+    if (wfSelect && subtitle) {
+        if (wfSelect.value === 'WF-01') {
+            subtitle.textContent = 'WF-01: End-to-End Charger Onboarding, OCPP 1.6-J Handshake & Appium Verification';
+        } else if (wfSelect.value === 'WF-02') {
+            subtitle.textContent = 'WF-02: Remote In-App RFID & Mobile Charging Session (Coming Soon)';
+        } else if (wfSelect.value === 'WF-03') {
+            subtitle.textContent = 'WF-03: Dynamic Tariff Update & Mobile App Price Sync (Coming Soon)';
+        }
+    }
+}
+
+async function refreshMobileDevices() {
+    const btn = document.getElementById('btnRefreshE2EDevices');
+    if (btn) btn.classList.add('rotating');
+    try {
+        const res = await fetch('/api/mobile/device');
+        const data = await res.json();
+        const sel = document.getElementById('e2eDeviceSelect');
+        if (sel) {
+            sel.innerHTML = '';
+            if (data.devices && data.devices.length > 0) {
+                data.devices.forEach(d => {
+                    const opt = document.createElement('option');
+                    opt.value = d.id;
+                    opt.textContent = `📱 ${d.name} (${d.id}) - ONLINE`;
+                    sel.appendChild(opt);
+                });
+            } else {
+                const opt1 = document.createElement('option');
+                opt1.value = 'OnePlus 11R 5G';
+                opt1.textContent = '📱 OnePlus 11R 5G (Android 14) - Preset';
+                sel.appendChild(opt1);
+            }
+            const optIos = document.createElement('option');
+            optIos.value = 'iOS Device';
+            optIos.textContent = '🍎 iPhone / iPad (iOS 17)';
+            sel.appendChild(optIos);
+        }
+    } catch (e) {
+        console.error('Failed to refresh devices:', e);
+    } finally {
+        if (btn) setTimeout(() => btn.classList.remove('rotating'), 600);
+    }
+}
+
+function openE2EReport() {
+    window.open('/reports/e2e_step1/report.html', '_blank');
+}
+
+function openEvidenceModal(src, title) {
+    const modal = document.getElementById('evidenceModalOverlay');
+    const img = document.getElementById('evidenceModalImg');
+    const titleEl = document.getElementById('evidenceModalTitle');
+    const captionEl = document.getElementById('evidenceModalCaption');
+    const linkEl = document.getElementById('evidenceModalOpenLink');
+    if (modal && img) {
+        img.src = src;
+        if (titleEl) titleEl.textContent = title || 'Verification Evidence Proof';
+        if (captionEl) captionEl.textContent = src;
+        if (linkEl) linkEl.href = src;
+        modal.style.display = 'flex';
+    }
+}
+
+function closeEvidenceModal(e) {
+    const modal = document.getElementById('evidenceModalOverlay');
+    if (modal) modal.style.display = 'none';
+}
+
+function renderE2EStepsTable(steps) {
+    const tbody = document.getElementById('e2eStepsTableBody');
+    if (!tbody || !steps) return;
+
+    let html = '';
+    let passedCount = 0;
+    let runningCount = 0;
+    let pendingCount = 0;
+
+    steps.forEach(s => {
+        if (s.status === 'passed') passedCount++;
+        else if (s.status === 'running') runningCount++;
+        else pendingCount++;
+
+        let phaseClass = 'phase-web';
+        if (s.platform && s.platform.includes('IoT')) phaseClass = 'phase-iot';
+        else if (s.platform && s.platform.includes('Mobile')) phaseClass = 'phase-mobile';
+
+        let statusIcon = '';
+        if (s.status === 'running') {
+            statusIcon = '<span class="spinner" style="width:10px;height:10px;border-width:2px;display:inline-block;margin-right:4px;"></span>';
+        } else if (s.status === 'passed') {
+            statusIcon = '✓ ';
+        } else if (s.status === 'failed') {
+            statusIcon = '✗ ';
+        }
+
+        let proofHtml = '<span class="no-evidence">Awaiting Step</span>';
+        if (s.screenshot) {
+            proofHtml = `
+                <a class="step-thumb-link" onclick="openEvidenceModal('${s.screenshot}', '${(s.title || '').replace(/'/g, "\\'")}')" title="Click to view verification screenshot">
+                    <img class="step-thumb" src="${s.screenshot}" alt="Proof" onerror="this.parentElement.innerHTML='<span class=\\'no-evidence\\'>Evidence saved</span>';">
+                    <span class="thumb-label">🔍 Proof</span>
+                </a>
+            `;
+        }
+
+        const isRunning = s.status === 'running';
+
+        html += `
+            <tr class="e2e-step-row ${isRunning ? 'step-row-running' : ''}" id="e2eStepRow-${s.index}">
+                <td class="step-num-col">${s.index}</td>
+                <td><span class="step-phase-badge ${phaseClass}">${s.platform || s.phase}</span></td>
+                <td>
+                    <div class="step-title-cell">
+                        <span class="step-title-text">${s.title}</span>
+                        <span class="step-summary-text">${s.summary}</span>
+                    </div>
+                </td>
+                <td>
+                    <span class="step-badge ${s.status}">${statusIcon}${s.status.toUpperCase()}</span>
+                </td>
+                <td>${proofHtml}</td>
+                <td style="text-align: right;">
+                    <button class="btn-step-run" id="btnRunStepRow-${s.index}" onclick="launchE2EStep(${s.step_group || s.index})" title="Execute Step">
+                        ▶ Run
+                    </button>
+                </td>
+            </tr>
+        `;
+    });
+
+    tbody.innerHTML = html;
+
+    const elTotal = document.getElementById('e2eTotalCount');
+    const elPassed = document.getElementById('e2ePassedCount');
+    const elRunningPill = document.getElementById('e2eRunningPill');
+    const elRunning = document.getElementById('e2eRunningCount');
+    const elPending = document.getElementById('e2ePendingCount');
+
+    if (elTotal) elTotal.textContent = steps.length;
+    if (elPassed) elPassed.textContent = passedCount;
+    if (elRunning) elRunning.textContent = runningCount;
+    if (elRunningPill) elRunningPill.style.display = runningCount > 0 ? 'inline-flex' : 'none';
+    if (elPending) elPending.textContent = pendingCount;
+}
+
+async function launchE2EWorkflow() {
+    return launchE2EStep(0);
+}
+
+async function launchE2EStep(stepNum) {
+    const citySelect = document.getElementById('e2eCitySelect');
+    const wfSelect = document.getElementById('e2eWorkflowSelect');
+    const devSelect = document.getElementById('e2eDeviceSelect');
+
+    const payload = {
+        workflow_id: wfSelect ? wfSelect.value : 'WF-01',
+        step: stepNum,
+        city: citySelect ? citySelect.value : '',
+        client: 'chargein',
+        headless: e2eIsHeadless,
+        device: devSelect ? devSelect.value : ''
+    };
+
+    const launchBtn = document.getElementById('btnLaunchE2E');
+    const stopBtn = document.getElementById('btnStopE2E');
+    if (launchBtn) launchBtn.disabled = true;
+    if (stopBtn) stopBtn.disabled = false;
+
+    // Disable all run buttons
+    document.querySelectorAll('.btn-step-run').forEach(b => b.disabled = true);
+
+    try {
+        const res = await fetch('/api/e2e/run', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const d = await res.json();
+        if (d.status !== 'ok') {
+            alert(d.message || 'Error launching E2E pipeline.');
+            if (launchBtn) launchBtn.disabled = false;
+            if (stopBtn) stopBtn.disabled = true;
+            document.querySelectorAll('.btn-step-run').forEach(b => b.disabled = false);
+        }
+    } catch (e) {
+        alert(`Failed to launch E2E: ${e}`);
+        if (launchBtn) launchBtn.disabled = false;
+        if (stopBtn) stopBtn.disabled = true;
+        document.querySelectorAll('.btn-step-run').forEach(b => b.disabled = false);
+    }
+}
+
+async function stopE2EWorkflow() {
+    try {
+        await fetch('/api/e2e/stop', { method: 'POST' });
+    } catch (e) {
+        console.error('Stop E2E error:', e);
+    }
+}
+
+async function pollE2EStatus() {
+    try {
+        const res = await fetch('/api/e2e/status');
+        const d = await res.json();
+
+        // Render granular steps table & progress
+        renderE2EStepsTable(d.steps || []);
+
+        // Update live data bus cards
+        const ctx = d.context || {};
+        const stationName = ctx.station_name || ctx.station_title || '--';
+        const stationId = ctx.station_id || '--';
+        const chargerCode = ctx.charger_code || ctx.charger_id || '--';
+        const city = ctx.city || '--';
+        const lat = ctx.latitude ? parseFloat(ctx.latitude).toFixed(8) : null;
+        const lon = ctx.longitude ? parseFloat(ctx.longitude).toFixed(8) : null;
+        const ocppStatus = ctx.ocpp_status || (ctx.step2_status === 'PASSED' ? 'ONLINE' : 'STANDBY');
+        const mapEnabled = ctx.map_enabled || ctx.step3_status === 'PASSED';
+        const mobileVerified = ctx.mobile_verified || ctx.step4_status === 'PASSED';
+
+        const elStName = document.getElementById('ctxStationName');
+        const elStId = document.getElementById('ctxStationId');
+        const elChCode = document.getElementById('ctxChargerCode');
+        const elCity = document.getElementById('ctxCity');
+        const elCoords = document.getElementById('ctxCoordinates');
+        const elOcpp = document.getElementById('ctxOcppStatus');
+        const elMap = document.getElementById('ctxMapStatus');
+        const elMob = document.getElementById('ctxMobileStatus');
+
+        if (elStName) elStName.textContent = stationName;
+        if (elStId) elStId.textContent = stationId;
+        if (elChCode) elChCode.textContent = chargerCode;
+        if (elCity) elCity.textContent = city;
+        if (elCoords) elCoords.textContent = (lat && lon) ? `${lat}, ${lon}` : '--';
+        
+        if (elOcpp) {
+            const isOnline = ocppStatus === 'ONLINE';
+            elOcpp.innerHTML = `<span class="pulse-dot ${isOnline ? 'green' : 'amber'}"></span> ${ocppStatus}`;
+        }
+        if (elMap) {
+            elMap.textContent = mapEnabled ? 'ACTIVE (Visible on Map)' : 'DISABLED (Pending Toggle)';
+            elMap.style.color = mapEnabled ? 'var(--accent-green)' : 'var(--text-dim)';
+        }
+        if (elMob) {
+            elMob.textContent = mobileVerified ? 'VERIFIED (Green Pin)' : 'Standby for Appium';
+            elMob.style.color = mobileVerified ? 'var(--accent-green)' : 'var(--text-muted)';
+        }
+
+        // Update live data bus raw JSON
+        const rawPre = document.getElementById('e2eDataBusJson');
+        if (rawPre) rawPre.textContent = JSON.stringify(ctx, null, 2);
+
+        // Update buttons
+        const launchBtn = document.getElementById('btnLaunchE2E');
+        const stopBtn = document.getElementById('btnStopE2E');
+        if (launchBtn) launchBtn.disabled = d.is_running;
+        if (stopBtn) stopBtn.disabled = !d.is_running;
+        document.querySelectorAll('.btn-step-run').forEach(b => b.disabled = d.is_running);
+
+        // Update terminal logs
+        const term = document.getElementById('e2eTerminalBody');
+        if (term && d.logs) {
+            term.innerHTML = d.logs.map(l => `<div class="term-line">${l}</div>`).join('');
+            term.scrollTop = term.scrollHeight;
+        }
+    } catch (_) {}
+}
+
+function clearE2ELogs() { 
+    const term = document.getElementById('e2eTerminalBody');
+    if (term) term.innerHTML = ''; 
+}
+
+// ==============================================================================
+// 5. DEFECT COCKPIT (BUGS & SHAREPOINT)
+// ==============================================================================
+let cachedCockpitBugs = [];
+try {
+    const _initEl = document.getElementById('initialBugsData');
+    if (_initEl && _initEl.textContent) {
+        cachedCockpitBugs = JSON.parse(_initEl.textContent);
+    }
+} catch (_) {}
+let activeCockpitBugFilter = 'all';
+let cockpitBugSearchText = '';
+
+function renderCockpitBugsTable() {
+    const tbody = document.getElementById('bugsTableBody');
+    if (!tbody) return;
+
+    const q = cockpitBugSearchText.toLowerCase().trim();
+    let visibleRows = '';
+    let visibleCount = 0;
+
+    cachedCockpitBugs.forEach(b => {
+        const isSp = !!b.sharepoint_item_id || b.status === 'logged';
+        const isDiscarded = b.status === 'discarded';
+        const isDraft = !isSp && !isDiscarded;
+
+        let match = false;
+        if (activeCockpitBugFilter === 'all') match = true;
+        else if (activeCockpitBugFilter === 'logged') match = isSp;
+        else if (activeCockpitBugFilter === 'draft') match = isDraft;
+        else if (activeCockpitBugFilter === 'discarded') match = isDiscarded;
+
+        if (!match) return;
+
+        const text = `${b.bug_id || ''} ${b.title || ''} ${b.module || ''} ${b.sharepoint_item_id || ''} ${b.status || ''}`.toLowerCase();
+        if (q && !text.includes(q)) return;
+
+        visibleCount++;
+
+        const spDisplay = isSp
+            ? `<a href="https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=${b.sharepoint_item_id}" target="_blank" class="sp-id-link">#${b.sharepoint_item_id}</a>`
+            : (isDiscarded ? `<span style="color: var(--accent-rose); opacity: 0.85; font-size: 12px;">Discarded</span>` : `<span style="color: var(--text-dim);">Local Only</span>`);
+
+        let actionBtn = '';
+        if (isSp) {
+            actionBtn = `<span style="color: var(--accent-green); font-weight:700;">✓ Synced</span>`;
+        } else if (isDiscarded) {
+            actionBtn = `
+            <div style="display: flex; gap: 6px; align-items: center;">
+                <span style="color: var(--accent-rose); font-weight: 700; font-size: 11.5px;">Discarded</span>
+                <button class="btn-restore-bug" onclick="event.stopPropagation(); restoreBug('${b.bug_id}')" style="background: rgba(56,189,248,0.12); color: #38bdf8; border: 1px solid rgba(56,189,248,0.35); padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; font-weight: 600;" title="Restore back to draft">↩ Restore</button>
+            </div>`;
+        } else {
+            actionBtn = `
+            <div style="display: flex; gap: 6px; align-items: center;">
+                <button class="btn-sp-sync" onclick="event.stopPropagation(); openDryRunModal('${b.bug_id}')" title="Validate and log to SharePoint">Log to SharePoint</button>
+                <button class="btn-discard-bug" onclick="event.stopPropagation(); discardBug('${b.bug_id}')" style="background: rgba(244,63,94,0.14); color: #f43f5e; border: 1px solid rgba(244,63,94,0.45); padding: 5px 9px; border-radius: 6px; font-size: 11.5px; cursor: pointer; font-weight: 700; white-space: nowrap; transition: all 0.15s ease;" onmouseover="this.style.background='rgba(244,63,94,0.28)'" onmouseout="this.style.background='rgba(244,63,94,0.14)'" title="Discard this bug if not real">🗑️ Discard</button>
+            </div>`;
+        }
+
+        const badgeClass = isSp ? 'passed' : (isDiscarded ? 'failed' : 'running');
+        const rowStyle = isDiscarded ? 'opacity: 0.65;' : '';
+
+        visibleRows += `
+        <tr style="cursor: pointer; transition: background 0.15s ease; ${rowStyle}" onmouseover="this.style.background='rgba(56, 189, 248, 0.06)'" onmouseout="this.style.background=''" onclick="if (!event.target.closest('button, a')) window.open('/bugs/${b.bug_id}', '_blank')">
+            <td style="font-family: var(--font-mono); font-weight: 700;"><a href="/bugs/${b.bug_id}" target="_blank" style="color: #38bdf8; text-decoration: none;" title="View details for ${b.bug_id}">${b.bug_id} ↗</a></td>
+            <td><span class="step-badge ${badgeClass}">${(b.status || 'DRAFT').toUpperCase()}</span></td>
+            <td style="font-weight: 600;"><a href="/bugs/${b.bug_id}" target="_blank" style="color: #f1f5f9; text-decoration: none;" onmouseover="this.style.color='#38bdf8'" onmouseout="this.style.color='#f1f5f9'" title="View details for ${b.bug_id}">${b.title}</a></td>
+            <td style="color: var(--text-muted);">${b.module || '--'}</td>
+            <td><span class="test-sev sev-${(b.priority || 'medium').toLowerCase()}">${b.priority || 'Medium'}</span></td>
+            <td>${spDisplay}</td>
+            <td>${actionBtn}</td>
+        </tr>
+        `;
+    });
+
+    tbody.innerHTML = visibleRows || '<tr><td colspan="7" style="text-align:center; padding: 24px; color: var(--text-dim);">No bugs matching the selected filter.</td></tr>';
+}
+
+async function setCockpitBugFilter(filterType) {
+    activeCockpitBugFilter = filterType;
+    document.querySelectorAll('.cockpit-filter-pill').forEach(btn => {
+        const targetId = 'pillBug' + (filterType === 'all' ? 'All' : (filterType === 'logged' ? 'Logged' : (filterType === 'draft' ? 'Draft' : 'Discarded')));
+        btn.classList.toggle('active', btn.id === targetId);
+    });
+    const statusSelect = document.getElementById('thStatusFilter');
+    if (statusSelect) statusSelect.value = filterType;
+
+    if (!cachedCockpitBugs || cachedCockpitBugs.length === 0) {
+        await loadBugsTable();
+    } else {
+        renderCockpitBugsTable();
+    }
+}
+
+function onCockpitBugSearch() {
+    const input = document.getElementById('cockpitBugSearchInput');
+    const clearBtn = document.getElementById('cockpitBugSearchClear');
+    cockpitBugSearchText = input ? input.value : '';
+    if (clearBtn) clearBtn.style.display = cockpitBugSearchText ? 'block' : 'none';
+    renderCockpitBugsTable();
+}
+
+function clearCockpitBugSearch() {
+    const input = document.getElementById('cockpitBugSearchInput');
+    if (input) input.value = '';
+    cockpitBugSearchText = '';
+    const clearBtn = document.getElementById('cockpitBugSearchClear');
+    if (clearBtn) clearBtn.style.display = 'none';
+    renderCockpitBugsTable();
+}
+
+async function loadBugsTable() {
+    const tbody = document.getElementById('bugsTableBody');
+    tbody.innerHTML = '<tr><td colspan="7" class="loading-td">Fetching bugs from registry...</td></tr>';
+
+    try {
+        const res = await fetch('/api/bugs');
+        const bugs = await res.json();
+
+        // Sort newest bugs first (descending by BUG ID integer)
+        bugs.sort((a, b) => {
+            const numA = parseInt((a.bug_id || '').replace(/\D/g, ''), 10) || 0;
+            const numB = parseInt((b.bug_id || '').replace(/\D/g, ''), 10) || 0;
+            return numB - numA;
+        });
+
+        cachedCockpitBugs = bugs;
+
+        let localDrafts = 0;
+        let spLogged = 0;
+        let discarded = 0;
+
+        bugs.forEach(b => {
+            const isSp = !!b.sharepoint_item_id || b.status === 'logged';
+            const isDiscarded = b.status === 'discarded';
+            if (isSp) spLogged++;
+            else if (isDiscarded) discarded++;
+            else localDrafts++;
+        });
+
+        const bTotal = document.getElementById('bugTotalCount'); if (bTotal) bTotal.textContent = bugs.length;
+        const bLocal = document.getElementById('bugLocalCount'); if (bLocal) bLocal.textContent = localDrafts;
+        const bSp = document.getElementById('bugSpCount'); if (bSp) bSp.textContent = spLogged;
+
+        const cAll = document.getElementById('cockpitCountAll'); if (cAll) cAll.textContent = bugs.length;
+        const cLogged = document.getElementById('cockpitCountLogged'); if (cLogged) cLogged.textContent = spLogged;
+        const cDraft = document.getElementById('cockpitCountDraft'); if (cDraft) cDraft.textContent = localDrafts;
+        const cDiscarded = document.getElementById('cockpitCountDiscarded'); if (cDiscarded) cDiscarded.textContent = discarded;
+
+        const hBugs = document.getElementById('headerBugsCount'); if (hBugs) hBugs.textContent = bugs.length;
+        const bBadge = document.getElementById('bugsCountBadge'); if (bBadge) bBadge.textContent = bugs.length;
+
+        renderCockpitBugsTable();
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-danger">Failed to load bugs: ${e}</td></tr>`;
+    }
+}
+
+async function openDryRunModal(bugId) {
+    const modal = document.getElementById('spModalOverlay');
+    const body = document.getElementById('spModalBody');
+    const footer = document.getElementById('spModalFooter');
+
+    modal.style.display = 'flex';
+    body.innerHTML = '<div class="term-line dim">⏳ Running SharePoint schema dry-run validation for ' + bugId + '...</div>';
+    footer.innerHTML = '<button class="btn-secondary" onclick="closeSpModal()">Close</button>';
+
+    try {
+        const res = await fetch(`/api/bugs/${bugId}/sharepoint/preview`, { method: 'POST' });
+        const d = await res.json();
+
+        if (d.status === 'ok') {
+            body.innerHTML = `
+                <div style="color: var(--accent-green); font-weight: 700; margin-bottom: 10px;">✅ Dry-Run Validation Passed (0 Schema Errors)</div>
+                <pre style="background: #060913; padding: 12px; border-radius: 6px; color: #94a3b8; overflow-x: auto;">${d.output}</pre>
+            `;
+            footer.innerHTML = `
+                <button class="btn-secondary" onclick="closeSpModal()">Cancel</button>
+                <button class="btn-run-master" style="background: var(--accent-green);" onclick="confirmLogBug('${bugId}')">Confirm & Push to SharePoint</button>
+            `;
+        } else {
+            body.innerHTML = `
+                <div style="color: var(--accent-rose); font-weight: 700; margin-bottom: 10px;">❌ Validation Error</div>
+                <div style="color: #cbd5e1;">${d.message || d.output}</div>
+            `;
+        }
+    } catch (e) {
+        body.innerHTML = `<div class="text-danger">Error: ${e}</div>`;
+    }
+}
+
+async function confirmLogBug(bugId) {
+    const body = document.getElementById('spModalBody');
+    const footer = document.getElementById('spModalFooter');
+    body.innerHTML = '<div class="term-line dim">🚀 Pushing ' + bugId + ' and uploading attachments to SharePoint...</div>';
+    footer.innerHTML = '';
+
+    try {
+        const res = await fetch(`/api/bugs/${bugId}/sharepoint/log`, { method: 'POST' });
+        const d = await res.json();
+        if (d.status === 'ok') {
+            body.innerHTML = `
+                <div style="color: var(--accent-green); font-weight: 800; font-size: 15px; margin-bottom: 10px;">🎉 Successfully Created on SharePoint!</div>
+                <pre style="background: #060913; padding: 12px; border-radius: 6px; color: #94a3b8;">${d.output}</pre>
+            `;
+            footer.innerHTML = '<button class="btn-secondary" onclick="closeSpModal(); loadBugsTable();">Done</button>';
+        } else {
+            body.innerHTML = `<div class="text-danger">Log Error: ${d.message || d.output}</div>`;
+            footer.innerHTML = '<button class="btn-secondary" onclick="closeSpModal()">Close</button>';
+        }
+    } catch (e) {
+        body.innerHTML = `<div class="text-danger">Request Failed: ${e}</div>`;
+        footer.innerHTML = '<button class="btn-secondary" onclick="closeSpModal()">Close</button>';
+    }
+}
+
+function closeSpModal() {
+    document.getElementById('spModalOverlay').style.display = 'none';
+}
+
+async function discardBug(bugId) {
+    if (!confirm(`Are you sure you want to discard ${bugId}?\nThis marks the defect as not genuine / discarded.`)) return;
+    try {
+        const res = await fetch(`/api/bugs/${bugId}/discard`, { method: 'POST' });
+        const d = await res.json();
+        if (d.status === 'ok') {
+            loadBugsTable();
+        } else {
+            alert(d.message || `Failed to discard ${bugId}`);
+        }
+    } catch (e) {
+        alert(`Error: ${e}`);
+    }
+}
+
+async function restoreBug(bugId) {
+    if (!confirm(`Restore ${bugId} back to active draft?`)) return;
+    try {
+        const res = await fetch(`/api/bugs/${bugId}/restore`, { method: 'POST' });
+        const d = await res.json();
+        if (d.status === 'ok') {
+            loadBugsTable();
+        } else {
+            alert(d.message || `Failed to restore ${bugId}`);
+        }
+    } catch (e) {
+        alert(`Error: ${e}`);
+    }
+}
+
+// ==============================================================================
+// 6. GLOBAL ADB DEVICE HEARTBEAT
+// ==============================================================================
+async function pollAdbDevice() {
+    try {
+        const res = await fetch('/api/mobile/device');
+        const d = await res.json();
+        const lbl = document.getElementById('globalDeviceName');
+        if (d.connected && d.active_device) {
+            lbl.textContent = `${d.active_device.name} (Online)`;
+            document.getElementById('globalDevicePill').style.borderColor = 'rgba(16, 185, 129, 0.4)';
+        } else {
+            lbl.textContent = 'No Device (Offline)';
+            document.getElementById('globalDevicePill').style.borderColor = 'rgba(244, 63, 94, 0.4)';
+        }
+    } catch (_) {}
+}
+
+// Global Polling Loop
+function initCockpit() {
+    const hash = window.location.hash.replace('#', '');
+    if (hash && ['web', 'mobile', 'e2e', 'bugs', 'regression', 'reports'].includes(hash)) {
+        switchTab(hash);
+    } else {
+        loadWebTests('chargein');
+    }
+
+    // Always fetch bugs and regression tests immediately
+    loadBugsTable();
+    loadRegressionTests();
+    pollAdbDevice();
+
+    setInterval(() => {
+        if (activeTab === 'web') pollWebStatus();
+        if (activeTab === 'mobile') pollMobileStatus();
+        if (activeTab === 'e2e') pollE2EStatus();
+        if (activeTab === 'regression') pollRegressionStatus();
+    }, 1500);
+
+    setInterval(pollAdbDevice, 8000);
+}
+
+if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', initCockpit);
+} else {
+    initCockpit();
+}
+
+
+// ==============================================================================
+// 7. REGRESSION TEST CASES & LIVE RE-VERIFICATION
+// ==============================================================================
+let regressionPolling = false;
+
+async function loadRegressionTests() {
+    const container = document.getElementById('regressionCardsContainer');
+    if (!container) return;
+    
+    container.innerHTML = '<div class="loading-shimmer">Loading regression test cases...</div>';
+    
+    try {
+        const res = await fetch('/api/regression/tests');
+        const tests = await res.json();
+        
+        if (!tests || tests.length === 0) {
+            container.innerHTML = '<div style="color: var(--text-dim); padding: 20px;">No regression test cases defined.</div>';
+            return;
+        }
+        
+        let pendingCount = 0;
+        let passedCount = 0;
+        let html = '';
+        
+        tests.forEach(t => {
+            const isPassed = t.last_result === 'PASSED';
+            if (isPassed) passedCount++;
+            else pendingCount++;
+            
+            const badgeClass = isPassed ? 'passed' : 'running';
+            const statusLabel = isPassed ? 'VERIFIED FIXED' : 'PENDING DEV FIX';
+            const statusColor = isPassed ? '#10b981' : '#f59e0b';
+            
+            const stepsList = (t.steps || []).map(s => `<li style="margin-bottom: 4px; color: #cbd5e1;">${s}</li>`).join('');
+            const preList = (t.precondition || []).map(p => `<li style="margin-bottom: 2px; color: #94a3b8;">${p}</li>`).join('');
+            
+            html += `
+            <div class="regression-card" style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.4);">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 15px; margin-bottom: 12px;">
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+                            <span style="font-family: var(--font-mono); font-weight: 800; font-size: 15px; color: #38bdf8; background: rgba(56, 189, 248, 0.15); padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(56, 189, 248, 0.3);">${t.test_case_id}</span>
+                            <span style="font-family: var(--font-mono); font-size: 13px; color: var(--text-dim);">Linked Bug: <a href="/bugs/${t.bug_id}" target="_blank" style="color: #f43f5e; font-weight: 700; text-decoration: none;">${t.bug_id} ↗</a></span>
+                            <span style="font-size: 12px; color: #94a3b8; background: rgba(255,255,255,0.06); padding: 2px 8px; border-radius: 4px;">Platform: ${t.platform}</span>
+                        </div>
+                        <h3 style="font-size: 16px; font-weight: 700; color: #f8fafc; margin: 0 0 6px 0;">${t.title}</h3>
+                        <p style="font-size: 13.5px; color: #94a3b8; margin: 0 0 10px 0; line-height: 1.5;">${t.description}</p>
+                    </div>
+                    <div style="text-align: right; flex-shrink: 0;">
+                        <span class="step-badge ${badgeClass}" style="font-size: 12px; padding: 5px 12px; display: inline-block; margin-bottom: 6px; border: 1px solid ${statusColor};">${statusLabel}</span>
+                        <div style="font-size: 11.5px; color: var(--text-dim); font-family: var(--font-mono);">Last Checked: ${t.last_run || 'Never'}</div>
+                    </div>
+                </div>
+                
+                <!-- Preconditions -->
+                <div style="background: rgba(0, 0, 0, 0.25); border-left: 3px solid #38bdf8; padding: 10px 14px; border-radius: 0 6px 6px 0; margin-bottom: 14px;">
+                    <div style="font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #38bdf8; margin-bottom: 4px;">Preconditions</div>
+                    <ul style="margin: 0; padding-left: 18px; font-size: 12.5px;">${preList}</ul>
+                </div>
+
+                <!-- Steps to Re-verify -->
+                <div style="background: rgba(0, 0, 0, 0.2); border: 1px solid rgba(255,255,255,0.08); padding: 12px 14px; border-radius: 8px; margin-bottom: 14px;">
+                    <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #f1f5f9; margin-bottom: 6px;">Steps to Re-verify Defect Fix</div>
+                    <ol style="margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.6;">${stepsList}</ol>
+                </div>
+
+                <!-- Expected vs Actual Result -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+                    <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 8px; padding: 10px 12px;">
+                        <div style="color: #10b981; font-weight: 700; font-size: 12px; margin-bottom: 4px;">✓ Expected Result (When Fixed)</div>
+                        <div style="color: #cbd5e1; font-size: 12.5px; line-height: 1.4;">${t.expected_result}</div>
+                    </div>
+                    <div style="background: rgba(244, 63, 94, 0.08); border: 1px solid rgba(244, 63, 94, 0.25); border-radius: 8px; padding: 10px 12px;">
+                        <div style="color: #f43f5e; font-weight: 700; font-size: 12px; margin-bottom: 4px;">✕ Current Defect Behavior</div>
+                        <div style="color: #cbd5e1; font-size: 12.5px; line-height: 1.4;">${t.actual_result}</div>
+                    </div>
+                </div>
+
+                <!-- Action Toolbar -->
+                <div style="display: flex; gap: 10px; align-items: center; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 14px;">
+                    <button class="btn-run-master" id="btnRun-${t.id}" onclick="runRegressionTest('${t.id}')" style="background: linear-gradient(135deg, #0284c7, #0369a1); padding: 8px 18px; font-size: 13px;">
+                        <span>▶</span> Re-verify On Device
+                    </button>
+                    <button class="btn-secondary" onclick="openEvidenceModal('/bugs/${t.bug_id}/file/step5_wallet_screens_comparison.png', 'BUG-032 Visual Discrepancy Matrix: Bottom Nav vs Charger Popup')" style="font-size: 13px;">
+                        <span>📸</span> View Evidence Comparison
+                    </button>
+                    <a href="/bugs/${t.bug_id}" target="_blank" class="btn-secondary" style="margin-left: auto; text-decoration: none; font-size: 13px; color: #38bdf8;">
+                        <span>🐞</span> View Full Bug Entry ↗
+                    </a>
+                </div>
+            </div>
+            `;
+        });
+        
+        container.innerHTML = html;
+        
+        const elTotal = document.getElementById('regTotalCount');
+        const elPending = document.getElementById('regPendingCount');
+        const elPassed = document.getElementById('regPassedCount');
+        const elBadge = document.getElementById('regressionCountBadge');
+        
+        if (elTotal) elTotal.textContent = tests.length;
+        if (elPending) elPending.textContent = pendingCount;
+        if (elPassed) elPassed.textContent = passedCount;
+        if (elBadge) elBadge.textContent = tests.length;
+        
+    } catch (e) {
+        container.innerHTML = `<div class="text-danger" style="padding: 20px;">Failed to load regression test cases: ${e}</div>`;
+    }
+}
+
+async function runRegressionTest(testId) {
+    const btn = document.getElementById(`btnRun-${testId}`) || document.getElementById('btnRunRegressionAll');
+    if (btn) btn.disabled = true;
+    
+    const term = document.getElementById('regressionTerminalBody');
+    if (term) {
+        term.innerHTML = `<div class="term-line" style="color: #38bdf8;">[INIT] Launching live ADB re-verification for ${testId} on connected device...</div>`;
+    }
+    
+    try {
+        const res = await fetch('/api/regression/run', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ test_id: testId })
+        });
+        const d = await res.json();
+        if (d.status !== 'ok') {
+            alert(d.message || 'Failed to start regression re-verification.');
+            if (btn) btn.disabled = false;
+        } else {
+            regressionPolling = true;
+        }
+    } catch (e) {
+        alert(`Error starting re-verification: ${e}`);
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function pollRegressionStatus() {
+    try {
+        const res = await fetch('/api/regression/status');
+        const d = await res.json();
+        
+        const term = document.getElementById('regressionTerminalBody');
+        if (term && d.logs && d.logs.length > 0) {
+            let logHtml = '';
+            d.logs.forEach(line => {
+                let color = '#94a3b8';
+                if (line.includes('[PASS]') || line.includes('PASSED')) color = '#10b981';
+                else if (line.includes('[FAIL]') || line.includes('FAILED') || line.includes('Discrepancies Found')) color = '#f43f5e';
+                else if (line.includes('[Step') || line.includes('AUTOMATED')) color = '#38bdf8';
+                logHtml += `<div class="term-line" style="color: ${color};">${line}</div>`;
+            });
+            term.innerHTML = logHtml;
+            term.scrollTop = term.scrollHeight;
+        }
+        
+        const allBtn = document.getElementById('btnRunRegressionAll');
+        if (d.status === 'running') {
+            if (allBtn) allBtn.disabled = true;
+        } else {
+            if (allBtn) allBtn.disabled = false;
+            if (regressionPolling && (d.status === 'completed' || d.status === 'failed')) {
+                regressionPolling = false;
+                loadRegressionTests();
+            }
+        }
+    } catch (_) {}
+}
+
+function clearRegressionLogs() {
+    const term = document.getElementById('regressionTerminalBody');
+    if (term) {
+        term.innerHTML = '<div class="term-line dim">Terminal cleared. Ready for re-verification.</div>';
+    }
+}

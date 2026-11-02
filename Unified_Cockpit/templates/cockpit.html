@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElectreeFi Unified Automation Cockpit v3.0</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
+    <link rel="stylesheet" href="/static/css/unified.css?v={{ cache_bust }}">
+</head>
+<body>
+<div class="cockpit-app">
+    <!-- Top Global Header -->
+    <header class="cockpit-header">
+        <div class="header-brand">
+            <div class="brand-badge">⚡</div>
+            <div>
+                <div class="brand-name">ElectreeFi <span class="highlight">Unified Cockpit</span> <span class="version-tag">v3.0</span></div>
+                <div class="brand-tagline">Autonomous Test Orchestrator • Web CMS • IoT / OCPP • Mobile Apps</div>
+            </div>
+        </div>
+
+        <!-- Master Navigation Tabs -->
+        <nav class="cockpit-nav" role="tablist">
+            <button class="nav-tab active" data-tab="web" onclick="switchTab('web')">
+                <span class="tab-icon">🌐</span>
+                <span class="tab-title">Web Automation</span>
+                <span class="tab-count" id="webCountBadge">9</span>
+            </button>
+            <button class="nav-tab" data-tab="mobile" onclick="switchTab('mobile')">
+                <span class="tab-icon">📱</span>
+                <span class="tab-title">Mobile Automation</span>
+                <span class="tab-count" id="mobileCountBadge">{{ total_mobile_tests }}</span>
+            </button>
+            <button class="nav-tab highlight-tab" data-tab="e2e" onclick="switchTab('e2e')">
+                <span class="tab-icon">🔄</span>
+                <span class="tab-title">E2E Workflows</span>
+                <span class="tab-badge">PIPELINE</span>
+            </button>
+            <button class="nav-tab" data-tab="bugs" onclick="switchTab('bugs')">
+                <span class="tab-icon">🐞</span>
+                <span class="tab-title">Defect Cockpit</span>
+                <span class="tab-count" id="bugsCountBadge">{{ total_bugs }}</span>
+            </button>
+            <button class="nav-tab highlight-tab" data-tab="regression" onclick="switchTab('regression')" style="border-color: rgba(56, 189, 248, 0.4);">
+                <span class="tab-icon">🔁</span>
+                <span class="tab-title">Regression test Case</span>
+                <span class="tab-count" id="regressionCountBadge" style="background: rgba(56, 189, 248, 0.2); color: #38bdf8;">{{ total_regression }}</span>
+            </button>
+            <button class="nav-tab" data-tab="reports" onclick="switchTab('reports')">
+                <span class="tab-icon">📊</span>
+                <span class="tab-title">Executive Reports</span>
+            </button>
+        </nav>
+
+        <!-- Right Header Badges -->
+        <div class="header-status-strip">
+
+            <div class="status-pill status-engine" id="globalEngineStatus">
+                <span class="pulse-dot green"></span>
+                <span id="engineStatusLabel">Engine Online • Port 5050</span>
+            </div>
+            <div class="device-pill" id="globalDevicePill">
+                <span class="device-icon">📱</span>
+                <span id="globalDeviceName">Detecting ADB...</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ======================================================================= -->
+    <!-- TAB 1: 🌐 WEB AUTOMATION (ROBOT FRAMEWORK / CMS)                        -->
+    <!-- ======================================================================= -->
+    <main class="tab-content active" id="tabContent-web">
+        <!-- Client & Env Selector Bar -->
+        <section class="toolbar-strip">
+            <div class="strip-group">
+                <label class="strip-lbl">Client Portal</label>
+                <div class="client-chips" id="webClientChips">
+                    {% for key, c in web_clients.items() %}
+                    <button class="chip-btn {% if key == 'chargein' or loop.first %}active{% endif %}" onclick="selectWebClient('{{ key }}')">
+                        {{ c.name }}
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="strip-divider"></div>
+
+            <div class="strip-group">
+                <label class="strip-lbl">Environment</label>
+                <select id="webEnvSelect" class="cockpit-select">
+                    <option value="Staging" selected>Staging</option>
+                    <option value="Production">Production</option>
+                    <option value="Dev">Development (QA)</option>
+                </select>
+            </div>
+
+            <div class="strip-group">
+                <label class="strip-lbl">Browser</label>
+                <div class="toggle-pill-group">
+                    <button class="pill-btn active" id="btnWebHeadless" onclick="setWebHeadless(true)">Headless</button>
+                    <button class="pill-btn" id="btnWebVisible" onclick="setWebHeadless(false)">Chrome</button>
+                </div>
+            </div>
+
+            <div class="strip-actions">
+                <button class="btn-run-master" id="btnRunWeb" onclick="runWebTests()">
+                    <span>🚀</span> Run Selected Web Tests
+                </button>
+                <button class="btn-stop-master" id="btnStopWeb" onclick="stopWebTests()" disabled>
+                    <span>⏹</span> Stop
+                </button>
+                <button class="btn-secondary" onclick="openWebReport()">
+                    <span>📊</span> Web Report
+                </button>
+            </div>
+        </section>
+
+        <!-- Main Web Workspace Grid -->
+        <div class="cockpit-grid">
+            <!-- Left: Test Hierarchy Explorer -->
+            <section class="grid-card explorer-card">
+                <div class="card-top-bar">
+                    <div class="search-wrap">
+                        <span class="icon">🔍</span>
+                        <input type="text" id="webSearchInput" placeholder="Filter web tests (login, station, alert)..." oninput="filterWebTests()">
+                    </div>
+                    <button class="btn-sm" onclick="selectAllWebTests(true)">Select All</button>
+                    <button class="btn-sm" onclick="selectAllWebTests(false)">Clear</button>
+                </div>
+
+                <div class="presets-row">
+                    <span class="presets-lbl">Quick Presets:</span>
+                    <button class="preset-tag" onclick="selectWebPreset('login')">🔐 Login</button>
+                    <button class="preset-tag" onclick="selectWebPreset('station')">⚡ Station</button>
+                    <button class="preset-tag" onclick="selectWebPreset('energy')">🔋 Energy</button>
+                    <button class="preset-tag" onclick="selectWebPreset('critical')">🔥 Critical</button>
+                </div>
+
+                <div class="tests-scroll-list" id="webTestsList">
+                    <div class="loading-shimmer">Scanning Robot test suites from D:\ElectreeFi\automation\tests...</div>
+                </div>
+            </section>
+
+            <!-- Right: Terminal & Status -->
+            <section class="grid-card terminal-card">
+                <div class="cockpit-status-banner" id="webStatusBanner">
+                    <div class="status-summary">
+                        <div class="status-indicator-badge idle" id="webStatusBadge">IDLE</div>
+                        <div>
+                            <div class="banner-title" id="webStatusTitle">Robot Framework Engine Idle</div>
+                            <div class="banner-sub" id="webStatusSub">Select test cases and click 'Run Selected Web Tests'</div>
+                        </div>
+                    </div>
+                    <div class="metrics-row">
+                        <div class="metric"><span class="val" id="webMetricQueued">0</span><span class="lbl">Queued</span></div>
+                        <div class="metric"><span class="val" id="webMetricDuration">0.0s</span><span class="lbl">Duration</span></div>
+                        <div class="metric"><span class="val" id="webMetricExit">-</span><span class="lbl">Exit Code</span></div>
+                    </div>
+                </div>
+
+                <!-- Terminal Header -->
+                <div class="terminal-bar">
+                    <div class="term-dots"><span></span><span></span><span></span></div>
+                    <div class="term-title">Web Console Output Stream</div>
+                    <div class="term-actions">
+                        <button class="term-btn" onclick="clearWebLogs()">Clear</button>
+                        <button class="term-btn" onclick="copyWebLogs()">Copy</button>
+                    </div>
+                </div>
+
+                <!-- Terminal Body -->
+                <div class="terminal-body" id="webTerminalBody">
+                    <div class="term-line dim">⚡ ElectreeFi Web Test Engine Initialized. Ready for Robot Framework execution.</div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- ======================================================================= -->
+    <!-- TAB 2: 📱 MOBILE AUTOMATION (APPIUM / CHARGE_IN)                        -->
+    <!-- ======================================================================= -->
+    <main class="tab-content" id="tabContent-mobile">
+        <section class="toolbar-strip">
+            <div class="strip-group">
+                <label class="strip-lbl">Active Mobile Client</label>
+                <div class="client-chips">
+                    <button class="chip-btn active">Mahindra (Charge_IN Android)</button>
+                    <button class="chip-btn" disabled title="iOS connected via Sideloadly">Charge_IN (iOS)</button>
+                </div>
+            </div>
+
+            <div class="strip-divider"></div>
+
+            <div class="strip-group">
+                <label class="strip-lbl">Module Filter</label>
+                <div class="filter-pills-row" id="mobileFilterPills">
+                    <button class="pill active" onclick="filterMobileCategory('all')">📋 All ({{ total_mobile_tests }})</button>
+                    <button class="pill" onclick="filterMobileCategory('login')">🔐 Login (6)</button>
+                    <button class="pill" onclick="filterMobileCategory('profile')">👤 Profile (8)</button>
+                    <button class="pill" onclick="filterMobileCategory('history')">📜 History (20)</button>
+                    <button class="pill" onclick="filterMobileCategory('vehicles')">🚗 Vehicles (12)</button>
+                    <button class="pill" onclick="filterMobileCategory('pin')">🔢 PIN (13)</button>
+                    <button class="pill" onclick="filterMobileCategory('legal')">📄 Legal (9)</button>
+                    <button class="pill" onclick="filterMobileCategory('routes')">🗺️ Routes (12)</button>
+                    <button class="pill" onclick="filterMobileCategory('phase')">⚡ Discovery / Map (18)</button>
+                </div>
+            </div>
+
+            <div class="strip-actions">
+                <button class="btn-run-master" id="btnRunMobile" onclick="runSelectedMobileTests()">
+                    <span>🚀</span> Run Selected Mobile Tests
+                </button>
+                <button class="btn-stop-master" id="btnStopMobile" onclick="abortMobileTests()" disabled>
+                    <span>⏹</span> Abort
+                </button>
+                <button class="btn-secondary" onclick="openMobileReport()">
+                    <span>📊</span> Mobile Report
+                </button>
+            </div>
+        </section>
+
+        <div class="cockpit-grid">
+            <!-- Left: Mobile Tests Explorer -->
+            <section class="grid-card explorer-card">
+                <div class="card-top-bar">
+                    <div class="search-wrap">
+                        <span class="icon">🔍</span>
+                        <input type="text" id="mobileSearchInput" placeholder="Search mobile test cases..." oninput="filterMobileCards()">
+                    </div>
+                    <button class="btn-sm" onclick="selectAllMobileTests(true)">Select All</button>
+                    <button class="btn-sm" onclick="selectAllMobileTests(false)">Clear</button>
+                    <button class="btn-sm" onclick="toggleAllMobileCoverage(true)" title="Expand all test coverage details">👁️ Expand All</button>
+                    <button class="btn-sm" onclick="toggleAllMobileCoverage(false)" title="Collapse all test coverage details">Collapse</button>
+                </div>
+
+                <div class="mobile-tests-list" id="mobileTestsContainer">
+                    {% for t in mobile_tests %}
+                    <div class="mobile-test-item" data-id="{{ t.id }}" data-module="{{ t.module | lower }}">
+                        <div class="mobile-test-item-main">
+                            <label class="chk-wrap">
+                                <input type="checkbox" class="mobile-chk" value="{{ t.id }}" checked>
+                                <span class="checkmark"></span>
+                            </label>
+                            <div class="test-meta" onclick="toggleTestCoverage('{{ t.id }}')" style="cursor: pointer;" title="Click to view test coverage and steps without running">
+                                <div class="test-top">
+                                    <span class="test-id">{{ t.id }}</span>
+                                    <span class="test-mod">{{ t.module }}</span>
+                                    <span class="test-sev sev-{{ (t.priority or t.severity or 'P1')|lower }}">{{ t.priority or t.severity or 'P1' }}</span>
+                                    <span class="test-type-badge">{{ t.type or 'Functional' }}</span>
+                                </div>
+                                <div class="test-title">{{ t.name or t.title }}</div>
+                            </div>
+                            <div class="test-actions">
+                                <button class="btn-inspect-coverage" onclick="event.stopPropagation(); toggleTestCoverage('{{ t.id }}')" title="View test coverage and steps without running">
+                                    <span>🔍</span> Coverage
+                                </button>
+                                <button class="btn-single-run" onclick="event.stopPropagation(); runSingleMobileTest('{{ t.id }}')" title="Run only this test">▶</button>
+                            </div>
+                        </div>
+
+                        <!-- Test Coverage and Specification Drawer -->
+                        <div class="mobile-test-coverage" id="cov-{{ t.id }}" style="display: none;">
+                            <div class="cov-item">
+                                <span class="cov-lbl">🎯 Objective / What It Covers</span>
+                                <div class="cov-val">{{ t.description or t.name }}</div>
+                            </div>
+                            {% if t.prerequisites %}
+                            <div class="cov-item">
+                                <span class="cov-lbl">📋 Preconditions</span>
+                                <ul class="cov-list">
+                                    {% for p in t.prerequisites %}<li>{{ p }}</li>{% endfor %}
+                                </ul>
+                            </div>
+                            {% endif %}
+                            {% if t.steps %}
+                            <div class="cov-item">
+                                <span class="cov-lbl">👣 Verification Steps</span>
+                                <ol class="cov-list-num">
+                                    {% for s in t.steps %}<li>{{ s }}</li>{% endfor %}
+                                </ol>
+                            </div>
+                            {% endif %}
+                            {% if t.expected_result %}
+                            <div class="cov-item expected-box">
+                                <span class="cov-lbl" style="color: #10b981;">✓ Expected Result</span>
+                                <div class="cov-val">{{ t.expected_result }}</div>
+                            </div>
+                            {% endif %}
+                            <div class="cov-tags">
+                                {% if t.locators %}<span class="cov-tag">🎯 Locators: {{ t.locators }}</span>{% endif %}
+                                {% if t.associated_api %}<span class="cov-tag">🔗 Screen/API: {{ t.associated_api }}</span>{% endif %}
+                                {% if t.type %}<span class="cov-tag">🏷️ Type: {{ t.type }}</span>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- Right: Mobile Cockpit & Log Terminal -->
+            <section class="grid-card terminal-card">
+                <div class="cockpit-status-banner" id="mobileStatusBanner">
+                    <div class="status-summary">
+                        <div class="status-indicator-badge idle" id="mobileStatusBadge">IDLE</div>
+                        <div>
+                            <div class="banner-title" id="mobileStatusTitle">Appium Mobile Engine Idle</div>
+                            <div class="banner-sub" id="mobileStatusSub">Connected to OnePlus 11R 5G (Android 16 API 36)</div>
+                        </div>
+                    </div>
+                    <div class="metrics-row">
+                        <div class="metric"><span class="val" id="mobileMetricCompleted">0 / {{ total_mobile_tests }}</span><span class="lbl">Completed</span></div>
+                        <div class="metric"><span class="val text-success" id="mobileMetricPassed">0</span><span class="lbl">Passed</span></div>
+                        <div class="metric"><span class="val text-danger" id="mobileMetricFailed">0</span><span class="lbl">Failed</span></div>
+                        <div class="metric"><span class="val" id="mobileMetricDuration">0.0s</span><span class="lbl">Duration</span></div>
+                    </div>
+                </div>
+
+                <div class="terminal-bar">
+                    <div class="term-dots"><span></span><span></span><span></span></div>
+                    <div class="term-title">Appium Console Stream & ADB Telemetry</div>
+                    <div class="term-actions">
+                        <button class="term-btn" onclick="clearMobileLogs()">Clear</button>
+                        <button class="term-btn" onclick="copyMobileLogs()">Copy</button>
+                    </div>
+                </div>
+
+                <div class="terminal-body" id="mobileTerminalBody">
+                    <div class="term-line dim">📱 Appium Test Harness ready. Ready to execute Charge_IN Android test scenarios.</div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- ======================================================================= -->
+    <!-- TAB 3: 🔄 E2E WORKFLOWS (CROSS-PLATFORM PIPELINE ORCHESTRATOR)          -->
+    <!-- ======================================================================= -->
+    <main class="tab-content" id="tabContent-e2e">
+        <!-- Master E2E Toolbar -->
+        <section class="toolbar-strip e2e-toolbar">
+            <div class="strip-group">
+                <label class="strip-lbl">Workflow Flow</label>
+                <select id="e2eWorkflowSelect" class="cockpit-select" onchange="onWorkflowChange()">
+                    <option value="WF-01" selected>WF-01: Full-Cycle Charger Onboarding, OCPP Handshake & Mobile Verification</option>
+                    <option value="WF-02" disabled>WF-02: Remote In-App RFID & Mobile Charging Session (Coming Soon)</option>
+                    <option value="WF-03" disabled>WF-03: Dynamic Tariff Update & Mobile App Price Sync (Coming Soon)</option>
+                </select>
+            </div>
+
+            <div class="strip-divider"></div>
+
+            <div class="strip-group">
+                <label class="strip-lbl">Target City (8 Decimals)</label>
+                <select id="e2eCitySelect" class="cockpit-select">
+                    <option value="Gurgaon" selected>Gurgaon, HR (DLF Cyber City - 122002)</option>
+                    <option value="Noida">Noida, UP (Sector 62 - 201309)</option>
+                    <option value="New Delhi">New Delhi (Connaught Place - 110001)</option>
+                    <option value="Bengaluru">Bengaluru, KA (Whitefield - 560066)</option>
+                    <option value="Pune">Pune, MH (Hinjawadi - 411057)</option>
+                    <option value="Mumbai">Mumbai, MH (BKC - 400051)</option>
+                    <option value="Hyderabad">Hyderabad, TS (HITEC City - 500081)</option>
+                    <option value="Jaipur">Jaipur, RJ (Malviya Nagar - 302017)</option>
+                    <option value="Chandigarh">Chandigarh (Sector 17 - 160017)</option>
+                    <option value="Faridabad">Faridabad, HR (Mathura Rd - 121007)</option>
+                    <option value="">🎲 Dynamic Random City</option>
+                </select>
+            </div>
+
+            <div class="strip-group">
+                <label class="strip-lbl">Browser Mode</label>
+                <div class="toggle-pill-group">
+                    <button class="pill-btn active" id="btnE2EVisible" onclick="setE2EHeadless(false)" title="Interactive Chrome Window (for reCAPTCHA & visual inspection)">🖥️ Visible</button>
+                    <button class="pill-btn" id="btnE2EHeadless" onclick="setE2EHeadless(true)" title="Headless Chrome (Background automation)">👻 Headless</button>
+                </div>
+            </div>
+
+            <div class="strip-group">
+                <label class="strip-lbl">Target Mobile Device</label>
+                <div class="device-select-wrapper">
+                    <select id="e2eDeviceSelect" class="cockpit-select">
+                        <option value="OnePlus 11R 5G" selected>📱 OnePlus 11R 5G (Android 14)</option>
+                        <option value="iOS Device">🍎 iPhone / iPad (iOS 17)</option>
+                        <option value="Auto ADB">🤖 Auto-Detect ADB Device</option>
+                    </select>
+                    <button class="btn-icon" id="btnRefreshE2EDevices" onclick="refreshMobileDevices()" title="Refresh Attached Devices">🔄</button>
+                </div>
+            </div>
+
+            <div class="strip-actions">
+                <button class="btn-run-master" id="btnLaunchE2E" onclick="launchE2EWorkflow()">
+                    <span class="icon">🚀</span> Run Workflow
+                </button>
+                <button class="btn-abort" id="btnStopE2E" onclick="stopE2EWorkflow()" disabled>
+                    <span>⏹</span> Abort
+                </button>
+                <button class="btn-secondary" id="btnViewE2EReport" onclick="openE2EReport()">
+                    <span>📊</span> HTML Report
+                </button>
+            </div>
+        </section>
+
+        <!-- Granular Step Execution & Verification Report Table -->
+        <section class="grid-card e2e-steps-card">
+            <div class="e2e-card-header">
+                <div class="header-left">
+                    <h3 class="section-heading">📋 Sequential Execution Steps & Verification Report</h3>
+                    <span class="workflow-subtitle" id="e2eWorkflowSubtitle">WF-01: End-to-End Charger Onboarding, OCPP 1.6-J Handshake & Appium Verification</span>
+                </div>
+                <div class="header-status-summary" id="e2eStepsSummary">
+                    <span class="summary-pill total"><strong id="e2eTotalCount">10</strong> Steps</span>
+                    <span class="summary-pill passed"><strong id="e2ePassedCount">0</strong> Passed</span>
+                    <span class="summary-pill running" id="e2eRunningPill" style="display:none;"><strong id="e2eRunningCount">0</strong> Running</span>
+                    <span class="summary-pill pending"><strong id="e2ePendingCount">10</strong> Pending</span>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="cockpit-table e2e-steps-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 48px;">#</th>
+                            <th style="width: 180px;">Phase & Platform</th>
+                            <th>Verification Step & Details</th>
+                            <th style="width: 130px;">Status</th>
+                            <th style="width: 170px;">Evidence / Proof</th>
+                            <th style="width: 110px; text-align: right;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="e2eStepsTableBody">
+                        <!-- Dynamically populated by unified.js -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Dynamic Context Data Bus & Master Orchestrator Terminal -->
+        <div class="cockpit-grid e2e-grid">
+            <!-- Left: Dynamic Shared Context Bus Cards -->
+            <section class="grid-card">
+                <div class="section-header-row">
+                    <h3 class="section-heading">📡 Dynamic Shared Context Bus</h3>
+                    <span class="badge live-badge">LIVE BUS</span>
+                </div>
+                
+                <div class="context-grid">
+                    <div class="ctx-cell">
+                        <span class="ctx-lbl">Station Name</span>
+                        <span class="ctx-val highlight" id="ctxStationName">--</span>
+                    </div>
+                    <div class="ctx-cell">
+                        <span class="ctx-lbl">Station ID</span>
+                        <span class="ctx-val" id="ctxStationId">--</span>
+                    </div>
+                    <div class="ctx-cell">
+                        <span class="ctx-lbl">Charger Code (EVSE ID)</span>
+                        <span class="ctx-val accent" id="ctxChargerCode">--</span>
+                    </div>
+                    <div class="ctx-cell">
+                        <span class="ctx-lbl">City / Region</span>
+                        <span class="ctx-val" id="ctxCity">--</span>
+                    </div>
+                    <div class="ctx-cell full-width">
+                        <span class="ctx-lbl">Coordinates (8 Decimals)</span>
+                        <span class="ctx-val mono" id="ctxCoordinates">--</span>
+                    </div>
+                    <div class="ctx-cell">
+                        <span class="ctx-lbl">Price / Tariff</span>
+                        <span class="ctx-val" id="ctxPrice">₹15.00/kWh (Published)</span>
+                    </div>
+                    <div class="ctx-cell">
+                        <span class="ctx-lbl">OCPP 1.6-J Status</span>
+                        <span class="ctx-val" id="ctxOcppStatus"><span class="status-indicator"></span> STANDBY</span>
+                    </div>
+                    <div class="ctx-cell">
+                        <span class="ctx-lbl">CMS Map Toggle</span>
+                        <span class="ctx-val" id="ctxMapStatus">DISABLED</span>
+                    </div>
+                    <div class="ctx-cell">
+                        <span class="ctx-lbl">Mobile Verification</span>
+                        <span class="ctx-val" id="ctxMobileStatus">Awaiting Device</span>
+                    </div>
+                </div>
+
+                <details class="json-details">
+                    <summary>View Raw Shared Context JSON</summary>
+                    <pre class="json-inspector" id="e2eDataBusJson">{}</pre>
+                </details>
+            </section>
+
+            <!-- Right: Real-time Orchestrator Terminal -->
+            <section class="grid-card terminal-card">
+                <div class="terminal-bar">
+                    <div class="term-dots"><span></span><span></span><span></span></div>
+                    <div class="term-title">Master Orchestrator Pipeline Terminal</div>
+                    <div class="term-actions">
+                        <button class="term-btn" onclick="clearE2ELogs()">Clear</button>
+                    </div>
+                </div>
+                <div class="terminal-body" id="e2eTerminalBody">
+                    <div class="term-line dim">🔄 Master Pipeline Orchestrator initialized. Ready to execute cross-platform steps.</div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- ======================================================================= -->
+    <!-- TAB 4: 🐞 DEFECT COCKPIT (SHAREPOINT BUG MANAGEMENT)                   -->
+    <!-- ======================================================================= -->
+    <main class="tab-content" id="tabContent-bugs">
+        <section class="toolbar-strip">
+            <div class="strip-group">
+                <div class="bug-stats-strip">
+                    <div class="b-stat"><span class="b-val" id="bugTotalCount">{{ total_bugs }}</span><span class="b-lbl">Total Bugs</span></div>
+                    <div class="b-stat local"><span class="b-val" id="bugLocalCount">{{ local_drafts_count }}</span><span class="b-lbl">Local Drafts</span></div>
+                    <div class="b-stat sp"><span class="b-val" id="bugSpCount">{{ sp_logged_count }}</span><span class="b-lbl">SharePoint Synced</span></div>
+                </div>
+            </div>
+            <div class="strip-actions">
+                <a href="/bugs" target="_blank" class="btn-secondary btn-bugs-highlight" style="border-color: rgba(244, 63, 94, 0.45); color: #f8fafc; background: rgba(244, 63, 94, 0.14); font-weight: 600;">
+                    <span>🐞</span> Open Full Bugs View ↗
+                </a>
+                <button class="btn-secondary" onclick="loadBugsTable()">
+                    <span>🔄</span> Refresh Bugs
+                </button>
+            </div>
+        </section>
+
+        <section class="grid-card bugs-table-card">
+            <!-- Filter Bar inside the bugs-table card (same filter as /bugs) -->
+            <div class="bugs-table-toolbar" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--border-color); background: rgba(12, 19, 34, 0.75);">
+                <div class="filter-tabs" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                    <button class="cockpit-filter-pill active" id="pillBugAll" onclick="setCockpitBugFilter('all')">
+                        <span>📋</span> All <span class="pill-count" id="cockpitCountAll">{{ total_bugs }}</span>
+                    </button>
+                    <button class="cockpit-filter-pill pill-sp" id="pillBugLogged" onclick="setCockpitBugFilter('logged')">
+                        <span>🔒</span> SharePoint Locked <span class="pill-count" id="cockpitCountLogged">{{ sp_logged_count }}</span>
+                    </button>
+                    <button class="cockpit-filter-pill pill-draft" id="pillBugDraft" onclick="setCockpitBugFilter('draft')">
+                        <span>📤</span> Log to SharePoint <span class="pill-count" id="cockpitCountDraft">{{ local_drafts_count }}</span>
+                    </button>
+                    <button class="cockpit-filter-pill pill-discarded" id="pillBugDiscarded" onclick="setCockpitBugFilter('discarded')">
+                        <span>🗑️</span> Discarded <span class="pill-count" id="cockpitCountDiscarded">{{ discarded_count }}</span>
+                    </button>
+                </div>
+                <div style="display: flex; gap: 10px; align-items: center; flex: 0 1 320px;">
+                    <div style="position: relative; width: 100%;">
+                        <input type="text" id="cockpitBugSearchInput" placeholder="Filter Bug ID, title, module..." oninput="onCockpitBugSearch()" style="background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; padding: 7px 28px 7px 12px; font-size: 12px; color: #f8fafc; outline: none; width: 100%;">
+                        <button id="cockpitBugSearchClear" onclick="clearCockpitBugSearch()" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #94a3b8; font-size: 11px; cursor: pointer; display: none;">✕</button>
+                    </div>
+                </div>
+            </div>
+
+            <table class="bugs-table">
+                <thead>
+                    <tr>
+                        <th style="width: 105px;">Bug ID</th>
+                        <th style="width: 160px;">
+                            Status
+                            <select id="thStatusFilter" onchange="setCockpitBugFilter(this.value)" style="background: #0f172a; color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 4px; padding: 2px 4px; font-size: 11px; margin-left: 6px; cursor: pointer;">
+                                <option value="all">All</option>
+                                <option value="logged">SharePoint Locked</option>
+                                <option value="draft">Log to SharePoint</option>
+                                <option value="discarded">Discarded</option>
+                            </select>
+                        </th>
+                        <th>Title</th>
+                        <th>Module</th>
+                        <th>Priority</th>
+                        <th>SharePoint ID</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="bugsTableBody">
+                    {% for b in bugs_list %}
+                    {% set is_sp = b.sharepoint_item_id or b.status == 'logged' %}
+                    {% set is_discarded = b.status == 'discarded' %}
+                    <tr style="cursor: pointer; transition: background 0.15s ease; {% if is_discarded %}opacity: 0.65;{% endif %}" onmouseover="this.style.background='rgba(56, 189, 248, 0.06)'" onmouseout="this.style.background=''" onclick="if (!event.target.closest('button, a')) window.open('/bugs/{{ b.bug_id }}', '_blank')">
+                        <td style="font-family: var(--font-mono); font-weight: 700;"><a href="/bugs/{{ b.bug_id }}" target="_blank" style="color: #38bdf8; text-decoration: none;" title="View details for {{ b.bug_id }}">{{ b.bug_id }} ↗</a></td>
+                        <td><span class="step-badge {% if is_sp %}passed{% elif is_discarded %}failed{% else %}running{% endif %}">{{ (b.status or 'DRAFT')|upper }}</span></td>
+                        <td style="font-weight: 600;"><a href="/bugs/{{ b.bug_id }}" target="_blank" style="color: #f1f5f9; text-decoration: none;" onmouseover="this.style.color='#38bdf8'" onmouseout="this.style.color='#f1f5f9'" title="View details for {{ b.bug_id }}">{{ b.title }}</a></td>
+                        <td style="color: var(--text-muted);">{{ b.module or '--' }}</td>
+                        <td><span class="test-sev sev-{{ (b.priority or 'medium')|lower }}">{{ b.priority or 'Medium' }}</span></td>
+                        <td>
+                            {% if is_sp %}
+                            <a href="https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID={{ b.sharepoint_item_id }}" target="_blank" class="sp-id-link">#{{ b.sharepoint_item_id }}</a>
+                            {% elif is_discarded %}
+                            <span style="color: var(--accent-rose); opacity: 0.85; font-size: 12px;">Discarded</span>
+                            {% else %}
+                            <span style="color: var(--text-dim);">Local Only</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if is_sp %}
+                            <span style="color: var(--accent-green); font-weight:700;">✓ Synced</span>
+                            {% elif is_discarded %}
+                            <div style="display: flex; gap: 6px; align-items: center;">
+                                <span style="color: var(--accent-rose); font-weight: 700; font-size: 11.5px;">Discarded</span>
+                                <button class="btn-restore-bug" onclick="event.stopPropagation(); restoreBug('{{ b.bug_id }}')" style="background: rgba(56,189,248,0.12); color: #38bdf8; border: 1px solid rgba(56,189,248,0.35); padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; font-weight: 600;" title="Restore back to draft">↩ Restore</button>
+                            </div>
+                            {% else %}
+                            <div style="display: flex; gap: 6px; align-items: center;">
+                                <button class="btn-sp-sync" onclick="event.stopPropagation(); openDryRunModal('{{ b.bug_id }}')" title="Validate and log to SharePoint">Log to SharePoint</button>
+                                <button class="btn-discard-bug" onclick="event.stopPropagation(); discardBug('{{ b.bug_id }}')" style="background: rgba(244,63,94,0.14); color: #f43f5e; border: 1px solid rgba(244,63,94,0.45); padding: 5px 9px; border-radius: 6px; font-size: 11.5px; cursor: pointer; font-weight: 700; white-space: nowrap; transition: all 0.15s ease;" onmouseover="this.style.background='rgba(244,63,94,0.28)'" onmouseout="this.style.background='rgba(244,63,94,0.14)'" title="Discard this bug if not real">🗑️ Discard</button>
+                            </div>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    </main>
+
+    <!-- ======================================================================= -->
+    <!-- TAB 5: 📊 EXECUTIVE REPORTS & AUDIT TRAIL                              -->
+    <!-- ======================================================================= -->
+    <!-- ======================================================================= -->
+    <!-- TAB 4b: 🔁 REGRESSION TEST CASES & RE-VERIFICATION                      -->
+    <!-- ======================================================================= -->
+    <main class="tab-content" id="tabContent-regression">
+        <section class="toolbar-strip">
+            <div class="strip-group">
+                <div class="bug-stats-strip">
+                    <div class="b-stat"><span class="b-val" id="regTotalCount">1</span><span class="b-lbl">Regression Cases</span></div>
+                    <div class="b-stat local" style="border-color: rgba(245, 158, 11, 0.4);"><span class="b-val" id="regPendingCount" style="color: #f59e0b;">1</span><span class="b-lbl">Pending Dev Fix</span></div>
+                    <div class="b-stat sp" style="border-color: rgba(16, 185, 129, 0.4);"><span class="b-val" id="regPassedCount" style="color: #10b981;">0</span><span class="b-lbl">Verified Fixed</span></div>
+                </div>
+            </div>
+            <div class="strip-actions">
+                <button class="btn-run-master" id="btnRunRegressionAll" onclick="runRegressionTest('RTC-032')" style="background: linear-gradient(135deg, #0284c7, #0369a1);">
+                    <span>⚡</span> Run Automated Re-verification
+                </button>
+                <button class="btn-secondary" onclick="loadRegressionTests()">
+                    <span>🔄</span> Refresh
+                </button>
+            </div>
+        </section>
+
+        <div class="cockpit-grid">
+            <!-- Left: Regression Test Case Details Card -->
+            <section class="grid-card" style="padding: 20px;">
+                <div id="regressionCardsContainer">
+                    <div class="loading-shimmer">Loading regression test cases...</div>
+                </div>
+            </section>
+
+            <!-- Right: Real-time Re-verification Terminal -->
+            <section class="grid-card terminal-card">
+                <div class="terminal-bar">
+                    <div class="term-dots"><span></span><span></span><span></span></div>
+                    <div class="term-title">Re-verification Execution Terminal (ADB Device)</div>
+                    <div class="term-actions">
+                        <button class="term-btn" onclick="clearRegressionLogs()">Clear</button>
+                    </div>
+                </div>
+                <div class="terminal-body" id="regressionTerminalBody">
+                    <div class="term-line dim">🔁 Regression Re-verification Suite initialized. Click 'Run Automated Re-verification' to execute live verification on connected device.</div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <main class="tab-content" id="tabContent-reports">
+        <div class="reports-hub-grid">
+            <div class="report-card">
+                <div class="rep-icon">🌐</div>
+                <div class="rep-meta">
+                    <div class="rep-title">Web CMS Executive Intelligence Report</div>
+                    <div class="rep-desc">Comprehensive test execution matrix, pass rates, and failure analytics for CMS Admin Portal.</div>
+                </div>
+                <a href="/reports/executive" target="_blank" class="btn-open-report">View Web Report ↗</a>
+            </div>
+
+            <div class="report-card">
+                <div class="rep-icon">📱</div>
+                <div class="rep-meta">
+                    <div class="rep-title">Charge_IN Mobile Automation Report</div>
+                    <div class="rep-desc">Appium execution summary on OnePlus 11R 5G with per-test step timings, assertions, and screenshots.</div>
+                </div>
+                <a href="/report" target="_blank" class="btn-open-report">View Mobile Report ↗</a>
+            </div>
+
+            <div class="report-card">
+                <div class="rep-icon">🔄</div>
+                <div class="rep-meta">
+                    <div class="rep-title">E2E Cross-Platform Pipeline Audit</div>
+                    <div class="rep-desc">Unified timeline linking Web CMS Charger onboarding, virtual OCPP handshake, and Mobile discovery.</div>
+                </div>
+                <button class="btn-open-report" onclick="switchTab('e2e')">Go to E2E Pipeline ➔</button>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Modal for Dry Run & SharePoint Logging Confirmation -->
+<div class="modal-overlay" id="spModalOverlay" style="display: none;">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 class="modal-title">SharePoint Dry-Run Validation</h3>
+            <button class="modal-close" onclick="closeSpModal()">✕</button>
+        </div>
+        <div class="modal-body" id="spModalBody">
+            <div class="spinner"></div> Validating bug schema with SharePoint...
+        </div>
+        <div class="modal-footer" id="spModalFooter">
+            <button class="btn-secondary" onclick="closeSpModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for Evidence Screenshot Lightbox -->
+<div class="modal-overlay" id="evidenceModalOverlay" style="display: none;" onclick="closeEvidenceModal(event)">
+    <div class="modal-card evidence-modal-card" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <h3 class="modal-title" id="evidenceModalTitle">Step Verification Evidence</h3>
+            <button class="modal-close" onclick="closeEvidenceModal()">✕</button>
+        </div>
+        <div class="modal-body evidence-modal-body">
+            <img id="evidenceModalImg" src="" alt="Verification Evidence Screenshot" style="max-width: 100%; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); display: block; margin: 0 auto;">
+            <div class="evidence-caption" id="evidenceModalCaption" style="margin-top: 12px; color: var(--text-muted); font-size: 12px; font-family: var(--font-mono); text-align: center;"></div>
+        </div>
+        <div class="modal-footer">
+            <a id="evidenceModalOpenLink" href="#" target="_blank" class="btn-secondary" style="margin-right: auto; text-decoration: none;">↗ Open Original Image</a>
+            <button class="btn-secondary" onclick="closeEvidenceModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+<script id="initialBugsData" type="application/json">{{ bugs_list|tojson }}</script>
+<script src="/static/js/unified.js?v={{ cache_bust }}"></script>
+</body>
+</html>
