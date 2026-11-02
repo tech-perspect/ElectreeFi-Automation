@@ -631,6 +631,42 @@ def api_mobile_device():
         "active_device": devs[0] if devs else None
     })
 
+@app.route("/api/migration/status", methods=["GET"])
+def api_migration_status():
+    inv_file = BASE_PROJECT_DIR / "Legacy_Java_ElectreeFi_Android" / "test_inventory.json"
+    legacy_count = 693
+    if inv_file.exists():
+        try:
+            legacy_count = len(json.loads(inv_file.read_text(encoding="utf-8")))
+        except Exception:
+            pass
+    active_tests = 59
+    return jsonify({
+        "total_legacy_tests": legacy_count,
+        "migrated_tests_count": active_tests,
+        "migration_percentage": round((active_tests / legacy_count) * 100, 1),
+        "target_platform": "Python Appium Pytest",
+        "legacy_platform": "Eclipse + Selenium Java",
+        "migrated_suites": [
+            "test_login.py",
+            "test_signup.py",
+            "test_profile.py",
+            "test_vehicles.py",
+            "test_charging_stations.py",
+            "test_wallet.py",
+            "test_scan_qr.py",
+            "test_complaints.py",
+            "test_static_pages.py",
+            "test_settings.py",
+            "test_subscriptions.py",
+            "test_ocpp_charging.py",
+            "test_more_menu_buttons.py",
+            "test_navigation_screens.py",
+            "test_sanity.py"
+        ]
+    })
+
+
 @app.route("/api/mobile/tests", methods=["GET"])
 @app.route("/api/tests", methods=["GET"])
 def api_mobile_tests():
