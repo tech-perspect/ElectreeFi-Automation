@@ -533,33 +533,38 @@
     <main class="tab-content" id="tabContent-mobile">
         <section class="toolbar-strip">
             <div class="strip-group">
-                <label class="strip-lbl">Active Mobile Client</label>
-                <div class="client-chips">
-                    <button class="chip-btn active" id="chipAndroidClient"><span class="chip-pulse-dot"></span> Mahindra (Charge_IN Android)</button>
-                    <button class="chip-btn chip-ios" onclick="showDeviceOfflineModal('iOS mobile automation requires a connected Apple macOS runner host with Xcode and signed WebDriverAgent.')" title="iOS connected via macOS runner"><span>🍎</span> Charge_IN (iOS)</button>
+                <label class="strip-lbl" for="mobileClientSelect">Mobile Automation Client</label>
+                <div class="client-select-wrap" style="display: flex; align-items: center; gap: 10px;">
+                    <select id="mobileClientSelect" class="form-select custom-cockpit-select" onchange="onMobileClientChanged(this.value)" style="background: rgba(15, 23, 42, 0.95); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 8px; padding: 7px 16px; font-weight: 700; font-size: 13.5px; cursor: pointer; outline: none; box-shadow: 0 2px 8px rgba(0,0,0,0.3);">
+                        <option value="chargein_android" selected>📱 Charge_IN Android (98 Tests)</option>
+                        <option value="chargein_ios">🍏 Charge_IN iOS (18 Tests)</option>
+                        <option value="electreefi_android">⚡ ElectreeFi Android (674 Tests)</option>
+                        <option value="electreefi_ios">🍏 ElectreeFi iOS (18 Tests)</option>
+                        <option value="all">🌐 All Mobile Apps (808 Tests)</option>
+                    </select>
+                    <span id="mobileClientPlatformBadge" class="step-badge running" style="font-size: 11.5px; padding: 5px 12px; border-radius: 6px; font-weight: 700; letter-spacing: 0.5px;">
+                        Android ADB
+                    </span>
+                    <span id="mobileClientCountBadge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 12px; padding: 3px 12px; font-size: 12px; font-weight: 700;">
+                        98 Automated
+                    </span>
                 </div>
             </div>
 
             <div class="strip-divider"></div>
 
-            <div class="strip-group">
+            <div class="strip-group" style="flex: 1; overflow-x: auto;">
                 <label class="strip-lbl">Module Filter</label>
-                <div class="filter-pills-row" id="mobileFilterPills">
-                    <button class="pill active" onclick="filterMobileCategory('all')">📋 All ({{ total_mobile_tests }})</button>
-                    <button class="pill" onclick="filterMobileCategory('map')">⚡ Map & Charging (196)</button>
-                    <button class="pill" onclick="filterMobileCategory('scan')">📷 Scan QR & Charge (118)</button>
-                    <button class="pill" onclick="filterMobileCategory('signup')">📝 Sign Up (77)</button>
-                    <button class="pill" onclick="filterMobileCategory('login')">🔐 Login & Auth (71)</button>
-                    <button class="pill" onclick="filterMobileCategory('pin')">🔢 PIN Management (71)</button>
-                    <button class="pill" onclick="filterMobileCategory('legal')">📄 Legal & Static (43)</button>
-                    <button class="pill" onclick="filterMobileCategory('profile')">👤 Profile & Account (30)</button>
-                    <button class="pill" onclick="filterMobileCategory('vehicle')">🚗 Vehicles (27)</button>
-                    <button class="pill" onclick="filterMobileCategory('wallet')">💳 Wallet & Pay (27)</button>
-                    <button class="pill" onclick="filterMobileCategory('rfid')">🏷️ RFID & Plug/Charge (22)</button>
+                <div class="filter-pills-row" id="mobileFilterPills" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button class="pill active" onclick="filterMobileCategory('all')">📋 All (98)</button>
                     <button class="pill" onclick="filterMobileCategory('history')">📜 History (20)</button>
-                    <button class="pill" onclick="filterMobileCategory('route')">🗺️ Routes & Booking (20)</button>
-                    <button class="pill" onclick="filterMobileCategory('discovery')">🔍 Filters (18)</button>
-                    <button class="pill" onclick="filterMobileCategory('support')">📋 Support & Complaints (9)</button>
+                    <button class="pill" onclick="filterMobileCategory('pin')">🔢 PIN (13)</button>
+                    <button class="pill" onclick="filterMobileCategory('vehicle')">🚗 Vehicles (12)</button>
+                    <button class="pill" onclick="filterMobileCategory('route')">🗺️ Saved Routes (12)</button>
+                    <button class="pill" onclick="filterMobileCategory('legal')">📄 Legal (9)</button>
+                    <button class="pill" onclick="filterMobileCategory('profile')">👤 Profile (8)</button>
+                    <button class="pill" onclick="filterMobileCategory('login')">🔐 Login (6)</button>
+                    <button class="pill" onclick="filterMobileCategory('filter')">🔍 Discovery & Filters (18)</button>
                 </div>
             </div>
 
@@ -592,7 +597,7 @@
 
                 <div class="mobile-tests-list" id="mobileTestsContainer">
                     {% for t in mobile_tests %}
-                    <div class="mobile-test-item" data-id="{{ t.id }}" data-module="{{ t.module | lower }}">
+                    <div class="mobile-test-item" data-id="{{ t.id }}" data-client="{{ t.client }}" data-platform="{{ t.platform }}" data-module="{{ t.module | lower }}">
                         <div class="mobile-test-item-main">
                             <label class="chk-wrap">
                                 <input type="checkbox" class="mobile-chk" value="{{ t.id }}" checked>
@@ -603,6 +608,7 @@
                                     <span class="test-id">{{ t.id }}</span>
                                     <span class="test-mod">{{ t.module }}</span>
                                     <span class="test-sev sev-{{ (t.priority or t.severity or 'P1')|lower }}">{{ t.priority or t.severity or 'P1' }}</span>
+                                    <span class="test-type-badge" style="background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.25);">{{ t.client_label or 'Mobile' }}</span>
                                     <span class="test-type-badge">{{ t.type or 'Functional' }}</span>
                                 </div>
                                 <div class="test-title">{{ t.name or t.title }}</div>

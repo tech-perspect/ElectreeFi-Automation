@@ -274,8 +274,164 @@ function copyWebLogs() {
 function openWebReport() { window.open('/reports/executive', '_blank'); }
 
 // ==============================================================================
-// 3. MOBILE AUTOMATION (APPIUM)
+// 3. MOBILE AUTOMATION (APPIUM & CLIENT ROUTER)
 // ==============================================================================
+let currentMobileClient = 'chargein_android';
+
+const MOBILE_CLIENT_CONFIGS = {
+    'chargein_android': {
+        name: 'Charge_IN Android',
+        platform: 'Android ADB',
+        platformBadgeClass: 'running',
+        total: 98,
+        pills: [
+            { key: 'all', label: 'All (98)', icon: '📋' },
+            { key: 'history', label: 'History (20)', icon: '📜' },
+            { key: 'pin', label: 'PIN (13)', icon: '🔢' },
+            { key: 'vehicle', label: 'Vehicles (12)', icon: '🚗' },
+            { key: 'route', label: 'Saved Routes (12)', icon: '🗺️' },
+            { key: 'legal', label: 'Legal (9)', icon: '📄' },
+            { key: 'profile', label: 'Profile (8)', icon: '👤' },
+            { key: 'login', label: 'Login (6)', icon: '🔐' },
+            { key: 'filter', label: 'Discovery & Filters (18)', icon: '🔍' }
+        ]
+    },
+    'chargein_ios': {
+        name: 'Charge_IN iOS',
+        platform: 'iOS WebDriverAgent',
+        platformBadgeClass: 'passed',
+        total: 18,
+        pills: [
+            { key: 'all', label: 'All (18)', icon: '📋' },
+            { key: 'map', label: 'Map & Stations (5)', icon: '⚡' },
+            { key: 'filter', label: 'Filters (3)', icon: '🔍' },
+            { key: 'login', label: 'Login & Auth (2)', icon: '🔐' },
+            { key: 'launch', label: 'App Launch (1)', icon: '🚀' },
+            { key: 'profile', label: 'Profile & More (1)', icon: '👤' },
+            { key: 'pin', label: 'PIN (1)', icon: '🔢' },
+            { key: 'vehicle', label: 'Vehicles (1)', icon: '🚗' },
+            { key: 'history', label: 'History (1)', icon: '📜' },
+            { key: 'scan', label: 'Scan QR (1)', icon: '📷' },
+            { key: 'wallet', label: 'Wallet (1)', icon: '💳' },
+            { key: 'notify', label: 'Notifications (1)', icon: '🔔' }
+        ]
+    },
+    'electreefi_android': {
+        name: 'ElectreeFi Android',
+        platform: 'Android ADB',
+        platformBadgeClass: 'running',
+        total: 674,
+        pills: [
+            { key: 'all', label: 'All (674)', icon: '📋' },
+            { key: 'map', label: 'Map & Station Discovery (196)', icon: '⚡' },
+            { key: 'scan', label: 'Scan QR & Charge (118)', icon: '📷' },
+            { key: 'signup', label: 'Sign Up (77)', icon: '📝' },
+            { key: 'login', label: 'Login & Auth (65)', icon: '🔐' },
+            { key: 'pin', label: 'PIN Management (55)', icon: '🔢' },
+            { key: 'legal', label: 'Legal & Settings (34)', icon: '📄' },
+            { key: 'wallet', label: 'Wallet & Payments (27)', icon: '💳' },
+            { key: 'rfid', label: 'RFID & Plug/Charge (22)', icon: '🏷️' },
+            { key: 'profile', label: 'Profile & Account (22)', icon: '👤' },
+            { key: 'vehicle', label: 'Vehicles (15)', icon: '🚗' },
+            { key: 'history', label: 'History (20)', icon: '📜' },
+            { key: 'route', label: 'Routes & Booking (8)', icon: '🗺️' },
+            { key: 'support', label: 'Support & Help (9)', icon: '📋' },
+            { key: 'general', label: 'General Mobile (26)', icon: '📱' }
+        ]
+    },
+    'electreefi_ios': {
+        name: 'ElectreeFi iOS',
+        platform: 'iOS WebDriverAgent',
+        platformBadgeClass: 'passed',
+        total: 18,
+        pills: [
+            { key: 'all', label: 'All (18)', icon: '📋' },
+            { key: 'map', label: 'Map & Stations (5)', icon: '⚡' },
+            { key: 'filter', label: 'Filters (3)', icon: '🔍' },
+            { key: 'login', label: 'Login & Auth (2)', icon: '🔐' },
+            { key: 'launch', label: 'App Launch (1)', icon: '🚀' },
+            { key: 'profile', label: 'Profile & More (1)', icon: '👤' },
+            { key: 'pin', label: 'PIN (1)', icon: '🔢' },
+            { key: 'vehicle', label: 'Vehicles (1)', icon: '🚗' },
+            { key: 'history', label: 'History (1)', icon: '📜' },
+            { key: 'scan', label: 'Scan QR (1)', icon: '📷' },
+            { key: 'wallet', label: 'Wallet (1)', icon: '💳' },
+            { key: 'notify', label: 'Notifications (1)', icon: '🔔' }
+        ]
+    },
+    'all': {
+        name: 'All Mobile Apps',
+        platform: 'Cross-Platform',
+        platformBadgeClass: 'running',
+        total: 808,
+        pills: [
+            { key: 'all', label: 'All (808)', icon: '📋' },
+            { key: 'map', label: 'Map & Stations (206)', icon: '⚡' },
+            { key: 'scan', label: 'Scan QR & Charge (120)', icon: '📷' },
+            { key: 'signup', label: 'Sign Up (77)', icon: '📝' },
+            { key: 'login', label: 'Login & Auth (73)', icon: '🔐' },
+            { key: 'pin', label: 'PIN Management (69)', icon: '🔢' },
+            { key: 'legal', label: 'Legal & Settings (43)', icon: '📄' },
+            { key: 'profile', label: 'Profile & Account (31)', icon: '👤' },
+            { key: 'vehicle', label: 'Vehicles (28)', icon: '🚗' },
+            { key: 'wallet', label: 'Wallet & Payments (28)', icon: '💳' },
+            { key: 'rfid', label: 'RFID & Plug/Charge (22)', icon: '🏷️' },
+            { key: 'history', label: 'History (22)', icon: '📜' },
+            { key: 'route', label: 'Routes & Booking (20)', icon: '🗺️' },
+            { key: 'filter', label: 'Discovery & Filters (24)', icon: '🔍' },
+            { key: 'support', label: 'Support & Help (9)', icon: '📋' }
+        ]
+    }
+};
+
+function renderMobileModulePills(clientKey) {
+    const container = document.getElementById('mobileFilterPills');
+    if (!container) return;
+    const cfg = MOBILE_CLIENT_CONFIGS[clientKey] || MOBILE_CLIENT_CONFIGS['chargein_android'];
+    let html = '';
+    cfg.pills.forEach((p, idx) => {
+        const activeClass = idx === 0 ? 'pill active' : 'pill';
+        html += `<button class="${activeClass}" onclick="filterMobileCategory('${p.key}')">${p.icon} ${p.label}</button>`;
+    });
+    container.innerHTML = html;
+}
+
+function onMobileClientChanged(clientKey) {
+    currentMobileClient = clientKey;
+    const cfg = MOBILE_CLIENT_CONFIGS[clientKey] || MOBILE_CLIENT_CONFIGS['chargein_android'];
+
+    // Update Platform badge
+    const pBadge = document.getElementById('mobileClientPlatformBadge');
+    if (pBadge) {
+        pBadge.textContent = cfg.platform;
+        pBadge.className = `step-badge ${cfg.platformBadgeClass}`;
+    }
+
+    // Update Client Count badge
+    const cBadge = document.getElementById('mobileClientCountBadge');
+    if (cBadge) {
+        cBadge.textContent = `${cfg.total} Automated`;
+    }
+
+    // Update Metric Completed text
+    const metricCompleted = document.getElementById('mobileMetricCompleted');
+    if (metricCompleted) {
+        metricCompleted.textContent = `0 / ${cfg.total}`;
+    }
+
+    // Update Mobile Count badge in Navbar
+    const navBadge = document.getElementById('mobileCountBadge');
+    if (navBadge) {
+        navBadge.textContent = cfg.total;
+    }
+
+    // Render Pills
+    renderMobileModulePills(clientKey);
+
+    // Filter cards for this client
+    filterMobileCategory('all');
+}
+
 function updateRunButtonCount() {
     let count = 0;
     document.querySelectorAll('.mobile-test-item').forEach(item => {
@@ -286,7 +442,7 @@ function updateRunButtonCount() {
     });
     const btn = document.getElementById('btnRunMobile');
     if (btn) {
-        btn.innerHTML = `<span>🚀</span> Run Selected Mobile Tests (${count})`;
+        btn.innerHTML = `<span>⚡</span> Run Selected Mobile Tests (${count})`;
     }
 }
 
@@ -297,6 +453,17 @@ function filterMobileCategory(cat) {
     });
 
     document.querySelectorAll('#mobileTestsContainer .mobile-test-item').forEach(item => {
+        const itemClient = item.getAttribute('data-client') || '';
+        
+        // Client match check
+        const clientMatches = (currentMobileClient === 'all' || itemClient === currentMobileClient);
+        if (!clientMatches) {
+            item.style.display = 'none';
+            const chk = item.querySelector('.mobile-chk');
+            if (chk) chk.checked = false;
+            return;
+        }
+
         const mod = (item.getAttribute('data-module') || '').toLowerCase();
         let matches = false;
         if (cat === 'all') matches = true;
@@ -305,15 +472,18 @@ function filterMobileCategory(cat) {
         else if (cat === 'signup') matches = mod.includes('sign up') || mod.includes('signup');
         else if (cat === 'login') matches = mod.includes('login') || mod.includes('auth');
         else if (cat === 'pin') matches = mod.includes('pin');
-        else if (cat === 'legal') matches = mod.includes('legal') || mod.includes('static');
-        else if (cat === 'profile') matches = mod.includes('profile');
+        else if (cat === 'legal') matches = mod.includes('legal') || mod.includes('static') || mod.includes('document') || mod.includes('setting');
+        else if (cat === 'profile') matches = mod.includes('profile') || mod.includes('more') || mod.includes('account');
         else if (cat === 'vehicle') matches = mod.includes('vehicle');
         else if (cat === 'wallet') matches = mod.includes('wallet') || mod.includes('payment');
         else if (cat === 'rfid') matches = mod.includes('rfid') || mod.includes('plug');
         else if (cat === 'history') matches = mod.includes('history');
         else if (cat === 'route') matches = mod.includes('route') || mod.includes('schedule') || mod.includes('booking');
-        else if (cat === 'discovery' || cat === 'filter') matches = mod.includes('filter') || mod.includes('discovery');
+        else if (cat === 'discovery' || cat === 'filter') matches = mod.includes('filter') || mod.includes('discovery') || mod.includes('phase 3');
         else if (cat === 'support') matches = mod.includes('support') || mod.includes('complaint') || mod.includes('subscription');
+        else if (cat === 'launch') matches = mod.includes('launch') || mod.includes('start');
+        else if (cat === 'notify') matches = mod.includes('notif');
+        else if (cat === 'general') matches = mod.includes('general') || mod.includes('feature');
         else matches = mod.includes(cat);
 
         item.style.display = matches ? 'flex' : 'none';
@@ -412,10 +582,17 @@ async function runSingleWebTest(testId) {
 }
 
 function filterMobileCards() {
-    const q = document.getElementById('mobileSearchInput').value.toLowerCase();
-    document.querySelectorAll('.mobile-test-item').forEach(item => {
-        const text = item.innerText.toLowerCase();
-        const matches = text.includes(q);
+    const q = (document.getElementById('mobileSearchInput').value || '').toLowerCase().trim();
+    document.querySelectorAll('#mobileTestsContainer .mobile-test-item').forEach(item => {
+        const itemClient = item.getAttribute('data-client') || '';
+        if (currentMobileClient !== 'all' && itemClient !== currentMobileClient) {
+            item.style.display = 'none';
+            const chk = item.querySelector('.mobile-chk');
+            if (chk) chk.checked = false;
+            return;
+        }
+        const text = (item.innerText || '').toLowerCase();
+        const matches = !q || text.includes(q);
         item.style.display = matches ? 'flex' : 'none';
         const chk = item.querySelector('.mobile-chk');
         if (chk) {
@@ -1448,6 +1625,9 @@ function initCockpit() {
         switchTab('dashboard');
     }
     loadWebTests('chargein');
+    if (typeof onMobileClientChanged === 'function') {
+        onMobileClientChanged('chargein_android');
+    }
 
     // Always fetch bugs and regression tests immediately
     loadBugsTable();

@@ -715,8 +715,11 @@ def api_mobile_tests():
         return api_web_tests()
     
     # Otherwise return Charge_IN mobile tests catalog
+    client = request.args.get("client", "").lower()
     category = request.args.get("category", "").lower()
     tests = ALL_MOBILE_TESTS if ALL_MOBILE_TESTS else CHARGEIN_ANDROID_TESTS
+    if client and client != "all":
+        tests = [t for t in tests if t.get("client", "").lower() == client]
     if category and category != "all":
         tests = [t for t in tests if category in t.get("module", "").lower()]
     return jsonify(tests)
