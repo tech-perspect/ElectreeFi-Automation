@@ -328,7 +328,97 @@ function selectAllMobileTests(checked) {
     updateRunButtonCount();
 }
 
+// Device Offline Modal & Connectivity Checkers
+function showDeviceOfflineModal(customMsg) {
+    const modal = document.getElementById('modalDeviceOffline');
+    if (!modal) return;
+    const feedback = document.getElementById('deviceScanFeedback');
+    if (feedback) {
+        if (customMsg) {
+            feedback.style.display = 'block';
+            feedback.style.background = 'rgba(244, 63, 94, 0.15)';
+            feedback.style.color = '#fca5a5';
+            feedback.style.border = '1px solid rgba(244, 63, 94, 0.3)';
+            feedback.innerHTML = `⚠️ ${customMsg}`;
+        } else {
+            feedback.style.display = 'none';
+        }
+    }
+    modal.style.display = 'flex';
+}
+
+function closeDeviceOfflineModal(event) {
+    if (event && event.target && event.target.id !== 'modalDeviceOffline' && !event.target.classList.contains('modal-close')) {
+        return;
+    }
+    const modal = document.getElementById('modalDeviceOffline');
+    if (modal) modal.style.display = 'none';
+}
+
+async function rescanAttachedDevices() {
+    const btn = document.getElementById('btnRescanDevices');
+    const feedback = document.getElementById('deviceScanFeedback');
+    if (btn) btn.disabled = true;
+    if (feedback) {
+        feedback.style.display = 'block';
+        feedback.style.background = 'rgba(56, 189, 248, 0.15)';
+        feedback.style.color = '#7dd3fc';
+        feedback.style.border = '1px solid rgba(56, 189, 248, 0.3)';
+        feedback.innerHTML = '<span class="spinner" style="display:inline-block;width:12px;height:12px;border-width:2px;margin-right:6px;"></span> Querying ADB daemon for connected devices...';
+    }
+
+    try {
+        const res = await fetch('/api/mobile/device');
+        const d = await res.json();
+        await checkGlobalDevice();
+
+        if (d.connected && d.active_device) {
+            if (feedback) {
+                feedback.style.background = 'rgba(16, 185, 129, 0.15)';
+                feedback.style.color = '#6ee7b7';
+                feedback.style.border = '1px solid rgba(16, 185, 129, 0.3)';
+                feedback.innerHTML = `✅ Found Online Device: <strong>${d.active_device.name || d.active_device.id}</strong> (ADB Status: ${d.active_device.status})`;
+            }
+            setTimeout(() => {
+                closeDeviceOfflineModal();
+            }, 1300);
+        } else {
+            if (feedback) {
+                feedback.style.background = 'rgba(244, 63, 94, 0.15)';
+                feedback.style.color = '#fca5a5';
+                feedback.style.border = '1px solid rgba(244, 63, 94, 0.3)';
+                feedback.innerHTML = '❌ No active device detected by ADB. Please ensure phone is connected via USB with USB debugging enabled, and tap Allow on device.';
+            }
+        }
+    } catch (err) {
+        if (feedback) {
+            feedback.style.background = 'rgba(244, 63, 94, 0.15)';
+            feedback.style.color = '#fca5a5';
+            feedback.innerHTML = `⚠️ Error querying ADB: ${err}`;
+        }
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function isDeviceConnected() {
+    try {
+        const res = await fetch('/api/mobile/device');
+        const d = await res.json();
+        return !!(d.connected && d.active_device);
+    } catch (_) {
+        return false;
+    }
+}
+
 async function runSelectedMobileTests() {
+    // 1. Mandatory Device Check before execution
+    const connected = await isDeviceConnected();
+    if (!connected) {
+        showDeviceOfflineModal('Android / iOS Device Not Connected. Real mobile automation requires an attached physical phone with USB debugging enabled.');
+        return;
+    }
+
     const tests = [];
     document.querySelectorAll('.mobile-test-item').forEach(item => {
         if (item.style.display !== 'none') {
@@ -345,7 +435,13 @@ async function runSelectedMobileTests() {
     executeMobile(tests);
 }
 
-function runSingleMobileTest(testId) {
+async function runSingleMobileTest(testId) {
+    // Mandatory Device Check before execution
+    const connected = await isDeviceConnected();
+    if (!connected) {
+        showDeviceOfflineModal(`Cannot run ${testId}: Android / iOS Device Not Connected. Please connect a test phone to this workstation.`);
+        return;
+    }
     executeMobile([testId]);
 }
 
@@ -371,9 +467,17 @@ async function executeMobile(tests) {
         });
         const d = await res.json();
         if (d.status !== 'ok') {
-            alert(d.message || 'Mobile execution error.');
+            document.getElementById('btnRunMobile').disabled = false;
+            document.getElementById('btnStopMobile').disabled = true;
+            if (d.device_offline || (d.message && d.message.includes('Device Not Connected'))) {
+                showDeviceOfflineModal(d.message);
+            } else {
+                alert(d.message || 'Mobile execution error.');
+            }
         }
     } catch (e) {
+        document.getElementById('btnRunMobile').disabled = false;
+        document.getElementById('btnStopMobile').disabled = true;
         alert(`Failed to launch mobile execution: ${e}`);
     }
 }
@@ -675,6 +779,13 @@ function renderE2EStepsTable(steps) {
     if (elRunning) elRunning.textContent = runningCount;
     if (elRunningPill) elRunningPill.style.display = runningCount > 0 ? 'inline-flex' : 'none';
     if (elPending) elPending.textContent = pendingCount;
+
+    // Dynamically update visual workflow progress bar
+    const progressBar = document.getElementById('e2eWorkflowProgressBar');
+    if (progressBar && steps.length > 0) {
+        const pct = Math.round((passedCount / steps.length) * 100);
+        progressBar.style.width = `${pct}%`;
+    }
 }
 
 async function launchE2EWorkflow() {
@@ -818,6 +929,27 @@ try {
 let activeCockpitBugFilter = 'all';
 let cockpitBugSearchText = '';
 
+async function setBugStatus(bugId, newStatus) {
+    try {
+        const res = await fetch(`/api/bugs/${bugId}/set_status`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: newStatus })
+        });
+        const d = await res.json();
+        if (d.status === 'ok') {
+            await loadBugsTable();
+            if (typeof loadRegressionTests === 'function') {
+                loadRegressionTests();
+            }
+        } else {
+            alert(d.message || 'Error updating bug status');
+        }
+    } catch (err) {
+        alert(`Failed to set bug status: ${err}`);
+    }
+}
+
 function renderCockpitBugsTable() {
     const tbody = document.getElementById('bugsTableBody');
     if (!tbody) return;
@@ -827,13 +959,15 @@ function renderCockpitBugsTable() {
     let visibleCount = 0;
 
     cachedCockpitBugs.forEach(b => {
-        const isSp = !!b.sharepoint_item_id || b.status === 'logged';
+        const isFixed = b.status === 'fixed' || b.status === 'verified_fixed';
         const isDiscarded = b.status === 'discarded';
-        const isDraft = !isSp && !isDiscarded;
+        const isSp = (!!b.sharepoint_item_id || b.status === 'logged') && !isFixed && !isDiscarded;
+        const isDraft = !isSp && !isDiscarded && !isFixed;
 
         let match = false;
         if (activeCockpitBugFilter === 'all') match = true;
         else if (activeCockpitBugFilter === 'logged') match = isSp;
+        else if (activeCockpitBugFilter === 'fixed') match = isFixed;
         else if (activeCockpitBugFilter === 'draft') match = isDraft;
         else if (activeCockpitBugFilter === 'discarded') match = isDiscarded;
 
@@ -844,13 +978,23 @@ function renderCockpitBugsTable() {
 
         visibleCount++;
 
-        const spDisplay = isSp
+        const spDisplay = (b.sharepoint_item_id)
             ? `<a href="https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=${b.sharepoint_item_id}" target="_blank" class="sp-id-link">#${b.sharepoint_item_id}</a>`
             : (isDiscarded ? `<span style="color: var(--accent-rose); opacity: 0.85; font-size: 12px;">Discarded</span>` : `<span style="color: var(--text-dim);">Local Only</span>`);
 
         let actionBtn = '';
-        if (isSp) {
-            actionBtn = `<span style="color: var(--accent-green); font-weight:700;">✓ Synced</span>`;
+        if (isFixed) {
+            actionBtn = `
+            <div style="display: flex; gap: 6px; align-items: center;">
+                <span style="color: #10b981; font-weight: 700; font-size: 12px;">✅ Fixed</span>
+                <button class="btn-restore-bug" onclick="event.stopPropagation(); setBugStatus('${b.bug_id}', 'logged')" style="background: rgba(56,189,248,0.12); color: #38bdf8; border: 1px solid rgba(56,189,248,0.35); padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; font-weight: 600;" title="Reopen this bug">↩ Reopen</button>
+            </div>`;
+        } else if (isSp) {
+            actionBtn = `
+            <div style="display: flex; gap: 6px; align-items: center;">
+                <span style="color: var(--accent-green); font-weight:700;">✓ Synced</span>
+                <button onclick="event.stopPropagation(); setBugStatus('${b.bug_id}', 'fixed')" style="background: rgba(16,185,129,0.16); color: #10b981; border: 1px solid rgba(16,185,129,0.4); padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; font-weight: 700;" title="Mark as fixed after re-testing">✅ Fixed</button>
+            </div>`;
         } else if (isDiscarded) {
             actionBtn = `
             <div style="display: flex; gap: 6px; align-items: center;">
@@ -865,13 +1009,25 @@ function renderCockpitBugsTable() {
             </div>`;
         }
 
-        const badgeClass = isSp ? 'passed' : (isDiscarded ? 'failed' : 'running');
+        let badgeClass = 'running';
+        let statusText = (b.status || 'DRAFT').toUpperCase();
+        if (isFixed) {
+            badgeClass = 'passed';
+            statusText = 'VERIFIED FIXED';
+        } else if (isSp) {
+            badgeClass = 'passed';
+            statusText = 'SP LOCKED';
+        } else if (isDiscarded) {
+            badgeClass = 'failed';
+            statusText = 'DISCARDED';
+        }
+
         const rowStyle = isDiscarded ? 'opacity: 0.65;' : '';
 
         visibleRows += `
         <tr style="cursor: pointer; transition: background 0.15s ease; ${rowStyle}" onmouseover="this.style.background='rgba(56, 189, 248, 0.06)'" onmouseout="this.style.background=''" onclick="if (!event.target.closest('button, a')) window.open('/bugs/${b.bug_id}', '_blank')">
             <td style="font-family: var(--font-mono); font-weight: 700;"><a href="/bugs/${b.bug_id}" target="_blank" style="color: #38bdf8; text-decoration: none;" title="View details for ${b.bug_id}">${b.bug_id} ↗</a></td>
-            <td><span class="step-badge ${badgeClass}">${(b.status || 'DRAFT').toUpperCase()}</span></td>
+            <td><span class="step-badge ${badgeClass}" style="${isFixed ? 'border: 1px solid #10b981; color: #6ee7b7; background: rgba(16, 185, 129, 0.2);' : ''}">${statusText}</span></td>
             <td style="font-weight: 600;"><a href="/bugs/${b.bug_id}" target="_blank" style="color: #f1f5f9; text-decoration: none;" onmouseover="this.style.color='#38bdf8'" onmouseout="this.style.color='#f1f5f9'" title="View details for ${b.bug_id}">${b.title}</a></td>
             <td style="color: var(--text-muted);">${b.module || '--'}</td>
             <td><span class="test-sev sev-${(b.priority || 'medium').toLowerCase()}">${b.priority || 'Medium'}</span></td>
@@ -886,8 +1042,13 @@ function renderCockpitBugsTable() {
 
 async function setCockpitBugFilter(filterType) {
     activeCockpitBugFilter = filterType;
-    document.querySelectorAll('.cockpit-filter-pill').forEach(btn => {
-        const targetId = 'pillBug' + (filterType === 'all' ? 'All' : (filterType === 'logged' ? 'Logged' : (filterType === 'draft' ? 'Draft' : 'Discarded')));
+    document.querySelectorAll('.filter-tabs .cockpit-filter-pill').forEach(btn => {
+        const targetId = 'pillBug' + (
+            filterType === 'all' ? 'All' :
+            (filterType === 'logged' ? 'Logged' :
+            (filterType === 'fixed' ? 'Fixed' :
+            (filterType === 'draft' ? 'Draft' : 'Discarded')))
+        );
         btn.classList.toggle('active', btn.id === targetId);
     });
     const statusSelect = document.getElementById('thStatusFilter');
@@ -936,12 +1097,15 @@ async function loadBugsTable() {
 
         let localDrafts = 0;
         let spLogged = 0;
+        let fixedCount = 0;
         let discarded = 0;
 
         bugs.forEach(b => {
-            const isSp = !!b.sharepoint_item_id || b.status === 'logged';
+            const isFixed = b.status === 'fixed' || b.status === 'verified_fixed';
             const isDiscarded = b.status === 'discarded';
-            if (isSp) spLogged++;
+            const isSp = (!!b.sharepoint_item_id || b.status === 'logged') && !isFixed && !isDiscarded;
+            if (isFixed) fixedCount++;
+            else if (isSp) spLogged++;
             else if (isDiscarded) discarded++;
             else localDrafts++;
         });
@@ -949,9 +1113,11 @@ async function loadBugsTable() {
         const bTotal = document.getElementById('bugTotalCount'); if (bTotal) bTotal.textContent = bugs.length;
         const bLocal = document.getElementById('bugLocalCount'); if (bLocal) bLocal.textContent = localDrafts;
         const bSp = document.getElementById('bugSpCount'); if (bSp) bSp.textContent = spLogged;
+        const bFixed = document.getElementById('bugFixedCount'); if (bFixed) bFixed.textContent = fixedCount;
 
         const cAll = document.getElementById('cockpitCountAll'); if (cAll) cAll.textContent = bugs.length;
         const cLogged = document.getElementById('cockpitCountLogged'); if (cLogged) cLogged.textContent = spLogged;
+        const cFixed = document.getElementById('cockpitCountFixed'); if (cFixed) cFixed.textContent = fixedCount;
         const cDraft = document.getElementById('cockpitCountDraft'); if (cDraft) cDraft.textContent = localDrafts;
         const cDiscarded = document.getElementById('cockpitCountDiscarded'); if (cDiscarded) cDiscarded.textContent = discarded;
 
@@ -1107,125 +1273,210 @@ if (document.readyState === 'loading') {
 
 
 // ==============================================================================
-// 7. REGRESSION TEST CASES & LIVE RE-VERIFICATION
+// 7. REGRESSION TEST CASES & LIVE RE-VERIFICATION (ALL 22 SHAREPOINT DEFECTS)
 // ==============================================================================
 let regressionPolling = false;
+let cachedRegressionTests = [];
+let activeRegressionFilter = 'all'; // 'all', 'pending', 'fixed'
+let regressionSearchText = '';
 
 async function loadRegressionTests() {
     const container = document.getElementById('regressionCardsContainer');
     if (!container) return;
-    
-    container.innerHTML = '<div class="loading-shimmer">Loading regression test cases...</div>';
-    
+
     try {
         const res = await fetch('/api/regression/tests');
         const tests = await res.json();
-        
+
         if (!tests || tests.length === 0) {
             container.innerHTML = '<div style="color: var(--text-dim); padding: 20px;">No regression test cases defined.</div>';
             return;
         }
-        
+
+        cachedRegressionTests = tests;
+
         let pendingCount = 0;
         let passedCount = 0;
-        let html = '';
-        
+
         tests.forEach(t => {
-            const isPassed = t.last_result === 'PASSED';
-            if (isPassed) passedCount++;
+            const isFixed = t.status === 'verified_fixed' || t.last_result === 'PASSED';
+            if (isFixed) passedCount++;
             else pendingCount++;
-            
-            const badgeClass = isPassed ? 'passed' : 'running';
-            const statusLabel = isPassed ? 'VERIFIED FIXED' : 'PENDING DEV FIX';
-            const statusColor = isPassed ? '#10b981' : '#f59e0b';
-            
-            const stepsList = (t.steps || []).map(s => `<li style="margin-bottom: 4px; color: #cbd5e1;">${s}</li>`).join('');
-            const preList = (t.precondition || []).map(p => `<li style="margin-bottom: 2px; color: #94a3b8;">${p}</li>`).join('');
-            
-            html += `
-            <div class="regression-card" style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.4);">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 15px; margin-bottom: 12px;">
-                    <div>
-                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
-                            <span style="font-family: var(--font-mono); font-weight: 800; font-size: 15px; color: #38bdf8; background: rgba(56, 189, 248, 0.15); padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(56, 189, 248, 0.3);">${t.test_case_id}</span>
-                            <span style="font-family: var(--font-mono); font-size: 13px; color: var(--text-dim);">Linked Bug: <a href="/bugs/${t.bug_id}" target="_blank" style="color: #f43f5e; font-weight: 700; text-decoration: none;">${t.bug_id} ↗</a></span>
-                            <span style="font-size: 12px; color: #94a3b8; background: rgba(255,255,255,0.06); padding: 2px 8px; border-radius: 4px;">Platform: ${t.platform}</span>
-                        </div>
-                        <h3 style="font-size: 16px; font-weight: 700; color: #f8fafc; margin: 0 0 6px 0;">${t.title}</h3>
-                        <p style="font-size: 13.5px; color: #94a3b8; margin: 0 0 10px 0; line-height: 1.5;">${t.description}</p>
-                    </div>
-                    <div style="text-align: right; flex-shrink: 0;">
-                        <span class="step-badge ${badgeClass}" style="font-size: 12px; padding: 5px 12px; display: inline-block; margin-bottom: 6px; border: 1px solid ${statusColor};">${statusLabel}</span>
-                        <div style="font-size: 11.5px; color: var(--text-dim); font-family: var(--font-mono);">Last Checked: ${t.last_run || 'Never'}</div>
-                    </div>
-                </div>
-                
-                <!-- Preconditions -->
-                <div style="background: rgba(0, 0, 0, 0.25); border-left: 3px solid #38bdf8; padding: 10px 14px; border-radius: 0 6px 6px 0; margin-bottom: 14px;">
-                    <div style="font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #38bdf8; margin-bottom: 4px;">Preconditions</div>
-                    <ul style="margin: 0; padding-left: 18px; font-size: 12.5px;">${preList}</ul>
-                </div>
-
-                <!-- Steps to Re-verify -->
-                <div style="background: rgba(0, 0, 0, 0.2); border: 1px solid rgba(255,255,255,0.08); padding: 12px 14px; border-radius: 8px; margin-bottom: 14px;">
-                    <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #f1f5f9; margin-bottom: 6px;">Steps to Re-verify Defect Fix</div>
-                    <ol style="margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.6;">${stepsList}</ol>
-                </div>
-
-                <!-- Expected vs Actual Result -->
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
-                    <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 8px; padding: 10px 12px;">
-                        <div style="color: #10b981; font-weight: 700; font-size: 12px; margin-bottom: 4px;">✓ Expected Result (When Fixed)</div>
-                        <div style="color: #cbd5e1; font-size: 12.5px; line-height: 1.4;">${t.expected_result}</div>
-                    </div>
-                    <div style="background: rgba(244, 63, 94, 0.08); border: 1px solid rgba(244, 63, 94, 0.25); border-radius: 8px; padding: 10px 12px;">
-                        <div style="color: #f43f5e; font-weight: 700; font-size: 12px; margin-bottom: 4px;">✕ Current Defect Behavior</div>
-                        <div style="color: #cbd5e1; font-size: 12.5px; line-height: 1.4;">${t.actual_result}</div>
-                    </div>
-                </div>
-
-                <!-- Action Toolbar -->
-                <div style="display: flex; gap: 10px; align-items: center; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 14px;">
-                    <button class="btn-run-master" id="btnRun-${t.id}" onclick="runRegressionTest('${t.id}')" style="background: linear-gradient(135deg, #0284c7, #0369a1); padding: 8px 18px; font-size: 13px;">
-                        <span>▶</span> Re-verify On Device
-                    </button>
-                    <button class="btn-secondary" onclick="openEvidenceModal('/bugs/${t.bug_id}/file/step5_wallet_screens_comparison.png', 'BUG-032 Visual Discrepancy Matrix: Bottom Nav vs Charger Popup')" style="font-size: 13px;">
-                        <span>📸</span> View Evidence Comparison
-                    </button>
-                    <a href="/bugs/${t.bug_id}" target="_blank" class="btn-secondary" style="margin-left: auto; text-decoration: none; font-size: 13px; color: #38bdf8;">
-                        <span>🐞</span> View Full Bug Entry ↗
-                    </a>
-                </div>
-            </div>
-            `;
         });
-        
-        container.innerHTML = html;
-        
+
         const elTotal = document.getElementById('regTotalCount');
         const elPending = document.getElementById('regPendingCount');
         const elPassed = document.getElementById('regPassedCount');
         const elBadge = document.getElementById('regressionCountBadge');
-        
+
+        const pillAll = document.getElementById('regPillCountAll');
+        const pillPending = document.getElementById('regPillCountPending');
+        const pillFixed = document.getElementById('regPillCountFixed');
+
         if (elTotal) elTotal.textContent = tests.length;
         if (elPending) elPending.textContent = pendingCount;
         if (elPassed) elPassed.textContent = passedCount;
         if (elBadge) elBadge.textContent = tests.length;
-        
+
+        if (pillAll) pillAll.textContent = tests.length;
+        if (pillPending) pillPending.textContent = pendingCount;
+        if (pillFixed) pillFixed.textContent = passedCount;
+
+        renderRegressionCards();
     } catch (e) {
         container.innerHTML = `<div class="text-danger" style="padding: 20px;">Failed to load regression test cases: ${e}</div>`;
     }
 }
 
+function renderRegressionCards() {
+    const container = document.getElementById('regressionCardsContainer');
+    if (!container) return;
+
+    const q = regressionSearchText.toLowerCase().trim();
+    let visibleCount = 0;
+    let html = '';
+
+    cachedRegressionTests.forEach(t => {
+        const isFixed = t.status === 'verified_fixed' || t.last_result === 'PASSED';
+
+        let match = false;
+        if (activeRegressionFilter === 'all') match = true;
+        else if (activeRegressionFilter === 'fixed') match = isFixed;
+        else if (activeRegressionFilter === 'pending') match = !isFixed;
+
+        if (!match) return;
+
+        const hay = `${t.id || ''} ${t.test_case_id || ''} ${t.bug_id || ''} ${t.title || ''} ${t.module || ''} ${t.sharepoint_item_id || ''}`.toLowerCase();
+        if (q && !hay.includes(q)) return;
+
+        visibleCount++;
+
+        const badgeClass = isFixed ? 'passed' : 'running';
+        const statusLabel = isFixed ? 'VERIFIED FIXED' : 'PENDING DEV FIX';
+        const statusColor = isFixed ? '#10b981' : '#f59e0b';
+
+        const stepsList = (t.steps || []).map(s => `<li style="margin-bottom: 4px; color: #cbd5e1;">${s}</li>`).join('');
+        const preList = (t.precondition || []).map(p => `<li style="margin-bottom: 2px; color: #94a3b8;">${p}</li>`).join('');
+
+        const spLink = t.sharepoint_item_id
+            ? `<a href="https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=${t.sharepoint_item_id}" target="_blank" style="display:inline-flex; align-items:center; gap:4px; font-weight:700; color:#38bdf8; background:rgba(56,189,248,0.12); padding:2px 8px; border-radius:4px; text-decoration:none; border: 1px solid rgba(56,189,248,0.3); font-size: 11.5px;" title="Open locked issue in SharePoint">🔒 SharePoint #${t.sharepoint_item_id} ↗</a>`
+            : '';
+
+        const toggleBtn = isFixed
+            ? `<button class="btn-secondary" onclick="toggleRegressionFixed('${t.id}', 'pending_fix')" style="font-size: 13px; color: #f59e0b; border-color: rgba(245,158,11,0.4);" title="Mark back to pending dev fix"><span>↩</span> Reopen / Mark Pending</button>`
+            : `<button class="btn-run-master" onclick="toggleRegressionFixed('${t.id}', 'verified_fixed')" style="background: linear-gradient(135deg, #10b981, #059669); padding: 8px 18px; font-size: 13px;" title="Mark defect as verified fixed after re-testing"><span>✅</span> Mark Verified Fixed</button>`;
+
+        html += `
+        <div class="regression-card" style="background: rgba(15, 23, 42, 0.7); border: 1px solid ${isFixed ? 'rgba(16, 185, 129, 0.35)' : 'rgba(56, 189, 248, 0.25)'}; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.4); transition: border-color 0.2s ease;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 15px; margin-bottom: 12px;">
+                <div>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap;">
+                        <span style="font-family: var(--font-mono); font-weight: 800; font-size: 14px; color: #38bdf8; background: rgba(56, 189, 248, 0.15); padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(56, 189, 248, 0.3);">${t.test_case_id || t.id}</span>
+                        <span style="font-family: var(--font-mono); font-size: 13px; color: var(--text-dim);">Linked Bug: <a href="/bugs/${t.bug_id}" target="_blank" style="color: #f43f5e; font-weight: 700; text-decoration: none;">${t.bug_id} ↗</a></span>
+                        ${spLink}
+                        <span style="font-size: 12px; color: #94a3b8; background: rgba(255,255,255,0.06); padding: 2px 8px; border-radius: 4px;">Platform: ${t.platform || 'Android'}</span>
+                        <span style="font-size: 12px; color: #a5b4fc; background: rgba(99, 102, 241, 0.15); padding: 2px 8px; border-radius: 4px;">Module: ${t.module || 'General'}</span>
+                    </div>
+                    <h3 style="font-size: 16px; font-weight: 700; color: #f8fafc; margin: 0 0 6px 0;">${t.title}</h3>
+                    <p style="font-size: 13px; color: #94a3b8; margin: 0 0 10px 0; line-height: 1.5;">${t.description}</p>
+                </div>
+                <div style="text-align: right; flex-shrink: 0;">
+                    <span class="step-badge ${badgeClass}" style="font-size: 12px; padding: 5px 12px; display: inline-block; margin-bottom: 6px; border: 1px solid ${statusColor};">${statusLabel}</span>
+                    <div style="font-size: 11.5px; color: var(--text-dim); font-family: var(--font-mono);">Last Checked: ${t.last_run || 'Pending Re-test'}</div>
+                </div>
+            </div>
+
+            <!-- Preconditions -->
+            <div style="background: rgba(0, 0, 0, 0.25); border-left: 3px solid #38bdf8; padding: 10px 14px; border-radius: 0 6px 6px 0; margin-bottom: 14px;">
+                <div style="font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #38bdf8; margin-bottom: 4px;">Preconditions</div>
+                <ul style="margin: 0; padding-left: 18px; font-size: 12.5px;">${preList}</ul>
+            </div>
+
+            <!-- Steps to Re-verify -->
+            <div style="background: rgba(0, 0, 0, 0.2); border: 1px solid rgba(255,255,255,0.08); padding: 12px 14px; border-radius: 8px; margin-bottom: 14px;">
+                <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #f1f5f9; margin-bottom: 6px;">Steps to Re-verify Defect Fix</div>
+                <ol style="margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.6;">${stepsList}</ol>
+            </div>
+
+            <!-- Expected vs Actual Result -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+                <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 8px; padding: 10px 12px;">
+                    <div style="color: #10b981; font-weight: 700; font-size: 12px; margin-bottom: 4px;">✓ Expected Result (When Fixed)</div>
+                    <div style="color: #cbd5e1; font-size: 12.5px; line-height: 1.4;">${t.expected_result}</div>
+                </div>
+                <div style="background: rgba(244, 63, 94, 0.08); border: 1px solid rgba(244, 63, 94, 0.25); border-radius: 8px; padding: 10px 12px;">
+                    <div style="color: #f43f5e; font-weight: 700; font-size: 12px; margin-bottom: 4px;">✕ Current Defect Behavior</div>
+                    <div style="color: #cbd5e1; font-size: 12.5px; line-height: 1.4;">${t.actual_result}</div>
+                </div>
+            </div>
+
+            <!-- Action Toolbar -->
+            <div style="display: flex; gap: 10px; align-items: center; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 14px; flex-wrap: wrap;">
+                <button class="btn-run-master" id="btnRun-${t.id}" onclick="runRegressionTest('${t.id}')" style="background: linear-gradient(135deg, #0284c7, #0369a1); padding: 8px 18px; font-size: 13px;">
+                    <span>▶</span> Re-verify On Device
+                </button>
+                ${toggleBtn}
+                <a href="/bugs/${t.bug_id}" target="_blank" class="btn-secondary" style="margin-left: auto; text-decoration: none; font-size: 13px; color: #38bdf8;">
+                    <span>🐞</span> View Full Bug Entry ↗
+                </a>
+            </div>
+        </div>
+        `;
+    });
+
+    container.innerHTML = html || '<div style="color: var(--text-dim); padding: 24px; text-align: center;">No regression test cases match the active filter.</div>';
+}
+
+function setRegressionFilter(type) {
+    activeRegressionFilter = type;
+    document.querySelectorAll('#tabContent-regression .cockpit-filter-pill').forEach(btn => {
+        const targetId = 'pillReg' + (type === 'all' ? 'All' : (type === 'fixed' ? 'Fixed' : 'Pending'));
+        btn.classList.toggle('active', btn.id === targetId);
+    });
+    renderRegressionCards();
+}
+
+function onRegressionSearch() {
+    const input = document.getElementById('regressionSearchInput');
+    regressionSearchText = input ? input.value : '';
+    renderRegressionCards();
+}
+
+async function toggleRegressionFixed(rtcId, targetStatus) {
+    try {
+        const res = await fetch(`/api/regression/${rtcId}/toggle_fixed`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: targetStatus })
+        });
+        const d = await res.json();
+        if (d.status === 'ok') {
+            await loadRegressionTests();
+            await loadBugsTable();
+        } else {
+            alert(d.message || 'Error updating regression status');
+        }
+    } catch (err) {
+        alert(`Failed to toggle regression status: ${err}`);
+    }
+}
+
 async function runRegressionTest(testId) {
+    // Check device connection before launch
+    const connected = await isDeviceConnected();
+    if (!connected) {
+        showDeviceOfflineModal(`Cannot launch ADB re-verification for ${testId}: Android / iOS Device Not Connected.`);
+        return;
+    }
+
     const btn = document.getElementById(`btnRun-${testId}`) || document.getElementById('btnRunRegressionAll');
     if (btn) btn.disabled = true;
-    
+
     const term = document.getElementById('regressionTerminalBody');
     if (term) {
         term.innerHTML = `<div class="term-line" style="color: #38bdf8;">[INIT] Launching live ADB re-verification for ${testId} on connected device...</div>`;
     }
-    
+
     try {
         const res = await fetch('/api/regression/run', {
             method: 'POST',
@@ -1245,11 +1496,20 @@ async function runRegressionTest(testId) {
     }
 }
 
+async function runAllRegressionTests() {
+    const connected = await isDeviceConnected();
+    if (!connected) {
+        showDeviceOfflineModal('Cannot launch automated re-verification suite: Android / iOS Device Not Connected.');
+        return;
+    }
+    runRegressionTest('RTC-032');
+}
+
 async function pollRegressionStatus() {
     try {
         const res = await fetch('/api/regression/status');
         const d = await res.json();
-        
+
         const term = document.getElementById('regressionTerminalBody');
         if (term && d.logs && d.logs.length > 0) {
             let logHtml = '';
@@ -1263,7 +1523,7 @@ async function pollRegressionStatus() {
             term.innerHTML = logHtml;
             term.scrollTop = term.scrollHeight;
         }
-        
+
         const allBtn = document.getElementById('btnRunRegressionAll');
         if (d.status === 'running') {
             if (allBtn) allBtn.disabled = true;

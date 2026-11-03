@@ -728,6 +728,15 @@ def api_mobile_run():
     if not target_tests:
         target_tests = CHARGEIN_ANDROID_TESTS[:1]
 
+    # Verify device connectivity before launching Appium execution
+    attached_devices = detect_adb_device()
+    if not attached_devices:
+        return jsonify({
+            "status": "error",
+            "device_offline": True,
+            "message": "Android / iOS Device Not Connected. Please connect a physical Android device with USB debugging enabled, or start an emulator/simulator, and try again."
+        }), 400
+
     def _mobile_worker():
         global mobile_execution_state
         with mobile_lock:
@@ -1301,6 +1310,113 @@ def api_run_regression():
     threading.Thread(target=_worker, daemon=True).start()
     return jsonify({"status": "ok", "message": f"Re-verification launched for {test_id}"})
 
+@app.route("/api/regression/<rtc_id>/toggle_fixed", methods=["POST"])
+def api_toggle_regression_fixed(rtc_id):
+    try:
+        data = request.get_json() or {}
+        new_status = data.get("status") # 'verified_fixed' or 'pending_fix'
+        
+        reg_tests = []
+        if REGRESSION_FILE.exists():
+            reg_tests = json.loads(REGRESSION_FILE.read_text(encoding="utf-8"))
+        
+        target_rtc = None
+        for t in reg_tests:
+            if t.get("id") == rtc_id or t.get("test_case_id") == rtc_id:
+                target_rtc = t
+                if not new_status:
+                    new_status = "pending_fix" if t.get("status") == "verified_fixed" else "verified_fixed"
+                t["status"] = new_status
+                t["last_result"] = "PASSED" if new_status == "verified_fixed" else "FAILED"
+                t["last_run"] = datetime.now().strftime("%Y-%m-%d %H:%M")
+                break
+        
+        if not target_rtc:
+            return jsonify({"status": "error", "message": f"{rtc_id} not found"}), 404
+            
+        REGRESSION_FILE.write_text(json.dumps(reg_tests, indent=2, ensure_ascii=False), encoding="utf-8")
+        
+        # Also sync linked bug in bugs_index.json
+        linked_bug_id = target_rtc.get("bug_id")
+        idx_file = BUGS_DIR / "bugs_index.json"
+        if idx_file.exists() and linked_bug_id:
+            try:
+                b_list = json.loads(idx_file.read_text(encoding="utf-8"))
+                for b in b_list:
+                    if b.get("bug_id") == linked_bug_id:
+                        b["status"] = "fixed" if new_status == "verified_fixed" else "logged"
+                        folder = Path(b.get("folder", ""))
+                        if folder.exists() and (folder / "bug.json").exists():
+                            try:
+                                bd = json.loads((folder / "bug.json").read_text(encoding="utf-8"))
+                                bd["status"] = b["status"]
+                                (folder / "bug.json").write_text(json.dumps(bd, indent=2, ensure_ascii=False), encoding="utf-8")
+                            except Exception:
+                                pass
+                        break
+                idx_file.write_text(json.dumps(b_list, indent=2, ensure_ascii=False), encoding="utf-8")
+            except Exception as bex:
+                print(f"Error syncing bug status: {bex}")
+                
+        return jsonify({
+            "status": "ok",
+            "rtc_id": rtc_id,
+            "regression_status": new_status,
+            "last_result": target_rtc["last_result"],
+            "last_run": target_rtc["last_run"]
+        })
+    except Exception as ex:
+        return jsonify({"status": "error", "message": str(ex)}), 500
+
+@app.route("/api/bugs/<bug_id>/set_status", methods=["POST"])
+def api_set_bug_custom_status(bug_id):
+    try:
+        data = request.get_json() or {}
+        new_status = data.get("status", "logged").lower() # 'fixed', 'logged', 'draft', 'discarded'
+        
+        idx_file = BUGS_DIR / "bugs_index.json"
+        if not idx_file.exists():
+            return jsonify({"status": "error", "message": "bugs_index.json not found"}), 404
+            
+        b_list = json.loads(idx_file.read_text(encoding="utf-8"))
+        matched_bug = None
+        for b in b_list:
+            if b.get("bug_id") == bug_id:
+                b["status"] = new_status
+                matched_bug = b
+                folder = Path(b.get("folder", ""))
+                if folder.exists() and (folder / "bug.json").exists():
+                    try:
+                        bd = json.loads((folder / "bug.json").read_text(encoding="utf-8"))
+                        bd["status"] = new_status
+                        (folder / "bug.json").write_text(json.dumps(bd, indent=2, ensure_ascii=False), encoding="utf-8")
+                    except Exception:
+                        pass
+                break
+                
+        if not matched_bug:
+            return jsonify({"status": "error", "message": f"{bug_id} not found"}), 404
+            
+        idx_file.write_text(json.dumps(b_list, indent=2, ensure_ascii=False), encoding="utf-8")
+        
+        # If marked as fixed or reopened, also update regression_tests.json
+        if REGRESSION_FILE.exists():
+            try:
+                r_tests = json.loads(REGRESSION_FILE.read_text(encoding="utf-8"))
+                for r in r_tests:
+                    if r.get("bug_id") == bug_id:
+                        r["status"] = "verified_fixed" if new_status == "fixed" else "pending_fix"
+                        r["last_result"] = "PASSED" if new_status == "fixed" else "FAILED"
+                        r["last_run"] = datetime.now().strftime("%Y-%m-%d %H:%M")
+                        break
+                REGRESSION_FILE.write_text(json.dumps(r_tests, indent=2, ensure_ascii=False), encoding="utf-8")
+            except Exception:
+                pass
+                
+        return jsonify({"status": "ok", "bug_id": bug_id, "status_value": new_status})
+    except Exception as ex:
+        return jsonify({"status": "error", "message": str(ex)}), 500
+
 @app.after_request
 def add_no_cache_headers(response):
     response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
@@ -1313,10 +1429,15 @@ def add_no_cache_headers(response):
 # ==============================================================================
 @app.route("/")
 def index():
-    reg_count = 1
+    reg_count = 22
+    reg_pending_count = 22
+    reg_fixed_count = 0
     if REGRESSION_FILE.exists():
         try:
-            reg_count = len(json.loads(REGRESSION_FILE.read_text(encoding="utf-8")))
+            reg_items = json.loads(REGRESSION_FILE.read_text(encoding="utf-8"))
+            reg_count = len(reg_items)
+            reg_fixed_count = sum(1 for r in reg_items if r.get("status") == "verified_fixed")
+            reg_pending_count = reg_count - reg_fixed_count
         except Exception:
             pass
 
@@ -1345,9 +1466,10 @@ def index():
             except Exception:
                 b["priority"] = "Medium"
 
-    sp_logged_count = sum(1 for b in raw_bugs if b.get("sharepoint_item_id") or b.get("status") == "logged")
+    fixed_count = sum(1 for b in raw_bugs if b.get("status") == "fixed")
+    sp_logged_count = sum(1 for b in raw_bugs if (b.get("sharepoint_item_id") or b.get("status") == "logged") and b.get("status") != "fixed")
     discarded_count = sum(1 for b in raw_bugs if b.get("status") == "discarded")
-    local_drafts_count = len(raw_bugs) - sp_logged_count - discarded_count
+    local_drafts_count = max(0, len(raw_bugs) - sp_logged_count - discarded_count - fixed_count)
 
     inv_file = BASE_PROJECT_DIR / "Legacy_Java_ElectreeFi_Android" / "test_inventory.json"
     legacy_count = 693
@@ -1370,7 +1492,10 @@ def index():
         sp_logged_count=sp_logged_count,
         local_drafts_count=local_drafts_count,
         discarded_count=discarded_count,
+        fixed_count=fixed_count,
         total_regression=reg_count,
+        reg_pending_count=reg_pending_count,
+        reg_fixed_count=reg_fixed_count,
         total_legacy_tests=legacy_count,
         migrated_tests_count=active_tests,
         migration_percentage=mig_pct,
