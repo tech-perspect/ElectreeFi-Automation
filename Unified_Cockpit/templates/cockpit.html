@@ -850,7 +850,9 @@
             <table class="bugs-table">
                 <thead>
                     <tr>
-                        <th style="width: 105px;">Bug ID</th>
+                        <th class="sortable-th active-sort desc" id="thBugId" onclick="sortCockpitBugs('bug_id')" style="width: 115px; cursor: pointer; user-select: none;" title="Click to sort by Bug ID (asc/desc)">
+                            Bug ID <span class="sort-icon" id="sortIconBugId">▼</span>
+                        </th>
                         <th style="width: 160px;">
                             Status
                             <select id="thStatusFilter" onchange="setCockpitBugFilter(this.value)" style="background: #0f172a; color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 4px; padding: 2px 4px; font-size: 11px; margin-left: 6px; cursor: pointer;">
@@ -861,11 +863,21 @@
                                 <option value="discarded">Discarded</option>
                             </select>
                         </th>
-                        <th>Title</th>
-                        <th>Module</th>
-                        <th>Priority</th>
-                        <th>SharePoint ID</th>
-                        <th>Actions</th>
+                        <th class="sortable-th" id="thTitle" onclick="sortCockpitBugs('title')" style="cursor: pointer; user-select: none;" title="Click to sort by Title">
+                            Title <span class="sort-icon" id="sortIconTitle">↕</span>
+                        </th>
+                        <th class="sortable-th" id="thModule" onclick="sortCockpitBugs('module')" style="cursor: pointer; user-select: none;" title="Click to sort by Module">
+                            Module <span class="sort-icon" id="sortIconModule">↕</span>
+                        </th>
+                        <th class="sortable-th" id="thPriority" onclick="sortCockpitBugs('priority')" style="width: 110px; cursor: pointer; user-select: none;" title="Click to sort by Priority (Critical, High, Medium, Low)">
+                            Priority <span class="sort-icon" id="sortIconPriority">↕</span>
+                        </th>
+                        <th class="sortable-th" id="thSpId" onclick="sortCockpitBugs('sharepoint_id')" style="width: 135px; cursor: pointer; user-select: none;" title="Click to sort by SharePoint ID">
+                            SharePoint ID <span class="sort-icon" id="sortIconSpId">↕</span>
+                        </th>
+                        <th class="sortable-th" id="thActions" onclick="sortCockpitBugs('actions')" style="width: 140px; cursor: pointer; user-select: none;" title="Click to sort by Actions / Status">
+                            Actions <span class="sort-icon" id="sortIconActions">↕</span>
+                        </th>
                     </tr>
                 </thead>
                 <tbody id="bugsTableBody">

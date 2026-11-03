@@ -2257,3 +2257,36 @@ body {
     color: #7dd3fc;
     transform: scale(1.03);
 }
+
+
+/* Table Header Sorting Indicators */
+.sortable-th {
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+}
+
+.sortable-th:hover {
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.08);
+}
+
+.sortable-th.active-sort {
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.14);
+}
+
+.sort-icon {
+    font-size: 11px;
+    margin-left: 4px;
+    opacity: 0.55;
+    display: inline-block;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.sortable-th:hover .sort-icon,
+.sortable-th.active-sort .sort-icon {
+    opacity: 1;
+    color: #38bdf8;
+}

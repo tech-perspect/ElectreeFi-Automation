@@ -928,6 +928,49 @@ try {
 } catch (_) {}
 let activeCockpitBugFilter = 'all';
 let cockpitBugSearchText = '';
+let currentBugSortCol = 'bug_id';
+let currentBugSortDir = 'desc';
+
+function sortCockpitBugs(col) {
+    if (currentBugSortCol === col) {
+        currentBugSortDir = (currentBugSortDir === 'asc') ? 'desc' : 'asc';
+    } else {
+        currentBugSortCol = col;
+        currentBugSortDir = (col === 'actions' || col === 'title' || col === 'module') ? 'asc' : 'desc';
+    }
+    updateBugSortHeaderIndicators();
+    renderCockpitBugsTable();
+}
+
+function updateBugSortHeaderIndicators() {
+    const cols = ['bug_id', 'title', 'module', 'priority', 'sharepoint_id', 'actions'];
+    const map = {
+        'bug_id': { th: 'thBugId', icon: 'sortIconBugId' },
+        'title': { th: 'thTitle', icon: 'sortIconTitle' },
+        'module': { th: 'thModule', icon: 'sortIconModule' },
+        'priority': { th: 'thPriority', icon: 'sortIconPriority' },
+        'sharepoint_id': { th: 'thSpId', icon: 'sortIconSpId' },
+        'actions': { th: 'thActions', icon: 'sortIconActions' }
+    };
+
+    cols.forEach(c => {
+        const item = map[c];
+        if (!item) return;
+        const thEl = document.getElementById(item.th);
+        const iconEl = document.getElementById(item.icon);
+        if (!thEl || !iconEl) return;
+
+        if (c === currentBugSortCol) {
+            thEl.classList.add('active-sort');
+            iconEl.textContent = (currentBugSortDir === 'asc') ? '▲' : '▼';
+            iconEl.style.opacity = '1';
+        } else {
+            thEl.classList.remove('active-sort');
+            iconEl.textContent = '↕';
+            iconEl.style.opacity = '0.5';
+        }
+    });
+}
 
 async function setBugStatus(bugId, newStatus) {
     try {
@@ -958,7 +1001,8 @@ function renderCockpitBugsTable() {
     let visibleRows = '';
     let visibleCount = 0;
 
-    cachedCockpitBugs.forEach(b => {
+    // 1. Filter bugs matching search and category filter
+    const filteredBugs = cachedCockpitBugs.filter(b => {
         const isFixed = b.status === 'fixed' || b.status === 'verified_fixed';
         const isDiscarded = b.status === 'discarded';
         const isSp = (!!b.sharepoint_item_id || b.status === 'logged') && !isFixed && !isDiscarded;
@@ -971,10 +1015,58 @@ function renderCockpitBugsTable() {
         else if (activeCockpitBugFilter === 'draft') match = isDraft;
         else if (activeCockpitBugFilter === 'discarded') match = isDiscarded;
 
-        if (!match) return;
+        if (!match) return false;
 
-        const text = `${b.bug_id || ''} ${b.title || ''} ${b.module || ''} ${b.sharepoint_item_id || ''} ${b.status || ''}`.toLowerCase();
-        if (q && !text.includes(q)) return;
+        const text = `${b.bug_id || ''} ${b.title || ''} ${b.module || ''} ${b.sharepoint_item_id || ''} ${b.status || ''} ${b.priority || ''}`.toLowerCase();
+        if (q && !text.includes(q)) return false;
+
+        return true;
+    });
+
+    // 2. Sort filteredBugs by active column
+    const priorityWeight = {
+        'critical': 4,
+        'high': 3,
+        'medium': 2,
+        'low': 1
+    };
+
+    filteredBugs.sort((a, b) => {
+        let diff = 0;
+        if (currentBugSortCol === 'bug_id') {
+            const numA = parseInt((a.bug_id || '').replace(/\D/g, ''), 10) || 0;
+            const numB = parseInt((b.bug_id || '').replace(/\D/g, ''), 10) || 0;
+            diff = numA - numB;
+        } else if (currentBugSortCol === 'priority') {
+            const pA = priorityWeight[(a.priority || 'medium').toLowerCase()] || 0;
+            const pB = priorityWeight[(b.priority || 'medium').toLowerCase()] || 0;
+            diff = pA - pB;
+        } else if (currentBugSortCol === 'sharepoint_id') {
+            const idA = parseInt(a.sharepoint_item_id || 0, 10) || 0;
+            const idB = parseInt(b.sharepoint_item_id || 0, 10) || 0;
+            diff = idA - idB;
+        } else if (currentBugSortCol === 'actions') {
+            const getRank = b => {
+                if (b.status === 'fixed' || b.status === 'verified_fixed') return 1;
+                if (b.sharepoint_item_id || b.status === 'logged') return 2;
+                if (b.status === 'discarded') return 4;
+                return 3;
+            };
+            diff = getRank(a) - getRank(b);
+        } else if (currentBugSortCol === 'title') {
+            diff = (a.title || '').localeCompare(b.title || '');
+        } else if (currentBugSortCol === 'module') {
+            diff = (a.module || '').localeCompare(b.module || '');
+        }
+
+        return (currentBugSortDir === 'asc') ? diff : -diff;
+    });
+
+    // 3. Render rows
+    filteredBugs.forEach(b => {
+        const isFixed = b.status === 'fixed' || b.status === 'verified_fixed';
+        const isDiscarded = b.status === 'discarded';
+        const isSp = (!!b.sharepoint_item_id || b.status === 'logged') && !isFixed && !isDiscarded;
 
         visibleCount++;
 
