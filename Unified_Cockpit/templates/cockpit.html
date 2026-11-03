@@ -443,7 +443,7 @@
                     <button class="btn-sm" onclick="toggleAllWebCoverage(false)" title="Collapse all test coverage details">Collapse</button>
                 </div>
 
-                id="webTestsContainer" style="max-height: 600px; overflow-y: auto;">
+                <div class="mobile-tests-list web-tests-list" id="webTestsContainer">
                     {% for t in web_tests %}
                     <div class="mobile-test-item web-test-item" data-id="{{ t.id }}" data-module="{{ t.module | lower }}">
                         <div class="mobile-test-item-main">

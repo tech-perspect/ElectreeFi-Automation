@@ -1,3 +1,19 @@
+/* Slim Modern Scrollbars */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: rgba(15, 23, 42, 0.4);
+}
+::-webkit-scrollbar-thumb {
+    background: rgba(56, 189, 248, 0.3);
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(56, 189, 248, 0.6);
+}
+
 /* ==============================================================================
    ElectreeFi Unified Cockpit v3.0 Modern Dark Theme
    ============================================================================== */
@@ -31,20 +47,24 @@
     padding: 0;
 }
 
-body {
+html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
     background-color: var(--bg-base);
     color: var(--text-main);
     font-family: var(--font-sans);
     font-size: 14px;
     line-height: 1.5;
-    overflow-x: hidden;
 }
 
 /* App Shell */
 .cockpit-app {
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
+    height: 100vh;
+    overflow: hidden;
 }
 
 /* Global Header */
@@ -257,25 +277,30 @@ body {
 /* Tab Content */
 .tab-content {
     display: none;
-    padding: 20px 24px;
+    padding: 10px 20px 14px 20px;
     flex: 1;
+    overflow-y: auto;
+    height: calc(100vh - 52px);
+    box-sizing: border-box;
 }
 
 .tab-content.active {
-    display: block;
+    display: flex;
+    flex-direction: column;
 }
 
 /* Toolbar Strips */
 .toolbar-strip {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 12px;
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
-    padding: 12px 20px;
-    border-radius: 12px;
-    margin-bottom: 20px;
-    flex-wrap: wrap;
+    padding: 8px 16px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
 }
 
 .strip-group {
@@ -530,12 +555,16 @@ body {
 }
 
 /* Scroll Lists */
-.tests-scroll-list, .mobile-tests-list {
-    max-height: 580px;
+.tests-scroll-list, .mobile-tests-list, .web-tests-list {
+    flex: 1;
+    height: calc(100vh - 185px);
+    max-height: calc(100vh - 185px);
     overflow-y: auto;
+    overflow-x: hidden;
     display: flex;
     flex-direction: column;
     gap: 6px;
+    padding-right: 4px;
 }
 
 .mobile-test-item {
@@ -752,7 +781,8 @@ body {
     font-family: var(--font-mono);
     font-size: 12px;
     line-height: 1.6;
-    height: 480px;
+    height: calc(100vh - 255px);
+    max-height: calc(100vh - 255px);
     overflow-y: auto;
     color: #cbd5e1;
     white-space: pre-wrap;
@@ -1980,14 +2010,14 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 24px;
-    height: 64px;
-    background: rgba(8, 13, 26, 0.88);
+    padding: 0 20px;
+    height: 52px;
+    background: rgba(8, 13, 26, 0.95);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    position: sticky;
-    top: 0;
+    position: relative;
+    flex-shrink: 0;
     z-index: 100;
 }
 
