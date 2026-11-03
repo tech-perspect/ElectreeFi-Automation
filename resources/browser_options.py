@@ -42,6 +42,7 @@ def get_browser_options(browser='chrome', headless=False):
     options.add_argument('--disable-save-password-bubble')
     options.add_argument('--disable-notifications')
     options.add_argument('--disable-features=PasswordCheck,PasswordLeakDetection,AutofillServerCommunication')
+    options.add_argument('--host-resolver-rules=MAP evuat.electreefi.com 13.206.23.169, MAP evuatapi.electreefi.com 13.206.23.169, MAP evuatinvoicing.electreefi.com 13.206.23.169, MAP evuatcdn.electreefi.com 13.206.23.169, MAP evuatmonitoring.electreefi.com 13.206.23.169')
     
     # Completely disable Google Password Manager and data breach leak detection
     prefs = {
