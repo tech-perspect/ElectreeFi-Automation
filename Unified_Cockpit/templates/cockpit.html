@@ -393,6 +393,28 @@
                 </div>
             </div>
 
+            <div class="strip-divider"></div>
+
+            <div class="strip-group">
+                <label class="strip-lbl" for="webModuleSelect">Module Filter</label>
+                <div class="module-select-wrap" style="display: flex; align-items: center; gap: 8px;">
+                    <select id="webModuleSelect" class="form-select custom-cockpit-select" onchange="filterWebCategory(this.value)" style="background: rgba(15, 23, 42, 0.95); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 8px; padding: 7px 16px; font-weight: 700; font-size: 13px; cursor: pointer; outline: none; box-shadow: 0 2px 8px rgba(0,0,0,0.3); min-width: 220px;">
+                        <option value="all" selected>📋 All Modules ({{ total_web_tests }})</option>
+                        <option value="login">🔐 Login & Auth (34)</option>
+                        <option value="station">⚡ Stations & Chargers (39)</option>
+                        <option value="alert">🔔 Alerts & Alarms (20)</option>
+                        <option value="energy">🔋 Energy & Metering (20)</option>
+                        <option value="pos">💳 POS & RFID (20)</option>
+                        <option value="corporate">🏢 Corporate & CMS (51)</option>
+                        <option value="menu">🌐 Menu & Navigation (368)</option>
+                        <option value="smoke">🔥 Smoke Suite (8)</option>
+                    </select>
+                    <span id="webModuleCountBadge" style="background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 12px; padding: 3px 10px; font-size: 11.5px; font-weight: 700;">
+                        {{ total_web_tests }} Tests
+                    </span>
+                </div>
+            </div>
+
             <div class="strip-actions">
                 <button class="btn-run-master" id="btnRunWeb" onclick="runWebTests()">
                     <span>🚀</span> Run Selected Web Tests
@@ -421,19 +443,7 @@
                     <button class="btn-sm" onclick="toggleAllWebCoverage(false)" title="Collapse all test coverage details">Collapse</button>
                 </div>
 
-                <div class="filter-pills-row" id="webFilterPills" style="padding: 8px 12px; border-bottom: 1px solid var(--border-color); background: rgba(12, 19, 34, 0.6); display: flex; gap: 8px; flex-wrap: wrap;">
-                    <button class="pill active" onclick="filterWebCategory('all')">📋 All ({{ total_web_tests }})</button>
-                    <button class="pill" onclick="filterWebCategory('login')">🔐 Login & Auth (34)</button>
-                    <button class="pill" onclick="filterWebCategory('station')">⚡ Stations (39)</button>
-                    <button class="pill" onclick="filterWebCategory('alert')">🔔 Alerts (20)</button>
-                    <button class="pill" onclick="filterWebCategory('energy')">🔋 Energy (20)</button>
-                    <button class="pill" onclick="filterWebCategory('pos')">💳 POS & RFID (20)</button>
-                    <button class="pill" onclick="filterWebCategory('corporate')">🏢 Corporate & CMS (51)</button>
-                    <button class="pill" onclick="filterWebCategory('menu')">🌐 Menu & Nav (368)</button>
-                    <button class="pill" onclick="filterWebCategory('smoke')">🔥 Smoke (8)</button>
-                </div>
-
-                <div class="mobile-tests-list web-tests-list" id="webTestsContainer" style="max-height: 600px; overflow-y: auto;">
+                id="webTestsContainer" style="max-height: 600px; overflow-y: auto;">
                     {% for t in web_tests %}
                     <div class="mobile-test-item web-test-item" data-id="{{ t.id }}" data-module="{{ t.module | lower }}">
                         <div class="mobile-test-item-main">
@@ -553,18 +563,15 @@
 
             <div class="strip-divider"></div>
 
-            <div class="strip-group" style="flex: 1; overflow-x: auto;">
-                <label class="strip-lbl">Module Filter</label>
-                <div class="filter-pills-row" id="mobileFilterPills" style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <button class="pill active" onclick="filterMobileCategory('all')">📋 All (98)</button>
-                    <button class="pill" onclick="filterMobileCategory('history')">📜 History (20)</button>
-                    <button class="pill" onclick="filterMobileCategory('pin')">🔢 PIN (13)</button>
-                    <button class="pill" onclick="filterMobileCategory('vehicle')">🚗 Vehicles (12)</button>
-                    <button class="pill" onclick="filterMobileCategory('route')">🗺️ Saved Routes (12)</button>
-                    <button class="pill" onclick="filterMobileCategory('legal')">📄 Legal (9)</button>
-                    <button class="pill" onclick="filterMobileCategory('profile')">👤 Profile (8)</button>
-                    <button class="pill" onclick="filterMobileCategory('login')">🔐 Login (6)</button>
-                    <button class="pill" onclick="filterMobileCategory('filter')">🔍 Discovery & Filters (18)</button>
+            <div class="strip-group">
+                <label class="strip-lbl" for="mobileModuleSelect">Module Filter</label>
+                <div class="module-select-wrap" style="display: flex; align-items: center; gap: 8px;">
+                    <select id="mobileModuleSelect" class="form-select custom-cockpit-select" onchange="filterMobileCategory(this.value)" style="background: rgba(15, 23, 42, 0.95); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 8px; padding: 7px 16px; font-weight: 700; font-size: 13.5px; cursor: pointer; outline: none; box-shadow: 0 2px 8px rgba(0,0,0,0.3); min-width: 230px;">
+                        <!-- Options dynamically injected by renderMobileModuleSelect() -->
+                    </select>
+                    <span id="mobileModuleCountBadge" style="background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 12px; padding: 3px 10px; font-size: 12px; font-weight: 700;">
+                        98 Tests
+                    </span>
                 </div>
             </div>
 

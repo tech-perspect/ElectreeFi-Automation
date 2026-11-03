@@ -384,16 +384,19 @@ const MOBILE_CLIENT_CONFIGS = {
     }
 };
 
-function renderMobileModulePills(clientKey) {
-    const container = document.getElementById('mobileFilterPills');
-    if (!container) return;
+function renderMobileModuleSelect(clientKey) {
+    const sel = document.getElementById('mobileModuleSelect');
+    if (!sel) return;
     const cfg = MOBILE_CLIENT_CONFIGS[clientKey] || MOBILE_CLIENT_CONFIGS['chargein_android'];
     let html = '';
-    cfg.pills.forEach((p, idx) => {
-        const activeClass = idx === 0 ? 'pill active' : 'pill';
-        html += `<button class="${activeClass}" onclick="filterMobileCategory('${p.key}')">${p.icon} ${p.label}</button>`;
+    cfg.pills.forEach((p) => {
+        html += `<option value="${p.key}">${p.icon} ${p.label}</option>`;
     });
-    container.innerHTML = html;
+    sel.innerHTML = html;
+    sel.value = 'all';
+}
+function renderMobileModulePills(clientKey) {
+    renderMobileModuleSelect(clientKey);
 }
 
 function onMobileClientChanged(clientKey) {
@@ -426,7 +429,7 @@ function onMobileClientChanged(clientKey) {
     }
 
     // Render Pills
-    renderMobileModulePills(clientKey);
+    renderMobileModuleSelect(clientKey);
 
     // Filter cards for this client
     filterMobileCategory('all');
@@ -447,11 +450,12 @@ function updateRunButtonCount() {
 }
 
 function filterMobileCategory(cat) {
-    document.querySelectorAll('#mobileFilterPills .pill').forEach(p => {
-        const onclickAttr = p.getAttribute('onclick') || '';
-        p.classList.toggle('active', onclickAttr.includes(`'${cat}'`));
-    });
+    const sel = document.getElementById('mobileModuleSelect');
+    if (sel && sel.value !== cat) {
+        sel.value = cat;
+    }
 
+    let matchCount = 0;
     document.querySelectorAll('#mobileTestsContainer .mobile-test-item').forEach(item => {
         const itemClient = item.getAttribute('data-client') || '';
         
@@ -493,7 +497,14 @@ function filterMobileCategory(cat) {
         if (chk) {
             chk.checked = matches;
         }
+        if (matches) matchCount++;
     });
+
+    const mBadge = document.getElementById('mobileModuleCountBadge');
+    if (mBadge) {
+        mBadge.textContent = `${matchCount} Tests`;
+    }
+
     if (typeof updateRunButtonCount === 'function') {
         updateRunButtonCount();
     }
@@ -501,11 +512,12 @@ function filterMobileCategory(cat) {
 
 // Web Automation Card & Module Handlers
 function filterWebCategory(cat) {
-    document.querySelectorAll('#webFilterPills .pill').forEach(p => {
-        const onclickAttr = p.getAttribute('onclick') || '';
-        p.classList.toggle('active', onclickAttr.includes(`'${cat}'`));
-    });
+    const sel = document.getElementById('webModuleSelect');
+    if (sel && sel.value !== cat) {
+        sel.value = cat;
+    }
 
+    let matchCount = 0;
     document.querySelectorAll('.web-test-item').forEach(item => {
         const mod = (item.getAttribute('data-module') || '').toLowerCase();
         let matches = false;
@@ -523,7 +535,13 @@ function filterWebCategory(cat) {
         item.style.display = matches ? 'flex' : 'none';
         const chk = item.querySelector('.web-chk');
         if (chk) chk.checked = matches;
+        if (matches) matchCount++;
     });
+
+    const wBadge = document.getElementById('webModuleCountBadge');
+    if (wBadge) {
+        wBadge.textContent = `${matchCount} Tests`;
+    }
 }
 
 function filterWebCards() {
