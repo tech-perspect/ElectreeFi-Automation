@@ -1657,6 +1657,7 @@ function initCockpit() {
         if (activeTab === 'mobile') pollMobileStatus();
         if (activeTab === 'e2e') pollE2EStatus();
         if (activeTab === 'regression') pollRegressionStatus();
+        if (activeTab === 'evuat') pollEvuatStatus();
     }, 1500);
 
     setInterval(pollAdbDevice, 8000);
@@ -1939,4 +1940,246 @@ function clearRegressionLogs() {
     if (term) {
         term.innerHTML = '<div class="term-line dim">Terminal cleared. Ready for re-verification.</div>';
     }
+}
+
+// ==============================================================================
+// EV_UAT AUTOMATION (KUBERNETES STAGING RUNNER & TELEMETRY)
+// ==============================================================================
+let evuatHeadless = true;
+let evuatEventSource = null;
+
+function setEvuatHeadless(isHeadless) {
+    evuatHeadless = isHeadless;
+    const btnHeadless = document.getElementById('btnEvuatHeadless');
+    const btnVisible = document.getElementById('btnEvuatVisible');
+    if (btnHeadless) btnHeadless.classList.toggle('active', isHeadless);
+    if (btnVisible) btnVisible.classList.toggle('active', !isHeadless);
+}
+
+async function runEvuatTests() {
+    const selected = [];
+    document.querySelectorAll('.evuat-chk:checked').forEach(c => selected.push(c.value));
+    if (selected.length === 0) {
+        alert('Please select at least one EV_UAT test scenario.');
+        return;
+    }
+
+    const payload = {
+        tests: selected,
+        headless: evuatHeadless,
+        browser: 'chrome'
+    };
+
+    const btnRun = document.getElementById('btnRunEvuat');
+    const btnStop = document.getElementById('btnStopEvuat');
+    if (btnRun) btnRun.disabled = true;
+    if (btnStop) btnStop.disabled = false;
+    const term = document.getElementById('evuatTerminalBody');
+    if (term) term.innerHTML = '';
+
+    try {
+        const res = await fetch('/api/evuat/run', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const d = await res.json();
+        if (!d.success) {
+            alert(d.message || 'Error launching EV_UAT run.');
+            if (btnRun) btnRun.disabled = false;
+            if (btnStop) btnStop.disabled = true;
+        } else {
+            connectEvuatSSE();
+        }
+    } catch (e) {
+        alert(`Failed to trigger EV_UAT tests: ${e}`);
+        if (btnRun) btnRun.disabled = false;
+        if (btnStop) btnStop.disabled = true;
+    }
+}
+
+async function runSingleEvuatTest(testId) {
+    const payload = {
+        tests: [testId],
+        headless: evuatHeadless,
+        browser: 'chrome'
+    };
+
+    const btnRun = document.getElementById('btnRunEvuat');
+    const btnStop = document.getElementById('btnStopEvuat');
+    if (btnRun) btnRun.disabled = true;
+    if (btnStop) btnStop.disabled = false;
+    const term = document.getElementById('evuatTerminalBody');
+    if (term) term.innerHTML = '';
+
+    try {
+        const res = await fetch('/api/evuat/run', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const d = await res.json();
+        if (!d.success) {
+            alert(d.message || 'Error launching EV_UAT test.');
+            if (btnRun) btnRun.disabled = false;
+            if (btnStop) btnStop.disabled = true;
+        } else {
+            connectEvuatSSE();
+        }
+    } catch (e) {
+        alert(`Failed to trigger single test: ${e}`);
+        if (btnRun) btnRun.disabled = false;
+        if (btnStop) btnStop.disabled = true;
+    }
+}
+
+async function stopEvuatTests() {
+    try {
+        await fetch('/api/evuat/stop', { method: 'POST' });
+    } catch (e) {
+        console.error('Stop error:', e);
+    }
+}
+
+function connectEvuatSSE() {
+    if (evuatEventSource) {
+        evuatEventSource.close();
+    }
+    evuatEventSource = new EventSource('/api/evuat/stream');
+    const term = document.getElementById('evuatTerminalBody');
+
+    evuatEventSource.onmessage = (e) => {
+        if (!e.data || e.data.startsWith(': keep-alive')) return;
+        try {
+            const parsed = JSON.parse(e.data);
+            if (parsed.type === 'done') {
+                const btnRun = document.getElementById('btnRunEvuat');
+                const btnStop = document.getElementById('btnStopEvuat');
+                if (btnRun) btnRun.disabled = false;
+                if (btnStop) btnStop.disabled = true;
+            }
+        } catch (_) {}
+
+        if (term) {
+            const line = document.createElement('div');
+            line.className = 'term-line';
+            line.textContent = e.data;
+            term.appendChild(line);
+            term.scrollTop = term.scrollHeight;
+        }
+    };
+}
+
+async function pollEvuatStatus() {
+    try {
+        const res = await fetch('/api/evuat/status');
+        const d = await res.json();
+        const badge = document.getElementById('evuatStatusBadge');
+        const title = document.getElementById('evuatStatusTitle');
+        const btnRun = document.getElementById('btnRunEvuat');
+        const btnStop = document.getElementById('btnStopEvuat');
+        const pEl = document.getElementById('evuatStatPassed');
+        const fEl = document.getElementById('evuatStatFailed');
+        const durEl = document.getElementById('evuatStatDuration');
+
+        if (pEl) pEl.textContent = d.passed || 0;
+        if (fEl) fEl.textContent = d.failed || 0;
+        if (durEl) durEl.textContent = `${d.duration || 0}s`;
+
+        if (d.is_running) {
+            if (badge) {
+                badge.className = 'status-indicator-badge running';
+                badge.textContent = 'RUNNING';
+            }
+            if (title) title.textContent = 'Kubernetes Staging Executing...';
+            if (btnRun) btnRun.disabled = true;
+            if (btnStop) btnStop.disabled = false;
+        } else {
+            if (btnRun) btnRun.disabled = false;
+            if (btnStop) btnStop.disabled = true;
+            if (d.status === 'completed') {
+                if (badge) {
+                    badge.className = 'status-indicator-badge completed';
+                    badge.textContent = 'PASSED';
+                }
+                if (title) title.textContent = 'EV_UAT Execution Complete';
+            } else if (d.status === 'failed') {
+                if (badge) {
+                    badge.className = 'status-indicator-badge failed';
+                    badge.textContent = 'FAILED';
+                }
+                if (title) title.textContent = 'EV_UAT Execution Completed with Errors';
+            } else {
+                if (badge) {
+                    badge.className = 'status-indicator-badge idle';
+                    badge.textContent = 'IDLE';
+                }
+                if (title) title.textContent = 'Kubernetes Staging Engine Idle';
+            }
+        }
+    } catch (_) {}
+}
+
+function clearEvuatTerminal() {
+    const term = document.getElementById('evuatTerminalBody');
+    if (term) term.innerHTML = '';
+}
+
+function copyEvuatTerminal() {
+    const term = document.getElementById('evuatTerminalBody');
+    if (term) {
+        navigator.clipboard.writeText(term.innerText).then(() => {
+            alert('EV_UAT terminal logs copied to clipboard.');
+        });
+    }
+}
+
+function selectAllEvuatTests(checked) {
+    document.querySelectorAll('.evuat-chk').forEach(c => c.checked = checked);
+}
+
+function toggleEvuatCoverage(testId) {
+    const el = document.getElementById(`coverage-evuat-${testId}`);
+    if (el) {
+        el.style.display = (el.style.display === 'none') ? 'block' : 'none';
+    }
+}
+
+function toggleAllEvuatCoverage(expand) {
+    document.querySelectorAll('[id^="coverage-evuat-"]').forEach(el => {
+        el.style.display = expand ? 'block' : 'none';
+    });
+}
+
+function filterEvuatCards() {
+    const q = (document.getElementById('evuatSearchInput').value || '').toLowerCase();
+    document.querySelectorAll('.evuat-test-item').forEach(card => {
+        const text = card.textContent.toLowerCase();
+        card.style.display = text.includes(q) ? 'flex' : 'none';
+    });
+}
+
+function filterEvuatCategory(cat) {
+    const items = document.querySelectorAll('.evuat-test-item');
+    let count = 0;
+    items.forEach(it => {
+        const mod = (it.getAttribute('data-module') || '').toLowerCase();
+        let match = false;
+        if (cat === 'all') match = true;
+        else if (cat === 'pvc' && (mod.includes('pvc') || mod.includes('storage') || mod.includes('cdn'))) match = true;
+        else if (cat === 'auth' && (mod.includes('auth') || mod.includes('login') || mod.includes('api'))) match = true;
+        else if (cat === 'pos' && mod.includes('pos')) match = true;
+        else if (cat === 'station' && (mod.includes('station') || mod.includes('cms'))) match = true;
+        else if (cat === 'ingress' && (mod.includes('ingress') || mod.includes('ocpp') || mod.includes('dns'))) match = true;
+        else if (cat === 'core' && (mod.includes('core') || mod.includes('health') || mod.includes('framework'))) match = true;
+
+        it.style.display = match ? 'flex' : 'none';
+        if (match) count += 1;
+    });
+    const b = document.getElementById('evuatModuleCountBadge');
+    if (b) b.textContent = `${count} Tests`;
+}
+
+function openEvuatReport() {
+    window.open('/reports/evuat', '_blank');
 }

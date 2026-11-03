@@ -579,6 +579,209 @@ def api_web_stream():
     return Response(event_stream(), mimetype="text/event-stream")
 
 # ==============================================================================
+# ==============================================================================
+# 2B. EV_UAT AUTOMATION (KUBERNETES STAGING VALIDATION)
+# ==============================================================================
+FULL_EVUAT_CATALOG_FILE = Path(__file__).parent / "utils" / "full_evuat_catalog.json"
+ALL_EVUAT_TESTS = []
+if FULL_EVUAT_CATALOG_FILE.exists():
+    try:
+        ALL_EVUAT_TESTS = json.loads(FULL_EVUAT_CATALOG_FILE.read_text(encoding="utf-8"))
+    except Exception as e:
+        print(f"[WARN] Error loading full_evuat_catalog.json: {e}")
+
+evuat_execution_state = {
+    "is_running": False,
+    "status": "idle",
+    "logs": [],
+    "start_time": None,
+    "duration": 0,
+    "exit_code": None,
+    "total": len(ALL_EVUAT_TESTS),
+    "completed": 0,
+    "passed": 0,
+    "failed": 0
+}
+evuat_current_proc = None
+evuat_state_lock = threading.Lock()
+evuat_subscribers = []
+
+def notify_evuat_subscribers(data):
+    msg = f"data: {json.dumps(data) if isinstance(data, dict) else str(data)}\n\n"
+    for q in list(evuat_subscribers):
+        try:
+            q.put_nowait(msg)
+        except Exception:
+            if q in evuat_subscribers:
+                evuat_subscribers.remove(q)
+
+@app.route("/api/evuat/tests", methods=["GET"])
+def api_evuat_tests():
+    return jsonify({
+        "success": True,
+        "client": "evuat",
+        "tests": ALL_EVUAT_TESTS,
+        "total_tests": len(ALL_EVUAT_TESTS)
+    })
+
+@app.route("/api/evuat/stream")
+def api_evuat_stream():
+    def gen():
+        q = queue.Queue()
+        evuat_subscribers.append(q)
+        try:
+            for l in evuat_execution_state["logs"][-150:]:
+                yield f"data: {l}\n\n"
+            while True:
+                try:
+                    msg = q.get(timeout=25)
+                    yield msg
+                except queue.Empty:
+                    yield ": keep-alive\n\n"
+        except GeneratorExit:
+            if q in evuat_subscribers:
+                evuat_subscribers.remove(q)
+    return Response(gen(), mimetype="text/event-stream")
+
+@app.route("/api/evuat/run", methods=["POST"])
+def api_evuat_run():
+    global evuat_current_proc, evuat_execution_state
+    with evuat_state_lock:
+        if evuat_execution_state["is_running"]:
+            return jsonify({"success": False, "message": "An EV_UAT execution is already in progress."}), 400
+
+    data = request.get_json() or {}
+    selected_test_ids = data.get("tests", [])
+    headless = data.get("headless", True)
+    browser = data.get("browser", "chrome")
+
+    def _evuat_worker():
+        global evuat_current_proc, evuat_execution_state
+        with evuat_state_lock:
+            evuat_execution_state["is_running"] = True
+            evuat_execution_state["status"] = "running"
+            evuat_execution_state["logs"] = []
+            evuat_execution_state["start_time"] = time.time()
+            evuat_execution_state["duration"] = 0
+            evuat_execution_state["exit_code"] = None
+            evuat_execution_state["completed"] = 0
+            evuat_execution_state["passed"] = 0
+            evuat_execution_state["failed"] = 0
+
+        log_banner = f"\n☸️ [EV_UAT RUNNER] Launching Kubernetes Staging Test Suite (Headless: {headless}, Browser: {browser})...\nTarget: https://evuat.electreefi.com | User: LakshyaAdmin | Env: Kubernetes EKS\nNote: In accordance with user policy, internal defect locking is disabled for this staging test session.\n"
+        evuat_execution_state["logs"].append(log_banner)
+        notify_evuat_subscribers(log_banner)
+
+        out_dir = str(AUTOMATION_DIR / "results" / "evuat")
+        os.makedirs(out_dir, exist_ok=True)
+        target_test_dir = str(AUTOMATION_DIR / "tests" / "evuat")
+
+        cmd = [
+            VENV_ROBOT,
+            "--outputdir", out_dir,
+            "--variable", f"BROWSER:{browser}",
+            "--variable", f"HEADLESS:{str(headless).lower()}",
+            "--variable", "ENV:Kubernetes Staging",
+            "--variable", "CLIENT:evuat"
+        ]
+
+        if selected_test_ids and len(selected_test_ids) < len(ALL_EVUAT_TESTS):
+            id_to_test = {t["id"]: t["name"] for t in ALL_EVUAT_TESTS}
+            for tid in selected_test_ids:
+                test_name = id_to_test.get(tid)
+                if test_name:
+                    cmd.extend(["--test", f"*{test_name}*"])
+
+        cmd.append(target_test_dir)
+
+        try:
+            evuat_current_proc = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                cwd=str(AUTOMATION_DIR)
+            )
+
+            for line in iter(evuat_current_proc.stdout.readline, ''):
+                if line:
+                    evuat_execution_state["logs"].append(line)
+                    notify_evuat_subscribers(line)
+                    if "| PASS |" in line:
+                        evuat_execution_state["passed"] += 1
+                        evuat_execution_state["completed"] += 1
+                    elif "| FAIL |" in line:
+                        evuat_execution_state["failed"] += 1
+                        evuat_execution_state["completed"] += 1
+
+            evuat_current_proc.wait()
+            exit_code = evuat_current_proc.returncode
+        except Exception as ex:
+            err_msg = f"\n❌ EV_UAT Execution Error: {ex}\n"
+            evuat_execution_state["logs"].append(err_msg)
+            notify_evuat_subscribers(err_msg)
+            exit_code = -1
+        finally:
+            with evuat_state_lock:
+                evuat_execution_state["is_running"] = False
+                evuat_execution_state["duration"] = round(time.time() - (evuat_execution_state["start_time"] or time.time()), 2)
+                evuat_execution_state["exit_code"] = exit_code
+                evuat_execution_state["status"] = "completed" if exit_code == 0 else "failed"
+
+            done_msg = f"\n🏁 EV_UAT Execution Finished with Exit Code {exit_code} (Duration: {evuat_execution_state['duration']}s | Passed: {evuat_execution_state['passed']} | Failed: {evuat_execution_state['failed']}).\n"
+            evuat_execution_state["logs"].append(done_msg)
+            notify_evuat_subscribers(done_msg)
+            notify_evuat_subscribers({
+                "type": "done",
+                "status": evuat_execution_state["status"],
+                "exit_code": exit_code,
+                "duration": evuat_execution_state["duration"],
+                "passed": evuat_execution_state["passed"],
+                "failed": evuat_execution_state["failed"]
+            })
+
+    threading.Thread(target=_evuat_worker, daemon=True).start()
+    return jsonify({"success": True, "message": "EV_UAT execution started."})
+
+@app.route("/api/evuat/stop", methods=["POST"])
+def api_evuat_stop():
+    global evuat_current_proc, evuat_execution_state
+    with evuat_state_lock:
+        if not evuat_execution_state["is_running"] or not evuat_current_proc:
+            return jsonify({"success": False, "message": "No active EV_UAT execution."})
+        try:
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(evuat_current_proc.pid)], capture_output=True)
+            evuat_current_proc.terminate()
+        except Exception as e:
+            print(f"Error terminating evuat proc: {e}")
+        evuat_execution_state["is_running"] = False
+        evuat_execution_state["status"] = "cancelled"
+    return jsonify({"success": True, "message": "EV_UAT execution stopped."})
+
+@app.route("/api/evuat/status", methods=["GET"])
+def api_evuat_status():
+    with evuat_state_lock:
+        return jsonify({
+            "is_running": evuat_execution_state["is_running"],
+            "status": evuat_execution_state["status"],
+            "duration": round(time.time() - evuat_execution_state["start_time"], 1) if evuat_execution_state["is_running"] and evuat_execution_state["start_time"] else evuat_execution_state["duration"],
+            "exit_code": evuat_execution_state["exit_code"],
+            "log_lines": len(evuat_execution_state["logs"]),
+            "total": len(ALL_EVUAT_TESTS),
+            "completed": evuat_execution_state["completed"],
+            "passed": evuat_execution_state["passed"],
+            "failed": evuat_execution_state["failed"]
+        })
+
+@app.route("/reports/evuat")
+def view_evuat_report():
+    report_path = AUTOMATION_DIR / "results" / "evuat" / "report.html"
+    if report_path.exists():
+        return send_file(str(report_path))
+    return "<h1>No EV_UAT report generated yet. Run test suite first.</h1>", 404
+
 # 3. MOBILE AUTOMATION (APPIUM / CHARGE_IN ANDROID) & WEB CATALOGS
 # ==============================================================================
 FULL_WEB_CATALOG_FILE = Path(__file__).parent / "utils" / "full_web_catalog.json"
@@ -1509,6 +1712,8 @@ def index():
         "cockpit.html",
         web_clients=get_web_clients()[0],
         total_web_tests=len(ALL_WEB_TESTS),
+        total_evuat_tests=len(ALL_EVUAT_TESTS),
+        evuat_tests=ALL_EVUAT_TESTS,
         web_tests=ALL_WEB_TESTS,
         total_mobile_tests=len(ALL_MOBILE_TESTS),
         mobile_tests=ALL_MOBILE_TESTS,

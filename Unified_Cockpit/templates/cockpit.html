@@ -43,6 +43,12 @@
                 <span class="tab-title">E2E Workflows</span>
                 <span class="tab-badge" style="background: #a855f7;">PIPELINE</span>
             </button>
+            <button class="nav-tab highlight-tab" data-tab="evuat" onclick="switchTab('evuat')" style="border-color: rgba(14, 165, 233, 0.45);">
+                <span class="tab-icon">☸️</span>
+                <span class="tab-title">EV_UAT</span>
+                <span class="tab-count" id="evuatCountBadge" style="background: rgba(14, 165, 233, 0.2); color: #38bdf8;">{{ total_evuat_tests }}</span>
+                <span class="tab-badge" style="background: linear-gradient(135deg, #0284c7, #38bdf8);">K8S STAGING</span>
+            </button>
             <button class="nav-tab" data-tab="bugs" onclick="switchTab('bugs')">
                 <span class="tab-icon">🐞</span>
                 <span class="tab-title">SharePoint Bugs</span>
@@ -876,6 +882,177 @@
     </main>
 
     <!-- ======================================================================= -->
+    <!-- ======================================================================= -->
+    <!-- TAB: ☸️ EV_UAT (KUBERNETES STAGING VALIDATION)                           -->
+    <!-- ======================================================================= -->
+    <main class="tab-content" id="tabContent-evuat">
+        <!-- Modern Toolbar Strip for EV_UAT -->
+        <section class="toolbar-strip" style="justify-content: space-between;">
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <div class="strip-group">
+                    <span class="strip-lbl">Cluster & Environment</span>
+                    <div style="display: flex; align-items: center; gap: 8px; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.35); padding: 5px 12px; border-radius: 8px; font-size: 12px;">
+                        <span style="color: #38bdf8; font-weight: 700;">☸️ AWS EKS Staging:</span>
+                        <a href="https://evuat.electreefi.com/Account/Login" target="_blank" style="color: #f8fafc; text-decoration: none; font-weight: 600;">evuat.electreefi.com</a>
+                        <span style="color: #64748b;">|</span>
+                        <span style="color: #94a3b8;">User: <strong style="color: #38bdf8;">LakshyaAdmin</strong></span>
+                        <span style="color: #64748b;">|</span>
+                        <span class="badge" style="background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); padding: 2px 8px; border-radius: 4px; font-size: 11px;">Internal Defect Locking Suppressed</span>
+                    </div>
+                </div>
+
+                <div class="strip-group">
+                    <span class="strip-lbl">Browser</span>
+                    <div class="toggle-pill-group">
+                        <button class="pill-btn active" id="btnEvuatHeadless" onclick="setEvuatHeadless(true)">Headless</button>
+                        <button class="pill-btn" id="btnEvuatVisible" onclick="setEvuatHeadless(false)">Chrome</button>
+                    </div>
+                </div>
+
+                <div class="strip-divider"></div>
+
+                <div class="strip-group">
+                    <label class="strip-lbl" for="evuatModuleSelect">Module Filter</label>
+                    <div class="module-select-wrap" style="display: flex; align-items: center; gap: 8px;">
+                        <select id="evuatModuleSelect" class="form-select custom-cockpit-select" onchange="filterEvuatCategory(this.value)" style="background: rgba(15, 23, 42, 0.95); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 8px; padding: 7px 16px; font-weight: 700; font-size: 13px; cursor: pointer; outline: none; box-shadow: 0 2px 8px rgba(0,0,0,0.3); min-width: 230px;">
+                            <option value="all" selected>📋 All Modules ({{ total_evuat_tests }})</option>
+                            <option value="pvc">📦 Kubernetes PVC & Storage (2)</option>
+                            <option value="auth">🔐 Auth & WebAPI (6)</option>
+                            <option value="pos">🛡️ POS Isolation (1)</option>
+                            <option value="station">⚡ Station & CMS Management (2)</option>
+                            <option value="ingress">🌐 Ingress & OCPP Network (2)</option>
+                            <option value="core">⚙️ Core & Health (4)</option>
+                        </select>
+                        <span id="evuatModuleCountBadge" style="background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 12px; padding: 3px 10px; font-size: 11.5px; font-weight: 700;">
+                            {{ total_evuat_tests }} Tests
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="strip-actions">
+                <button class="btn-run-master" id="btnRunEvuat" onclick="runEvuatTests()" style="background: linear-gradient(135deg, #0284c7, #38bdf8);">
+                    <span>🚀</span> Run Selected EV_UAT Tests
+                </button>
+                <button class="btn-stop-master" id="btnStopEvuat" onclick="stopEvuatTests()" disabled>
+                    <span>⏹</span> Stop
+                </button>
+                <button class="btn-secondary" onclick="openEvuatReport()">
+                    <span>📊</span> UAT Report
+                </button>
+            </div>
+        </section>
+
+        <!-- Main Workspace Grid -->
+        <div class="cockpit-grid">
+            <!-- Left: EV_UAT Tests Explorer -->
+            <section class="grid-card explorer-card">
+                <div class="card-top-bar">
+                    <div class="search-wrap">
+                        <span class="icon">🔍</span>
+                        <input type="text" id="evuatSearchInput" placeholder="Search EV_UAT test scenarios..." oninput="filterEvuatCards()">
+                    </div>
+                    <button class="btn-sm" onclick="selectAllEvuatTests(true)">Select All</button>
+                    <button class="btn-sm" onclick="selectAllEvuatTests(false)">Clear</button>
+                    <button class="btn-sm" onclick="toggleAllEvuatCoverage(true)" title="Expand all test coverage details">👁️ Expand All</button>
+                    <button class="btn-sm" onclick="toggleAllEvuatCoverage(false)" title="Collapse all test coverage details">Collapse</button>
+                </div>
+
+                <div class="mobile-tests-list web-tests-list" id="evuatTestsContainer">
+                    {% for t in evuat_tests %}
+                    <div class="mobile-test-item evuat-test-item" data-id="{{ t.id }}" data-module="{{ t.module | lower }}">
+                        <div class="mobile-test-item-main">
+                            <label class="chk-wrap">
+                                <input type="checkbox" class="evuat-chk" value="{{ t.id }}" checked>
+                                <span class="checkmark"></span>
+                            </label>
+                            <div class="test-meta" onclick="toggleEvuatCoverage('{{ t.id }}')" style="cursor: pointer;" title="Click to view test coverage and steps">
+                                <div class="test-top">
+                                    <span class="test-id" style="color: #38bdf8;">{{ t.id }}</span>
+                                    <span class="test-mod">{{ t.module }}</span>
+                                    <span class="test-sev sev-{{ (t.priority or 'P1')|lower }}">{{ t.priority or 'P1' }}</span>
+                                    <span class="test-type-badge" style="background: rgba(14, 165, 233, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3);">{{ t.type or 'EKS Staging' }}</span>
+                                </div>
+                                <div class="test-title">{{ t.name }}</div>
+                            </div>
+                            <div class="test-actions">
+                                <button class="btn-inspect-coverage" onclick="event.stopPropagation(); toggleEvuatCoverage('{{ t.id }}')" title="View test coverage and steps">
+                                    <span>🔍</span> Coverage
+                                </button>
+                                <button class="btn-single-run" onclick="event.stopPropagation(); runSingleEvuatTest('{{ t.id }}')" title="Run only this EV_UAT test">▶</button>
+                            </div>
+                        </div>
+
+                        <!-- Expandable Coverage Drawer -->
+                        <div class="test-coverage-drawer" id="coverage-evuat-{{ t.id }}" style="display: none;">
+                            <div class="coverage-content">
+                                <div class="cov-section">
+                                    <div class="cov-title">Test Objective & Description</div>
+                                    <div class="cov-text">{{ t.description }}</div>
+                                </div>
+                                {% if t.prerequisites %}
+                                <div class="cov-section">
+                                    <div class="cov-title">Prerequisites & Infrastructure Context</div>
+                                    <ul class="cov-list">
+                                        {% for p in t.prerequisites %}
+                                        <li>{{ p }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                                {% endif %}
+                                {% if t.steps %}
+                                <div class="cov-section">
+                                    <div class="cov-title">Verification Steps</div>
+                                    <ol class="cov-list">
+                                        {% for s in t.steps %}
+                                        <li>{{ s }}</li>
+                                        {% endfor %}
+                                    </ol>
+                                </div>
+                                {% endif %}
+                                <div class="cov-section">
+                                    <div class="cov-title">Expected Architecture Result</div>
+                                    <div class="cov-text" style="color: #34d399; font-weight: 600;">{{ t.expected_result }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- Right: Real-Time Execution Console & Telemetry -->
+            <section class="grid-card terminal-card">
+                <div class="terminal-header-strip">
+                    <div class="terminal-dots">
+                        <span class="term-dot dot-red"></span>
+                        <span class="term-dot dot-yellow"></span>
+                        <span class="term-dot dot-green"></span>
+                    </div>
+                    <div class="terminal-title">
+                        <span>☸️</span>
+                        <span id="evuatStatusTitle">Kubernetes Staging Engine Idle</span>
+                        <span class="status-indicator-badge idle" id="evuatStatusBadge">IDLE</span>
+                    </div>
+                    <div class="terminal-stats-group">
+                        <div class="stat-pill"><span class="stat-num" id="evuatStatPassed">0</span> <span class="stat-lbl">PASSED</span></div>
+                        <div class="stat-pill"><span class="stat-num" id="evuatStatFailed">0</span> <span class="stat-lbl">FAILED</span></div>
+                        <div class="stat-pill"><span class="stat-num" id="evuatStatDuration">0s</span> <span class="stat-lbl">DURATION</span></div>
+                    </div>
+                    <div class="terminal-actions">
+                        <button class="btn-term-action" onclick="clearEvuatTerminal()" title="Clear console output">Clear</button>
+                        <button class="btn-term-action" onclick="copyEvuatTerminal()" title="Copy logs to clipboard">Copy</button>
+                    </div>
+                </div>
+
+                <div class="terminal-body" id="evuatTerminalBody">
+                    <div class="term-line prompt">[SYSTEM] EV_UAT Kubernetes Validation Engine Initialized. Target: https://evuat.electreefi.com (EKS Staging)</div>
+                    <div class="term-line prompt">[READY] Ready to execute Kubernetes PVC, Auth, POS Isolation, and Web Portal test scenarios.</div>
+                </div>
+            </section>
+        </div>
+    </main>
+
     <!-- TAB 4: 🐞 DEFECT COCKPIT (SHAREPOINT BUG MANAGEMENT)                   -->
     <!-- ======================================================================= -->
     <main class="tab-content" id="tabContent-bugs">

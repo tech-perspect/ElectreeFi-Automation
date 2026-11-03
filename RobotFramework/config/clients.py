@@ -51,6 +51,18 @@ CLIENTS = {
         "sp_instance": "STAGING",
         "sp_tested_on": "HMCL-DEV",
     },
+    "evuat": {
+        "name": "EV_UAT (Kubernetes Staging)",
+        "group": "ElectreeFi",
+        "host": "https://evuat.electreefi.com",
+        "username": "LakshyaAdmin",
+        "password": "Admin@123",
+        "env_label": "Kubernetes Staging",
+        "cpo_name": "ELECTREEFI",
+        "sp_client_platform": "ElectreeFi",
+        "sp_instance": "STAGING",
+        "sp_tested_on": "EVUAT-K8S",
+    },
 }
 
 CLIENT_ALIASES = {
@@ -58,6 +70,9 @@ CLIENT_ALIASES = {
     "mm": "chargein",
     "m&m": "chargein",
     "hero": "vida",
+    "uat": "evuat",
+    "k8s": "evuat",
+    "ev_uat": "evuat",
 }
 
 # Page routes shared by every client (same product)
