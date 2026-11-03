@@ -65,21 +65,26 @@ function setWebHeadless(val) {
 
 async function loadWebTests(client = 'chargein') {
     const listEl = document.getElementById('webTestsList');
+    if (!listEl) return;
     listEl.innerHTML = '<div class="loading-shimmer">Scanning Robot test suites from D:\\ElectreeFi\\automation\\tests...</div>';
 
     try {
         const res = await fetch(`/api/web/tests?client=${client}`);
         const data = await res.json();
         currentWebModules = data.modules || [];
-        document.getElementById('webCountBadge').textContent = data.total_tests || 0;
+        const badge = document.getElementById('webCountBadge');
+        if (badge && (!badge.textContent || badge.textContent === '0')) {
+            badge.textContent = data.total_tests || 0;
+        }
         renderWebModules(currentWebModules);
     } catch (e) {
-        listEl.innerHTML = `<div class="term-line text-danger">Failed to discover web tests: ${e}</div>`;
+        if (listEl) listEl.innerHTML = `<div class="term-line text-danger">Failed to discover web tests: ${e}</div>`;
     }
 }
 
 function renderWebModules(modules) {
     const listEl = document.getElementById('webTestsList');
+    if (!listEl) return;
     if (!modules || modules.length === 0) {
         listEl.innerHTML = '<div class="term-line dim">No test suites found for this client.</div>';
         return;
@@ -287,12 +292,30 @@ function updateRunButtonCount() {
 
 function filterMobileCategory(cat) {
     document.querySelectorAll('#mobileFilterPills .pill').forEach(p => {
-        p.classList.toggle('active', p.textContent.toLowerCase().includes(cat));
+        const onclickAttr = p.getAttribute('onclick') || '';
+        p.classList.toggle('active', onclickAttr.includes(`'${cat}'`));
     });
 
-    document.querySelectorAll('.mobile-test-item').forEach(item => {
+    document.querySelectorAll('#mobileTestsContainer .mobile-test-item').forEach(item => {
         const mod = (item.getAttribute('data-module') || '').toLowerCase();
-        const matches = (cat === 'all' || mod.includes(cat));
+        let matches = false;
+        if (cat === 'all') matches = true;
+        else if (cat === 'map') matches = mod.includes('map') || mod.includes('station') || mod.includes('discovery');
+        else if (cat === 'scan') matches = mod.includes('scan') || mod.includes('qr');
+        else if (cat === 'signup') matches = mod.includes('sign up') || mod.includes('signup');
+        else if (cat === 'login') matches = mod.includes('login') || mod.includes('auth');
+        else if (cat === 'pin') matches = mod.includes('pin');
+        else if (cat === 'legal') matches = mod.includes('legal') || mod.includes('static');
+        else if (cat === 'profile') matches = mod.includes('profile');
+        else if (cat === 'vehicle') matches = mod.includes('vehicle');
+        else if (cat === 'wallet') matches = mod.includes('wallet') || mod.includes('payment');
+        else if (cat === 'rfid') matches = mod.includes('rfid') || mod.includes('plug');
+        else if (cat === 'history') matches = mod.includes('history');
+        else if (cat === 'route') matches = mod.includes('route') || mod.includes('schedule') || mod.includes('booking');
+        else if (cat === 'discovery' || cat === 'filter') matches = mod.includes('filter') || mod.includes('discovery');
+        else if (cat === 'support') matches = mod.includes('support') || mod.includes('complaint') || mod.includes('subscription');
+        else matches = mod.includes(cat);
+
         item.style.display = matches ? 'flex' : 'none';
         
         // Auto-check visible cards and uncheck hidden ones for the active filter
@@ -301,7 +324,91 @@ function filterMobileCategory(cat) {
             chk.checked = matches;
         }
     });
-    updateRunButtonCount();
+    if (typeof updateRunButtonCount === 'function') {
+        updateRunButtonCount();
+    }
+}
+
+// Web Automation Card & Module Handlers
+function filterWebCategory(cat) {
+    document.querySelectorAll('#webFilterPills .pill').forEach(p => {
+        const onclickAttr = p.getAttribute('onclick') || '';
+        p.classList.toggle('active', onclickAttr.includes(`'${cat}'`));
+    });
+
+    document.querySelectorAll('.web-test-item').forEach(item => {
+        const mod = (item.getAttribute('data-module') || '').toLowerCase();
+        let matches = false;
+        if (cat === 'all') matches = true;
+        else if (cat === 'login') matches = mod.includes('login') || mod.includes('auth');
+        else if (cat === 'station') matches = mod.includes('station') || mod.includes('charger');
+        else if (cat === 'alert') matches = mod.includes('alert');
+        else if (cat === 'energy') matches = mod.includes('energy');
+        else if (cat === 'pos') matches = mod.includes('pos') || mod.includes('rfid');
+        else if (cat === 'corporate') matches = mod.includes('corporate') || mod.includes('groups') || mod.includes('cms');
+        else if (cat === 'menu') matches = mod.includes('menu') || mod.includes('link');
+        else if (cat === 'smoke') matches = mod.includes('smoke');
+        else matches = mod.includes(cat);
+
+        item.style.display = matches ? 'flex' : 'none';
+        const chk = item.querySelector('.web-chk');
+        if (chk) chk.checked = matches;
+    });
+}
+
+function filterWebCards() {
+    const q = (document.getElementById('webSearchInput').value || '').toLowerCase().trim();
+    document.querySelectorAll('.web-test-item').forEach(item => {
+        const title = (item.querySelector('.test-title')?.textContent || '').toLowerCase();
+        const id = (item.getAttribute('data-id') || '').toLowerCase();
+        const mod = (item.getAttribute('data-module') || '').toLowerCase();
+        const matches = !q || title.includes(q) || id.includes(q) || mod.includes(q);
+        item.style.display = matches ? 'flex' : 'none';
+    });
+}
+
+function toggleWebCoverage(testId) {
+    const el = document.getElementById(`webcov-${testId}`);
+    if (el) {
+        el.style.display = (el.style.display === 'none' || !el.style.display) ? 'block' : 'none';
+    }
+}
+
+function toggleAllWebCoverage(open) {
+    document.querySelectorAll('.web-test-item .mobile-test-coverage').forEach(el => {
+        el.style.display = open ? 'block' : 'none';
+    });
+}
+
+async function runSingleWebTest(testId) {
+    const payload = {
+        tests: [testId],
+        headless: webHeadless,
+        env: document.getElementById('webEnvSelect')?.value || 'Staging',
+        client: activeWebClient,
+        browser: 'chrome'
+    };
+
+    const runBtn = document.getElementById('btnRunWeb');
+    const stopBtn = document.getElementById('btnStopWeb');
+    if (runBtn) runBtn.disabled = true;
+    if (stopBtn) stopBtn.disabled = false;
+    const term = document.getElementById('webTerminalBody');
+    if (term) term.innerHTML = `<div class="term-line" style="color: #38bdf8;">[INIT] Launching single web test: ${testId}...</div>`;
+
+    try {
+        const res = await fetch('/api/web/run', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const d = await res.json();
+        if (!d.success) {
+            alert(d.message || 'Web execution error.');
+        }
+    } catch (e) {
+        alert(`Failed to launch web execution: ${e}`);
+    }
 }
 
 function filterMobileCards() {

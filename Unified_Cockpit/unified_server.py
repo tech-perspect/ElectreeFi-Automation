@@ -435,7 +435,7 @@ def api_web_tests():
         "client": client,
         "modules": modules,
         "total_modules": len(modules),
-        "total_tests": sum(len(m.get("tests", [])) for m in modules)
+        "total_tests": len(ALL_WEB_TESTS) if ALL_WEB_TESTS else sum(len(m.get("tests", [])) for m in modules)
     })
 
 @app.route("/api/web/run", methods=["POST"])
@@ -579,13 +579,34 @@ def api_web_stream():
     return Response(event_stream(), mimetype="text/event-stream")
 
 # ==============================================================================
-# 3. MOBILE AUTOMATION (APPIUM / CHARGE_IN ANDROID)
+# 3. MOBILE AUTOMATION (APPIUM / CHARGE_IN ANDROID) & WEB CATALOGS
 # ==============================================================================
+FULL_WEB_CATALOG_FILE = Path(__file__).parent / "utils" / "full_web_catalog.json"
+FULL_MOBILE_CATALOG_FILE = Path(__file__).parent / "utils" / "full_mobile_catalog.json"
+
+ALL_WEB_TESTS = []
+if FULL_WEB_CATALOG_FILE.exists():
+    try:
+        ALL_WEB_TESTS = json.loads(FULL_WEB_CATALOG_FILE.read_text(encoding="utf-8"))
+    except Exception as e:
+        print(f"[WARN] Error loading full_web_catalog.json: {e}")
+
+ALL_MOBILE_TESTS = []
+if FULL_MOBILE_CATALOG_FILE.exists():
+    try:
+        ALL_MOBILE_TESTS = json.loads(FULL_MOBILE_CATALOG_FILE.read_text(encoding="utf-8"))
+    except Exception as e:
+        print(f"[WARN] Error loading full_mobile_catalog.json: {e}")
+
 try:
     from utils.chargein_android_catalog import CHARGEIN_ANDROID_TESTS
+    if not ALL_MOBILE_TESTS:
+        ALL_MOBILE_TESTS = CHARGEIN_ANDROID_TESTS
 except Exception as e:
     print(f"[WARN] Failed to import mobile catalog: {e}")
     CHARGEIN_ANDROID_TESTS = []
+    if not ALL_MOBILE_TESTS:
+        ALL_MOBILE_TESTS = []
 
 mobile_execution_state = {
     "is_running": False,
@@ -695,7 +716,7 @@ def api_mobile_tests():
     
     # Otherwise return Charge_IN mobile tests catalog
     category = request.args.get("category", "").lower()
-    tests = CHARGEIN_ANDROID_TESTS
+    tests = ALL_MOBILE_TESTS if ALL_MOBILE_TESTS else CHARGEIN_ANDROID_TESTS
     if category and category != "all":
         tests = [t for t in tests if category in t.get("module", "").lower()]
     return jsonify(tests)
@@ -1484,8 +1505,10 @@ def index():
     return render_template(
         "cockpit.html",
         web_clients=get_web_clients()[0],
-        total_mobile_tests=len(CHARGEIN_ANDROID_TESTS),
-        mobile_tests=CHARGEIN_ANDROID_TESTS,
+        total_web_tests=len(ALL_WEB_TESTS),
+        web_tests=ALL_WEB_TESTS,
+        total_mobile_tests=len(ALL_MOBILE_TESTS),
+        mobile_tests=ALL_MOBILE_TESTS,
         e2e_workflows=E2E_WORKFLOWS,
         total_bugs=len(raw_bugs),
         bugs_list=raw_bugs,

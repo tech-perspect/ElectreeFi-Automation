@@ -31,7 +31,7 @@
             <button class="nav-tab" data-tab="web" onclick="switchTab('web')">
                 <span class="tab-icon">🌐</span>
                 <span class="tab-title">Web Automation</span>
-                <span class="tab-count" id="webCountBadge">9</span>
+                <span class="tab-count" id="webCountBadge">{{ total_web_tests }}</span>
             </button>
             <button class="nav-tab" data-tab="mobile" onclick="switchTab('mobile')">
                 <span class="tab-icon">📱</span>
@@ -408,27 +408,87 @@
 
         <!-- Main Web Workspace Grid -->
         <div class="cockpit-grid">
-            <!-- Left: Test Hierarchy Explorer -->
+            <!-- Left: Web Tests Explorer -->
             <section class="grid-card explorer-card">
                 <div class="card-top-bar">
                     <div class="search-wrap">
                         <span class="icon">🔍</span>
-                        <input type="text" id="webSearchInput" placeholder="Filter web tests (login, station, alert)..." oninput="filterWebTests()">
+                        <input type="text" id="webSearchInput" placeholder="Search web CMS test cases..." oninput="filterWebCards()">
                     </div>
                     <button class="btn-sm" onclick="selectAllWebTests(true)">Select All</button>
                     <button class="btn-sm" onclick="selectAllWebTests(false)">Clear</button>
+                    <button class="btn-sm" onclick="toggleAllWebCoverage(true)" title="Expand all test coverage details">👁️ Expand All</button>
+                    <button class="btn-sm" onclick="toggleAllWebCoverage(false)" title="Collapse all test coverage details">Collapse</button>
                 </div>
 
-                <div class="presets-row">
-                    <span class="presets-lbl">Quick Presets:</span>
-                    <button class="preset-tag" onclick="selectWebPreset('login')">🔐 Login</button>
-                    <button class="preset-tag" onclick="selectWebPreset('station')">⚡ Station</button>
-                    <button class="preset-tag" onclick="selectWebPreset('energy')">🔋 Energy</button>
-                    <button class="preset-tag" onclick="selectWebPreset('critical')">🔥 Critical</button>
+                <div class="filter-pills-row" id="webFilterPills" style="padding: 8px 12px; border-bottom: 1px solid var(--border-color); background: rgba(12, 19, 34, 0.6); display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button class="pill active" onclick="filterWebCategory('all')">📋 All ({{ total_web_tests }})</button>
+                    <button class="pill" onclick="filterWebCategory('login')">🔐 Login & Auth (34)</button>
+                    <button class="pill" onclick="filterWebCategory('station')">⚡ Stations (39)</button>
+                    <button class="pill" onclick="filterWebCategory('alert')">🔔 Alerts (20)</button>
+                    <button class="pill" onclick="filterWebCategory('energy')">🔋 Energy (20)</button>
+                    <button class="pill" onclick="filterWebCategory('pos')">💳 POS & RFID (20)</button>
+                    <button class="pill" onclick="filterWebCategory('corporate')">🏢 Corporate & CMS (51)</button>
+                    <button class="pill" onclick="filterWebCategory('menu')">🌐 Menu & Nav (368)</button>
+                    <button class="pill" onclick="filterWebCategory('smoke')">🔥 Smoke (8)</button>
                 </div>
 
-                <div class="tests-scroll-list" id="webTestsList">
-                    <div class="loading-shimmer">Scanning Robot test suites from D:\ElectreeFi\automation\tests...</div>
+                <div class="mobile-tests-list web-tests-list" id="webTestsContainer" style="max-height: 600px; overflow-y: auto;">
+                    {% for t in web_tests %}
+                    <div class="mobile-test-item web-test-item" data-id="{{ t.id }}" data-module="{{ t.module | lower }}">
+                        <div class="mobile-test-item-main">
+                            <label class="chk-wrap">
+                                <input type="checkbox" class="web-chk" value="{{ t.id }}" checked>
+                                <span class="checkmark"></span>
+                            </label>
+                            <div class="test-meta" onclick="toggleWebCoverage('{{ t.id }}')" style="cursor: pointer;" title="Click to view test coverage and steps">
+                                <div class="test-top">
+                                    <span class="test-id">{{ t.id }}</span>
+                                    <span class="test-mod">{{ t.module }}</span>
+                                    <span class="test-sev sev-{{ (t.priority or 'P1')|lower }}">{{ t.priority or 'P1' }}</span>
+                                    <span class="test-type-badge">{{ t.type or 'CMS Web' }}</span>
+                                </div>
+                                <div class="test-title">{{ t.name }}</div>
+                            </div>
+                            <div class="test-actions">
+                                <button class="btn-inspect-coverage" onclick="event.stopPropagation(); toggleWebCoverage('{{ t.id }}')" title="View test coverage and steps without running">
+                                    <span>🔍</span> Coverage
+                                </button>
+                                <button class="btn-single-run" onclick="event.stopPropagation(); runSingleWebTest('{{ t.id }}')" title="Run only this web test">▶</button>
+                            </div>
+                        </div>
+
+                        <!-- Test Coverage and Specification Drawer -->
+                        <div class="mobile-test-coverage" id="webcov-{{ t.id }}" style="display: none;">
+                            <div class="cov-item">
+                                <span class="cov-lbl">🎯 Objective / What It Covers</span>
+                                <div class="cov-val">{{ t.description or t.name }}</div>
+                            </div>
+                            {% if t.prerequisites %}
+                            <div class="cov-item">
+                                <span class="cov-lbl">📋 Preconditions</span>
+                                <ul class="cov-list">
+                                    {% for p in t.prerequisites %}<li>{{ p }}</li>{% endfor %}
+                                </ul>
+                            </div>
+                            {% endif %}
+                            {% if t.steps %}
+                            <div class="cov-item">
+                                <span class="cov-lbl">👣 Verification Steps</span>
+                                <ol class="cov-list-num">
+                                    {% for s in t.steps %}<li>{{ s }}</li>{% endfor %}
+                                </ol>
+                            </div>
+                            {% endif %}
+                            {% if t.expected_result %}
+                            <div class="cov-item expected-box">
+                                <span class="cov-lbl" style="color: #10b981;">✓ Expected Result</span>
+                                <div class="cov-val">{{ t.expected_result }}</div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
                 </div>
             </section>
 
@@ -486,14 +546,20 @@
                 <label class="strip-lbl">Module Filter</label>
                 <div class="filter-pills-row" id="mobileFilterPills">
                     <button class="pill active" onclick="filterMobileCategory('all')">📋 All ({{ total_mobile_tests }})</button>
-                    <button class="pill" onclick="filterMobileCategory('login')">🔐 Login (6)</button>
-                    <button class="pill" onclick="filterMobileCategory('profile')">👤 Profile (8)</button>
+                    <button class="pill" onclick="filterMobileCategory('map')">⚡ Map & Charging (196)</button>
+                    <button class="pill" onclick="filterMobileCategory('scan')">📷 Scan QR & Charge (118)</button>
+                    <button class="pill" onclick="filterMobileCategory('signup')">📝 Sign Up (77)</button>
+                    <button class="pill" onclick="filterMobileCategory('login')">🔐 Login & Auth (71)</button>
+                    <button class="pill" onclick="filterMobileCategory('pin')">🔢 PIN Management (71)</button>
+                    <button class="pill" onclick="filterMobileCategory('legal')">📄 Legal & Static (43)</button>
+                    <button class="pill" onclick="filterMobileCategory('profile')">👤 Profile & Account (30)</button>
+                    <button class="pill" onclick="filterMobileCategory('vehicle')">🚗 Vehicles (27)</button>
+                    <button class="pill" onclick="filterMobileCategory('wallet')">💳 Wallet & Pay (27)</button>
+                    <button class="pill" onclick="filterMobileCategory('rfid')">🏷️ RFID & Plug/Charge (22)</button>
                     <button class="pill" onclick="filterMobileCategory('history')">📜 History (20)</button>
-                    <button class="pill" onclick="filterMobileCategory('vehicles')">🚗 Vehicles (12)</button>
-                    <button class="pill" onclick="filterMobileCategory('pin')">🔢 PIN (13)</button>
-                    <button class="pill" onclick="filterMobileCategory('legal')">📄 Legal (9)</button>
-                    <button class="pill" onclick="filterMobileCategory('routes')">🗺️ Routes (12)</button>
-                    <button class="pill" onclick="filterMobileCategory('phase')">⚡ Discovery / Map (18)</button>
+                    <button class="pill" onclick="filterMobileCategory('route')">🗺️ Routes & Booking (20)</button>
+                    <button class="pill" onclick="filterMobileCategory('discovery')">🔍 Filters (18)</button>
+                    <button class="pill" onclick="filterMobileCategory('support')">📋 Support & Complaints (9)</button>
                 </div>
             </div>
 
