@@ -2,7 +2,7 @@
   {
     "id": "WEB-001",
     "code": "WEB-AUTH-001",
-    "name": "[browserlogin] Browserlogin Test",
+    "name": "Browserlogin Test",
     "module": "CMS Web Login & Browser Auth",
     "priority": "P0",
     "type": "CMS Admin",
@@ -24,7 +24,7 @@
   {
     "id": "WEB-002",
     "code": "TCSU003",
-    "name": "[browserlogin] Userdelete",
+    "name": "Userdelete",
     "module": "CMS Web Login & Browser Auth",
     "priority": "P1",
     "type": "CMS Admin",
@@ -46,7 +46,7 @@
   {
     "id": "WEB-001",
     "code": "TCST01",
-    "name": "[ChargingstationvisibilitySettingChangeTest] Loginfor Chargingstationvisibility Setting Change Test",
+    "name": "Loginfor Chargingstationvisibility Setting Change Test",
     "module": "CMS Charger Visibility & Captive Settings",
     "priority": "P0",
     "type": "CMS Admin",
@@ -68,7 +68,7 @@
   {
     "id": "WEB-002",
     "code": "TCST02",
-    "name": "[ChargingstationvisibilitySettingChangeTest] Charging Station Visibility",
+    "name": "Charging Station Visibility",
     "module": "CMS Charger Visibility & Captive Settings",
     "priority": "P1",
     "type": "CMS Admin",
@@ -90,7 +90,7 @@
   {
     "id": "WEB-003",
     "code": "TCCCS03",
-    "name": "[ChargingstationvisibilitySettingChangeTest] Changecpative Setting Test",
+    "name": "Changecpative Setting Test",
     "module": "CMS Charger Visibility & Captive Settings",
     "priority": "P1",
     "type": "CMS Admin",
@@ -112,7 +112,7 @@
   {
     "id": "WEB-001",
     "code": "WEB-FLOW-001",
-    "name": "[CodeFlowtest] Setup",
+    "name": "Setup",
     "module": "CMS Code Flow Validation",
     "priority": "P1",
     "type": "CMS Admin",
@@ -134,7 +134,7 @@
   {
     "id": "WEB-001",
     "code": "TCSQC01",
-    "name": "[ScanQRandChargeCorporateUserCMSBasedSetting] Corporate Login For Scan Q Rand Charge",
+    "name": "Corporate Login For Scan Q Rand Charge",
     "module": "CMS Corporate User Settings",
     "priority": "P0",
     "type": "CMS Admin",
@@ -156,7 +156,7 @@
   {
     "id": "WEB-002",
     "code": "TCCUSQ02",
-    "name": "[ScanQRandChargeCorporateUserCMSBasedSetting] Corporate User Booking Limit Exceeded",
+    "name": "Corporate User Booking Limit Exceeded",
     "module": "CMS Corporate User Settings",
     "priority": "P1",
     "type": "CMS Admin",
@@ -178,7 +178,7 @@
   {
     "id": "WEB-003",
     "code": "TCCUSQ03",
-    "name": "[ScanQRandChargeCorporateUserCMSBasedSetting] Corporate User C P O Not Assigned",
+    "name": "Corporate User C P O Not Assigned",
     "module": "CMS Corporate User Settings",
     "priority": "P1",
     "type": "CMS Admin",
@@ -200,7 +200,7 @@
   {
     "id": "WEB-004",
     "code": "TCCUSQ04",
-    "name": "[ScanQRandChargeCorporateUserCMSBasedSetting] Corporate User Insufficient Balance",
+    "name": "Corporate User Insufficient Balance",
     "module": "CMS Corporate User Settings",
     "priority": "P1",
     "type": "CMS Admin",
@@ -222,7 +222,7 @@
   {
     "id": "WEB-005",
     "code": "TCCUSQ05",
-    "name": "[ScanQRandChargeCorporateUserCMSBasedSetting] Corporate User Limit Available But C O R Balance I S L O W",
+    "name": "Corporate User Limit Available But C O R Balance I S L O W",
     "module": "CMS Corporate User Settings",
     "priority": "P1",
     "type": "CMS Admin",
@@ -244,7 +244,7 @@
   {
     "id": "WEB-006",
     "code": "TCCUSQ06",
-    "name": "[ScanQRandChargeCorporateUserCMSBasedSetting] Corporate User Monthly Payment Flow",
+    "name": "Corporate User Monthly Payment Flow",
     "module": "CMS Corporate User Settings",
     "priority": "P1",
     "type": "CMS Admin",
@@ -266,7 +266,7 @@
   {
     "id": "WEB-001",
     "code": "WEB-GRP-001",
-    "name": "[Groups] Login Test",
+    "name": "Login Test",
     "module": "CMS User Groups & Portal Booking",
     "priority": "P0",
     "type": "CMS Admin",
@@ -288,7 +288,7 @@
   {
     "id": "WEB-002",
     "code": "WEB-GRP-002",
-    "name": "[Groups] Booking Test",
+    "name": "Booking Test",
     "module": "CMS User Groups & Portal Booking",
     "priority": "P1",
     "type": "CMS Admin",
@@ -310,7 +310,7 @@
   {
     "id": "WEB-003",
     "code": "WEB-GRP-003",
-    "name": "[Groups] Login",
+    "name": "Login",
     "module": "CMS User Groups & Portal Booking",
     "priority": "P0",
     "type": "CMS Admin",
@@ -332,7 +332,7 @@
   {
     "id": "WEB-004",
     "code": "WEB-GRP-004",
-    "name": "[Groups] Login",
+    "name": "Login",
     "module": "CMS User Groups & Portal Booking",
     "priority": "P0",
     "type": "CMS Admin",
@@ -354,7 +354,7 @@
   {
     "id": "WEB-005",
     "code": "WEB-GRP-005",
-    "name": "[Groups] Test Something",
+    "name": "Test Something",
     "module": "CMS User Groups & Portal Booking",
     "priority": "P1",
     "type": "CMS Admin",
@@ -376,7 +376,7 @@
   {
     "id": "WEB-006",
     "code": "WEB-GRP-006",
-    "name": "[Groups] Create Booking",
+    "name": "Create Booking",
     "module": "CMS User Groups & Portal Booking",
     "priority": "P1",
     "type": "CMS Admin",
@@ -398,7 +398,7 @@
   {
     "id": "WEB-001",
     "code": "WEB-VERIF-001",
-    "name": "[SoftAssertion] Verify Transaction Details",
+    "name": "Verify Transaction Details",
     "module": "CMS Transaction Verification",
     "priority": "P1",
     "type": "CMS Admin",
