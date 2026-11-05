@@ -11714,5 +11714,30 @@
       "Assert DOM elements, data grids, and API responses"
     ],
     "expected_result": "Test case 'TC01: Delete Charging Station(s) By Station ID(s) (Dynamic Data Deletion)' passes with full screenshot proof and report log."
+  },
+  {
+    "id": "WEB-VID-EUE-001",
+    "code": "RF-VID-EUE-001",
+    "name": "TC01: Update End User Email, Display Name and Enable Subscription For Target VIN",
+    "module": "End User Edit",
+    "priority": "P1",
+    "type": "Functional",
+    "client": "vida",
+    "source": "RobotFramework (vida)",
+    "description": "Automated retrieval of user VIN and Customer Email from Excel, navigation to Manage Users -> End Users, filtering by VIN, and updating Email, Display Name, and toggling Is Subscriber to ON.",
+    "prerequisites": [
+      "Vida Staging/PROD portal available",
+      "Excel file present at D:\\Vida\\Prod End User Data\\PROD.xlsx"
+    ],
+    "steps": [
+      "Load credentials and perform one-time login handshake",
+      "Navigate to Operation Management -> Manage Users -> End Users",
+      "Filter grid by target VIN from Column F",
+      "Click Edit on matched row",
+      "Update Email ID from Column H",
+      "Update Display Name with username before @",
+      "Toggle Is Subscriber switch to ON"
+    ],
+    "expected_result": "End User details successfully populated with Is Subscriber switch turned ON."
   }
 ]

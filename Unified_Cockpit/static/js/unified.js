@@ -43,6 +43,8 @@ function switchTab(tabId) {
         loadBugsTable();
     } else if (tabId === 'regression') {
         loadRegressionTests();
+    } else if (tabId === 'vida') {
+        loadVidaExcelData();
     }
 }
 
@@ -196,6 +198,27 @@ async function runWebTests() {
 }
 
 async function stopWebTests() {
+    const btnRun = document.getElementById('btnRunWeb');
+    const btnStop = document.getElementById('btnStopWeb');
+    if (btnRun) btnRun.disabled = false;
+    if (btnStop) btnStop.disabled = true;
+
+    const term = document.getElementById('webTerminalBody');
+    if (term) {
+        const line = document.createElement('div');
+        line.className = 'term-line';
+        line.style.color = '#ef4444';
+        line.textContent = '⏹️ [STOP] Execution stop requested by user. Terminating process and closing browser...';
+        term.appendChild(line);
+        term.scrollTop = term.scrollHeight;
+    }
+
+    const badge = document.getElementById('webStatusBadge');
+    if (badge) {
+        badge.className = 'status-indicator-badge cancelled';
+        badge.textContent = 'STOPPED';
+    }
+
     try {
         await fetch('/api/web/stop', { method: 'POST' });
     } catch (e) {
@@ -1967,7 +1990,8 @@ async function runEvuatTests() {
     const payload = {
         tests: selected,
         headless: evuatHeadless,
-        browser: 'chrome'
+        browser: 'chrome',
+        env_key: (cachedEnvConfig && cachedEnvConfig.active_web_env) ? cachedEnvConfig.active_web_env : 'eks_staging'
     };
 
     const btnRun = document.getElementById('btnRunEvuat');
@@ -2034,6 +2058,27 @@ async function runSingleEvuatTest(testId) {
 }
 
 async function stopEvuatTests() {
+    const btnRun = document.getElementById('btnRunEvuat');
+    const btnStop = document.getElementById('btnStopEvuat');
+    if (btnRun) btnRun.disabled = false;
+    if (btnStop) btnStop.disabled = true;
+
+    const term = document.getElementById('evuatTerminalBody');
+    if (term) {
+        const line = document.createElement('div');
+        line.className = 'term-line';
+        line.style.color = '#ef4444';
+        line.textContent = '⏹️ [STOP] Execution stop requested by user. Terminating process and closing browser...';
+        term.appendChild(line);
+        term.scrollTop = term.scrollHeight;
+    }
+
+    const badge = document.getElementById('evuatStatusBadge');
+    if (badge) {
+        badge.className = 'status-indicator-badge cancelled';
+        badge.textContent = 'STOPPED';
+    }
+
     try {
         await fetch('/api/evuat/stop', { method: 'POST' });
     } catch (e) {
@@ -2182,4 +2227,861 @@ function filterEvuatCategory(cat) {
 
 function openEvuatReport() {
     window.open('/reports/evuat', '_blank');
+}
+
+
+// ==============================================================================
+// VIDA END USER EDIT STUDIO
+// ==============================================================================
+let vidaRecords = [];
+let vidaEventSource = null;
+let vidaPollingInterval = null;
+
+async function loadVidaExcelData(force = false) {
+    const tbody = document.getElementById('vidaTableBody');
+    if (!tbody) return;
+    if (!force && vidaRecords.length > 0) {
+        renderVidaTable(vidaRecords);
+        return;
+    }
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 25px; color: var(--text-muted);"><div class="spinner"></div> Loading records from PROD.xlsx...</td></tr>';
+    try {
+        const res = await fetch(`/api/vida/excel_data?force=${force}`);
+        const data = await res.json();
+        if (data.success) {
+            vidaRecords = data.records || [];
+            const badge = document.getElementById('vidaCountBadge');
+            if (badge) badge.textContent = vidaRecords.length;
+            renderVidaTable(vidaRecords);
+            const inputVal = document.getElementById('vidaSerialInput')?.value || '1';
+            onVidaSerialInputChanged(inputVal);
+        } else {
+            tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: #ef4444; padding: 20px;">Error: ${data.message}</td></tr>`;
+        }
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: #ef4444; padding: 20px;">Failed to load Excel data: ${e}</td></tr>`;
+    }
+}
+
+function renderVidaTable(records) {
+    const tbody = document.getElementById('vidaTableBody');
+    if (!tbody) return;
+    if (!records || records.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 25px; color: var(--text-muted);">No records found in PROD.xlsx</td></tr>';
+        return;
+    }
+    const html = records.map(r => `
+        <tr id="vida-row-${r.sno}" data-status="${r.status || 'READY'}" style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); transition: background 0.15s;">
+            <td style="text-align: center; padding: 10px 12px;">
+                <input type="checkbox" class="vida-row-chk" value="${r.sno}" onchange="onVidaRowCheckboxChanged()">
+            </td>
+            <td style="padding: 10px 8px; font-weight: 700; color: #fb923c; font-family: var(--font-mono);">${r.sno}</td>
+            <td style="padding: 10px 8px; font-family: var(--font-mono); font-weight: 600; color: #fff;">${r.vin}</td>
+            <td style="padding: 10px 8px; color: #38bdf8;">${r.email}</td>
+            <td style="padding: 10px 8px; color: #cbd5e1;">${r.username}</td>
+            <td style="padding: 10px 8px; color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px;">${r.phone || '-'}</td>
+            <td style="padding: 10px 8px; text-align: center;">
+                <span class="step-badge ${r.status === 'DONE' ? 'passed' : (r.status === 'RUNNING' ? 'running' : (r.status === 'FAILED' ? 'failed' : 'pending'))}" id="vida-badge-${r.sno}" style="font-size: 10.5px; padding: 3px 8px;">
+                    ${r.status === 'DONE' ? 'DONE' : (r.status === 'RUNNING' ? 'RUNNING' : (r.status === 'FAILED' ? 'FAILED' : 'READY'))}
+                </span>
+            </td>
+            <td style="padding: 10px 8px; text-align: center;">
+                <button class="btn-single-run" onclick="runSingleVidaUser(${r.sno})" title="Update only S.No ${r.sno}" style="width: 26px; height: 26px; font-size: 11px;">▶</button>
+            </td>
+        </tr>
+    `).join('');
+    tbody.innerHTML = html;
+    updateVidaFilterCounts();
+    filterVidaTable();
+}
+
+function parseVidaSerialInput(val) {
+    if (!val || !val.trim()) return [];
+    const parts = val.split(',');
+    const snos = new Set();
+    for (let part of parts) {
+        part = part.trim();
+        if (!part) continue;
+        if (part.includes('-')) {
+            const range = part.split('-');
+            const start = parseInt(range[0].trim(), 10);
+            const end = parseInt(range[1].trim(), 10);
+            if (!isNaN(start) && !isNaN(end)) {
+                for (let i = Math.min(start, end); i <= Math.max(start, end); i++) {
+                    snos.add(i);
+                }
+            }
+        } else {
+            const num = parseInt(part, 10);
+            if (!isNaN(num)) {
+                snos.add(num);
+            }
+        }
+    }
+    return Array.from(snos).sort((a, b) => a - b);
+}
+
+function onVidaSerialInputChanged(val) {
+    const selectedSnos = parseVidaSerialInput(val);
+    const chks = document.querySelectorAll('.vida-row-chk');
+    chks.forEach(chk => {
+        const sno = parseInt(chk.value, 10);
+        const isSelected = selectedSnos.includes(sno);
+        chk.checked = isSelected;
+        const row = document.getElementById(`vida-row-${sno}`);
+        if (row) {
+            row.style.background = isSelected ? 'rgba(249, 115, 22, 0.12)' : '';
+        }
+    });
+    const badge = document.getElementById('vidaSelectedBadge');
+    if (badge) {
+        badge.textContent = `${selectedSnos.length} Selected`;
+    }
+}
+
+function onVidaRowCheckboxChanged() {
+    const chks = document.querySelectorAll('.vida-row-chk:checked');
+    const snos = Array.from(chks).map(c => parseInt(c.value, 10)).sort((a, b) => a - b);
+    const input = document.getElementById('vidaSerialInput');
+    if (input) {
+        input.value = snos.join(', ');
+    }
+    document.querySelectorAll('.vida-row-chk').forEach(chk => {
+        const sno = parseInt(chk.value, 10);
+        const row = document.getElementById(`vida-row-${sno}`);
+        if (row) {
+            row.style.background = chk.checked ? 'rgba(249, 115, 22, 0.12)' : '';
+        }
+    });
+    const badge = document.getElementById('vidaSelectedBadge');
+    if (badge) {
+        badge.textContent = `${snos.length} Selected`;
+    }
+}
+
+function selectVidaQuick(mode) {
+    const input = document.getElementById('vidaSerialInput');
+    if (!input) return;
+    if (mode === '1') {
+        const visibleRows = Array.from(document.querySelectorAll('#vidaTableBody tr')).filter(tr => tr.style.display !== 'none');
+        if (visibleRows.length > 0) {
+            const firstChk = visibleRows[0].querySelector('.vida-row-chk');
+            input.value = firstChk ? firstChk.value : '1';
+        } else {
+            input.value = '1';
+        }
+    } else if (mode === 'all') {
+        const visibleRows = Array.from(document.querySelectorAll('#vidaTableBody tr')).filter(tr => tr.style.display !== 'none');
+        if (visibleRows.length > 0 && (currentVidaStatusFilter !== 'all' || visibleRows.length < vidaRecords.length)) {
+            const snos = visibleRows.map(tr => tr.querySelector('.vida-row-chk')?.value).filter(Boolean);
+            input.value = snos.join(', ');
+        } else {
+            input.value = '1-' + (vidaRecords.length || 108);
+        }
+    } else if (mode === 'clear') {
+        input.value = '';
+    }
+    onVidaSerialInputChanged(input.value);
+}
+
+function toggleVidaSelectAll(checked) {
+    selectVidaQuick(checked ? 'all' : 'clear');
+}
+
+let currentVidaStatusFilter = 'all';
+
+function setVidaStatusFilter(filterType) {
+    currentVidaStatusFilter = filterType;
+    ['all', 'ready', 'done'].forEach(f => {
+        const btn = document.getElementById(`filterVida${f.charAt(0).toUpperCase() + f.slice(1)}`);
+        if (btn) {
+            if (f === filterType) {
+                btn.classList.add('active');
+                if (f === 'ready') {
+                    btn.style.background = 'rgba(56, 189, 248, 0.2)';
+                    btn.style.color = '#38bdf8';
+                    btn.style.borderColor = '#38bdf8';
+                } else if (f === 'done') {
+                    btn.style.background = 'rgba(16, 185, 129, 0.2)';
+                    btn.style.color = '#10b981';
+                    btn.style.borderColor = '#10b981';
+                } else {
+                    btn.style.background = 'rgba(255, 255, 255, 0.12)';
+                    btn.style.color = '#fff';
+                    btn.style.borderColor = 'rgba(255, 255, 255, 0.25)';
+                }
+            } else {
+                btn.classList.remove('active');
+                btn.style.background = 'transparent';
+                btn.style.color = '#94a3b8';
+                btn.style.borderColor = 'transparent';
+            }
+        }
+    });
+    filterVidaTable();
+}
+
+function updateVidaFilterCounts() {
+    let allCount = vidaRecords.length;
+    let doneCount = 0;
+    let readyCount = 0;
+    vidaRecords.forEach(r => {
+        const badge = document.getElementById(`vida-badge-${r.sno}`);
+        const st = badge ? badge.textContent.trim().toUpperCase() : (r.status || 'READY').toUpperCase();
+        if (st === 'DONE') {
+            doneCount++;
+        } else {
+            readyCount++;
+        }
+    });
+    const elAll = document.getElementById('cntVidaAll');
+    const elReady = document.getElementById('cntVidaReady');
+    const elDone = document.getElementById('cntVidaDone');
+    if (elAll) elAll.textContent = allCount;
+    if (elReady) elReady.textContent = readyCount;
+    if (elDone) elDone.textContent = doneCount;
+}
+
+function filterVidaTable() {
+    const query = document.getElementById('vidaSearchInput')?.value.toLowerCase().trim() || '';
+    document.querySelectorAll('#vidaTableBody tr').forEach(tr => {
+        const badge = tr.querySelector('.step-badge');
+        const status = badge ? badge.textContent.trim().toLowerCase() : (tr.dataset.status || 'ready').toLowerCase();
+        
+        let matchesStatus = true;
+        if (currentVidaStatusFilter === 'ready') {
+            matchesStatus = (status !== 'done');
+        } else if (currentVidaStatusFilter === 'done') {
+            matchesStatus = (status === 'done');
+        }
+
+        let matchesQuery = true;
+        if (query) {
+            const text = tr.textContent.toLowerCase();
+            matchesQuery = text.includes(query);
+        }
+
+        tr.style.display = (matchesStatus && matchesQuery) ? '' : 'none';
+    });
+}
+
+function clearVidaTerminal() {
+    const term = document.getElementById('vidaTerminal');
+    if (term) term.innerHTML = '<div class="term-line dim">Terminal logs cleared.</div>';
+}
+
+function appendVidaTerminalLog(msg) {
+    const term = document.getElementById('vidaTerminal');
+    if (!term) return;
+    const line = document.createElement('div');
+    line.className = 'term-line';
+    if (msg.includes('[ERROR]')) {
+        line.style.color = '#ef4444';
+        line.style.fontWeight = 'bold';
+    } else if (msg.includes('[VERIFIED]') || msg.includes('successfully') || msg.includes('reCAPTCHA tick confirmed')) {
+        line.style.color = '#10b981';
+        line.style.fontWeight = 'bold';
+    } else if (msg.includes('PLEASE CLICK THE GOOGLE RECAPTCHA')) {
+        line.style.color = '#fbbf24';
+        line.style.fontWeight = 'bold';
+    } else if (msg.includes('[ACTIVITY]') || msg.includes('[FORM]') || msg.includes('[GRID]')) {
+        line.style.color = '#38bdf8';
+    } else if (msg.includes('=')) {
+        line.style.color = 'rgba(255, 255, 255, 0.3)';
+    }
+    line.textContent = msg;
+    term.appendChild(line);
+    term.scrollTop = term.scrollHeight;
+}
+
+function runSingleVidaUser(sno) {
+    const input = document.getElementById('vidaSerialInput');
+    if (input) input.value = sno.toString();
+    onVidaSerialInputChanged(sno.toString());
+    runVidaEndUserEdit();
+}
+
+
+function updateVidaRowStatus(sno, status) {
+    const badge = document.getElementById(`vida-badge-${sno}`)
+    const row = document.getElementById(`vida-row-${sno}`)
+    if (!badge) return
+
+    if (status === 'RUNNING') {
+        badge.className = 'step-badge running'
+        badge.textContent = 'RUNNING'
+        if (row) row.style.background = 'rgba(56, 189, 248, 0.15)'
+        const rec = vidaRecords.find(r => r.sno === sno)
+        const activeCard = document.getElementById('vidaActiveUserCard')
+        if (activeCard && rec) {
+            activeCard.style.display = 'block'
+            const vinEl = document.getElementById('vidaActiveVin')
+            const emailEl = document.getElementById('vidaActiveEmail')
+            const ab = document.getElementById('vidaActiveStepBadge')
+            if (vinEl) vinEl.textContent = rec.vin
+            if (emailEl) emailEl.textContent = rec.email
+            if (ab) {
+                ab.className = 'step-badge running'
+                ab.textContent = 'RUNNING'
+            }
+        }
+    } else if (status === 'DONE') {
+        badge.className = 'step-badge passed'
+        badge.textContent = 'DONE'
+        if (row) {
+            row.style.background = 'rgba(16, 185, 129, 0.12)'
+            row.dataset.status = 'DONE'
+        }
+        const ab = document.getElementById('vidaActiveStepBadge')
+        if (ab) {
+            ab.className = 'step-badge passed'
+            ab.textContent = 'DONE'
+        }
+        const rec = vidaRecords.find(r => r.sno === sno)
+        if (rec) rec.status = 'DONE'
+        updateVidaFilterCounts()
+        if (currentVidaStatusFilter !== 'all') {
+            filterVidaTable()
+        }
+    } else if (status === 'FAILED') {
+        badge.className = 'step-badge failed'
+        badge.textContent = 'FAILED'
+        if (row) row.style.background = 'rgba(239, 68, 68, 0.12)'
+        const ab = document.getElementById('vidaActiveStepBadge')
+        if (ab) {
+            ab.className = 'step-badge failed'
+            ab.textContent = 'FAILED'
+        }
+    } else if (status === 'READY') {
+        badge.className = 'step-badge pending'
+        badge.textContent = 'READY'
+        if (row) {
+            row.style.background = ''
+            row.dataset.status = 'READY'
+        }
+        const ab = document.getElementById('vidaActiveStepBadge')
+        if (ab) {
+            ab.className = 'step-badge pending'
+            ab.textContent = 'READY'
+        }
+        const rec = vidaRecords.find(r => r.sno === sno)
+        if (rec) rec.status = 'READY'
+        updateVidaFilterCounts()
+        if (currentVidaStatusFilter !== 'all') {
+            filterVidaTable()
+        }
+    }
+}
+
+async function runVidaEndUserEdit() {
+    const input = document.getElementById('vidaSerialInput')
+    const snos = parseVidaSerialInput(input ? input.value : '1')
+    if (!snos || snos.length === 0) {
+        alert('Please enter at least one S.No (e.g. 1 or 1, 2, 5)')
+        return
+    }
+
+    const btnRun = document.getElementById('btnRunVida')
+    const btnStop = document.getElementById('btnStopVida')
+    if (btnRun) btnRun.disabled = true
+    if (btnStop) btnStop.disabled = false
+
+    const badge = document.getElementById('vidaStatusBadge')
+    if (badge) {
+        badge.className = 'status-indicator-badge running'
+        badge.textContent = 'RUNNING'
+    }
+    const title = document.getElementById('vidaStatusTitle')
+    if (title) title.textContent = `Processing ${snos.length} Users (${snos.join(', ')})`
+
+    clearVidaTerminal()
+    appendVidaTerminalLog(`[LAUNCH] Initiating batch End User update for S.No: ${snos.join(', ')}...`)
+
+    if (vidaEventSource) {
+        vidaEventSource.close()
+    }
+    vidaEventSource = new EventSource('/api/vida/stream')
+    vidaEventSource.onmessage = function(e) {
+        if (!e.data || e.data === ': ping') return
+        try {
+            const parsed = JSON.parse(e.data)
+            if (parsed.type === 'status_update') {
+                if (parsed.sno && parsed.status) {
+                    updateVidaRowStatus(parsed.sno, parsed.status)
+                }
+                return
+            }
+            if (parsed.type === 'execution_finished') {
+                if (btnRun) btnRun.disabled = false
+                if (btnStop) btnStop.disabled = true
+                if (badge) {
+                    if (parsed.status === 'stopped') {
+                        badge.className = 'status-indicator-badge stopped'
+                        badge.textContent = 'STOPPED'
+                    } else {
+                        badge.className = 'status-indicator-badge passed'
+                        badge.textContent = 'COMPLETED'
+                    }
+                }
+                if (title && parsed.status === 'stopped') {
+                    title.textContent = 'Execution Stopped by User'
+                }
+                loadVidaExcelData(true)
+                return
+            }
+        } catch (err) {}
+        appendVidaTerminalLog(e.data)
+    }
+
+    try {
+        const res = await fetch('/api/vida/run', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({serial_numbers: snos})
+        })
+        const data = await res.json()
+        if (!data.success) {
+            appendVidaTerminalLog(`[ERROR] Server responded: ${data.message}`)
+            if (btnRun) btnRun.disabled = false
+            if (btnStop) btnStop.disabled = true
+            return
+        }
+    } catch (err) {
+        appendVidaTerminalLog(`[ERROR] Request failed: ${err}`)
+        if (btnRun) btnRun.disabled = false
+        if (btnStop) btnStop.disabled = true
+        return
+    }
+
+    if (vidaPollingInterval) clearInterval(vidaPollingInterval)
+    vidaPollingInterval = setInterval(async () => {
+        try {
+            const sRes = await fetch('/api/vida/status')
+            const sData = await sRes.json()
+            const prog = document.getElementById('vidaProgressText')
+            if (prog) prog.textContent = `${sData.completed} / ${sData.total} Completed`
+            const timer = document.getElementById('vidaTimerText')
+            if (timer) timer.textContent = `${sData.duration}s`
+            if (sData.user_statuses) {
+                for (const [sno, st] of Object.entries(sData.user_statuses)) {
+                    updateVidaRowStatus(parseInt(sno, 10), st)
+                }
+            }
+
+            if (!sData.is_running) {
+                clearInterval(vidaPollingInterval)
+                vidaPollingInterval = null
+                if (btnRun) btnRun.disabled = false
+                if (btnStop) btnStop.disabled = true
+                if (badge) {
+                    if (sData.status === 'stopped') {
+                        badge.className = 'status-indicator-badge stopped'
+                        badge.textContent = 'STOPPED'
+                    } else {
+                        badge.className = 'status-indicator-badge passed'
+                        badge.textContent = 'COMPLETED'
+                    }
+                }
+                if (title) {
+                    if (sData.status === 'stopped') {
+                        title.textContent = 'Execution Stopped by User'
+                    } else {
+                        title.textContent = `Completed ${sData.completed}/${sData.total} Users`
+                    }
+                }
+                loadVidaExcelData(true)
+            }
+        } catch (e) {
+        }
+    }, 1500)
+}
+
+async function stopVidaExecution() {
+    const btnRun = document.getElementById('btnRunVida')
+    const btnStop = document.getElementById('btnStopVida')
+    if (btnStop) btnStop.disabled = true
+    appendVidaTerminalLog('[STOP] Stop button clicked. Requesting immediate halt...')
+
+    try {
+        const res = await fetch('/api/vida/stop', {method: 'POST'})
+        const data = await res.json()
+        appendVidaTerminalLog(`[STOP] Server responded: ${data.message || 'Stop signaled.'}`)
+    } catch (e) {
+        appendVidaTerminalLog(`[WARN] Stop request error: ${e}`)
+    }
+
+    if (btnRun) btnRun.disabled = false
+    const badge = document.getElementById('vidaStatusBadge')
+    if (badge) {
+        badge.className = 'status-indicator-badge stopped'
+        badge.textContent = 'STOPPED'
+    }
+    const title = document.getElementById('vidaStatusTitle')
+    if (title) title.textContent = 'Execution Stopped by User'
+
+    if (vidaPollingInterval) {
+        clearInterval(vidaPollingInterval)
+        vidaPollingInterval = null
+    }
+
+    document.querySelectorAll('.step-badge.running').forEach(b => {
+        b.className = 'step-badge pending'
+        b.textContent = 'READY'
+    })
+    document.querySelectorAll('#vidaTableBody tr').forEach(tr => {
+        if (tr.style.background && tr.style.background.includes('56, 189, 248')) {
+            tr.style.background = ''
+        }
+    })
+
+    setTimeout(() => {
+        loadVidaExcelData(true)
+    }, 500)
+}
+
+async function reloadVidaExcelData() {
+    appendVidaTerminalLog('[RELOAD] Reloading records from PROD.xlsx...');
+    await loadVidaExcelData(true);
+    appendVidaTerminalLog(`[RELOAD] Successfully reloaded ${vidaRecords.length} records.`);
+}
+
+// Auto-load Vida data when page loads
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => loadVidaExcelData());
+} else {
+    loadVidaExcelData();
+}
+
+
+// ==============================================================================
+// TEST ENVIRONMENT AND CREDENTIALS CONFIGURATION MODAL CONTROLLER
+// ==============================================================================
+
+let cachedEnvConfig = null
+let currentEditingEnv = 'eks_staging'
+let currentEditingMobilePlatform = 'android'
+
+async function openEnvConfigModal(targetKey) {
+    const modal = document.getElementById('envConfigModalOverlay')
+    if (!modal) return
+
+    try {
+        const resp = await fetch('/api/config/env')
+        const data = await resp.json()
+        if (data.success && data.config) {
+            cachedEnvConfig = data.config
+        }
+    } catch (e) {
+        console.warn('Failed to load env config from server, using defaults', e)
+    }
+
+    if (!cachedEnvConfig) {
+        cachedEnvConfig = {
+            environments: {
+                eks_staging: {
+                    name: 'EKS Staging (emonitoring)',
+                    url: 'https://emonitoring.electreefi.com/',
+                    user_id: 'AnupAdmin',
+                    password: 'AnupAdmin@1195',
+                    two_factor_auth: 'Yes'
+                },
+                ev_uat: {
+                    name: 'EV_UAT (Kubernetes Staging)',
+                    url: 'https://evuat.electreefi.com/',
+                    user_id: 'LakshyaAdmin',
+                    password: 'AdminPassword@123',
+                    two_factor_auth: 'No'
+                }
+            },
+            mobile_apps: {
+                android: {
+                    login_number: '8824444866',
+                    login_pin: '2233',
+                    two_factor_auth: 'No',
+                    app_package: 'com.mahendra.chargin'
+                },
+                ios: {
+                    login_number: '8824444866',
+                    login_pin: '1234',
+                    two_factor_auth: 'No',
+                    bundle_id: 'com.chargein.techperspect'
+                }
+            }
+        }
+    }
+
+    if (targetKey === 'mobile' || targetKey === 'android' || targetKey === 'ios') {
+        switchEnvModalTab('mobile')
+        if (targetKey === 'ios') {
+            document.getElementById('modalMobilePlatformSelector').value = 'ios'
+            onModalMobilePlatformChanged('ios')
+        } else {
+            document.getElementById('modalMobilePlatformSelector').value = 'android'
+            onModalMobilePlatformChanged('android')
+        }
+    } else {
+        switchEnvModalTab('web')
+        const envSelect = document.getElementById('modalEnvSelector')
+        const activeWebEnv = (cachedEnvConfig && cachedEnvConfig.active_web_env) ? cachedEnvConfig.active_web_env : 'eks_staging'
+        const desiredKey = (targetKey && targetKey !== 'web') ? targetKey : activeWebEnv
+        if (envSelect && envSelect.querySelector(`option[value="${desiredKey}"]`)) {
+            envSelect.value = desiredKey
+        }
+        onModalEnvChanged(envSelect ? envSelect.value : activeWebEnv)
+    }
+
+    updateRawJsonTextarea()
+    modal.style.display = 'flex'
+}
+
+function closeEnvConfigModal(event) {
+    if (event && event.target && event.target.id !== 'envConfigModalOverlay' && !event.target.classList.contains('modal-close')) {
+        return
+    }
+    const modal = document.getElementById('envConfigModalOverlay')
+    if (modal) modal.style.display = 'none'
+}
+
+function switchEnvModalTab(tabKey) {
+    const tabs = ['web', 'mobile', 'json']
+    tabs.forEach(t => {
+        const btn = document.getElementById(`modalTabBtn${t.charAt(0).toUpperCase() + t.slice(1)}`)
+        const pane = document.getElementById(`modalPane${t.charAt(0).toUpperCase() + t.slice(1)}`)
+        if (btn) btn.classList.toggle('active', t === tabKey)
+        if (pane) {
+            pane.style.display = (t === tabKey) ? 'block' : 'none'
+            pane.classList.toggle('active', t === tabKey)
+        }
+    })
+    if (tabKey === 'mobile') {
+        const sel = document.getElementById('modalMobilePlatformSelector')
+        onModalMobilePlatformChanged(sel ? sel.value : 'android')
+    } else if (tabKey === 'web') {
+        const sel = document.getElementById('modalEnvSelector')
+        onModalEnvChanged(sel ? sel.value : 'eks_staging')
+    } else if (tabKey === 'json') {
+        commitCurrentFormValuesToConfig()
+        updateRawJsonTextarea()
+    }
+}
+
+function onModalEnvChanged(envKey) {
+    currentEditingEnv = envKey
+    if (!cachedEnvConfig || !cachedEnvConfig.environments) return
+    const envData = cachedEnvConfig.environments[envKey] || {}
+    
+    const urlEl = document.getElementById('cfgWebUrl')
+    const userEl = document.getElementById('cfgWebUserId')
+    const pwdEl = document.getElementById('cfgWebPassword')
+    const twoFaEl = document.getElementById('cfgWeb2FA')
+
+    if (urlEl) urlEl.value = envData.url || ''
+    if (userEl) userEl.value = envData.user_id || ''
+    if (pwdEl) pwdEl.value = envData.password || ''
+    if (twoFaEl) twoFaEl.value = (envData.two_factor_auth === 'Yes' || envData.two_factor_auth === true) ? 'Yes' : 'No'
+}
+
+function onModalMobilePlatformChanged(platform) {
+    currentEditingMobilePlatform = platform
+    if (!cachedEnvConfig || !cachedEnvConfig.mobile_apps) return
+    const mobData = cachedEnvConfig.mobile_apps[platform] || {}
+
+    const numEl = document.getElementById('cfgMobLoginNumber')
+    const pinEl = document.getElementById('cfgMobLoginPin')
+    const twoFaEl = document.getElementById('cfgMob2FA')
+    const pkgEl = document.getElementById('cfgMobPackage')
+
+    if (numEl) numEl.value = mobData.login_number || ''
+    if (pinEl) pinEl.value = mobData.login_pin || ''
+    if (twoFaEl) twoFaEl.value = (mobData.two_factor_auth === 'Yes' || mobData.two_factor_auth === true) ? 'Yes' : 'No'
+    if (pkgEl) pkgEl.value = mobData.app_package || mobData.bundle_id || ''
+}
+
+function togglePasswordVisibility(inputId, btn) {
+    const el = document.getElementById(inputId)
+    if (!el) return
+    if (el.type === 'password') {
+        el.type = 'text'
+        btn.textContent = '🔒'
+    } else {
+        el.type = 'password'
+        btn.textContent = '👁️'
+    }
+}
+
+function commitCurrentFormValuesToConfig() {
+    if (!cachedEnvConfig) return
+    if (!cachedEnvConfig.environments) cachedEnvConfig.environments = {}
+    if (!cachedEnvConfig.mobile_apps) cachedEnvConfig.mobile_apps = {}
+
+    if (!cachedEnvConfig.environments[currentEditingEnv]) {
+        cachedEnvConfig.environments[currentEditingEnv] = {}
+    }
+    const envObj = cachedEnvConfig.environments[currentEditingEnv]
+    const urlEl = document.getElementById('cfgWebUrl')
+    const userEl = document.getElementById('cfgWebUserId')
+    const pwdEl = document.getElementById('cfgWebPassword')
+    const twoFaEl = document.getElementById('cfgWeb2FA')
+
+    if (urlEl) envObj.url = urlEl.value.trim()
+    if (userEl) envObj.user_id = userEl.value.trim()
+    if (pwdEl) envObj.password = pwdEl.value.trim()
+    if (twoFaEl) envObj.two_factor_auth = twoFaEl.value
+
+    if (!cachedEnvConfig.mobile_apps[currentEditingMobilePlatform]) {
+        cachedEnvConfig.mobile_apps[currentEditingMobilePlatform] = {}
+    }
+    const mobObj = cachedEnvConfig.mobile_apps[currentEditingMobilePlatform]
+    const numEl = document.getElementById('cfgMobLoginNumber')
+    const pinEl = document.getElementById('cfgMobLoginPin')
+    const mobTwoFaEl = document.getElementById('cfgMob2FA')
+
+    if (numEl) mobObj.login_number = numEl.value.trim()
+    if (pinEl) mobObj.login_pin = pinEl.value.trim()
+    if (mobTwoFaEl) mobObj.two_factor_auth = mobTwoFaEl.value
+}
+
+function updateRawJsonTextarea() {
+    const txtArea = document.getElementById('cfgRawJsonText')
+    if (txtArea && cachedEnvConfig) {
+        txtArea.value = JSON.stringify(cachedEnvConfig, null, 2)
+    }
+}
+
+async function copyConfigJson() {
+    const txtArea = document.getElementById('cfgRawJsonText')
+    if (!txtArea) return
+    try {
+        await navigator.clipboard.writeText(txtArea.value)
+        const btn = document.querySelector('.btn-copy-json')
+        if (btn) {
+            btn.textContent = '✅ Copied!'
+            setTimeout(() => { btn.textContent = '📋 Copy JSON' }, 1800)
+        }
+    } catch (e) {
+        txtArea.select()
+        document.execCommand('copy')
+    }
+}
+
+async function saveEnvConfiguration() {
+    const saveBtn = document.getElementById('btnSaveEnvConfig')
+    const originalText = saveBtn ? saveBtn.innerHTML : ''
+    if (saveBtn) {
+        saveBtn.innerHTML = '<span>⏳ Saving...</span>'
+        saveBtn.disabled = true
+    }
+
+    const activeJsonPane = document.getElementById('modalPaneJson')
+    if (activeJsonPane && activeJsonPane.style.display !== 'none') {
+        const txtArea = document.getElementById('cfgRawJsonText')
+        if (txtArea) {
+            try {
+                cachedEnvConfig = JSON.parse(txtArea.value)
+            } catch (err) {
+                alert('Invalid JSON formatting in editor: ' + err.message)
+                if (saveBtn) {
+                    saveBtn.innerHTML = originalText
+                    saveBtn.disabled = false
+                }
+                return
+            }
+        }
+    } else {
+        commitCurrentFormValuesToConfig()
+    }
+    if (cachedEnvConfig) {
+        cachedEnvConfig.active_web_env = currentEditingEnv
+        if (currentEditingMobilePlatform) {
+            cachedEnvConfig.active_mobile_platform = currentEditingMobilePlatform
+        }
+    }
+
+    try {
+        const resp = await fetch('/api/config/env', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(cachedEnvConfig)
+        })
+        const result = await resp.json()
+        if (result.success) {
+            closeEnvConfigModal()
+            updateEnvDisplayRibbons(cachedEnvConfig)
+            openSuccessAlertModal('Test Configuration', 'Record saved successfully.')
+        } else {
+            alert('Failed to save configuration: ' + (result.message || 'Unknown error'))
+        }
+    } catch (ex) {
+        alert('Server communication error: ' + ex.message)
+    } finally {
+        if (saveBtn) {
+            saveBtn.innerHTML = originalText
+            saveBtn.disabled = false
+        }
+    }
+}
+
+function updateEnvDisplayRibbons(cfg) {
+    if (!cfg || !cfg.environments) return
+    const activeKey = cfg.active_web_env || 'eks_staging'
+    const activeEnv = cfg.environments[activeKey] || cfg.environments['eks_staging'] || cfg.environments['ev_uat'] || {}
+
+    const ribbonUrl = document.getElementById('evuatRibbonUrl')
+    const ribbonUser = document.getElementById('evuatRibbonUser')
+    const ribbon2Fa = document.getElementById('evuatRibbon2Fa')
+
+    if (ribbonUrl && activeEnv.url) {
+        try {
+            const urlObj = new URL(activeEnv.url)
+            ribbonUrl.textContent = urlObj.hostname || activeEnv.url
+        } catch (_) {
+            ribbonUrl.textContent = activeEnv.url.replace(/^https?:\/\//, '').replace(/\/.*$/, '')
+        }
+        ribbonUrl.href = activeEnv.url
+    }
+    if (ribbonUser && activeEnv.user_id) {
+        ribbonUser.textContent = activeEnv.user_id
+    }
+    if (ribbon2Fa) {
+        const is2Fa = (activeEnv.two_factor_auth === 'Yes' || activeEnv.two_factor_auth === true)
+        ribbon2Fa.textContent = is2Fa ? '2FA: Yes' : '2FA: No'
+        ribbon2Fa.style.color = is2Fa ? '#fbbf24' : '#94a3b8'
+        ribbon2Fa.style.borderColor = is2Fa ? 'rgba(245, 158, 11, 0.3)' : 'rgba(148, 163, 184, 0.2)'
+    }
+}
+
+async function initEnvRibbons() {
+    try {
+        const res = await fetch('/api/config/env')
+        const data = await res.json()
+        if (data.success && data.config) {
+            cachedEnvConfig = data.config
+            updateEnvDisplayRibbons(data.config)
+        }
+    } catch (e) {
+        console.warn('Could not initialize ribbons from server config:', e)
+    }
+}
+document.addEventListener('DOMContentLoaded', initEnvRibbons)
+if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    initEnvRibbons()
+}
+
+function openSuccessAlertModal(title, message) {
+    const cfgModal = document.getElementById('envConfigModalOverlay')
+    if (cfgModal) cfgModal.style.display = 'none'
+    const modal = document.getElementById('successAlertModalOverlay')
+    const tEl = document.getElementById('successPopupTitle')
+    const mEl = document.getElementById('successPopupMsg')
+    if (tEl && title) tEl.textContent = title
+    if (mEl && message) mEl.textContent = message
+    if (modal) modal.style.display = 'flex'
+}
+
+function closeSuccessAlertModal(event) {
+    if (event && event.target && event.target.id !== 'successAlertModalOverlay' && !event.target.classList.contains('btn-success-popup-ok')) {
+        return
+    }
+    const modal = document.getElementById('successAlertModalOverlay')
+    if (modal) modal.style.display = 'none'
 }

@@ -6,8 +6,21 @@ Robot loads this as a variable file from config/test_config.robot:
 so a run against another client only needs:  robot --variable CLIENT:chargein tests/chargein
 
 Each client's test cases live in tests/<key>/ and its results in results/<key>/.
-The runner UI (D:\\ElectreeFi\\automation-runner) reads CLIENTS to build the client picker.
+The runner UI reads CLIENTS to build the client picker.
 """
+import sys
+import os
+from pathlib import Path
+
+# Connect test_env_helper for runtime dynamic URL and credential loading
+AUTOMATION_ROOT = Path(__file__).resolve().parent.parent.parent
+if str(AUTOMATION_ROOT) not in sys.path:
+    sys.path.insert(0, str(AUTOMATION_ROOT))
+
+try:
+    import test_env_helper
+except Exception:
+    test_env_helper = None
 
 DEFAULT_CLIENT = "electreefi"
 
@@ -20,10 +33,10 @@ CLIENTS = {
         "password": "Amit@1234",
         "env_label": "Staging",
         "cpo_name": "ARYAN TESTING CPO",
-        # Bug logger (SharePoint Portal-Issues-V2 choices)
         "sp_client_platform": "ElectreeFi",
         "sp_instance": "STAGING",
         "sp_tested_on": "EVSP-STAGING",
+        "two_factor_auth": "No",
     },
     "chargein": {
         "name": "Mahindra (Charge_IN)",
@@ -33,11 +46,11 @@ CLIENTS = {
         "password": "AmitSheoran@123",
         "env_label": "Dev",
         "cpo_name": "ARYAN TESTING CPO",
-        # Login form has Google reCAPTCHA: tests that sign in fail until it is disabled for test env
         "login_note": "Login has Google reCAPTCHA. Tests that sign in will fail until the dev team disables it on this environment.",
         "sp_client_platform": "ChargeIn",
         "sp_instance": "STAGING",
         "sp_tested_on": "MAHI-STAGING",
+        "two_factor_auth": "No",
     },
     "vida": {
         "name": "VIDA",
@@ -50,19 +63,34 @@ CLIENTS = {
         "sp_client_platform": "HEROMOTOCORP",
         "sp_instance": "STAGING",
         "sp_tested_on": "HMCL-DEV",
+        "two_factor_auth": "Yes",
     },
     "evuat": {
         "name": "EV_UAT (Kubernetes Staging)",
         "group": "ElectreeFi",
-        "host": "https://evuat.electreefi.com",
-        "username": "LakshyaAdmin",
-        "password": "Admin@123",
+        "host": "https://emonitoring.electreefi.com",
+        "username": "AnupAdmin",
+        "password": "AnupAdmin@1195",
         "env_label": "Kubernetes Staging",
         "cpo_name": "ELECTREEFI",
         "sp_client_platform": "ElectreeFi",
         "sp_instance": "STAGING",
         "sp_tested_on": "EVUAT-K8S",
+        "two_factor_auth": "Yes",
     },
+    "eks_staging": {
+        "name": "EKS Staging (emonitoring)",
+        "group": "ElectreeFi",
+        "host": "https://emonitoring.electreefi.com",
+        "username": "AnupAdmin",
+        "password": "AnupAdmin@1195",
+        "env_label": "Kubernetes Staging",
+        "cpo_name": "ELECTREEFI",
+        "sp_client_platform": "ElectreeFi",
+        "sp_instance": "STAGING",
+        "sp_tested_on": "EVUAT-K8S",
+        "two_factor_auth": "Yes",
+    }
 }
 
 CLIENT_ALIASES = {
@@ -73,6 +101,8 @@ CLIENT_ALIASES = {
     "uat": "evuat",
     "k8s": "evuat",
     "ev_uat": "evuat",
+    "eks": "eks_staging",
+    "emonitoring": "eks_staging",
 }
 
 # Page routes shared by every client (same product)
@@ -95,7 +125,29 @@ def get_client(key):
     if canonical_key not in CLIENTS:
         known = list(CLIENTS.keys()) + list(CLIENT_ALIASES.keys())
         raise ValueError(f"Unknown client '{key}'. Known clients: {', '.join(known)}")
-    return canonical_key, CLIENTS[canonical_key]
+    
+    client_dict = dict(CLIENTS[canonical_key])
+
+    # Dynamic credentials overlay from test_env_helper
+    if test_env_helper:
+        try:
+            target_env = canonical_key
+            if canonical_key in ["evuat", "eks_staging"]:
+                target_env = test_env_helper.get_active_web_env() or "eks_staging"
+            creds = test_env_helper.get_web_credentials(target_env)
+            if creds:
+                if creds.get("url"):
+                    client_dict["host"] = creds["url"].rstrip("/")
+                if creds.get("user_id"):
+                    client_dict["username"] = creds["user_id"]
+                if creds.get("password"):
+                    client_dict["password"] = creds["password"]
+                if creds.get("two_factor_auth") is not None:
+                    client_dict["two_factor_auth"] = str(creds["two_factor_auth"])
+        except Exception:
+            pass
+
+    return canonical_key, client_dict
 
 
 def get_variables(client=DEFAULT_CLIENT):
@@ -111,6 +163,7 @@ def get_variables(client=DEFAULT_CLIENT):
         "LOGIN_USERNAME": c["username"],
         "LOGIN_PASSWORD": c["password"],
         "DEFAULT_CPO_NAME": c["cpo_name"],
+        "TWO_FA": c.get("two_factor_auth", "No"),
         # Older names, still used by some keywords
         "ELECTREEFI_LOGIN_URL": login_url,
         "ELECTREEFI_USERNAME": c["username"],

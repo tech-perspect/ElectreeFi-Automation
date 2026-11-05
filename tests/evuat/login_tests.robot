@@ -9,14 +9,16 @@ Test Teardown    Close Application Browser
 
 *** Test Cases ***
 TC01: Valid User Authentication (Positive)
-    [Documentation]    Verify that user LakshyaAdmin successfully logs into the EV_UAT staging portal.
+    [Documentation]    Verify that user successfully logs into the staging portal.
     [Tags]             p1    severity_critical    positive    smoke    evuat
     Enter Username                     ${LOGIN_USERNAME}
     Enter Password                     ${LOGIN_PASSWORD}
+    Handle Captcha If Present
     Click Sign In Button
+    Wait For OTP If Required
     Verify Login Successful
     Capture Page Screenshot            evuat_tc01_login_success.png
-    Log To Console                     \n[PASS] TC01: LakshyaAdmin successfully authenticated into EV_UAT portal.
+    Log To Console                     \n[PASS] TC01: User ${LOGIN_USERNAME} successfully authenticated into staging portal.
 
 TC02: Login With Blank Username And Blank Password (Negative)
     [Documentation]    Verify that submitting empty fields triggers mandatory validation errors.

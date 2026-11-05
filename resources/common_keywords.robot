@@ -46,8 +46,8 @@ Verify Suite Belongs To Client
     ${match}=    Evaluate    __import__('re').search(r'[\\\\/]tests[\\\\/]([^\\\\/]+)[\\\\/]', $SUITE_SOURCE or '')
     IF    $match
         ${folder}=    Evaluate    $match.group(1).lower()
-        ${c_norm}=    Evaluate    'chargein' if str($CLIENT).lower() in ['chargein', 'mahindra', 'mm', 'm&m'] else str($CLIENT).lower()
-        ${f_norm}=    Evaluate    'chargein' if str($folder).lower() in ['chargein', 'mahindra', 'mm', 'm&m'] else str($folder).lower()
+        ${c_norm}=    Evaluate    'chargein' if str($CLIENT).lower() in ['chargein', 'mahindra', 'mm', 'm&m'] else ('evuat' if str($CLIENT).lower() in ['evuat', 'ev_uat', 'eks', 'eks_staging', 'emonitoring'] else str($CLIENT).lower())
+        ${f_norm}=    Evaluate    'chargein' if str($folder).lower() in ['chargein', 'mahindra', 'mm', 'm&m'] else ('evuat' if str($folder).lower() in ['evuat', 'ev_uat', 'eks', 'eks_staging', 'emonitoring'] else str($folder).lower())
         Should Be Equal    ${f_norm}    ${c_norm}
         ...    msg=Suite is in tests/${folder} but CLIENT is '${CLIENT}'. Run it with --variable CLIENT:${folder}
         ...    values=False

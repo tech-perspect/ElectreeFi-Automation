@@ -22,11 +22,11 @@ class LoginPage(BasePage):
     INFO_REJECT_BTN = (AppiumBy.ID, "com.electreefi.techperspect:id/reject_btn")
 
     # Login Input Fields & Action Buttons
-    LOGIN_INPUT = (AppiumBy.XPATH, "//*[@resource-id='com.electreefi.techperspect:id/loginID_edtxt' or @resource-id='com.incharz.servotech:id/loginID_edtxt']")
-    LOGIN_SUBMIT_BTN = (AppiumBy.XPATH, "//*[@resource-id='com.electreefi.techperspect:id/login_btn' or @resource-id='com.incharz.servotech:id/login_btn']")
-    SIGNUP_LINK = (AppiumBy.XPATH, "//*[@resource-id='com.electreefi.techperspect:id/signup_txt' or contains(@text, 'Sign Up')]")
-    SKIP_LOGIN_LINK = (AppiumBy.XPATH, "//*[@resource-id='com.electreefi.techperspect:id/linkforskiplogin' or contains(@text, 'Skip')]")
-    GUEST_USER_PIN = (AppiumBy.ID, "com.electreefi.techperspect:id/guestUserPinType")
+    LOGIN_INPUT = (AppiumBy.XPATH, "//*[contains(@resource-id, 'loginID_edtxt') or contains(@hint, 'Mobile Number')]")
+    LOGIN_SUBMIT_BTN = (AppiumBy.XPATH, "//*[contains(@resource-id, 'login_btn') or @text='Login']")
+    SIGNUP_LINK = (AppiumBy.XPATH, "//*[contains(@resource-id, 'signup_txt') or contains(@text, 'Sign Up')]")
+    SKIP_LOGIN_LINK = (AppiumBy.XPATH, "//*[contains(@resource-id, 'linkforskiplogin') or contains(@text, 'Skip')]")
+    GUEST_USER_PIN = (AppiumBy.XPATH, "//*[contains(@resource-id, 'guestUserPinType')]")
 
     # Country Code Dropdown
     COUNTRY_DROPDOWN = (AppiumBy.ID, "com.electreefi.techperspect:id/dropDownArrow")

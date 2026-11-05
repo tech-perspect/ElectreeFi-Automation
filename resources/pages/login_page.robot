@@ -128,6 +128,27 @@ Verify Password Field Type
     ${actual_type}=    Get Element Attribute    ${LOGIN_PASSWORD_INPUT}    type
     Should Be Equal    ${actual_type}           ${expected_type}
 
+Wait For OTP If Required
+    [Documentation]    Checks if 2FA / OTP verification is required on login.
+    ...                Waits up to 30 seconds for the user to enter the OTP into the browser.
+    ${is_2fa}=    Evaluate    str($TWO_FA).lower() in ['yes', 'true', '1']
+    ${has_otp_field}=    Get Element Count    xpath://input[@id='OneTimePassword' or @id='txtOtp' or @name='OTP' or contains(@placeholder, 'OTP')] | //div[contains(@class, 'LoginOtpForm')]
+    IF    ${is_2fa} or ${has_otp_field} > 0
+        Log To Console    \n===================================================================
+        Log To Console    🔐 [MANUAL 2FA WAIT] Two-Factor Authentication (OTP) required!
+        Log To Console    👉 PLEASE ENTER YOUR RECEIVED OTP IN THE CHROME WINDOW NOW!
+        Log To Console    ⏳ Waiting up to 30 seconds for OTP submission...
+        Log To Console    ===================================================================
+        FOR    ${i}    IN RANGE    30
+            ${cur_url}=    Get Location
+            IF    'Account/Login' not in '''${cur_url}'''
+                Log To Console    \n✅ [OTP VERIFIED] Navigated to: ${cur_url}
+                BREAK
+            END
+            Sleep    1s
+        END
+    END
+
 Login To Portal
     [Arguments]    ${username}=${LOGIN_USERNAME}    ${password}=${LOGIN_PASSWORD}
     [Documentation]    Performs complete login sequence with provided credentials and verifies dashboard.
@@ -136,6 +157,7 @@ Login To Portal
     Enter Password    ${password}
     Handle Captcha If Present
     Click Sign In Button
+    Wait For OTP If Required
     Verify Login Successful
 
 # Older names kept so existing callers keep working

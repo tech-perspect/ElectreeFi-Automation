@@ -58,9 +58,19 @@ except Exception:
 os.environ["ELECTREEFI_ROBOT_DIR"] = str(AUTOMATION_DIR)
 
 # Ensure all relevant dirs are in sys.path
-for p in [str(COCKPIT_DIR), str(ROOT_DIR), str(AUTOMATION_ROOT), str(AUTOMATION_DIR), str(AUTOMATION_RUNNER_DIR), str(APPIUM_DIR), str(APPIUM_DIR / "utils")]:
+for p in [str(COCKPIT_DIR), str(ROOT_DIR), str(AUTOMATION_ROOT), str(AUTOMATION_DIR), str(AUTOMATION_RUNNER_DIR), str(APPIUM_DIR), str(APPIUM_DIR / "utils"), str(COCKPIT_DIR / "utils")]:
     if p not in sys.path:
         sys.path.insert(0, p)
+
+# Dynamic Test Environment and Credentials Helper
+try:
+    from utils import test_env_helper
+except Exception:
+    try:
+        import test_env_helper
+    except Exception as e:
+        print(f"[WARN] test_env_helper import notice: {e}")
+        test_env_helper = None
 
 # Flask Application Init
 app = Flask(__name__, template_folder=str(COCKPIT_DIR / "templates"), static_folder=str(COCKPIT_DIR / "static"))
@@ -464,10 +474,19 @@ def api_web_run():
             web_execution_state["duration"] = 0
             web_execution_state["exit_code"] = None
 
-        log_banner = f"\n⚡ [WEB RUNNER] Launching Robot Framework Test Execution (Client: {client}, Env: {env}, Browser: {browser})...\n"
+        web_creds = test_env_helper.get_web_credentials(client) if test_env_helper else {}
+        if not web_creds:
+            web_creds = test_env_helper.get_web_credentials("electreefi_cms") if test_env_helper else {}
+        target_url = web_creds.get("url", "")
+        user_id = web_creds.get("user_id", "")
+        password = web_creds.get("password", "")
+        two_fa = web_creds.get("two_factor_auth", "No")
+
+        log_banner = f"\n⚡ [WEB RUNNER] Launching Robot Framework Test Execution (Client: {client}, Env: {env}, Browser: {browser})...\nTarget URL: {target_url} | User ID: {user_id} | 2FA: {two_fa}\n"
         web_execution_state["logs"].append(log_banner)
         notify_web_subscribers(log_banner)
 
+        login_url = f"{target_url.rstrip('/')}/Account/Login" if target_url else ""
         # Build robot command
         out_dir = str(AUTOMATION_DIR / "results" / client)
         os.makedirs(out_dir, exist_ok=True)
@@ -477,7 +496,15 @@ def api_web_run():
             "--variable", f"BROWSER:{browser}",
             "--variable", f"HEADLESS:{str(headless).lower()}",
             "--variable", f"ENV:{env}",
-            "--variable", f"CLIENT:{client}"
+            "--variable", f"CLIENT:{client}",
+            "--variable", f"TARGET_URL:{target_url}",
+            "--variable", f"BASE_URL:{login_url}",
+            "--variable", f"LOGIN_URL:{login_url}",
+            "--variable", f"LOGIN_USERNAME:{user_id}",
+            "--variable", f"LOGIN_PASSWORD:{password}",
+            "--variable", f"USER_ID:{user_id}",
+            "--variable", f"PASSWORD:{password}",
+            "--variable", f"TWO_FA:{two_fa}"
         ]
         for t in selected_tests:
             cmd.extend(["--test", t])
@@ -536,15 +563,27 @@ def api_web_run():
 def api_web_stop():
     global web_current_proc, web_execution_state
     with web_state_lock:
-        if not web_execution_state["is_running"] or not web_current_proc:
-            return jsonify({"success": False, "message": "No active web execution."})
+        if web_current_proc:
+            try:
+                subprocess.run(["taskkill", "/F", "/T", "/PID", str(web_current_proc.pid)], capture_output=True)
+                web_current_proc.terminate()
+            except Exception as e:
+                print(f"Error terminating web proc: {e}")
         try:
-            subprocess.run(["taskkill", "/F", "/T", "/PID", str(web_current_proc.pid)], capture_output=True)
-            web_current_proc.terminate()
-        except Exception as e:
-            print(f"Error terminating web proc: {e}")
+            subprocess.run(["taskkill", "/F", "/IM", "chromedriver.exe"], capture_output=True)
+        except Exception:
+            pass
         web_execution_state["is_running"] = False
         web_execution_state["status"] = "cancelled"
+    
+    stop_msg = "\n⏹️ [STOP] Web test execution stopped by user.\n"
+    web_execution_state["logs"].append(stop_msg)
+    notify_web_subscribers(stop_msg)
+    notify_web_subscribers({
+        "type": "done",
+        "status": "stopped",
+        "exit_code": -1
+    })
     return jsonify({"success": True, "message": "Web execution stopped."})
 
 @app.route("/api/web/status", methods=["GET"])
@@ -583,6 +622,26 @@ def api_web_stream():
 # 2B. EV_UAT AUTOMATION (KUBERNETES STAGING VALIDATION)
 # ==============================================================================
 FULL_EVUAT_CATALOG_FILE = Path(__file__).parent / "utils" / "full_evuat_catalog.json"
+EVUAT_ID_TO_ROBOT_TEST = {
+    "EVUAT-001": "*Verify Kubernetes Invoicing Templates Synced to PVC*",
+    "EVUAT-002": "*Verify CPO 19 Invoicing Brand Logos Synced to CDN Storage*",
+    "EVUAT-003": "*Verify Organization AuthenticationMode In Dev DB vs Production*",
+    "EVUAT-004": "*Verify POS Device Management*Isolation*",
+    "EVUAT-005": "*Verify Public DNS CNAME Resolution And Ingress Reachability*",
+    "EVUAT-006": "*Valid*User Authentication*",
+    "EVUAT-007": "*Login With Blank Username And Blank Password*",
+    "EVUAT-008": "*Login With Valid Username And Blank Password*",
+    "EVUAT-009": "*Login With Blank Username And Valid Password*",
+    "EVUAT-010": "*Login With Valid Username And Incorrect Password*",
+    "EVUAT-011": "*Verify Robot Framework Core*",
+    "EVUAT-012": "*Verify EV_UAT Staging Client Configuration*",
+    "EVUAT-013": "*Charging Station*",
+    "EVUAT-014": "*Charging Station Onboarding*",
+    "EVUAT-015": "*Charger Load Report*",
+    "EVUAT-016": "*Alert Management*",
+    "EVUAT-017": "*OCPP WebSocket*",
+}
+
 ALL_EVUAT_TESTS = []
 if FULL_EVUAT_CATALOG_FILE.exists():
     try:
@@ -668,7 +727,16 @@ def api_evuat_run():
             evuat_execution_state["passed"] = 0
             evuat_execution_state["failed"] = 0
 
-        log_banner = f"\n☸️ [EV_UAT RUNNER] Launching Kubernetes Staging Test Suite (Headless: {headless}, Browser: {browser})...\nTarget: https://evuat.electreefi.com | User: LakshyaAdmin | Env: Kubernetes EKS\nNote: In accordance with user policy, internal defect locking is disabled for this staging test session.\n"
+        cfg = test_env_helper.load_env_config() if test_env_helper else {}
+        active_env_key = data.get("env_key") or cfg.get("active_web_env", "eks_staging")
+        evuat_creds = test_env_helper.get_web_credentials(active_env_key) if test_env_helper else {}
+        target_url = evuat_creds.get("url", "https://emonitoring.electreefi.com/")
+        user_id = evuat_creds.get("user_id", "AnupAdmin")
+        password = evuat_creds.get("password", "AnupAdmin@1195")
+        two_fa = evuat_creds.get("two_factor_auth", "Yes")
+
+        login_url = f"{target_url.rstrip('/')}/Account/Login"
+        log_banner = f"\n☸️ [EV_UAT RUNNER] Launching Kubernetes Staging Test Suite (Headless: {headless}, Browser: {browser})...\nTarget: {target_url} | User: {user_id} | 2FA: {two_fa} | Env: {active_env_key}\nNote: In accordance with user policy, internal defect locking is disabled for this staging test session.\n"
         evuat_execution_state["logs"].append(log_banner)
         notify_evuat_subscribers(log_banner)
 
@@ -682,15 +750,27 @@ def api_evuat_run():
             "--variable", f"BROWSER:{browser}",
             "--variable", f"HEADLESS:{str(headless).lower()}",
             "--variable", "ENV:Kubernetes Staging",
-            "--variable", "CLIENT:evuat"
+            "--variable", "CLIENT:evuat",
+            "--variable", f"TARGET_URL:{target_url}",
+            "--variable", f"BASE_URL:{login_url}",
+            "--variable", f"LOGIN_URL:{login_url}",
+            "--variable", f"LOGIN_USERNAME:{user_id}",
+            "--variable", f"LOGIN_PASSWORD:{password}",
+            "--variable", f"USER_ID:{user_id}",
+            "--variable", f"PASSWORD:{password}",
+            "--variable", f"TWO_FA:{two_fa}"
         ]
 
         if selected_test_ids and len(selected_test_ids) < len(ALL_EVUAT_TESTS):
             id_to_test = {t["id"]: t["name"] for t in ALL_EVUAT_TESTS}
             for tid in selected_test_ids:
-                test_name = id_to_test.get(tid)
-                if test_name:
-                    cmd.extend(["--test", f"*{test_name}*"])
+                pattern = EVUAT_ID_TO_ROBOT_TEST.get(tid)
+                if pattern:
+                    cmd.extend(["--test", pattern])
+                else:
+                    test_name = id_to_test.get(tid)
+                    if test_name:
+                        cmd.extend(["--test", f"*{test_name}*"])
 
         cmd.append(target_test_dir)
 
@@ -749,15 +829,27 @@ def api_evuat_run():
 def api_evuat_stop():
     global evuat_current_proc, evuat_execution_state
     with evuat_state_lock:
-        if not evuat_execution_state["is_running"] or not evuat_current_proc:
-            return jsonify({"success": False, "message": "No active EV_UAT execution."})
+        if evuat_current_proc:
+            try:
+                subprocess.run(["taskkill", "/F", "/T", "/PID", str(evuat_current_proc.pid)], capture_output=True)
+                evuat_current_proc.terminate()
+            except Exception as e:
+                print(f"Error terminating evuat proc: {e}")
         try:
-            subprocess.run(["taskkill", "/F", "/T", "/PID", str(evuat_current_proc.pid)], capture_output=True)
-            evuat_current_proc.terminate()
-        except Exception as e:
-            print(f"Error terminating evuat proc: {e}")
+            subprocess.run(["taskkill", "/F", "/IM", "chromedriver.exe"], capture_output=True)
+        except Exception:
+            pass
         evuat_execution_state["is_running"] = False
         evuat_execution_state["status"] = "cancelled"
+    
+    stop_msg = "\n⏹️ [STOP] EV_UAT execution stopped by user.\n"
+    evuat_execution_state["logs"].append(stop_msg)
+    notify_evuat_subscribers(stop_msg)
+    notify_evuat_subscribers({
+        "type": "done",
+        "status": "stopped",
+        "exit_code": -1
+    })
     return jsonify({"success": True, "message": "EV_UAT execution stopped."})
 
 @app.route("/api/evuat/status", methods=["GET"])
@@ -781,6 +873,240 @@ def view_evuat_report():
     if report_path.exists():
         return send_file(str(report_path))
     return "<h1>No EV_UAT report generated yet. Run test suite first.</h1>", 404
+
+# ==============================================================================
+# 2C. VIDA END USER EDIT AUTOMATION (PROD DATA)
+# ==============================================================================
+try:
+    from utils import vida_end_user_manager as vida_mgr
+except Exception as e:
+    vida_mgr = None
+    print(f"[WARN] Error importing vida_end_user_manager: {e}")
+
+vida_execution_state = {
+    "is_running": False,
+    "status": "idle",
+    "logs": [],
+    "start_time": None,
+    "duration": 0,
+    "selected_snos": [],
+    "current_sno": None,
+    "total": 0,
+    "completed": 0,
+    "stop_requested": False,
+    "user_statuses": {}
+}
+vida_state_lock = threading.Lock()
+vida_subscribers = []
+
+def notify_vida_subscribers(data):
+    msg = f"data: {json.dumps(data) if isinstance(data, dict) else str(data)}\n\n"
+    for q in list(vida_subscribers):
+        try:
+            q.put_nowait(msg)
+        except Exception:
+            if q in vida_subscribers:
+                vida_subscribers.remove(q)
+
+@app.route("/api/vida/excel_data", methods=["GET"])
+def api_vida_excel_data():
+    if not vida_mgr:
+        return jsonify({"success": False, "message": "Vida manager module unavailable"}), 500
+    force = request.args.get("force", "false").lower() == "true"
+    records = vida_mgr.load_excel_records(force_reload=force)
+    return jsonify({
+        "success": True,
+        "total": len(records),
+        "records": records
+    })
+
+@app.route("/api/vida/session_status", methods=["GET"])
+def api_vida_session_status():
+    if not vida_mgr:
+        return jsonify({"success": False, "is_alive": False, "is_logged_in": False})
+    alive = vida_mgr.vida_session.is_alive()
+    logged_in = vida_mgr.vida_session.is_logged_in
+    curr_url = None
+    if alive:
+        try:
+            curr_url = vida_mgr.vida_session.driver.current_url
+        except Exception:
+            pass
+    return jsonify({
+        "success": True,
+        "is_alive": alive,
+        "is_logged_in": logged_in,
+        "current_url": curr_url
+    })
+
+@app.route("/api/vida/run", methods=["POST"])
+def api_vida_run():
+    global vida_execution_state
+    if not vida_mgr:
+        return jsonify({"success": False, "message": "Vida manager module not loaded"}), 500
+
+    with vida_state_lock:
+        if vida_execution_state["is_running"]:
+            if vida_execution_state.get("stop_requested") or (vida_mgr and vida_mgr.vida_session.stop_requested):
+                vida_execution_state["is_running"] = False
+            else:
+                return jsonify({"success": False, "message": "An update execution is already in progress."}), 400
+
+    if vida_mgr:
+        vida_mgr.vida_session.reset_stop()
+
+    data = request.get_json() or {}
+    snos = data.get("serial_numbers", [])
+    if not snos:
+        return jsonify({"success": False, "message": "No serial numbers specified."}), 400
+
+    all_records = {r["sno"]: r for r in vida_mgr.load_excel_records()}
+    valid_records = [all_records[s] for s in snos if s in all_records]
+
+    if not valid_records:
+        return jsonify({"success": False, "message": "None of the specified serial numbers exist in Excel."}), 400
+
+    def _worker():
+        global vida_execution_state
+        with vida_state_lock:
+            vida_execution_state["is_running"] = True
+            vida_execution_state["status"] = "running"
+            vida_execution_state["logs"] = []
+            vida_execution_state["start_time"] = time.time()
+            vida_execution_state["duration"] = 0
+            vida_execution_state["selected_snos"] = snos
+            vida_execution_state["total"] = len(valid_records)
+            vida_execution_state["completed"] = 0
+            vida_execution_state["stop_requested"] = False
+
+        def _log(msg):
+            with vida_state_lock:
+                vida_execution_state["logs"].append(msg)
+            notify_vida_subscribers(msg)
+
+        _log(f"\n[VIDA STUDIO] Starting batch update for {len(valid_records)} selected users: {snos}...\n")
+
+        for idx, rec in enumerate(valid_records):
+            if vida_execution_state["stop_requested"] or (vida_mgr and vida_mgr.vida_session.stop_requested):
+                _log("\n[STOP] Execution stopped by user request.")
+                break
+
+            sno = rec["sno"]
+            with vida_state_lock:
+                vida_execution_state["current_sno"] = sno
+                vida_execution_state["user_statuses"][sno] = "RUNNING"
+            notify_vida_subscribers({"type": "status_update", "sno": sno, "status": "RUNNING"})
+
+            try:
+                _log(f"\n>>> [{idx+1}/{len(valid_records)}] Beginning automation for S.No {sno} (VIN: {rec['vin']})...")
+                res = vida_mgr.vida_session.update_single_user(rec, _log)
+                with vida_state_lock:
+                    vida_execution_state["completed"] += 1
+                    vida_execution_state["user_statuses"][sno] = "DONE"
+                notify_vida_subscribers({"type": "status_update", "sno": sno, "status": "DONE"})
+                rec["status"] = "DONE"
+            except InterruptedError as ie:
+                _log(f"\n[STOP] Processing halted for S.No {sno}: {ie}")
+                with vida_state_lock:
+                    vida_execution_state["user_statuses"][sno] = "READY"
+                notify_vida_subscribers({"type": "status_update", "sno": sno, "status": "READY"})
+                break
+            except Exception as e:
+                if vida_execution_state["stop_requested"] or (vida_mgr and vida_mgr.vida_session.stop_requested):
+                    _log(f"\n[STOP] Processing stopped by user request.")
+                    with vida_state_lock:
+                        vida_execution_state["user_statuses"][sno] = "READY"
+                    notify_vida_subscribers({"type": "status_update", "sno": sno, "status": "READY"})
+                    break
+                _log(f"\n[ERROR] Failed processing S.No {sno}: {e}")
+                with vida_state_lock:
+                    vida_execution_state["user_statuses"][sno] = "FAILED"
+                notify_vida_subscribers({"type": "status_update", "sno": sno, "status": "FAILED"})
+                rec["status"] = "FAILED"
+
+        with vida_state_lock:
+            vida_execution_state["is_running"] = False
+            was_stopped = vida_execution_state["stop_requested"] or (vida_mgr and vida_mgr.vida_session.stop_requested)
+            vida_execution_state["status"] = "stopped" if was_stopped else "finished"
+            if vida_execution_state["start_time"]:
+                vida_execution_state["duration"] = round(time.time() - vida_execution_state["start_time"], 1)
+
+        _log("\n" + "=" * 65)
+        if was_stopped:
+            _log(f"[VIDA STUDIO] Batch execution stopped by user after {vida_execution_state['duration']}s.")
+        else:
+            _log(f"[VIDA STUDIO] Batch execution finished in {vida_execution_state['duration']}s.")
+        _log(f"Completed: {vida_execution_state['completed']}/{vida_execution_state['total']}")
+        _log("=" * 65 + "\n")
+        notify_vida_subscribers({"type": "execution_finished", "status": vida_execution_state["status"]})
+
+    threading.Thread(target=_worker, daemon=True).start()
+    return jsonify({"success": True, "message": f"Started update for {len(valid_records)} users", "target_snos": snos})
+
+@app.route("/api/vida/stop", methods=["POST"])
+def api_vida_stop():
+    global vida_execution_state
+    with vida_state_lock:
+        vida_execution_state["stop_requested"] = True
+        curr_sno = vida_execution_state.get("current_sno")
+        if curr_sno and vida_execution_state.get("user_statuses", {}).get(curr_sno) == "RUNNING":
+            vida_execution_state["user_statuses"][curr_sno] = "READY"
+            notify_vida_subscribers({"type": "status_update", "sno": curr_sno, "status": "READY"})
+
+    if vida_mgr:
+        vida_mgr.vida_session.request_stop()
+
+    time.sleep(0.3)
+    with vida_state_lock:
+        vida_execution_state["is_running"] = False
+        vida_execution_state["status"] = "stopped"
+
+    notify_vida_subscribers({"type": "execution_finished", "status": "stopped"})
+    return jsonify({"success": True, "message": "Execution stopped successfully."})
+
+@app.route("/api/vida/status", methods=["GET"])
+def api_vida_status():
+    with vida_state_lock:
+        dur = 0
+        if vida_execution_state["start_time"]:
+            dur = round(time.time() - vida_execution_state["start_time"], 1) if vida_execution_state["is_running"] else vida_execution_state["duration"]
+        return jsonify({
+            "is_running": vida_execution_state["is_running"],
+            "status": vida_execution_state["status"],
+            "current_sno": vida_execution_state["current_sno"],
+            "total": vida_execution_state["total"],
+            "completed": vida_execution_state["completed"],
+            "duration": dur,
+            "log_lines": len(vida_execution_state["logs"]),
+            "user_statuses": vida_execution_state.get("user_statuses", {})
+        })
+
+
+@app.route("/api/vida/logs", methods=["GET"])
+def api_vida_logs():
+    with vida_state_lock:
+        return jsonify({"logs": vida_execution_state["logs"][-300:]})
+
+@app.route("/api/vida/stream")
+def api_vida_stream():
+    def event_stream():
+        q = queue.Queue()
+        vida_subscribers.append(q)
+        try:
+            for l in vida_execution_state["logs"][-300:]:
+                yield f"data: {l}\n\n"
+            while True:
+                try:
+                    msg = q.get(timeout=25)
+                    yield msg
+                except queue.Empty:
+                    yield ": ping\n\n"
+        except GeneratorExit:
+            if q in vida_subscribers:
+                vida_subscribers.remove(q)
+
+    return Response(event_stream(), mimetype="text/event-stream")
+
 
 # 3. MOBILE AUTOMATION (APPIUM / CHARGE_IN ANDROID) & WEB CATALOGS
 # ==============================================================================
@@ -977,7 +1303,17 @@ def api_mobile_run():
             mobile_execution_state["test_results"] = {}
             mobile_execution_state["start_time"] = time.time()
 
+        # Dynamically inject Login Number and Login PIN from test_env_config
+        mob_creds = test_env_helper.get_mobile_credentials("android") if test_env_helper else {}
+        login_number = mob_creds.get("login_number", "8824444866")
+        login_pin = mob_creds.get("login_pin", "2233")
+        os.environ["EF_USER_MOBILE"] = str(login_number)
+        os.environ["EF_USER_PIN"] = str(login_pin)
+        os.environ["CIA_USER_MOBILE"] = str(login_number)
+        os.environ["CIA_USER_PIN"] = str(login_pin)
+
         _emit_mobile_log(f"📱 [MOBILE APPIUM] Launching execution for {len(target_tests)} mobile test scenario(s)...")
+        _emit_mobile_log(f"📱 [MOBILE AUTH] Configured Mobile: {login_number} | PIN: {'*' * len(str(login_pin))}")
 
         try:
             from utils.chargein_phase3_runner import execute_phase3
@@ -1652,6 +1988,42 @@ def add_no_cache_headers(response):
     return response
 
 # ==============================================================================
+# ENVIRONMENT AND TEST CREDENTIALS CONFIGURATION API
+# ==============================================================================
+@app.route("/api/config/env", methods=["GET"])
+def api_get_env_config():
+    if not test_env_helper:
+        return jsonify({"success": False, "message": "test_env_helper not available"}), 500
+    try:
+        cfg = test_env_helper.load_env_config()
+        return jsonify({"success": True, "config": cfg})
+    except Exception as e:
+        return jsonify({"success": False, "message": str(e)}), 500
+
+@app.route("/api/config/env", methods=["POST"])
+def api_save_env_config():
+    if not test_env_helper:
+        return jsonify({"success": False, "message": "test_env_helper not available"}), 500
+    try:
+        payload = request.get_json() or {}
+        if not payload:
+            return jsonify({"success": False, "message": "No configuration payload provided"}), 400
+        ok, msg = test_env_helper.save_env_config(payload)
+        if not ok:
+            return jsonify({"success": False, "message": msg}), 500
+        mob = payload.get("mobile_apps", {})
+        android_cfg = mob.get("android", {})
+        if android_cfg.get("login_number"):
+            os.environ["EF_USER_MOBILE"] = str(android_cfg.get("login_number", ""))
+            os.environ["CIA_USER_MOBILE"] = str(android_cfg.get("login_number", ""))
+        if android_cfg.get("login_pin"):
+            os.environ["EF_USER_PIN"] = str(android_cfg.get("login_pin", ""))
+            os.environ["CIA_USER_PIN"] = str(android_cfg.get("login_pin", ""))
+        return jsonify({"success": True, "message": "Record saved successfully.", "config": payload})
+    except Exception as e:
+        return jsonify({"success": False, "message": str(e)}), 500
+
+# ==============================================================================
 # 6. ROOT DASHBOARD RENDERER
 # ==============================================================================
 @app.route("/")
@@ -1711,6 +2083,8 @@ def index():
     return render_template(
         "cockpit.html",
         web_clients=get_web_clients()[0],
+        vida_records=vida_mgr.load_excel_records() if vida_mgr else [],
+        total_vida_records=len(vida_mgr.load_excel_records()) if vida_mgr else 0,
         total_web_tests=len(ALL_WEB_TESTS),
         total_evuat_tests=len(ALL_EVUAT_TESTS),
         evuat_tests=ALL_EVUAT_TESTS,

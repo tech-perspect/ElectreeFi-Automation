@@ -67,6 +67,10 @@
 
         <!-- Right Header Status Strip -->
         <div class="header-status-strip">
+            <button class="env-config-pill-btn" id="globalEnvConfigBtn" onclick="openEnvConfigModal()" title="Configure Test URLs, Credentials, 2FA and Mobile PINs">
+                <span class="cfg-icon">⚙️</span>
+                <span>Test Data &amp; Credentials</span>
+            </button>
             <a href="http://192.168.1.181:5050" target="_blank" class="network-access-pill" title="Colleagues can open this URL directly across the office network">
                 <span class="pulse-dot green"></span>
                 <span style="font-weight: 700; color: #f8fafc;">LAN:</span>
@@ -384,11 +388,14 @@
 
             <div class="strip-group">
                 <label class="strip-lbl">Environment</label>
-                <select id="webEnvSelect" class="cockpit-select">
-                    <option value="Staging" selected>Staging</option>
-                    <option value="Production">Production</option>
-                    <option value="Dev">Development (QA)</option>
-                </select>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <select id="webEnvSelect" class="cockpit-select">
+                        <option value="Staging" selected>Staging</option>
+                        <option value="Production">Production</option>
+                        <option value="Dev">Development (QA)</option>
+                    </select>
+                    <button type="button" class="btn-ribbon-edit-cfg" onclick="openEnvConfigModal('web')" title="Edit Environment Credentials">⚙️</button>
+                </div>
             </div>
 
             <div class="strip-group">
@@ -564,6 +571,9 @@
                     <span id="mobileClientCountBadge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 12px; padding: 3px 12px; font-size: 12px; font-weight: 700;">
                         98 Automated
                     </span>
+                    <button type="button" class="btn-ribbon-edit-cfg" onclick="openEnvConfigModal('mobile')" title="Configure Mobile Phone Number and PIN">
+                        ⚙️ Mobile Credentials
+                    </button>
                 </div>
             </div>
 
@@ -893,11 +903,17 @@
                     <span class="strip-lbl">Cluster & Environment</span>
                     <div style="display: flex; align-items: center; gap: 8px; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.35); padding: 5px 12px; border-radius: 8px; font-size: 12px;">
                         <span style="color: #38bdf8; font-weight: 700;">☸️ AWS EKS Staging:</span>
-                        <a href="https://evuat.electreefi.com/Account/Login" target="_blank" style="color: #f8fafc; text-decoration: none; font-weight: 600;">evuat.electreefi.com</a>
+                        <a id="evuatRibbonUrl" href="https://emonitoring.electreefi.com/" target="_blank" style="color: #f8fafc; text-decoration: none; font-weight: 600;">emonitoring.electreefi.com</a>
                         <span style="color: #64748b;">|</span>
-                        <span style="color: #94a3b8;">User: <strong style="color: #38bdf8;">LakshyaAdmin</strong></span>
+                        <span style="color: #94a3b8;">User: <strong id="evuatRibbonUser" style="color: #38bdf8;">AnupAdmin</strong></span>
+                        <span style="color: #64748b;">|</span>
+                        <span id="evuatRibbon2Fa" class="badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); padding: 2px 8px; border-radius: 4px; font-size: 11px;">2FA: Yes</span>
                         <span style="color: #64748b;">|</span>
                         <span class="badge" style="background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); padding: 2px 8px; border-radius: 4px; font-size: 11px;">Internal Defect Locking Suppressed</span>
+                        <span style="color: #64748b;">|</span>
+                        <button type="button" class="btn-ribbon-edit-cfg" onclick="openEnvConfigModal('eks_staging')" title="Edit EV_UAT and EKS Staging Credentials">
+                            ⚙️ Configure
+                        </button>
                     </div>
                 </div>
 
@@ -1342,6 +1358,192 @@
             </button>
             <button class="btn-secondary" onclick="closeDeviceOfflineModal()" style="font-size: 13px; padding: 8px 18px;">
                 Close
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for Test Environment & Credentials Configuration -->
+<div class="modal-overlay" id="envConfigModalOverlay" style="display: none;" onclick="closeEnvConfigModal(event)">
+    <div class="modal-card env-config-modal-card" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <div style="display: flex; align-items: center; gap: 14px;">
+                <span style="font-size: 30px;">⚙️</span>
+                <div>
+                    <h3 class="env-cfg-title">
+                        Test Environment &amp; Credentials Configuration
+                    </h3>
+                    <div class="env-cfg-subtitle">
+                        Configure runtime URLs, user credentials, 2FA, and mobile test data dynamically without hardcoding
+                    </div>
+                </div>
+            </div>
+            <button class="modal-close" onclick="closeEnvConfigModal()">✕</button>
+        </div>
+
+        <!-- Category Navigation Tabs -->
+        <div class="modal-category-tabs">
+            <button type="button" class="modal-cat-tab active" id="modalTabBtnWeb" onclick="switchEnvModalTab('web')">
+                <span>🌐 Web &amp; EKS Portals</span>
+            </button>
+            <button type="button" class="modal-cat-tab" id="modalTabBtnMobile" onclick="switchEnvModalTab('mobile')">
+                <span>📱 Mobile Apps (Android &amp; iOS)</span>
+            </button>
+            <button type="button" class="modal-cat-tab" id="modalTabBtnJson" onclick="switchEnvModalTab('json')">
+                <span>📄 Raw Config Document</span>
+            </button>
+        </div>
+
+        <div class="modal-body env-cfg-modal-body">
+            <!-- PANE 1: Web & EKS Portals -->
+            <div id="modalPaneWeb" class="modal-cfg-pane active">
+                <div class="form-row-group">
+                    <label class="cfg-label">Select Target Environment / Portal</label>
+                    <select id="modalEnvSelector" class="env-cfg-select" onchange="onModalEnvChanged(this.value)">
+                        <option value="eks_staging">EKS Staging (emonitoring.electreefi.com)</option>
+                        <option value="ev_uat">EV_UAT (evuat.electreefi.com)</option>
+                        <option value="electreefi_cms">ElectreeFi CMS Staging (ev.electreefi.com)</option>
+                        <option value="chargein_web">Mahindra Charge_IN (web-chargein.m-devsecops.com)</option>
+                        <option value="vida_prod">VIDA CPO Portal (charging.vidaworld.com)</option>
+                    </select>
+                </div>
+
+                <div class="cfg-fields-grid">
+                    <div class="form-group-field">
+                        <label class="cfg-field-label">
+                            <span>Target Portal URL</span>
+                            <span class="required-asterisk">*</span>
+                        </label>
+                        <input type="text" id="cfgWebUrl" class="env-cfg-input" placeholder="https://emonitoring.electreefi.com/">
+                        <div class="field-hint">Base or login URL for test automation suite navigation</div>
+                    </div>
+
+                    <div class="form-group-field">
+                        <label class="cfg-field-label">
+                            <span>User ID / Username</span>
+                            <span class="required-asterisk">*</span>
+                        </label>
+                        <input type="text" id="cfgWebUserId" class="env-cfg-input" placeholder="AnupAdmin">
+                        <div class="field-hint">Portal login username or staff ID</div>
+                    </div>
+
+                    <div class="form-group-field">
+                        <label class="cfg-field-label">
+                            <span>Password</span>
+                            <span class="required-asterisk">*</span>
+                        </label>
+                        <div class="password-input-wrap">
+                            <input type="password" id="cfgWebPassword" class="env-cfg-input" placeholder="Enter password">
+                            <button type="button" class="btn-pwd-toggle" onclick="togglePasswordVisibility('cfgWebPassword', this)">👁️</button>
+                        </div>
+                        <div class="field-hint">Account password for portal authentication</div>
+                    </div>
+
+                    <div class="form-group-field">
+                        <label class="cfg-field-label">
+                            <span>2FA (Two-Factor Authentication / OTP)</span>
+                            <span class="required-asterisk">*</span>
+                        </label>
+                        <select id="cfgWeb2FA" class="env-cfg-select">
+                            <option value="Yes">Yes (OTP Required on Login)</option>
+                            <option value="No">No (Direct Password Login)</option>
+                        </select>
+                        <div class="field-hint">When Yes, automation will pause and wait for OTP verification</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANE 2: Mobile Apps (Android & iOS) -->
+            <div id="modalPaneMobile" class="modal-cfg-pane" style="display: none;">
+                <div class="form-row-group">
+                    <label class="cfg-label">Select Mobile Platform</label>
+                    <select id="modalMobilePlatformSelector" class="env-cfg-select" onchange="onModalMobilePlatformChanged(this.value)">
+                        <option value="android">🤖 Android App (Charge_IN / ElectreeFi)</option>
+                        <option value="ios">🍏 iOS App (Charge_IN / ElectreeFi)</option>
+                    </select>
+                </div>
+
+                <div class="cfg-fields-grid">
+                    <div class="form-group-field">
+                        <label class="cfg-field-label">
+                            <span>Login Mobile Number</span>
+                            <span class="required-asterisk">*</span>
+                        </label>
+                        <input type="text" id="cfgMobLoginNumber" class="env-cfg-input" placeholder="e.g. 8824444866">
+                        <div class="field-hint">Registered phone number for mobile app sign-in</div>
+                    </div>
+
+                    <div class="form-group-field">
+                        <label class="cfg-field-label">
+                            <span>Login PIN</span>
+                            <span class="required-asterisk">*</span>
+                        </label>
+                        <div class="password-input-wrap">
+                            <input type="password" id="cfgMobLoginPin" class="env-cfg-input" placeholder="e.g. 1234 or 2233">
+                            <button type="button" class="btn-pwd-toggle" onclick="togglePasswordVisibility('cfgMobLoginPin', this)">👁️</button>
+                        </div>
+                        <div class="field-hint">4 or 6 digit authorization PIN for mobile app</div>
+                    </div>
+
+                    <div class="form-group-field">
+                        <label class="cfg-field-label">
+                            <span>2FA / OTP Enforced</span>
+                        </label>
+                        <select id="cfgMob2FA" class="env-cfg-select">
+                            <option value="No">No (Standard PIN Auth)</option>
+                            <option value="Yes">Yes (SMS OTP Prompt)</option>
+                        </select>
+                        <div class="field-hint">Indicates whether SMS OTP verification is active</div>
+                    </div>
+
+                    <div class="form-group-field">
+                        <label class="cfg-field-label">
+                            <span>App Package / Bundle Identifier</span>
+                        </label>
+                        <input type="text" id="cfgMobPackage" class="env-cfg-input" placeholder="com.mahendra.chargin" readonly style="opacity: 0.7;">
+                        <div class="field-hint">Target application package or iOS bundle ID</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANE 3: Raw Config JSON Document -->
+            <div id="modalPaneJson" class="modal-cfg-pane" style="display: none;">
+                <div class="form-row-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <label class="cfg-label" style="margin: 0;">Configuration File: <code style="color: #38bdf8;">test_env_config.json</code></label>
+                        <button type="button" class="btn-copy-json" onclick="copyConfigJson()">📋 Copy JSON</button>
+                    </div>
+                    <textarea id="cfgRawJsonText" class="env-cfg-json-textarea" rows="16"></textarea>
+                    <div class="field-hint" style="margin-top: 8px;">You can view and directly edit the raw JSON text document if preferred.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="env-cfg-modal-footer">
+            <div class="env-cfg-file-badge">
+                <span>💾 File:</span>
+                <span style="color: #38bdf8;">D:\ElectreeFi\automation\test_env_config.json</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 14px;">
+                <button type="button" class="env-cfg-btn-cancel" onclick="closeEnvConfigModal()">Cancel</button>
+                <button type="button" class="btn-save-cfg" id="btnSaveEnvConfig" onclick="saveEnvConfiguration()">
+                    💾 Save Test Data
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for User Profile / Success Alert Popup (As Requested: Record saved successfully with Ok button) -->
+<div class="modal-overlay" id="successAlertModalOverlay" style="display: none;" onclick="closeSuccessAlertModal(event)">
+    <div class="modal-card success-popup-card" onclick="event.stopPropagation()">
+        <div class="success-popup-accent-bar"></div>
+        <div class="success-popup-body">
+            <h4 class="success-popup-title" id="successPopupTitle">Test Configuration</h4>
+            <p class="success-popup-msg" id="successPopupMsg">Record saved successfully.</p>
+            <div class="success-popup-divider"></div>
+            <button type="button" class="btn-success-popup-ok" id="btnSuccessPopupOk" onclick="closeSuccessAlertModal()">
+                Ok
             </button>
         </div>
     </div>

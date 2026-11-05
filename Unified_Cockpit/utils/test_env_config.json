@@ -1,0 +1,71 @@
+{
+  "active_mobile_platform": "android",
+  "active_web_env": "eks_staging",
+  "environments": {
+    "chargein_web": {
+      "description": "Mahindra Charge_IN Web Portal",
+      "name": "Mahindra Charge_IN (Web)",
+      "password": "AmitSheoran@123",
+      "two_factor_auth": "No",
+      "type": "web",
+      "url": "https://web-chargein.m-devsecops.com/",
+      "user_id": "AmitSheoran"
+    },
+    "eks_staging": {
+      "description": "AWS EKS Staging Cluster emonitoring portal",
+      "name": "EKS Staging (emonitoring)",
+      "password": "AnupAdmin@1195",
+      "two_factor_auth": "Yes",
+      "type": "web",
+      "url": "https://emonitoring.electreefi.com/",
+      "user_id": "AnupAdmin"
+    },
+    "electreefi_cms": {
+      "description": "ElectreeFi Core CMS Web Staging",
+      "name": "ElectreeFi CMS Staging",
+      "password": "Amit@1234",
+      "two_factor_auth": "No",
+      "type": "web",
+      "url": "https://ev.electreefi.com/",
+      "user_id": "Amit123"
+    },
+    "ev_uat": {
+      "description": "Kubernetes Invoicing Auth and POS Isolation Staging",
+      "name": "EV_UAT (Kubernetes Staging)",
+      "password": "AdminPassword@123",
+      "two_factor_auth": "No",
+      "type": "web",
+      "url": "https://evuat.electreefi.com/",
+      "user_id": "LakshyaAdmin"
+    },
+    "vida_prod": {
+      "description": "Hero MotoCorp VIDA CPO Production Portal",
+      "name": "VIDA CPO Portal (PROD)",
+      "password": "Admin@123",
+      "two_factor_auth": "Yes",
+      "type": "web",
+      "url": "https://charging.vidaworld.com/",
+      "user_id": "amitvida123"
+    }
+  },
+  "mobile_apps": {
+    "android": {
+      "app_package": "com.mahendra.chargin",
+      "description": "Android mobile application automated test credentials",
+      "login_number": "8824444866",
+      "login_pin": "2233",
+      "name": "Charge_IN / ElectreeFi Android App",
+      "platform": "android",
+      "two_factor_auth": "No"
+    },
+    "ios": {
+      "bundle_id": "com.chargein.techperspect",
+      "description": "iOS mobile application automated test credentials",
+      "login_number": "8824444866",
+      "login_pin": "1234",
+      "name": "Charge_IN / ElectreeFi iOS App",
+      "platform": "ios",
+      "two_factor_auth": "No"
+    }
+  }
+}

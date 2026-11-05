@@ -20,6 +20,7 @@ TC02: Verify EV_UAT Staging Client Configuration
     [Documentation]    Validates that client variables are correctly resolved from clients.py.
     [Tags]             smoke    config    evuat
     Should Be Equal    ${CLIENT}              evuat
-    Should Contain     ${LOGIN_URL}           evuat.electreefi.com
-    Should Be Equal    ${LOGIN_USERNAME}      LakshyaAdmin
+    ${valid_url}=      Evaluate               'electreefi.com' in '''${LOGIN_URL}'''
+    Should Be True     ${valid_url}           Invalid login URL configured: ${LOGIN_URL}
+    Should Not Be Empty                       ${LOGIN_USERNAME}
     Log To Console     \n[PASS] EV_UAT Configuration verified: ${CLIENT} at ${LOGIN_URL} (User: ${LOGIN_USERNAME}).
