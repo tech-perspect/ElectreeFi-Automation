@@ -2766,6 +2766,23 @@ async function reloadVidaExcelData() {
     appendVidaTerminalLog(`[RELOAD] Successfully reloaded ${vidaRecords.length} records.`);
 }
 
+async function resetVidaRecords() {
+    if (!confirm('Are you sure you want to reset all records to READY status (not done yet)?')) return;
+    appendVidaTerminalLog('[RESET] Resetting all records to READY status...');
+    try {
+        const res = await fetch('/api/vida/reset', { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+            appendVidaTerminalLog(`[RESET] ${data.message}`);
+            await loadVidaExcelData(true);
+        } else {
+            appendVidaTerminalLog(`[ERROR] Reset failed: ${data.message}`);
+        }
+    } catch (err) {
+        appendVidaTerminalLog(`[ERROR] Reset request failed: ${err}`);
+    }
+}
+
 // Auto-load Vida data when page loads
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => loadVidaExcelData());

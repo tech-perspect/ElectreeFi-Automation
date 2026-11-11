@@ -114,6 +114,40 @@ def mark_user_completed(sno, notes="Record saved successfully.", vin=None, scree
     except Exception as ex:
         print(f"[WARN] Could not sync Excel for S.No {sno} / VIN {vin}: {ex}")
 
+def reset_all_records():
+    global _cached_excel_data, _cached_excel_mtime
+    # 1. Reset JSON completed users database
+    try:
+        with open(COMPLETED_FILE, "w", encoding="utf-8") as f:
+            json.dump({}, f, indent=2)
+        print(f"[RESET] Reset {COMPLETED_FILE} to empty {{}}")
+    except Exception as e:
+        print(f"[WARN] Could not reset completed file: {e}")
+
+    # 2. Reset Excel file if needed (clear columns 17 and 18)
+    try:
+        if os.path.exists(EXCEL_PATH):
+            wb = openpyxl.load_workbook(EXCEL_PATH)
+            sheet = wb.active
+            cleared_cnt = 0
+            for r in range(2, sheet.max_row + 1):
+                c17 = sheet.cell(row=r, column=17)
+                c18 = sheet.cell(row=r, column=18)
+                if c17.value is not None or c18.value is not None:
+                    c17.value = None
+                    c18.value = None
+                    cleared_cnt += 1
+            if cleared_cnt > 0:
+                wb.save(EXCEL_PATH)
+                print(f"[RESET] Cleared subscription status for {cleared_cnt} rows in {EXCEL_PATH}")
+    except Exception as ex:
+        print(f"[WARN] Notice resetting Excel columns (file may be open): {ex}")
+
+    # 3. Invalidate cache and reload all records fresh as READY
+    _cached_excel_data = None
+    _cached_excel_mtime = 0
+    return load_excel_records(force_reload=True)
+
 def load_excel_records(force_reload=False):
     global _cached_excel_data, _cached_excel_mtime
     if not os.path.exists(EXCEL_PATH):
@@ -665,71 +699,87 @@ class VidaSessionManager:
             driver.execute_script("arguments[0].scrollIntoView(true)", submit_btn)
             self.interruptible_sleep(1)
             driver.execute_script("arguments[0].click()", submit_btn)
-            log_fn("[SUBMIT] Submit button clicked. Monitoring screen for response popup...")
+            log_fn("[SUBMIT] Submit button clicked. Monitoring screen for confirmation modal containing BOTH 'User Profile' and 'Record saved successfully.'...")
 
-            # 11. Monitor screen for response popup ("Record saved successfully." OR "Email already exist.")
+            # 11. Monitor screen for response modal
+            # STRICT REQUIREMENT: Must contain BOTH 'User Profile' AND 'Record saved successfully.'
             email_collision = False
-            for attempt in range(25):
+            for attempt in range(30):
                 self.check_stop()
                 res = driver.execute_script("""
-                    var elements = window.jQuery('div:visible, p:visible, span:visible, h2:visible, h3:visible, h4:visible, .modal:visible, .sweet-alert:visible, .swal2-container:visible, .bootbox:visible')
-                    var status = 'none'
-                    var msgText = ''
-                    var i = 0
-                    while (i < elements.length) {
-                        var t = elements.eq(i).text().trim()
-                        if (t.indexOf('Record saved successfully') !== -1) {
-                            status = 'success'
-                            msgText = t
-                            break
-                        }
-                        if (t.indexOf('Email already exist') !== -1 || t.indexOf('already exist') !== -1) {
-                            status = 'email_exists'
-                            msgText = t
-                            break
-                        }
-                        i++
+                    function checkModalHasBoth(txt) {
+                        if (!txt) return false;
+                        var lower = txt.toLowerCase();
+                        return (lower.indexOf('user profile') !== -1) && (lower.indexOf('record saved successfully') !== -1);
                     }
-                    if (status === 'none') {
-                        var bodyText = document.body ? document.body.innerText : ''
-                        if (bodyText.indexOf('Record saved successfully') !== -1) {
-                            status = 'success'
-                            msgText = 'Record saved successfully.'
-                        } else if (bodyText.indexOf('Email already exist') !== -1 || bodyText.indexOf('already exist') !== -1) {
-                            status = 'email_exists'
-                            msgText = 'Email already exist.'
+
+                    // 1. Check all visible dialog and modal containers
+                    var containers = window.jQuery('.modal:visible, .sweet-alert:visible, .swal2-container:visible, .swal2-modal:visible, .bootbox:visible, div[role="dialog"]:visible, div[role="alertdialog"]:visible, .k-window:visible');
+                    for (var i = 0; i < containers.length; i++) {
+                        var cText = containers.eq(i).text() || '';
+                        if (checkModalHasBoth(cText)) {
+                            return {
+                                status: 'success',
+                                text: cText.trim().replace(/\\s+/g, ' ')
+                            };
                         }
                     }
-                    if (status === 'email_exists') {
+
+                    // 2. Check all visible elements on screen
+                    var elements = window.jQuery('div:visible, p:visible, span:visible, h2:visible, h3:visible, h4:visible');
+                    for (var j = 0; j < elements.length; j++) {
+                        var el = elements.eq(j);
+                        if (el.is(':visible') && el.width() > 80 && el.height() > 40) {
+                            var t = el.text() || '';
+                            if (checkModalHasBoth(t)) {
+                                return {
+                                    status: 'success',
+                                    text: t.trim().replace(/\\s+/g, ' ')
+                                };
+                            }
+                        }
+                    }
+
+                    // 3. Document body innerText check
+                    var bodyText = (document.body && document.body.innerText) ? document.body.innerText : '';
+                    if (checkModalHasBoth(bodyText)) {
+                        return {
+                            status: 'success',
+                            text: 'User Profile - Record saved successfully.'
+                        };
+                    }
+
+                    // 4. Check for duplicate email conflict
+                    var bodyLower = bodyText.toLowerCase();
+                    if (bodyLower.indexOf('email already exist') !== -1 || bodyLower.indexOf('already exist') !== -1) {
                         var okBtn = window.jQuery('button:visible, a:visible, input[type="button"]:visible').filter(function() {
-                            var bt = $(this).text().trim()
-                            return bt === 'Ok' || bt === 'OK' || bt === 'ok'
-                        })
+                            var bt = $(this).text().trim().toLowerCase();
+                            return bt === 'ok';
+                        });
                         if (okBtn.length) {
-                            okBtn[0].click()
-                            return { status: status, clickedOk: true, msg: msgText }
+                            okBtn[0].click();
+                            return { status: 'email_exists', clickedOk: true, msg: 'Email already exist.' };
                         }
-                        return { status: status, clickedOk: false, msg: msgText }
+                        return { status: 'email_exists', clickedOk: false, msg: 'Email already exist.' };
                     }
-                    if (status === 'success') {
-                        return { status: 'success', msg: msgText }
-                    }
-                    return { status: 'none' }
+
+                    return { status: 'none' };
                 """)
 
                 if res and res.get("status") == "success":
                     popup_confirmed = True
-                    popup_message = res.get("msg", "Record saved successfully.")
-                    log_fn(f"[POPUP] Front-end success popup confirmed: '{popup_message}'")
-                    self.interruptible_sleep(0.5)
+                    popup_message = res.get("text", "User Profile: Record saved successfully.")
+                    log_fn(f"[POPUP] Confirmation modal detected with BOTH 'User Profile' and 'Record saved successfully.'!")
+                    log_fn(f"[POPUP] Modal Details: {popup_message}")
+                    self.interruptible_sleep(0.6)
 
-                    # Capture success screenshot while the success popup is visible on screen
+                    # Capture success screenshot while the modal containing BOTH messages is visible on screen
                     ts = time.strftime("%Y%m%d_%H%M%S")
                     ss_filename = f"vida_success_sno_{sno}_{target_vin}_{ts}.png"
                     ss_filepath = os.path.join(SCREENSHOTS_DIR, ss_filename)
                     ss_web_url = f"/static/screenshots/vida_prod/{ss_filename}"
 
-                    log_fn(f"[SCREENSHOT] Capturing success evidence screenshot: {ss_filename}...")
+                    log_fn(f"[SCREENSHOT] Capturing success evidence screenshot (with 'User Profile' and 'Record saved successfully.'): {ss_filename}...")
                     try:
                         driver.save_screenshot(ss_filepath)
                     except Exception as ss_ex:
@@ -743,18 +793,20 @@ class VidaSessionManager:
                         log_fn(f"[ERROR] Success screenshot capture failed or file empty: {ss_filepath}")
 
                     # Dismiss the success popup by clicking 'Ok'
-                    log_fn("[POPUP] Dismissing success popup with 'Ok' button...")
+                    log_fn("[POPUP] Dismissing 'User Profile' modal with 'Ok' button...")
                     driver.execute_script("""
-                        var okBtn = window.jQuery('button:visible, a:visible, input[type="button"]:visible').filter(function() {
-                            var bt = $(this).text().trim()
-                            return bt === 'Ok' || bt === 'OK' || bt === 'ok'
-                        })
+                        var okBtn = window.jQuery('.modal:visible, .sweet-alert:visible, .swal2-container:visible, .bootbox:visible, div[role="dialog"]:visible, body')
+                            .find('button:visible, a:visible, input[type="button"]:visible')
+                            .filter(function() {
+                                var bt = $(this).text().trim().toLowerCase();
+                                return bt === 'ok';
+                            });
                         if (okBtn.length) {
-                            okBtn[0].click()
+                            okBtn[0].click();
                         }
                     """)
                     try:
-                        ok_el = driver.find_element(By.XPATH, "//button[normalize-space()='Ok' or normalize-space()='OK']")
+                        ok_el = driver.find_element(By.XPATH, "//button[translate(normalize-space(), 'ok', 'OK')='OK'] | //input[translate(@value, 'ok', 'OK')='OK']")
                         driver.execute_script("arguments[0].click()", ok_el)
                     except Exception:
                         pass
@@ -768,7 +820,7 @@ class VidaSessionManager:
                         log_fn("[POPUP] Dismissed 'Email already exist.' popup with 'Ok' button.")
                     else:
                         try:
-                            ok_el = driver.find_element(By.XPATH, "//button[normalize-space()='Ok' or normalize-space()='OK']")
+                            ok_el = driver.find_element(By.XPATH, "//button[translate(normalize-space(), 'ok', 'OK')='OK']")
                             driver.execute_script("arguments[0].click()", ok_el)
                         except Exception:
                             pass
@@ -795,9 +847,9 @@ class VidaSessionManager:
                 email_el.clear()
                 email_el.send_keys(current_email)
                 driver.execute_script("""
-                    arguments[0].value = arguments[1]
-                    arguments[0].dispatchEvent(new Event('input', { bubbles: true }))
-                    arguments[0].dispatchEvent(new Event('change', { bubbles: true }))
+                    arguments[0].value = arguments[1];
+                    arguments[0].dispatchEvent(new Event('input', { bubbles: true }));
+                    arguments[0].dispatchEvent(new Event('change', { bubbles: true }));
                 """, email_el, current_email)
                 log_fn(f"[EDIT] Updated Email ID field with randomized email -> {current_email}")
                 self.interruptible_sleep(1)
@@ -814,15 +866,15 @@ class VidaSessionManager:
                 log_fn(f"[SCREENSHOT] Failure screenshot captured: {fail_filename}")
             except Exception:
                 pass
-            raise RuntimeError(f"Submit failed: 'Record saved successfully.' did not appear after {max_email_retries} attempts (last email tried: {current_email})")
+            raise RuntimeError(f"Submit failed: Modal containing BOTH 'User Profile' and 'Record saved successfully.' was not displayed. Test case marked as FAILED.")
 
         # STRICT REQUIREMENT: Only mark as PASS / DONE if success screenshot was captured and verified!
         if not success_screenshot_path:
-            raise RuntimeError(f"Success screenshot could not be captured for S.No {sno} (VIN: {target_vin}). Marking test case as FAILED.")
+            raise RuntimeError(f"Success screenshot could not be captured or verified for S.No {sno} (VIN: {target_vin}). Test case marked as FAILED.")
 
         # Mark user as permanently completed with screenshot proof
-        mark_user_completed(sno, notes=f"Record saved successfully with email: {current_email}", vin=target_vin, screenshot=success_screenshot_path)
-        log_fn(f"[DONE] S.No {sno} (VIN: {target_vin}) successfully updated with verified screenshot and marked PASS (Email: {current_email}, Phone: {target_phone}).")
+        mark_user_completed(sno, notes=f"User Profile: Record saved successfully with email {current_email}", vin=target_vin, screenshot=success_screenshot_path)
+        log_fn(f"[DONE] S.No {sno} (VIN: {target_vin}) successfully verified with screenshot and marked PASS (Email: {current_email}, Phone: {target_phone}).")
         self.interruptible_sleep(2)
 
         return {

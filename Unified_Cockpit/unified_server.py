@@ -920,6 +920,29 @@ def api_vida_excel_data():
         "records": records
     })
 
+@app.route("/api/vida/reset", methods=["POST", "GET"])
+def api_vida_reset():
+    global vida_execution_state
+    if not vida_mgr:
+        return jsonify({"success": False, "message": "Vida manager module unavailable"}), 500
+
+    with vida_state_lock:
+        vida_execution_state["user_statuses"] = {}
+        vida_execution_state["completed"] = 0
+        vida_execution_state["total"] = 0
+        vida_execution_state["is_running"] = False
+        vida_execution_state["status"] = "idle"
+        vida_execution_state["logs"] = []
+
+    records = vida_mgr.reset_all_records()
+    notify_vida_subscribers({"type": "reset_all"})
+    return jsonify({
+        "success": True,
+        "message": f"All {len(records)} records reset to READY status (not done yet).",
+        "total": len(records),
+        "records": records
+    })
+
 @app.route("/api/vida/session_status", methods=["GET"])
 def api_vida_session_status():
     if not vida_mgr:
