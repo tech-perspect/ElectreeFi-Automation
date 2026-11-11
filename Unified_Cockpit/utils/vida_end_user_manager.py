@@ -24,6 +24,8 @@ EXCEL_PATH = r"D:\Vida\Prod End User Data\VIDA_Subscribe.xlsx"
 LOGIN_URL = "https://charging.vidaworld.com/Account/Login"
 MANAGE_USERS_URL = "https://charging.vidaworld.com/ServiceProvider/StaffInformation?moc=2%7CsettingsMenuItems%7COperationManagement%7CManageUsers%7C14"
 COMPLETED_FILE = os.path.join(os.path.dirname(__file__), "vida_subscribe_completed_users.json")
+SCREENSHOTS_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static", "screenshots", "vida_prod")
+os.makedirs(SCREENSHOTS_DIR, exist_ok=True)
 
 def clean_username_for_display(email, customer_name=""):
     prefix = email.split("@")[0] if "@" in email else email
@@ -50,13 +52,14 @@ def get_completed_users():
             return {}
     return {}
 
-def mark_user_completed(sno, notes="Record saved successfully.", vin=None):
+def mark_user_completed(sno, notes="Record saved successfully.", vin=None, screenshot=None):
     completed = get_completed_users()
     key = str(sno)
     completed[key] = {
         "status": "DONE",
         "vin": vin or "",
         "updated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "screenshot": screenshot or "",
         "notes": notes
     }
     if vin:
@@ -75,6 +78,8 @@ def mark_user_completed(sno, notes="Record saved successfully.", vin=None):
             if r["sno"] == sno or (vin and r.get("vin") == vin):
                 r["status"] = "DONE"
                 r["updated_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+                if screenshot:
+                    r["screenshot"] = screenshot
                 target_excel_row = r.get("excel_row")
                 break
 
@@ -151,13 +156,16 @@ def load_excel_records(force_reload=False):
         username = clean_username_for_display(email, customer_name)
         status = "READY"
         updated_at = None
+        screenshot = None
 
         if str(seq_sno) in completed:
             status = completed[str(seq_sno)].get("status", "DONE")
             updated_at = completed[str(seq_sno)].get("updated_at")
+            screenshot = completed[str(seq_sno)].get("screenshot")
         elif vin in completed:
             status = completed[vin].get("status", "DONE")
             updated_at = completed[vin].get("updated_at")
+            screenshot = completed[vin].get("screenshot")
         elif sub_status.lower() in ["subscribed", "done"]:
             status = "DONE"
 
@@ -173,7 +181,8 @@ def load_excel_records(force_reload=False):
             "customer_name": customer_name,
             "cms_update": sub_status,
             "status": status,
-            "updated_at": updated_at
+            "updated_at": updated_at,
+            "screenshot": screenshot
         })
         seq_sno += 1
 
@@ -643,6 +652,7 @@ class VidaSessionManager:
 
         popup_confirmed = False
         popup_message = ""
+        success_screenshot_path = None
         max_email_retries = 5
 
         for retry_idx in range(max_email_retries):
@@ -690,7 +700,7 @@ class VidaSessionManager:
                             msgText = 'Email already exist.'
                         }
                     }
-                    if (status !== 'none') {
+                    if (status === 'email_exists') {
                         var okBtn = window.jQuery('button:visible, a:visible, input[type="button"]:visible').filter(function() {
                             var bt = $(this).text().trim()
                             return bt === 'Ok' || bt === 'OK' || bt === 'ok'
@@ -701,6 +711,9 @@ class VidaSessionManager:
                         }
                         return { status: status, clickedOk: false, msg: msgText }
                     }
+                    if (status === 'success') {
+                        return { status: 'success', msg: msgText }
+                    }
                     return { status: 'none' }
                 """)
 
@@ -708,15 +721,43 @@ class VidaSessionManager:
                     popup_confirmed = True
                     popup_message = res.get("msg", "Record saved successfully.")
                     log_fn(f"[POPUP] Front-end success popup confirmed: '{popup_message}'")
-                    if res.get("clickedOk"):
-                        log_fn("[POPUP] Clicked 'Ok' button on confirmation modal.")
+                    self.interruptible_sleep(0.5)
+
+                    # Capture success screenshot while the success popup is visible on screen
+                    ts = time.strftime("%Y%m%d_%H%M%S")
+                    ss_filename = f"vida_success_sno_{sno}_{target_vin}_{ts}.png"
+                    ss_filepath = os.path.join(SCREENSHOTS_DIR, ss_filename)
+                    ss_web_url = f"/static/screenshots/vida_prod/{ss_filename}"
+
+                    log_fn(f"[SCREENSHOT] Capturing success evidence screenshot: {ss_filename}...")
+                    try:
+                        driver.save_screenshot(ss_filepath)
+                    except Exception as ss_ex:
+                        log_fn(f"[ERROR] Exception during driver.save_screenshot: {ss_ex}")
+
+                    if os.path.exists(ss_filepath) and os.path.getsize(ss_filepath) > 1000:
+                        success_screenshot_path = ss_web_url
+                        log_fn(f"[VERIFIED] Success screenshot captured and verified ({os.path.getsize(ss_filepath)} bytes): {ss_filename}")
                     else:
-                        try:
-                            ok_el = driver.find_element(By.XPATH, "//button[normalize-space()='Ok' or normalize-space()='OK']")
-                            driver.execute_script("arguments[0].click()", ok_el)
-                            log_fn("[POPUP] Clicked 'Ok' button via Selenium.")
-                        except Exception:
-                            pass
+                        success_screenshot_path = None
+                        log_fn(f"[ERROR] Success screenshot capture failed or file empty: {ss_filepath}")
+
+                    # Dismiss the success popup by clicking 'Ok'
+                    log_fn("[POPUP] Dismissing success popup with 'Ok' button...")
+                    driver.execute_script("""
+                        var okBtn = window.jQuery('button:visible, a:visible, input[type="button"]:visible').filter(function() {
+                            var bt = $(this).text().trim()
+                            return bt === 'Ok' || bt === 'OK' || bt === 'ok'
+                        })
+                        if (okBtn.length) {
+                            okBtn[0].click()
+                        }
+                    """)
+                    try:
+                        ok_el = driver.find_element(By.XPATH, "//button[normalize-space()='Ok' or normalize-space()='OK']")
+                        driver.execute_script("arguments[0].click()", ok_el)
+                    except Exception:
+                        pass
                     break
 
                 elif res and res.get("status") == "email_exists":
@@ -764,11 +805,24 @@ class VidaSessionManager:
 
         self.check_stop()
         if not popup_confirmed:
+            # Capture failure screenshot
+            ts = time.strftime("%Y%m%d_%H%M%S")
+            fail_filename = f"vida_failure_sno_{sno}_{target_vin}_{ts}.png"
+            fail_filepath = os.path.join(SCREENSHOTS_DIR, fail_filename)
+            try:
+                driver.save_screenshot(fail_filepath)
+                log_fn(f"[SCREENSHOT] Failure screenshot captured: {fail_filename}")
+            except Exception:
+                pass
             raise RuntimeError(f"Submit failed: 'Record saved successfully.' did not appear after {max_email_retries} attempts (last email tried: {current_email})")
 
-        # Mark user as permanently completed
-        mark_user_completed(sno, notes=f"Record saved successfully with email: {current_email}", vin=target_vin)
-        log_fn(f"[DONE] S.No {sno} (VIN: {target_vin}) successfully updated and marked DONE in database/cache (Email: {current_email}, Phone: {target_phone}).")
+        # STRICT REQUIREMENT: Only mark as PASS / DONE if success screenshot was captured and verified!
+        if not success_screenshot_path:
+            raise RuntimeError(f"Success screenshot could not be captured for S.No {sno} (VIN: {target_vin}). Marking test case as FAILED.")
+
+        # Mark user as permanently completed with screenshot proof
+        mark_user_completed(sno, notes=f"Record saved successfully with email: {current_email}", vin=target_vin, screenshot=success_screenshot_path)
+        log_fn(f"[DONE] S.No {sno} (VIN: {target_vin}) successfully updated with verified screenshot and marked PASS (Email: {current_email}, Phone: {target_phone}).")
         self.interruptible_sleep(2)
 
         return {
@@ -778,6 +832,7 @@ class VidaSessionManager:
             "phone": target_phone,
             "username": final_name,
             "is_subscriber": final_sub,
+            "screenshot": success_screenshot_path,
             "status": "DONE"
         }
 

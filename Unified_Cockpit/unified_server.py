@@ -1006,11 +1006,13 @@ def api_vida_run():
             try:
                 _log(f"\n>>> [{idx+1}/{len(valid_records)}] Beginning automation for S.No {sno} (VIN: {rec['vin']})...")
                 res = vida_mgr.vida_session.update_single_user(rec, _log)
+                ss_url = res.get("screenshot") if isinstance(res, dict) else None
                 with vida_state_lock:
                     vida_execution_state["completed"] += 1
                     vida_execution_state["user_statuses"][sno] = "DONE"
-                notify_vida_subscribers({"type": "status_update", "sno": sno, "status": "DONE"})
+                notify_vida_subscribers({"type": "status_update", "sno": sno, "status": "DONE", "screenshot": ss_url})
                 rec["status"] = "DONE"
+                rec["screenshot"] = ss_url
             except InterruptedError as ie:
                 _log(f"\n[STOP] Processing halted for S.No {sno}: {ie}")
                 with vida_state_lock:

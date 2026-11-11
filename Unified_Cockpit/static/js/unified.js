@@ -2285,6 +2285,9 @@ function renderVidaTable(records) {
                     ${r.status === 'DONE' ? 'DONE' : (r.status === 'RUNNING' ? 'RUNNING' : (r.status === 'FAILED' ? 'FAILED' : 'READY'))}
                 </span>
             </td>
+            <td style="padding: 10px 8px; text-align: center;" id="vida-proof-${r.sno}">
+                ${r.screenshot ? `<button type="button" class="btn-micro" onclick="openEvidenceModal('${r.screenshot}', 'S.No ${r.sno} Success Proof (${r.vin})')" title="Click to view verified success screenshot" style="color: #4ade80; border-color: rgba(74, 222, 128, 0.4); font-size: 11px; padding: 2px 7px; background: rgba(74, 222, 128, 0.1);">📷 Proof</button>` : `<span style="color: rgba(255, 255, 255, 0.25); font-size: 11px;">-</span>`}
+            </td>
             <td style="padding: 10px 8px; text-align: center;">
                 <button class="btn-single-run" onclick="runSingleVidaUser(${r.sno})" title="Update only S.No ${r.sno}" style="width: 26px; height: 26px; font-size: 11px;">▶</button>
             </td>
@@ -2502,7 +2505,7 @@ function runSingleVidaUser(sno) {
 }
 
 
-function updateVidaRowStatus(sno, status) {
+function updateVidaRowStatus(sno, status, screenshot) {
     const badge = document.getElementById(`vida-badge-${sno}`)
     const row = document.getElementById(`vida-row-${sno}`)
     if (!badge) return
@@ -2537,8 +2540,17 @@ function updateVidaRowStatus(sno, status) {
             ab.className = 'step-badge passed'
             ab.textContent = 'DONE'
         }
+        if (screenshot) {
+            const proofCell = document.getElementById(`vida-proof-${sno}`)
+            if (proofCell) {
+                proofCell.innerHTML = `<button type="button" class="btn-micro" onclick="openEvidenceModal('${screenshot}', 'S.No ${sno} Success Proof')" title="Click to view verified success screenshot" style="color: #4ade80; border-color: rgba(74, 222, 128, 0.4); font-size: 11px; padding: 2px 7px; background: rgba(74, 222, 128, 0.1);">📷 Proof</button>`
+            }
+        }
         const rec = vidaRecords.find(r => r.sno === sno)
-        if (rec) rec.status = 'DONE'
+        if (rec) {
+            rec.status = 'DONE'
+            if (screenshot) rec.screenshot = screenshot
+        }
         updateVidaFilterCounts()
         if (currentVidaStatusFilter !== 'all') {
             filterVidaTable()
@@ -2546,11 +2558,20 @@ function updateVidaRowStatus(sno, status) {
     } else if (status === 'FAILED') {
         badge.className = 'step-badge failed'
         badge.textContent = 'FAILED'
-        if (row) row.style.background = 'rgba(239, 68, 68, 0.12)'
+        if (row) {
+            row.style.background = 'rgba(239, 68, 68, 0.12)'
+            row.dataset.status = 'FAILED'
+        }
         const ab = document.getElementById('vidaActiveStepBadge')
         if (ab) {
             ab.className = 'step-badge failed'
             ab.textContent = 'FAILED'
+        }
+        const rec = vidaRecords.find(r => r.sno === sno)
+        if (rec) rec.status = 'FAILED'
+        updateVidaFilterCounts()
+        if (currentVidaStatusFilter !== 'all') {
+            filterVidaTable()
         }
     } else if (status === 'READY') {
         badge.className = 'step-badge pending'
@@ -2607,7 +2628,7 @@ async function runVidaEndUserEdit() {
             const parsed = JSON.parse(e.data)
             if (parsed.type === 'status_update') {
                 if (parsed.sno && parsed.status) {
-                    updateVidaRowStatus(parsed.sno, parsed.status)
+                    updateVidaRowStatus(parsed.sno, parsed.status, parsed.screenshot)
                 }
                 return
             }
