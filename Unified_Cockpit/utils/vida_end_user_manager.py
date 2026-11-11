@@ -20,10 +20,10 @@ from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
-EXCEL_PATH = r"D:\Vida\Prod End User Data\PROD.xlsx"
+EXCEL_PATH = r"D:\Vida\Prod End User Data\VIDA_Subscribe.xlsx"
 LOGIN_URL = "https://charging.vidaworld.com/Account/Login"
 MANAGE_USERS_URL = "https://charging.vidaworld.com/ServiceProvider/StaffInformation?moc=2%7CsettingsMenuItems%7COperationManagement%7CManageUsers%7C14"
-COMPLETED_FILE = os.path.join(os.path.dirname(__file__), "vida_completed_users.json")
+COMPLETED_FILE = os.path.join(os.path.dirname(__file__), "vida_subscribe_completed_users.json")
 
 def clean_username_for_display(email, customer_name=""):
     prefix = email.split("@")[0] if "@" in email else email
@@ -50,13 +50,17 @@ def get_completed_users():
             return {}
     return {}
 
-def mark_user_completed(sno, notes="Record saved successfully."):
+def mark_user_completed(sno, notes="Record saved successfully.", vin=None):
     completed = get_completed_users()
-    completed[str(sno)] = {
+    key = str(sno)
+    completed[key] = {
         "status": "DONE",
+        "vin": vin or "",
         "updated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
         "notes": notes
     }
+    if vin:
+        completed[vin] = completed[key]
     try:
         with open(COMPLETED_FILE, "w", encoding="utf-8") as f:
             json.dump(completed, f, indent=2)
@@ -65,35 +69,51 @@ def mark_user_completed(sno, notes="Record saved successfully."):
 
     # Also update in-memory cache
     global _cached_excel_data
+    target_excel_row = None
     if _cached_excel_data:
         for r in _cached_excel_data:
-            if r["sno"] == sno:
+            if r["sno"] == sno or (vin and r.get("vin") == vin):
                 r["status"] = "DONE"
                 r["updated_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+                target_excel_row = r.get("excel_row")
                 break
 
-    # Also update PROD.xlsx column 20 (CMS Update)
+    # Also update Excel file (VIDA_Subscribe.xlsx)
     try:
         if os.path.exists(EXCEL_PATH):
             from openpyxl.styles import Font, PatternFill
             wb = openpyxl.load_workbook(EXCEL_PATH)
             sheet = wb.active
-            if sheet.max_column >= 20 and sheet.cell(row=1, column=20).value == "CMS Update":
-                target_row = int(sno) + 1
-                if target_row <= sheet.max_row:
-                    c = sheet.cell(row=target_row, column=20)
-                    c.value = "Done"
-                    c.font = Font(name="Arial", size=10, bold=True, color="276A3C")
-                    c.fill = PatternFill(start_color="E2F0D9", end_color="E2F0D9", fill_type="solid")
-                    wb.save(EXCEL_PATH)
+
+            row_idx = target_excel_row
+            if not row_idx and vin:
+                for r in range(2, sheet.max_row + 1):
+                    if str(sheet.cell(r, 6).value or "").strip().lower() == vin.strip().lower():
+                        row_idx = r
+                        break
+
+            if row_idx and row_idx <= sheet.max_row:
+                # Column 17: VIN Subscription Status
+                c17 = sheet.cell(row=row_idx, column=17)
+                c17.value = "Subscribed"
+                c17.font = Font(name="Arial", size=10, bold=True, color="276A3C")
+                c17.fill = PatternFill(start_color="E2F0D9", end_color="E2F0D9", fill_type="solid")
+
+                # Column 18: Subscribed On
+                c18 = sheet.cell(row=row_idx, column=18)
+                c18.value = time.strftime("%Y-%m-%d %H:%M:%S")
+                c18.font = Font(name="Arial", size=10)
+
+                wb.save(EXCEL_PATH)
+                print(f"[EXCEL] Row {row_idx} (VIN: {vin}) marked Subscribed in {EXCEL_PATH}")
     except Exception as ex:
-        print(f"[WARN] Could not sync Excel for S.No {sno}: {ex}")
+        print(f"[WARN] Could not sync Excel for S.No {sno} / VIN {vin}: {ex}")
 
 def load_excel_records(force_reload=False):
     global _cached_excel_data, _cached_excel_mtime
     if not os.path.exists(EXCEL_PATH):
         return []
-    
+
     current_mtime = os.path.getmtime(EXCEL_PATH)
     if not force_reload and _cached_excel_data and current_mtime == _cached_excel_mtime:
         return _cached_excel_data
@@ -102,30 +122,48 @@ def load_excel_records(force_reload=False):
     wb = openpyxl.load_workbook(EXCEL_PATH, read_only=True)
     sheet = wb.active
     records = []
-    
-    for i, row in enumerate(sheet.iter_rows(values_only=True)):
-        if i == 0:
+    seq_sno = 1
+
+    for row_idx, row in enumerate(sheet.iter_rows(values_only=True), start=1):
+        if row_idx == 1:
             continue
         vin = str(row[5] or "").strip()
         email = str(row[7] or "").strip()
-        phone = str(row[6] or "").strip()
+
+        raw_phone = row[6]
+        if isinstance(raw_phone, (int, float)):
+            phone = str(int(raw_phone)).strip()
+        elif raw_phone:
+            phone = str(raw_phone).strip()
+            if phone.endswith(".0"):
+                phone = phone[:-2]
+        else:
+            phone = ""
+
         model = str(row[8] or "").strip()
         days = str(row[9] or "").strip()
         customer_name = str(row[4] or "").strip()
-        cms_update = str(row[19] or "").strip() if len(row) > 19 else ""
-        
+        sub_status = str(row[16] or "").strip() if len(row) > 16 else ""
+
         if not vin and not email:
             continue
-            
+
         username = clean_username_for_display(email, customer_name)
         status = "READY"
         updated_at = None
-        if str(i) in completed:
-            status = completed[str(i)].get("status", "DONE")
-            updated_at = completed[str(i)].get("updated_at")
+
+        if str(seq_sno) in completed:
+            status = completed[str(seq_sno)].get("status", "DONE")
+            updated_at = completed[str(seq_sno)].get("updated_at")
+        elif vin in completed:
+            status = completed[vin].get("status", "DONE")
+            updated_at = completed[vin].get("updated_at")
+        elif sub_status.lower() in ["subscribed", "done"]:
+            status = "DONE"
 
         records.append({
-            "sno": i,
+            "sno": seq_sno,
+            "excel_row": row_idx,
             "vin": vin,
             "email": email,
             "username": username,
@@ -133,11 +171,12 @@ def load_excel_records(force_reload=False):
             "model": model,
             "days": days,
             "customer_name": customer_name,
-            "cms_update": cms_update,
+            "cms_update": sub_status,
             "status": status,
             "updated_at": updated_at
         })
-    
+        seq_sno += 1
+
     _cached_excel_data = records
     _cached_excel_mtime = current_mtime
     return records
@@ -308,11 +347,12 @@ class VidaSessionManager:
         sno = user_record["sno"]
         target_vin = user_record["vin"]
         target_email = user_record["email"]
+        target_phone = str(user_record.get("phone", "")).strip()
         target_username = clean_username_for_display(target_email, user_record.get("customer_name", ""))
 
         log_fn("\n" + "=" * 65)
         log_fn(f"[START] Processing S.No {sno} | VIN: {target_vin}")
-        log_fn(f"        Email: {target_email} | Username: {target_username}")
+        log_fn(f"        Email: {target_email} | Phone: {target_phone} | Username: {target_username}")
         log_fn("=" * 65)
 
         driver = self.login_one_time(log_fn)
@@ -494,6 +534,63 @@ class VidaSessionManager:
         """, email_el, target_email)
         log_fn(f"[EDIT] Email ID field populated -> {target_email}")
 
+        # 7B. Enter Mobile Number
+        if target_phone:
+            log_fn(f"[EDIT] Entering Mobile Number: {target_phone}...")
+            mobile_found = False
+            try:
+                res_mob = driver.execute_script("""
+                    var phoneVal = arguments[0];
+                    var candidates = [
+                        '#UpdatedMobileNumber',
+                        '#MobileNumber',
+                        '#UpdatedMobile',
+                        '#UserMobileNumber',
+                        '#ContactNumber',
+                        'input[name="UpdatedMobileNumber"]',
+                        'input[name="MobileNumber"]',
+                        'input[name="UserMobileNumber"]',
+                        'input[name="ContactNumber"]',
+                        'input[name="MobileNo"]',
+                        'input[id*="Mobile" i]',
+                        'input[name*="Mobile" i]',
+                        'input[id*="Phone" i]',
+                        'input[name*="Phone" i]'
+                    ];
+                    for (var i = 0; i < candidates.length; i++) {
+                        var el = document.querySelector(candidates[i]);
+                        if (el && el.offsetParent !== null) {
+                            el.focus();
+                            el.value = phoneVal;
+                            el.dispatchEvent(new Event('input', { bubbles: true }));
+                            el.dispatchEvent(new Event('change', { bubbles: true }));
+                            return { found: true, selector: candidates[i], val: el.value };
+                        }
+                    }
+                    return { found: false };
+                """, target_phone)
+                if res_mob and res_mob.get("found"):
+                    mobile_found = True
+                    log_fn(f"[EDIT] Mobile Number field populated -> {target_phone} (selector: {res_mob.get('selector')})")
+                else:
+                    for sel_id in ["UpdatedMobileNumber", "MobileNumber", "UpdatedMobile", "UserMobileNumber"]:
+                        try:
+                            el_m = driver.find_element(By.ID, sel_id)
+                            if el_m.is_displayed():
+                                el_m.clear()
+                                el_m.send_keys(target_phone)
+                                driver.execute_script("arguments[0].dispatchEvent(new Event('change', { bubbles: true }))", el_m)
+                                mobile_found = True
+                                log_fn(f"[EDIT] Mobile Number field populated -> {target_phone} (By.ID '{sel_id}')")
+                                break
+                        except Exception:
+                            continue
+            except Exception as ex_m:
+                log_fn(f"[WARN] Exception while updating mobile number: {ex_m}")
+
+            if not mobile_found:
+                log_fn(f"[WARN] Notice: Mobile number input element was not detected on Edit form for: {target_phone}")
+
         # 8. Enter Display Name / Username (#EmployeeDisplayName)
         log_fn(f"[EDIT] Entering Display Name: {target_username}...")
         name_el = self.wait_for(driver, 20, EC.presence_of_element_located((By.ID, "EmployeeDisplayName")))
@@ -539,6 +636,7 @@ class VidaSessionManager:
         log_fn(f"[PREPARED] S.No {sno} (VIN: {target_vin}) FORM PREPARED ON SCREEN:")
         log_fn(f"  Target VIN:                 {target_vin}")
         log_fn(f"  Email ID:                   {current_email}")
+        log_fn(f"  Mobile Number:              {target_phone}")
         log_fn(f"  Employee Display Name:      {final_name}")
         log_fn(f"  Is Subscriber Toggle ON:    {final_sub}")
         log_fn("=" * 70)
@@ -669,14 +767,15 @@ class VidaSessionManager:
             raise RuntimeError(f"Submit failed: 'Record saved successfully.' did not appear after {max_email_retries} attempts (last email tried: {current_email})")
 
         # Mark user as permanently completed
-        mark_user_completed(sno, notes=f"Record saved successfully with email: {current_email}")
-        log_fn(f"[DONE] S.No {sno} successfully updated and marked DONE in database/cache (Email: {current_email}).")
+        mark_user_completed(sno, notes=f"Record saved successfully with email: {current_email}", vin=target_vin)
+        log_fn(f"[DONE] S.No {sno} (VIN: {target_vin}) successfully updated and marked DONE in database/cache (Email: {current_email}, Phone: {target_phone}).")
         self.interruptible_sleep(2)
 
         return {
             "sno": sno,
             "vin": target_vin,
             "email": current_email,
+            "phone": target_phone,
             "username": final_name,
             "is_subscriber": final_sub,
             "status": "DONE"

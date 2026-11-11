@@ -1660,7 +1660,7 @@ async function pollAdbDevice() {
 // Global Polling Loop
 function initCockpit() {
     const hash = window.location.hash.replace('#', '');
-    if (hash && ['dashboard', 'web', 'mobile', 'e2e', 'bugs', 'regression', 'reports'].includes(hash)) {
+    if (hash && ['dashboard', 'web', 'mobile', 'e2e', 'evuat', 'bugs', 'regression', 'reports', 'vida'].includes(hash)) {
         switchTab(hash);
     } else {
         switchTab('dashboard');
@@ -2244,7 +2244,7 @@ async function loadVidaExcelData(force = false) {
         renderVidaTable(vidaRecords);
         return;
     }
-    tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 25px; color: var(--text-muted);"><div class="spinner"></div> Loading records from PROD.xlsx...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 25px; color: var(--text-muted);"><div class="spinner"></div> Loading records from VIDA_Subscribe.xlsx...</td></tr>';
     try {
         const res = await fetch(`/api/vida/excel_data?force=${force}`);
         const data = await res.json();
@@ -2267,7 +2267,7 @@ function renderVidaTable(records) {
     const tbody = document.getElementById('vidaTableBody');
     if (!tbody) return;
     if (!records || records.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 25px; color: var(--text-muted);">No records found in PROD.xlsx</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 25px; color: var(--text-muted);">No records found in VIDA_Subscribe.xlsx</td></tr>';
         return;
     }
     const html = records.map(r => `
@@ -2278,8 +2278,8 @@ function renderVidaTable(records) {
             <td style="padding: 10px 8px; font-weight: 700; color: #fb923c; font-family: var(--font-mono);">${r.sno}</td>
             <td style="padding: 10px 8px; font-family: var(--font-mono); font-weight: 600; color: #fff;">${r.vin}</td>
             <td style="padding: 10px 8px; color: #38bdf8;">${r.email}</td>
-            <td style="padding: 10px 8px; color: #cbd5e1;">${r.username}</td>
-            <td style="padding: 10px 8px; color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px;">${r.phone || '-'}</td>
+            <td style="padding: 10px 8px; color: #cbd5e1;">${r.customer_name ? r.customer_name : r.username}</td>
+            <td style="padding: 10px 8px; color: #fbbf24; font-family: var(--font-mono); font-weight: 600; font-size: 11.5px;">${r.phone || '-'}</td>
             <td style="padding: 10px 8px; text-align: center;">
                 <span class="step-badge ${r.status === 'DONE' ? 'passed' : (r.status === 'RUNNING' ? 'running' : (r.status === 'FAILED' ? 'failed' : 'pending'))}" id="vida-badge-${r.sno}" style="font-size: 10.5px; padding: 3px 8px;">
                     ${r.status === 'DONE' ? 'DONE' : (r.status === 'RUNNING' ? 'RUNNING' : (r.status === 'FAILED' ? 'FAILED' : 'READY'))}
@@ -2376,7 +2376,7 @@ function selectVidaQuick(mode) {
             const snos = visibleRows.map(tr => tr.querySelector('.vida-row-chk')?.value).filter(Boolean);
             input.value = snos.join(', ');
         } else {
-            input.value = '1-' + (vidaRecords.length || 108);
+            input.value = '1-' + (vidaRecords.length || 68);
         }
     } else if (mode === 'clear') {
         input.value = '';
@@ -2740,7 +2740,7 @@ async function stopVidaExecution() {
 }
 
 async function reloadVidaExcelData() {
-    appendVidaTerminalLog('[RELOAD] Reloading records from PROD.xlsx...');
+    appendVidaTerminalLog('[RELOAD] Reloading records from VIDA_Subscribe.xlsx...');
     await loadVidaExcelData(true);
     appendVidaTerminalLog(`[RELOAD] Successfully reloaded ${vidaRecords.length} records.`);
 }

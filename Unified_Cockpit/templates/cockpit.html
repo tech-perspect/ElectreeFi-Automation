@@ -63,6 +63,12 @@
                 <span class="tab-icon">📊</span>
                 <span class="tab-title">Reports</span>
             </button>
+            <button class="nav-tab highlight-tab" data-tab="vida" onclick="switchTab('vida')" style="border-color: rgba(249, 115, 22, 0.45);">
+                <span class="tab-icon">⚡</span>
+                <span class="tab-title">Vida End User</span>
+                <span class="tab-count" id="vidaCountBadge" style="background: rgba(249, 115, 22, 0.2); color: #fb923c;">{{ total_vida_records }}</span>
+                <span class="tab-badge" style="background: #ea580c;">PROD</span>
+            </button>
         </nav>
 
         <!-- Right Header Status Strip -->
@@ -1286,6 +1292,150 @@
                     <div class="rep-desc">Unified timeline linking Web CMS Charger onboarding, virtual OCPP handshake, and Mobile discovery.</div>
                 </div>
                 <button class="btn-open-report" onclick="switchTab('e2e')">Go to E2E Pipeline ➔</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ======================================================================= -->
+    <!-- TAB: ⚡ VIDA END USER EDIT STUDIO (PROD DATA)                             -->
+    <!-- ======================================================================= -->
+    <main class="tab-content" id="tabContent-vida">
+        <!-- Modern Toolbar Strip for Vida -->
+        <section class="toolbar-strip" style="justify-content: space-between;">
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <div class="strip-group">
+                    <span class="strip-lbl">Environment &amp; Target</span>
+                    <div style="display: flex; align-items: center; gap: 8px; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(249, 115, 22, 0.4); padding: 5px 12px; border-radius: 8px; font-size: 12px;">
+                        <span style="color: #fb923c; font-weight: 700;">⚡ VIDA CPO Production:</span>
+                        <a href="https://charging.vidaworld.com" target="_blank" style="color: #f8fafc; text-decoration: none; font-weight: 600;">charging.vidaworld.com</a>
+                        <span style="color: #64748b;">|</span>
+                        <span style="color: #94a3b8;">Source: <strong style="color: #fb923c;">VIDA_Subscribe.xlsx</strong></span>
+                        <span style="color: #64748b;">|</span>
+                        <span class="badge" style="background: rgba(249, 115, 22, 0.15); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.3); padding: 2px 8px; border-radius: 4px; font-size: 11px;">68 End Users</span>
+                    </div>
+                </div>
+
+                <div class="strip-divider"></div>
+
+                <div class="strip-group">
+                    <label class="strip-lbl" for="vidaSerialInput">Select S.No</label>
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <input type="text" id="vidaSerialInput" class="cockpit-input" style="width: 130px; text-align: center; font-weight: 700; color: #fb923c; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(249, 115, 22, 0.4); border-radius: 6px; padding: 5px 8px; font-size: 12px;" value="1" placeholder="e.g. 1 or 1-68" oninput="onVidaSerialInputChanged(this.value)">
+                        <button type="button" class="btn-micro" onclick="selectVidaQuick('1')" title="Select first record">1</button>
+                        <button type="button" class="btn-micro" onclick="selectVidaQuick('all')" title="Select all 68 records">All</button>
+                        <button type="button" class="btn-micro" onclick="selectVidaQuick('clear')" title="Clear selection">Clear</button>
+                        <span id="vidaSelectedBadge" style="background: rgba(249, 115, 22, 0.15); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.3); border-radius: 12px; padding: 3px 10px; font-size: 11.5px; font-weight: 700;">
+                            1 Selected
+                        </span>
+                    </div>
+                </div>
+
+                <div class="strip-divider"></div>
+
+                <div class="strip-group">
+                    <span class="strip-lbl">Filter Status</span>
+                    <div class="filter-pill-group" style="display: flex; gap: 4px; background: rgba(15, 23, 42, 0.6); padding: 3px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.08);">
+                        <button type="button" id="filterVidaAll" class="pill-btn active" onclick="setVidaStatusFilter('all')" style="font-size: 11.5px; padding: 4px 10px;">All (<span id="cntVidaAll">68</span>)</button>
+                        <button type="button" id="filterVidaReady" class="pill-btn" onclick="setVidaStatusFilter('ready')" style="font-size: 11.5px; padding: 4px 10px;">Ready (<span id="cntVidaReady">68</span>)</button>
+                        <button type="button" id="filterVidaDone" class="pill-btn" onclick="setVidaStatusFilter('done')" style="font-size: 11.5px; padding: 4px 10px;">Done (<span id="cntVidaDone">0</span>)</button>
+                    </div>
+                </div>
+
+                <div class="strip-group">
+                    <input type="text" id="vidaSearchInput" class="cockpit-input" placeholder="🔍 Search VIN, Email, Name..." oninput="filterVidaTable()" style="width: 200px; font-size: 12px; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 6px; padding: 5px 10px; color: #f8fafc;">
+                </div>
+            </div>
+
+            <div class="strip-actions">
+                <button class="btn-run-master" id="btnRunVida" onclick="runVidaEndUserEdit()" style="background: linear-gradient(135deg, #ea580c, #f97316);">
+                    <span>🚀</span> Run Selected Users
+                </button>
+                <button class="btn-stop-master" id="btnStopVida" onclick="stopVidaExecution()" disabled>
+                    <span>⏹</span> Stop
+                </button>
+                <button class="btn-secondary" onclick="reloadVidaExcelData()" title="Reload data directly from VIDA_Subscribe.xlsx">
+                    <span>🔄</span> Reload Excel
+                </button>
+            </div>
+        </section>
+
+        <!-- Main Workspace Grid (Left: Table of End Users | Right: Console & Progress) -->
+        <div class="cockpit-grid" style="display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 14px; margin-top: 10px; height: calc(100vh - 160px);">
+            <!-- Left Panel: Data Table -->
+            <div class="cockpit-card" style="display: flex; flex-direction: column; overflow: hidden; background: #0b1120; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px;">
+                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); background: rgba(15, 23, 42, 0.7);">
+                    <div>
+                        <h3 style="margin: 0; font-size: 14px; font-weight: 700; color: #f8fafc; display: flex; align-items: center; gap: 8px;">
+                            <span>📋</span> VIDA Subscription End Users
+                            <span style="font-size: 11px; background: rgba(249, 115, 22, 0.2); color: #fb923c; padding: 2px 8px; border-radius: 10px; border: 1px solid rgba(249, 115, 22, 0.35);">VIDA_Subscribe.xlsx</span>
+                        </h3>
+                        <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">
+                            Search by VIN Number, update Customer Email, update Mobile Number, and mark Is Subscriber to Yes
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body" style="flex: 1; overflow-y: auto; padding: 0;">
+                    <table class="cockpit-table" style="width: 100%; border-collapse: collapse; font-size: 12px; text-align: left;">
+                        <thead style="position: sticky; top: 0; background: #0f172a; z-index: 2; border-bottom: 1px solid rgba(255, 255, 255, 0.1);">
+                            <tr>
+                                <th style="width: 38px; text-align: center; padding: 10px 8px;">
+                                    <input type="checkbox" id="chkSelectAllVida" onchange="toggleVidaSelectAll(this.checked)" title="Select / Deselect All">
+                                </th>
+                                <th style="width: 45px; padding: 10px 8px;">#</th>
+                                <th style="padding: 10px 8px;">VIN Number</th>
+                                <th style="padding: 10px 8px;">Customer Email</th>
+                                <th style="padding: 10px 8px;">Customer / Display Name</th>
+                                <th style="padding: 10px 8px;">Mobile Number</th>
+                                <th style="width: 75px; text-align: center; padding: 10px 8px;">Status</th>
+                                <th style="width: 50px; text-align: center; padding: 10px 8px;">Run</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vidaTableBody">
+                            <tr>
+                                <td colspan="8" style="text-align: center; padding: 30px; color: var(--text-muted);">
+                                    <div class="spinner"></div> Loading records from VIDA_Subscribe.xlsx...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Right Panel: Automation Engine Terminal & Live Telemetry -->
+            <div class="cockpit-card" style="display: flex; flex-direction: column; overflow: hidden; background: #0b1120; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px;">
+                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); background: rgba(15, 23, 42, 0.7);">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span class="status-indicator-badge idle" id="vidaStatusBadge">IDLE</span>
+                        <h4 style="margin: 0; font-size: 13px; font-weight: 700; color: #f8fafc;" id="vidaStatusTitle">VIDA Automation Engine Idle</h4>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span id="vidaProgressText" style="color: #94a3b8; font-size: 11.5px; font-family: var(--font-mono);">0 / 68 Completed</span>
+                        <span id="vidaTimerText" style="color: #fb923c; font-size: 12px; font-family: var(--font-mono); font-weight: 700;">0s</span>
+                        <button type="button" class="btn-micro" onclick="clearVidaTerminal()">Clear</button>
+                    </div>
+                </div>
+
+                <div class="card-body" style="flex: 1; display: flex; flex-direction: column; padding: 12px; overflow: hidden; gap: 10px;">
+                    <!-- Active User Info Card -->
+                    <div id="vidaActiveUserCard" style="display: none; background: rgba(249, 115, 22, 0.08); border: 1px solid rgba(249, 115, 22, 0.3); border-radius: 8px; padding: 10px 14px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #fb923c; font-weight: 700;">Active Record Telemetry</span>
+                            <span class="step-badge running" id="vidaActiveStepBadge">RUNNING</span>
+                        </div>
+                        <div style="display: flex; gap: 16px; margin-top: 6px; font-size: 12px;">
+                            <div><span style="color: var(--text-muted);">VIN:</span> <strong id="vidaActiveVin" style="color: #fff; font-family: var(--font-mono);">-</strong></div>
+                            <div><span style="color: var(--text-muted);">Email:</span> <strong id="vidaActiveEmail" style="color: #38bdf8;">-</strong></div>
+                        </div>
+                    </div>
+
+                    <!-- Terminal Output Stream -->
+                    <div id="vidaTerminal" class="terminal-body" style="flex: 1; overflow-y: auto; background: #070b14; border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 8px; padding: 12px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; color: #cbd5e1;">
+                        <div class="term-line dim">[SYSTEM] VIDA Automation Engine Initialized. Target: https://charging.vidaworld.com (Production)</div>
+                        <div class="term-line dim">[DATA] Loaded data source: D:\Vida\Prod End User Data\VIDA_Subscribe.xlsx (68 End Users)</div>
+                        <div class="term-line dim">[READY] Select records and click 'Run Selected Users' or '▶' to execute manual updates.</div>
+                    </div>
+                </div>
             </div>
         </div>
     </main>

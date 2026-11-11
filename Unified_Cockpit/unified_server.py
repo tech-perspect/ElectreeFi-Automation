@@ -961,7 +961,13 @@ def api_vida_run():
         return jsonify({"success": False, "message": "No serial numbers specified."}), 400
 
     all_records = {r["sno"]: r for r in vida_mgr.load_excel_records()}
-    valid_records = [all_records[s] for s in snos if s in all_records]
+    int_snos = []
+    for s in snos:
+        try:
+            int_snos.append(int(s))
+        except (ValueError, TypeError):
+            pass
+    valid_records = [all_records[s] for s in int_snos if s in all_records]
 
     if not valid_records:
         return jsonify({"success": False, "message": "None of the specified serial numbers exist in Excel."}), 400
@@ -2120,4 +2126,5 @@ if __name__ == "__main__":
     print(f"  📱 Architecture:     Web (Robot) • Mobile (Appium) • E2E Workflows")
     print(f"  🐞 Defect Tracker:   Connected to SharePoint (List: Portal-Issues-V2)")
     print("=" * 65 + "\n")
-    app.run(host="0.0.0.0", port=port, debug=False, threaded=True)
+    host = os.environ.get("RUNNER_HOST", "127.0.0.1")
+    app.run(host=host, port=port, debug=False, threaded=True)
