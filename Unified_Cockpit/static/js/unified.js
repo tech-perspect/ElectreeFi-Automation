@@ -2381,6 +2381,12 @@ function selectVidaQuick(mode) {
         } else {
             input.value = '1-' + (vidaRecords.length || 68);
         }
+    } else if (mode === 'ready') {
+        const readySnos = vidaRecords.filter(r => (r.status || 'READY').toUpperCase() !== 'DONE').map(r => r.sno);
+        input.value = readySnos.join(', ');
+    } else if (mode === 'done') {
+        const doneSnos = vidaRecords.filter(r => (r.status || 'READY').toUpperCase() === 'DONE').map(r => r.sno);
+        input.value = doneSnos.join(', ');
     } else if (mode === 'clear') {
         input.value = '';
     }
@@ -2396,6 +2402,7 @@ let currentVidaStatusFilter = 'all';
 function setVidaStatusFilter(filterType) {
     currentVidaStatusFilter = filterType;
     ['all', 'ready', 'done'].forEach(f => {
+        // Toolbar filter pills
         const btn = document.getElementById(`filterVida${f.charAt(0).toUpperCase() + f.slice(1)}`);
         if (btn) {
             if (f === filterType) {
@@ -2420,7 +2427,30 @@ function setVidaStatusFilter(filterType) {
                 btn.style.borderColor = 'transparent';
             }
         }
+
+        // Table Card header filter pills
+        const tblBtn = document.getElementById(`tableFilter${f.charAt(0).toUpperCase() + f.slice(1)}`);
+        if (tblBtn) {
+            if (f === filterType) {
+                tblBtn.classList.add('active');
+                tblBtn.style.background = f === 'ready' ? 'rgba(56, 189, 248, 0.25)' : (f === 'done' ? 'rgba(16, 185, 129, 0.25)' : 'rgba(255, 255, 255, 0.2)');
+                tblBtn.style.color = f === 'ready' ? '#38bdf8' : (f === 'done' ? '#10b981' : '#fff');
+                tblBtn.style.borderColor = f === 'ready' ? '#38bdf8' : (f === 'done' ? '#10b981' : 'rgba(255, 255, 255, 0.3)');
+            } else {
+                tblBtn.classList.remove('active');
+                tblBtn.style.background = 'transparent';
+                tblBtn.style.color = '#94a3b8';
+                tblBtn.style.borderColor = 'transparent';
+            }
+        }
     });
+
+    // Sync Status column dropdown
+    const colSelect = document.getElementById('vidaStatusColumnSelect');
+    if (colSelect && colSelect.value !== filterType) {
+        colSelect.value = filterType;
+    }
+
     filterVidaTable();
 }
 
@@ -2437,12 +2467,19 @@ function updateVidaFilterCounts() {
             readyCount++;
         }
     });
-    const elAll = document.getElementById('cntVidaAll');
-    const elReady = document.getElementById('cntVidaReady');
-    const elDone = document.getElementById('cntVidaDone');
-    if (elAll) elAll.textContent = allCount;
-    if (elReady) elReady.textContent = readyCount;
-    if (elDone) elDone.textContent = doneCount;
+
+    ['cntVidaAll', 'tableCntAll'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = allCount;
+    });
+    ['cntVidaReady', 'tableCntReady', 'quickCntReady'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = readyCount;
+    });
+    ['cntVidaDone', 'tableCntDone', 'quickCntDone'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = doneCount;
+    });
 }
 
 function filterVidaTable() {

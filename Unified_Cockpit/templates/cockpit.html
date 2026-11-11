@@ -1323,6 +1323,8 @@
                         <input type="text" id="vidaSerialInput" class="cockpit-input" style="width: 130px; text-align: center; font-weight: 700; color: #fb923c; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(249, 115, 22, 0.4); border-radius: 6px; padding: 5px 8px; font-size: 12px;" value="1" placeholder="e.g. 1 or 1-68" oninput="onVidaSerialInputChanged(this.value)">
                         <button type="button" class="btn-micro" onclick="selectVidaQuick('1')" title="Select first record">1</button>
                         <button type="button" class="btn-micro" onclick="selectVidaQuick('all')" title="Select all 68 records">All</button>
+                        <button type="button" class="btn-micro" onclick="selectVidaQuick('ready')" title="Select all Ready records" style="border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;">Ready (<span id="quickCntReady">41</span>)</button>
+                        <button type="button" class="btn-micro" onclick="selectVidaQuick('done')" title="Select all Done records" style="border-color: rgba(16, 185, 129, 0.4); color: #10b981;">Done (<span id="quickCntDone">27</span>)</button>
                         <button type="button" class="btn-micro" onclick="selectVidaQuick('clear')" title="Clear selection">Clear</button>
                         <span id="vidaSelectedBadge" style="background: rgba(249, 115, 22, 0.15); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.3); border-radius: 12px; padding: 3px 10px; font-size: 11.5px; font-weight: 700;">
                             1 Selected
@@ -1376,6 +1378,14 @@
                             Search by VIN Number, update Customer Email, update Mobile Number, and mark Is Subscriber to Yes
                         </div>
                     </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 11.5px; color: #94a3b8; font-weight: 600;">List Filter:</span>
+                        <div class="filter-pill-group" style="display: flex; gap: 4px; background: rgba(15, 23, 42, 0.85); padding: 3px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.1);">
+                            <button type="button" id="tableFilterAll" class="pill-btn active" onclick="setVidaStatusFilter('all')" style="font-size: 11px; padding: 3px 9px;">All (<span id="tableCntAll">68</span>)</button>
+                            <button type="button" id="tableFilterReady" class="pill-btn" onclick="setVidaStatusFilter('ready')" style="font-size: 11px; padding: 3px 9px; color: #38bdf8;">Ready (<span id="tableCntReady">41</span>)</button>
+                            <button type="button" id="tableFilterDone" class="pill-btn" onclick="setVidaStatusFilter('done')" style="font-size: 11px; padding: 3px 9px; color: #10b981;">Done (<span id="tableCntDone">27</span>)</button>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="card-body" style="flex: 1; overflow-y: auto; padding: 0;">
@@ -1390,7 +1400,16 @@
                                 <th style="padding: 10px 8px;">Customer Email</th>
                                 <th style="padding: 10px 8px;">Customer / Display Name</th>
                                 <th style="padding: 10px 8px;">Mobile Number</th>
-                                <th style="width: 75px; text-align: center; padding: 10px 8px;">Status</th>
+                                <th style="width: 110px; text-align: center; padding: 10px 6px;">
+                                    <div style="display: inline-flex; align-items: center; gap: 4px; justify-content: center;">
+                                        <span>Status</span>
+                                        <select id="vidaStatusColumnSelect" onchange="setVidaStatusFilter(this.value)" title="Filter list by Status" style="background: rgba(15, 23, 42, 0.95); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 4px; font-size: 10.5px; padding: 1px 4px; cursor: pointer; outline: none;">
+                                            <option value="all">All</option>
+                                            <option value="ready">Ready</option>
+                                            <option value="done">Done</option>
+                                        </select>
+                                    </div>
+                                </th>
                                 <th style="width: 75px; text-align: center; padding: 10px 8px;">Proof</th>
                                 <th style="width: 50px; text-align: center; padding: 10px 8px;">Run</th>
                             </tr>
