@@ -1421,7 +1421,7 @@ E2E_WORKFLOWS = [
                 "platform": "🌐 Web (Robot)",
                 "summary": "Authenticate into web-chargein.m-devsecops.com with CPO credentials.",
                 "status": "pending",
-                "screenshot": "/reports/e2e_step1/selenium-screenshot-1.png",
+                "screenshot": "",
                 "step_group": 1
             },
             {
@@ -1432,7 +1432,7 @@ E2E_WORKFLOWS = [
                 "platform": "🌐 Web (Robot)",
                 "summary": "Create Community LT station with DLF address, postal code, and 8-decimal coordinates.",
                 "status": "pending",
-                "screenshot": "/reports/e2e_step1/step1_station_record_saved_successfully.png",
+                "screenshot": "",
                 "step_group": 1
             },
             {
@@ -1443,7 +1443,7 @@ E2E_WORKFLOWS = [
                 "platform": "🌐 Web (Robot)",
                 "summary": "Add charger popup modal with dynamic Charger ID (PCS...), auto manufacturer & model.",
                 "status": "pending",
-                "screenshot": "/reports/e2e_step1/step2_charger_record_saved_successfully.png",
+                "screenshot": "",
                 "step_group": 1
             },
             {
@@ -1454,7 +1454,7 @@ E2E_WORKFLOWS = [
                 "platform": "🌐 Web (Robot)",
                 "summary": "Configure Cable format, Type-2 AC connector, 3-Phase AC, 16A, 11kW capacity.",
                 "status": "pending",
-                "screenshot": "/reports/e2e_step1/step2b_connector_record_saved_successfully.png",
+                "screenshot": "",
                 "step_group": 1
             },
             {
@@ -1465,7 +1465,7 @@ E2E_WORKFLOWS = [
                 "platform": "🌐 Web (Robot)",
                 "summary": "Draft Fixed 15.00/kWh tariff and Publish via 'Applicable From Date' modal.",
                 "status": "pending",
-                "screenshot": "/reports/e2e_step1/step3b_price_published_successfully.png",
+                "screenshot": "",
                 "step_group": 1
             },
             {
@@ -1476,7 +1476,7 @@ E2E_WORKFLOWS = [
                 "platform": "🌐 Web (Robot)",
                 "summary": "Configure booking levels and submit 50kW smart load management current.",
                 "status": "pending",
-                "screenshot": "/reports/e2e_step1/station_settings_configured.png",
+                "screenshot": "",
                 "step_group": 1
             },
             {
@@ -1487,7 +1487,7 @@ E2E_WORKFLOWS = [
                 "platform": "🌐 Web (Robot)",
                 "summary": "Verify Upload Photos, Staff Details, Captive, Site Layout, and Audit History tabs.",
                 "status": "pending",
-                "screenshot": "/reports/e2e_step1/audit_history_verified.png",
+                "screenshot": "",
                 "step_group": 1
             },
             {
@@ -1498,7 +1498,7 @@ E2E_WORKFLOWS = [
                 "platform": "🔌 IoT / Simulator",
                 "summary": "Automate TP.OCPP.Simulator.exe: Disconnect, enter Charger ID, Connect, 6x Boot & 6x Heartbeat.",
                 "status": "pending",
-                "screenshot": "/reports/e2e_step1/charger_verified_in_grid.png",
+                "screenshot": "",
                 "step_group": 2
             },
             {
@@ -1509,7 +1509,7 @@ E2E_WORKFLOWS = [
                 "platform": "🌐 Web (Robot)",
                 "summary": "Filter station by name in CMS list, open edit mode, toggle 'Show Station on Map' slider to ON, Submit.",
                 "status": "pending",
-                "screenshot": "/reports/e2e_step3/step3_map_toggle_saved_successfully.png",
+                "screenshot": "",
                 "step_group": 3
             },
             {
@@ -1601,6 +1601,8 @@ def api_e2e_status():
             elif idx in fallback_map and fallback_map[idx].exists():
                 rel_path = fallback_map[idx].relative_to(ROOT_DIR / "automation" / "results").as_posix()
                 s["screenshot"] = f"/reports/{rel_path}"
+            else:
+                s["screenshot"] = ""
 
         # Sync with disk context file
         ctx_file = ROOT_DIR / "e2e_context.json"

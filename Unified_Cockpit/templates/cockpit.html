@@ -467,7 +467,7 @@
                     <div class="mobile-test-item web-test-item" data-id="{{ t.id }}" data-module="{{ t.module | lower }}">
                         <div class="mobile-test-item-main">
                             <label class="chk-wrap">
-                                <input type="checkbox" class="web-chk" value="{{ t.id }}" checked>
+                                <input type="checkbox" class="web-chk web-test-chk" value="{{ t.id }}" checked>
                                 <span class="checkmark"></span>
                             </label>
                             <div class="test-meta" onclick="toggleWebCoverage('{{ t.id }}')" style="cursor: pointer;" title="Click to view test coverage and steps">

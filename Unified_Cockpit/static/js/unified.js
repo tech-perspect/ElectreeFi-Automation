@@ -66,7 +66,7 @@ function setWebHeadless(val) {
 }
 
 async function loadWebTests(client = 'chargein') {
-    const listEl = document.getElementById('webTestsList');
+    const listEl = document.getElementById('webTestsList') || document.getElementById('webTestsContainer');
     if (!listEl) return;
     listEl.innerHTML = '<div class="loading-shimmer">Scanning Robot test suites from D:\\ElectreeFi\\automation\\tests...</div>';
 
@@ -85,7 +85,7 @@ async function loadWebTests(client = 'chargein') {
 }
 
 function renderWebModules(modules) {
-    const listEl = document.getElementById('webTestsList');
+    const listEl = document.getElementById('webTestsList') || document.getElementById('webTestsContainer');
     if (!listEl) return;
     if (!modules || modules.length === 0) {
         listEl.innerHTML = '<div class="term-line dim">No test suites found for this client.</div>';
@@ -131,13 +131,13 @@ function toggleSuiteTests(suiteChk, suiteName) {
 }
 
 function selectAllWebTests(checked) {
-    document.querySelectorAll('.web-suite-chk, .web-test-chk').forEach(chk => chk.checked = checked);
+    document.querySelectorAll('.web-suite-chk, .web-test-chk, .web-chk').forEach(chk => chk.checked = checked);
 }
 
 function selectWebPreset(preset) {
     selectAllWebTests(false);
     const kw = preset.toLowerCase();
-    document.querySelectorAll('.web-test-chk').forEach(chk => {
+    document.querySelectorAll('.web-test-chk, .web-chk').forEach(chk => {
         if (chk.value.toLowerCase().includes(kw) || (chk.getAttribute('data-suite') || '').toLowerCase().includes(kw)) {
             chk.checked = true;
             // Also check parent suite
@@ -151,7 +151,7 @@ function filterWebTests() {
     const q = document.getElementById('webSearchInput').value.toLowerCase();
     document.querySelectorAll('.web-mod-group').forEach(grp => {
         let matchCount = 0;
-        grp.querySelectorAll('.web-test-chk').forEach(tChk => {
+        grp.querySelectorAll('.web-test-chk, .web-chk').forEach(tChk => {
             const matches = tChk.value.toLowerCase().includes(q);
             tChk.parentElement.style.display = matches ? 'flex' : 'none';
             if (matches) matchCount++;
@@ -162,7 +162,9 @@ function filterWebTests() {
 
 async function runWebTests() {
     const selected = [];
-    document.querySelectorAll('.web-test-chk:checked').forEach(c => selected.push(c.value));
+    document.querySelectorAll('.web-test-chk:checked, .web-chk:checked').forEach(c => {
+        if (!selected.includes(c.value)) selected.push(c.value);
+    });
     if (selected.length === 0) {
         alert('Please select at least one web test scenario.');
         return;

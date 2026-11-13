@@ -88,29 +88,31 @@ def mark_user_completed(sno, notes="Record saved successfully.", vin=None, scree
         if os.path.exists(EXCEL_PATH):
             from openpyxl.styles import Font, PatternFill
             wb = openpyxl.load_workbook(EXCEL_PATH)
-            sheet = wb.active
+            try:
+                sheet = wb.active
+                row_idx = target_excel_row
+                if not row_idx and vin:
+                    for r in range(2, sheet.max_row + 1):
+                        if str(sheet.cell(r, 6).value or "").strip().lower() == vin.strip().lower():
+                            row_idx = r
+                            break
 
-            row_idx = target_excel_row
-            if not row_idx and vin:
-                for r in range(2, sheet.max_row + 1):
-                    if str(sheet.cell(r, 6).value or "").strip().lower() == vin.strip().lower():
-                        row_idx = r
-                        break
+                if row_idx and row_idx <= sheet.max_row:
+                    # Column 17: VIN Subscription Status
+                    c17 = sheet.cell(row=row_idx, column=17)
+                    c17.value = "Subscribed"
+                    c17.font = Font(name="Arial", size=10, bold=True, color="276A3C")
+                    c17.fill = PatternFill(start_color="E2F0D9", end_color="E2F0D9", fill_type="solid")
 
-            if row_idx and row_idx <= sheet.max_row:
-                # Column 17: VIN Subscription Status
-                c17 = sheet.cell(row=row_idx, column=17)
-                c17.value = "Subscribed"
-                c17.font = Font(name="Arial", size=10, bold=True, color="276A3C")
-                c17.fill = PatternFill(start_color="E2F0D9", end_color="E2F0D9", fill_type="solid")
+                    # Column 18: Subscribed On
+                    c18 = sheet.cell(row=row_idx, column=18)
+                    c18.value = time.strftime("%Y-%m-%d %H:%M:%S")
+                    c18.font = Font(name="Arial", size=10)
 
-                # Column 18: Subscribed On
-                c18 = sheet.cell(row=row_idx, column=18)
-                c18.value = time.strftime("%Y-%m-%d %H:%M:%S")
-                c18.font = Font(name="Arial", size=10)
-
-                wb.save(EXCEL_PATH)
-                print(f"[EXCEL] Row {row_idx} (VIN: {vin}) marked Subscribed in {EXCEL_PATH}")
+                    wb.save(EXCEL_PATH)
+                    print(f"[EXCEL] Row {row_idx} (VIN: {vin}) marked Subscribed in {EXCEL_PATH}")
+            finally:
+                wb.close()
     except Exception as ex:
         print(f"[WARN] Could not sync Excel for S.No {sno} / VIN {vin}: {ex}")
 
@@ -128,18 +130,21 @@ def reset_all_records():
     try:
         if os.path.exists(EXCEL_PATH):
             wb = openpyxl.load_workbook(EXCEL_PATH)
-            sheet = wb.active
-            cleared_cnt = 0
-            for r in range(2, sheet.max_row + 1):
-                c17 = sheet.cell(row=r, column=17)
-                c18 = sheet.cell(row=r, column=18)
-                if c17.value is not None or c18.value is not None:
-                    c17.value = None
-                    c18.value = None
-                    cleared_cnt += 1
-            if cleared_cnt > 0:
-                wb.save(EXCEL_PATH)
-                print(f"[RESET] Cleared subscription status for {cleared_cnt} rows in {EXCEL_PATH}")
+            try:
+                sheet = wb.active
+                cleared_cnt = 0
+                for r in range(2, sheet.max_row + 1):
+                    c17 = sheet.cell(row=r, column=17)
+                    c18 = sheet.cell(row=r, column=18)
+                    if c17.value is not None or c18.value is not None:
+                        c17.value = None
+                        c18.value = None
+                        cleared_cnt += 1
+                if cleared_cnt > 0:
+                    wb.save(EXCEL_PATH)
+                    print(f"[RESET] Cleared subscription status for {cleared_cnt} rows in {EXCEL_PATH}")
+            finally:
+                wb.close()
     except Exception as ex:
         print(f"[WARN] Notice resetting Excel columns (file may be open): {ex}")
 
@@ -159,66 +164,68 @@ def load_excel_records(force_reload=False):
 
     completed = get_completed_users()
     wb = openpyxl.load_workbook(EXCEL_PATH, read_only=True)
-    sheet = wb.active
     records = []
     seq_sno = 1
+    try:
+        sheet = wb.active
+        for row_idx, row in enumerate(sheet.iter_rows(values_only=True), start=1):
+            if row_idx == 1:
+                continue
+            vin = str(row[5] or "").strip()
+            email = str(row[7] or "").strip()
 
-    for row_idx, row in enumerate(sheet.iter_rows(values_only=True), start=1):
-        if row_idx == 1:
-            continue
-        vin = str(row[5] or "").strip()
-        email = str(row[7] or "").strip()
+            raw_phone = row[6]
+            if isinstance(raw_phone, (int, float)):
+                phone = str(int(raw_phone)).strip()
+            elif raw_phone:
+                phone = str(raw_phone).strip()
+                if phone.endswith(".0"):
+                    phone = phone[:-2]
+            else:
+                phone = ""
 
-        raw_phone = row[6]
-        if isinstance(raw_phone, (int, float)):
-            phone = str(int(raw_phone)).strip()
-        elif raw_phone:
-            phone = str(raw_phone).strip()
-            if phone.endswith(".0"):
-                phone = phone[:-2]
-        else:
-            phone = ""
+            model = str(row[8] or "").strip()
+            days = str(row[9] or "").strip()
+            customer_name = str(row[4] or "").strip()
+            sub_status = str(row[16] or "").strip() if len(row) > 16 else ""
 
-        model = str(row[8] or "").strip()
-        days = str(row[9] or "").strip()
-        customer_name = str(row[4] or "").strip()
-        sub_status = str(row[16] or "").strip() if len(row) > 16 else ""
+            if not vin and not email:
+                continue
 
-        if not vin and not email:
-            continue
+            username = clean_username_for_display(email, customer_name)
+            status = "READY"
+            updated_at = None
+            screenshot = None
 
-        username = clean_username_for_display(email, customer_name)
-        status = "READY"
-        updated_at = None
-        screenshot = None
+            if str(seq_sno) in completed:
+                status = completed[str(seq_sno)].get("status", "DONE")
+                updated_at = completed[str(seq_sno)].get("updated_at")
+                screenshot = completed[str(seq_sno)].get("screenshot")
+            elif vin in completed:
+                status = completed[vin].get("status", "DONE")
+                updated_at = completed[vin].get("updated_at")
+                screenshot = completed[vin].get("screenshot")
+            elif sub_status.lower() in ["subscribed", "done"]:
+                status = "DONE"
 
-        if str(seq_sno) in completed:
-            status = completed[str(seq_sno)].get("status", "DONE")
-            updated_at = completed[str(seq_sno)].get("updated_at")
-            screenshot = completed[str(seq_sno)].get("screenshot")
-        elif vin in completed:
-            status = completed[vin].get("status", "DONE")
-            updated_at = completed[vin].get("updated_at")
-            screenshot = completed[vin].get("screenshot")
-        elif sub_status.lower() in ["subscribed", "done"]:
-            status = "DONE"
-
-        records.append({
-            "sno": seq_sno,
-            "excel_row": row_idx,
-            "vin": vin,
-            "email": email,
-            "username": username,
-            "phone": phone,
-            "model": model,
-            "days": days,
-            "customer_name": customer_name,
-            "cms_update": sub_status,
-            "status": status,
-            "updated_at": updated_at,
-            "screenshot": screenshot
-        })
-        seq_sno += 1
+            records.append({
+                "sno": seq_sno,
+                "excel_row": row_idx,
+                "vin": vin,
+                "email": email,
+                "username": username,
+                "phone": phone,
+                "model": model,
+                "days": days,
+                "customer_name": customer_name,
+                "cms_update": sub_status,
+                "status": status,
+                "updated_at": updated_at,
+                "screenshot": screenshot
+            })
+            seq_sno += 1
+    finally:
+        wb.close()
 
     _cached_excel_data = records
     _cached_excel_mtime = current_mtime

@@ -73,3 +73,9 @@ def get_mobile_credentials(platform="android"):
     cfg = load_env_config()
     apps = cfg.get("mobile_apps", {})
     return apps.get(platform, {})
+
+def get_active_mobile_platform():
+    cfg = load_env_config()
+    return cfg.get("active_mobile_platform", "android")
+
+get_active_web_environment = get_active_web_env
