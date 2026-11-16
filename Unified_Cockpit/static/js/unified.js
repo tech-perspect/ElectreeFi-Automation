@@ -53,6 +53,10 @@ function switchTab(tabId) {
 // ==============================================================================
 function selectWebClient(clientKey) {
     activeWebClient = clientKey
+    const sel = document.getElementById('webClientSelect')
+    if (sel && sel.value !== clientKey) {
+        sel.value = clientKey
+    }
     document.querySelectorAll('#webClientChips .chip-btn').forEach(btn => {
         const matches = (btn.getAttribute('data-client') === clientKey) || btn.textContent.toLowerCase().includes(clientKey)
         btn.classList.toggle('active', matches)
@@ -63,10 +67,20 @@ function selectWebClient(clientKey) {
     loadWebTests(clientKey)
 }
 
+function onWebBrowserChange(val) {
+    setWebHeadless(val === 'headless')
+}
+
 function setWebHeadless(val) {
-    webHeadless = val;
-    document.getElementById('btnWebHeadless').classList.toggle('active', val);
-    document.getElementById('btnWebVisible').classList.toggle('active', !val);
+    webHeadless = val
+    const bSel = document.getElementById('webBrowserSelect')
+    if (bSel) {
+        bSel.value = val ? 'headless' : 'chrome'
+    }
+    const bHead = document.getElementById('btnWebHeadless')
+    const bVis = document.getElementById('btnWebVisible')
+    if (bHead) bHead.classList.toggle('active', val)
+    if (bVis) bVis.classList.toggle('active', !val)
 }
 
 async function loadWebTests(client = 'chargein') {
@@ -78,9 +92,13 @@ async function loadWebTests(client = 'chargein') {
         const res = await fetch(`/api/web/tests?client=${client}`);
         const data = await res.json();
         currentWebModules = data.modules || [];
-        const badge = document.getElementById('webCountBadge');
-        if (badge && (!badge.textContent || badge.textContent === '0')) {
-            badge.textContent = data.total_tests || 0;
+        const badge = document.getElementById('webCountBadge')
+        if (badge) {
+            badge.textContent = data.total_tests || 0
+        }
+        const modBadge = document.getElementById('webModuleCountBadge')
+        if (modBadge) {
+            modBadge.textContent = (data.total_tests || 0) + ' Tests'
         }
         renderWebModules(currentWebModules);
     } catch (e) {

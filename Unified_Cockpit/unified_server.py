@@ -2261,15 +2261,37 @@ def runner_view():
 
 if __name__ == "__main__":
     def find_open_port(preferred):
-        import socket
-        for p in [preferred, 5051, 5052, 5055]:
-            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        import socket, threading, time
+        def check_port_working(p):
+            accepted = [False]
+            def _srv():
+                try:
+                    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                    s.bind(('127.0.0.1', p))
+                    s.listen(1)
+                    s.settimeout(0.5)
+                    conn, _ = s.accept()
+                    accepted[0] = True
+                    conn.close()
+                    s.close()
+                except Exception:
+                    pass
+            th = threading.Thread(target=_srv, daemon=True)
+            th.start()
+            time.sleep(0.05)
             try:
-                sock.bind(('127.0.0.1', p))
-                sock.close()
-                return p
+                cli = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                cli.settimeout(0.5)
+                cli.connect(('127.0.0.1', p))
+                cli.close()
             except Exception:
                 pass
+            th.join(timeout=0.6)
+            return accepted[0]
+
+        for p in [preferred, 5051, 5052, 5055]:
+            if check_port_working(p):
+                return p
         return preferred
 
     preferred_port = int(os.environ.get("RUNNER_PORT", 5050))

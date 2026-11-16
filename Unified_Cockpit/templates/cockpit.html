@@ -379,23 +379,11 @@
 <main class="tab-content" id="tabContent-web">
         <!-- Client & Env Selector Bar -->
         <section class="toolbar-strip">
+            <!-- 1. Env. (Dropdown with data) -->
             <div class="strip-group">
-                <label class="strip-lbl">Client Portal</label>
-                <div class="client-chips" id="webClientChips">
-                    {% for key, c in web_clients.items() %}
-                    <button class="chip-btn {% if key == 'chargein' or loop.first %}active{% endif %}" data-client="{{ key }}" onclick="selectWebClient('{{ key }}')">
-                        {{ c.name }}{% if c.has_captcha %} <span class="badge-recaptcha">[reCAPTCHA]</span>{% elif c.has_captcha is defined and not c.has_captcha %} <span class="badge-direct">[Direct Login]</span>{% endif %}
-                    </button>
-                    {% endfor %}
-                </div>
-            </div>
-
-            <div class="strip-divider"></div>
-
-            <div class="strip-group">
-                <label class="strip-lbl">Environment</label>
+                <label class="strip-lbl" for="webEnvSelect">Env.</label>
                 <div style="display: flex; align-items: center; gap: 6px;">
-                    <select id="webEnvSelect" class="cockpit-select">
+                    <select id="webEnvSelect" class="cockpit-select custom-cockpit-select" style="min-width: 140px">
                         <option value="Staging" selected>Staging</option>
                         <option value="Production">Production</option>
                         <option value="Dev">Development (QA)</option>
@@ -404,16 +392,34 @@
                 </div>
             </div>
 
+            <div class="strip-divider"></div>
+
+            <!-- 2. Client Portal (Dropdown with data) -->
             <div class="strip-group">
-                <label class="strip-lbl">Browser</label>
-                <div class="toggle-pill-group">
-                    <button class="pill-btn active" id="btnWebHeadless" onclick="setWebHeadless(true)">Headless</button>
-                    <button class="pill-btn" id="btnWebVisible" onclick="setWebHeadless(false)">Chrome</button>
-                </div>
+                <label class="strip-lbl" for="webClientSelect">Client Portal</label>
+                <select id="webClientSelect" class="cockpit-select custom-cockpit-select" onchange="selectWebClient(this.value)" style="min-width: 250px">
+                    <option value="electreefi">ElectreeFi</option>
+                    <option value="chargein" selected>Mahindra(Charge_IN)</option>
+                    <option value="vida">VIDA</option>
+                    <option value="evuat">EV_UAT(Kubernetes Staging)</option>
+                    <option value="eks_staging">EKS Staging (emonitoring)</option>
+                </select>
             </div>
 
             <div class="strip-divider"></div>
 
+            <!-- 3. Browser (Dropdown for Headless and Chrome) -->
+            <div class="strip-group">
+                <label class="strip-lbl" for="webBrowserSelect">Browser</label>
+                <select id="webBrowserSelect" class="cockpit-select custom-cockpit-select" onchange="onWebBrowserChange(this.value)" style="min-width: 170px">
+                    <option value="headless">Headless</option>
+                    <option value="chrome" selected>Chrome</option>
+                </select>
+            </div>
+
+            <div class="strip-divider"></div>
+
+            <!-- 4. Module Filter (Dropdown with data) -->
             <div class="strip-group">
                 <label class="strip-lbl" for="webModuleSelect">Module Filter</label>
                 <div class="module-select-wrap" style="display: flex; align-items: center; gap: 8px;">
