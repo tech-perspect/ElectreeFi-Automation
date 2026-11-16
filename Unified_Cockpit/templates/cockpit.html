@@ -470,8 +470,11 @@
                         <span class="icon">🔍</span>
                         <input type="text" id="webSearchInput" placeholder="Search web CMS test cases..." oninput="filterWebCards()">
                     </div>
-                    <button class="btn-sm" onclick="selectAllWebTests(true)">☑️ Select All</button>
-                    <button class="btn-sm" onclick="selectAllWebTests(false)">⬜ Unselect All</button>
+                    <label class="chk-wrap master-select-all-wrap" title="Click to select or unselect all test cases" style="display: inline-flex; align-items: center; gap: 7px; margin-right: 8px; margin-left: 4px; cursor: pointer; color: #f1f5f9; font-size: 12.5px; font-weight: 700; user-select: none;">
+                        <input type="checkbox" id="masterWebSelectAll" class="web-chk" checked onchange="selectAllWebTests(this.checked)">
+                        <span class="checkmark"></span>
+                        <span id="masterWebSelectAllLabel">Select All</span>
+                    </label>
                     <button class="btn-sm" onclick="toggleAllWebCoverage(true)" title="Expand all test case details">👁️ Expand All</button>
                     <button class="btn-sm" onclick="toggleAllWebCoverage(false)" title="Collapse all test case details">Collapse</button>
                 </div>
@@ -1610,7 +1613,7 @@
                             <span>User ID / Username</span>
                             <span class="required-asterisk">*</span>
                         </label>
-                        <input type="text" id="cfgWebUserId" class="env-cfg-input" placeholder="AnupAdmin">
+                        <input type="text" id="cfgWebUserId" class="env-cfg-input" placeholder="AnupAdmin" autocomplete="off" data-lpignore="true" data-form-type="other">
                         <div class="field-hint">Portal login username or staff ID</div>
                     </div>
 
@@ -1620,7 +1623,7 @@
                             <span class="required-asterisk">*</span>
                         </label>
                         <div class="password-input-wrap">
-                            <input type="password" id="cfgWebPassword" class="env-cfg-input" placeholder="Enter password">
+                            <input type="text" id="cfgWebPassword" class="env-cfg-input" placeholder="Enter password" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" style="-webkit-text-security: disc;">
                             <button type="button" class="btn-pwd-toggle" onclick="togglePasswordVisibility('cfgWebPassword', this)">👁️</button>
                         </div>
                         <div class="field-hint">Account password for portal authentication</div>
@@ -1656,7 +1659,7 @@
                             <span>Login Mobile Number</span>
                             <span class="required-asterisk">*</span>
                         </label>
-                        <input type="text" id="cfgMobLoginNumber" class="env-cfg-input" placeholder="e.g. 8824444866">
+                        <input type="text" id="cfgMobLoginNumber" class="env-cfg-input" placeholder="e.g. 8824444866" autocomplete="off" data-lpignore="true" data-form-type="other">
                         <div class="field-hint">Registered phone number for mobile app sign-in</div>
                     </div>
 
@@ -1666,7 +1669,7 @@
                             <span class="required-asterisk">*</span>
                         </label>
                         <div class="password-input-wrap">
-                            <input type="password" id="cfgMobLoginPin" class="env-cfg-input" placeholder="e.g. 1234 or 2233">
+                            <input type="text" id="cfgMobLoginPin" class="env-cfg-input" placeholder="e.g. 1234 or 2233" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" style="-webkit-text-security: disc;">
                             <button type="button" class="btn-pwd-toggle" onclick="togglePasswordVisibility('cfgMobLoginPin', this)">👁️</button>
                         </div>
                         <div class="field-hint">4 or 6 digit authorization PIN for mobile app</div>

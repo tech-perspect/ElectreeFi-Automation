@@ -109,23 +109,29 @@ async function loadWebTests(client = 'chargein') {
     }
 }
 
+function getWebSuiteCategory(suiteName) {
+    const s = (suiteName || '').toLowerCase().replace(/_/g, ' ');
+    if (s.includes('login') || s.includes('auth')) return 'login';
+    if (s.includes('alert')) return 'alert';
+    if (s.includes('energy') || s.includes('meter')) return 'energy';
+    if (s.includes('pos') || s.includes('rfid')) return 'pos';
+    if (s.includes('end user edit') || s.includes('corporate') || s.includes('cms admin')) return 'corporate';
+    if (s.includes('menu') || s.includes('navigation') || s.includes('link')) return 'menu';
+    if (s.includes('smoke')) return 'smoke';
+    if (s.includes('station') || s.includes('charger') || s.includes('onboarding') || s.includes('toggle') || s.includes('deletion')) return 'station';
+    return 'other';
+}
+
 function updateWebModuleDropdown(modules, totalTests) {
     const sel = document.getElementById('webModuleSelect');
     if (!sel) return;
     const counts = { all: totalTests || 0, login: 0, station: 0, alert: 0, energy: 0, pos: 0, corporate: 0, menu: 0, smoke: 0 };
     (modules || []).forEach(mod => {
-        const mName = (mod.name || '').toLowerCase();
-        (mod.tests || []).forEach(t => {
-            const tName = (t.name || '').toLowerCase();
-            if (mName.includes('login') || tName.includes('login') || tName.includes('auth')) counts.login++;
-            if (mName.includes('station') || mName.includes('charger') || mName.includes('onboarding') || tName.includes('station') || tName.includes('charger')) counts.station++;
-            if (mName.includes('alert') || tName.includes('alert')) counts.alert++;
-            if (mName.includes('energy') || mName.includes('meter') || tName.includes('energy')) counts.energy++;
-            if (mName.includes('pos') || mName.includes('rfid') || tName.includes('pos')) counts.pos++;
-            if (mName.includes('user') || mName.includes('edit') || mName.includes('corporate') || mName.includes('cms')) counts.corporate++;
-            if (mName.includes('menu') || mName.includes('link') || tName.includes('menu')) counts.menu++;
-            if (mName.includes('smoke') || tName.includes('smoke')) counts.smoke++;
-        });
+        const cat = getWebSuiteCategory(mod.name || mod.module_name || '');
+        const n = (mod.tests || []).length;
+        if (counts.hasOwnProperty(cat)) {
+            counts[cat] += n;
+        }
     });
 
     const optMap = {
@@ -161,12 +167,13 @@ function renderWebModules(modules) {
         const modName = mod.module_name || mod.name || 'Test Module';
         const modIcon = mod.icon || '📁';
         const modKey = modName.toLowerCase();
+        const modCat = getWebSuiteCategory(modName);
 
         html += `
-        <div class="web-mod-group" data-module="${modKey}" style="margin-bottom: 12px; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 8px; padding: 10px;">
+        <div class="web-mod-group" data-module="${modKey}" data-category="${modCat}" style="margin-bottom: 12px; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 8px; padding: 10px;">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.06);">
                 <label style="font-weight: 700; color: #38bdf8; font-size: 13.5px; display: flex; align-items: center; gap: 8px; cursor: pointer;">
-                    <input type="checkbox" class="web-suite-chk" data-suite="${modName}" onchange="toggleSuiteTests(this, '${modName}')" checked>
+                    <input type="checkbox" class="web-suite-chk" data-suite="${modName}" data-category="${modCat}" onchange="toggleSuiteTests(this, '${modName}')" checked>
                     <span>${modIcon} ${modName}</span>
                     <span style="font-size: 11px; background: rgba(56, 189, 248, 0.15); color: #7dd3fc; padding: 2px 8px; border-radius: 10px;">${tests.length}</span>
                 </label>
@@ -187,10 +194,10 @@ function renderWebModules(modules) {
             const tags = t.tags || [];
 
             html += `
-                <div class="mobile-test-item web-test-item" data-id="${tId}" data-module="${modKey}" style="border: 1px solid rgba(255,255,255,0.06); border-radius: 6px; background: rgba(10, 15, 29, 0.55); transition: background 0.15s ease;">
+                <div class="mobile-test-item web-test-item" data-id="${tId}" data-module="${modKey}" data-category="${modCat}" style="border: 1px solid rgba(255,255,255,0.06); border-radius: 6px; background: rgba(10, 15, 29, 0.55); transition: background 0.15s ease;">
                     <div class="mobile-test-item-main" onclick="toggleWebCoverage('${tId}')" style="cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; gap: 10px;">
                         <label class="chk-wrap" onclick="event.stopPropagation()" style="margin: 0; display: flex; align-items: center; cursor: pointer;">
-                            <input type="checkbox" class="web-chk web-test-chk" data-suite="${modName}" value="${testName}" checked onchange="updateWebSelectedCount()">
+                            <input type="checkbox" class="web-chk web-test-chk" data-suite="${modName}" data-category="${modCat}" value="${testName}" checked onchange="updateWebSelectedCount()">
                             <span class="checkmark"></span>
                         </label>
                         <div class="test-meta" style="flex: 1; min-width: 0;">
@@ -265,6 +272,10 @@ function toggleSuiteTests(suiteChk, suiteName) {
 }
 
 function selectAllWebTests(checked) {
+    const masterChk = document.getElementById('masterWebSelectAll');
+    if (masterChk && masterChk.checked !== checked) {
+        masterChk.checked = checked;
+    }
     document.querySelectorAll('.web-mod-group').forEach(grp => {
         if (grp.style.display !== 'none') {
             const suiteChk = grp.querySelector('.web-suite-chk');
@@ -288,9 +299,26 @@ function selectAllWebTests(checked) {
 
 function updateWebSelectedCount() {
     let count = 0;
-    document.querySelectorAll('.web-test-chk:checked').forEach(() => count++);
+    let visibleTotal = 0;
+    document.querySelectorAll('.web-mod-group').forEach(grp => {
+        if (grp.style.display !== 'none') {
+            grp.querySelectorAll('.web-test-chk').forEach(chk => {
+                const item = chk.closest('.web-test-item');
+                if (!item || item.style.display !== 'none') {
+                    visibleTotal++;
+                    if (chk.checked) count++;
+                }
+            });
+        }
+    });
     const metricQueued = document.getElementById('webMetricQueued');
     if (metricQueued) metricQueued.textContent = count;
+
+    const masterChk = document.getElementById('masterWebSelectAll');
+    if (masterChk) {
+        masterChk.checked = (visibleTotal > 0 && count === visibleTotal);
+        masterChk.indeterminate = (count > 0 && count < visibleTotal);
+    }
 }
 
 function selectWebPreset(preset) {
@@ -748,8 +776,8 @@ function filterWebCategory(cat) {
     const groups = document.querySelectorAll('.web-mod-group');
     if (groups.length === 0) {
         document.querySelectorAll('.web-test-item').forEach(item => {
-            const mod = (item.getAttribute('data-module') || '').toLowerCase();
-            let matches = (cat === 'all') || mod.includes(cat);
+            const itemCat = item.getAttribute('data-category') || getWebSuiteCategory(item.getAttribute('data-module') || '');
+            const matches = (cat === 'all' || itemCat === cat);
             item.style.display = matches ? 'block' : 'none';
             const chk = item.querySelector('.web-chk, .web-test-chk');
             if (chk) chk.checked = matches;
@@ -757,49 +785,20 @@ function filterWebCategory(cat) {
         });
     } else {
         groups.forEach(group => {
-            const modKey = (group.getAttribute('data-module') || '').toLowerCase();
-            const suiteName = (group.querySelector('.web-suite-chk')?.getAttribute('data-suite') || '').toLowerCase();
-            let groupVisible = 0;
+            const suiteName = (group.querySelector('.web-suite-chk')?.getAttribute('data-suite') || group.getAttribute('data-module') || '');
+            const groupCat = group.getAttribute('data-category') || getWebSuiteCategory(suiteName);
+            const matches = (cat === 'all' || groupCat === cat);
+
+            group.style.display = matches ? 'block' : 'none';
+            const suiteChk = group.querySelector('.web-suite-chk');
+            if (suiteChk) suiteChk.checked = matches;
 
             group.querySelectorAll('.web-test-item').forEach(item => {
-                const itemMod = (item.getAttribute('data-module') || modKey).toLowerCase();
-                const title = (item.querySelector('.test-title')?.textContent || '').toLowerCase();
-                let matches = false;
-
-                if (cat === 'all') {
-                    matches = true;
-                } else if (cat === 'login') {
-                    matches = itemMod.includes('login') || itemMod.includes('auth') || title.includes('login') || suiteName.includes('login');
-                } else if (cat === 'station') {
-                    matches = itemMod.includes('station') || itemMod.includes('charger') || itemMod.includes('onboarding') || title.includes('station') || title.includes('charger') || suiteName.includes('station') || suiteName.includes('charger') || suiteName.includes('onboarding');
-                } else if (cat === 'alert') {
-                    matches = itemMod.includes('alert') || title.includes('alert') || suiteName.includes('alert');
-                } else if (cat === 'energy') {
-                    matches = itemMod.includes('energy') || itemMod.includes('meter') || title.includes('energy') || suiteName.includes('energy');
-                } else if (cat === 'pos') {
-                    matches = itemMod.includes('pos') || itemMod.includes('rfid') || title.includes('pos') || suiteName.includes('pos');
-                } else if (cat === 'corporate') {
-                    matches = itemMod.includes('corporate') || itemMod.includes('cms') || itemMod.includes('user') || itemMod.includes('edit') || title.includes('user') || suiteName.includes('user') || suiteName.includes('corporate');
-                } else if (cat === 'menu') {
-                    matches = itemMod.includes('menu') || itemMod.includes('link') || itemMod.includes('navigation') || title.includes('menu') || suiteName.includes('menu');
-                } else if (cat === 'smoke') {
-                    matches = itemMod.includes('smoke') || title.includes('smoke') || suiteName.includes('smoke');
-                } else {
-                    matches = itemMod.includes(cat) || title.includes(cat) || suiteName.includes(cat);
-                }
-
                 item.style.display = matches ? 'block' : 'none';
                 const chk = item.querySelector('.web-chk, .web-test-chk');
                 if (chk) chk.checked = matches;
-                if (matches) {
-                    groupVisible++;
-                    totalVisible++;
-                }
+                if (matches) totalVisible++;
             });
-
-            group.style.display = (groupVisible > 0 || cat === 'all') ? 'block' : 'none';
-            const suiteChk = group.querySelector('.web-suite-chk');
-            if (suiteChk) suiteChk.checked = (groupVisible > 0);
         });
     }
 
@@ -3210,8 +3209,11 @@ async function openEnvConfigModal(targetKey) {
 }
 
 function closeEnvConfigModal(event) {
-    if (event && event.target && event.target.id !== 'envConfigModalOverlay' && !event.target.classList.contains('modal-close')) {
+    if (event && event.target && event.target.id !== 'envConfigModalOverlay' && !event.target.classList.contains('modal-close') && !event.target.classList.contains('btn-secondary')) {
         return
+    }
+    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur()
     }
     const modal = document.getElementById('envConfigModalOverlay')
     if (modal) modal.style.display = 'none'
@@ -3275,12 +3277,15 @@ function onModalMobilePlatformChanged(platform) {
 function togglePasswordVisibility(inputId, btn) {
     const el = document.getElementById(inputId)
     if (!el) return
-    if (el.type === 'password') {
+    const isMasked = (el.style.webkitTextSecurity === 'disc' || el.type === 'password')
+    if (isMasked) {
+        el.style.webkitTextSecurity = 'none'
         el.type = 'text'
-        btn.textContent = '🔒'
+        if (btn) btn.textContent = '🔒'
     } else {
-        el.type = 'password'
-        btn.textContent = '👁️'
+        el.style.webkitTextSecurity = 'disc'
+        el.type = 'text'
+        if (btn) btn.textContent = '👁️'
     }
 }
 
