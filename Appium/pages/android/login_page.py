@@ -5,38 +5,54 @@ from pages.base_page import BasePage
 class LoginPage(BasePage):
     """Page Object for ElectreeFi / Charge_IN Android Login Screen."""
 
-    # Language selection & Onboarding prompts
-    LANG_ENGLISH = (AppiumBy.XPATH, "//*[@resource-id='com.electreefi.techperspect:id/english_constrate_ly' or contains(@text, 'English')]")
-    LANG_SUBMIT_BTN = (AppiumBy.XPATH, "//*[@resource-id='com.electreefi.techperspect:id/submitLanguageSelect' or @resource-id='com.electreefi.techperspect:id/get_started_btn']")
-    INTRO_SKIP_BTN = (AppiumBy.XPATH, "//*[@resource-id='com.electreefi.techperspect:id/skip' or @text='Skip']")
-    GOOGLE_CANCEL_BTN = (AppiumBy.ID, "com.google.android.gms:id/cancel")
+    # Language selection and Onboarding prompts
+    LANG_ENGLISH = (AppiumBy.XPATH, "//*[contains(@resource-id, 'english_constrate_ly') or contains(@text, 'English')]")
+    LANG_SUBMIT_BTN = (AppiumBy.XPATH, "//*[contains(@resource-id, 'submitLanguageSelect') or contains(@resource-id, 'get_started_btn') or @text='Continue' or @text='Get Started']")
+    INTRO_SKIP_BTN = (AppiumBy.XPATH, "//*[contains(@resource-id, 'skip') or @text='Skip' or @content-desc='Skip']")
+    GOOGLE_CANCEL_BTN = (AppiumBy.XPATH, "//*[contains(@resource-id, 'cancel') or @text='Cancel' or @text='NONE OF THE ABOVE']")
 
     # Android OS Permission Handlers
-    PERMISSION_WHILE_USING = (AppiumBy.ID, "com.android.permissioncontroller:id/permission_allow_foreground_only_button")
-    PERMISSION_ONE_TIME = (AppiumBy.ID, "com.android.permissioncontroller:id/permission_allow_one_time_button")
-    PERMISSION_ALLOW = (AppiumBy.ID, "com.android.permissioncontroller:id/permission_allow_button")
-    PERMISSION_DENY = (AppiumBy.ID, "com.android.permissioncontroller:id/permission_deny_button")
+    PERMISSION_WHILE_USING = (AppiumBy.XPATH, "//*[contains(@resource-id, 'permission_allow_foreground_only_button') or contains(@text, 'While using')]")
+    PERMISSION_ONE_TIME = (AppiumBy.XPATH, "//*[contains(@resource-id, 'permission_allow_one_time_button') or contains(@text, 'Only this time')]")
+    PERMISSION_ALLOW = (AppiumBy.XPATH, "//*[contains(@resource-id, 'permission_allow_button') or contains(@text, 'Allow')]")
+    PERMISSION_DENY = (AppiumBy.XPATH, "//*[contains(@resource-id, 'permission_deny_button') or contains(@text, 'Don') or contains(@text, 'Deny')]")
 
     # Personal Information consent modal
-    INFO_ACCEPT_BTN = (AppiumBy.ID, "com.electreefi.techperspect:id/accept_btn")
-    INFO_REJECT_BTN = (AppiumBy.ID, "com.electreefi.techperspect:id/reject_btn")
+    INFO_ACCEPT_BTN = (AppiumBy.XPATH, "//*[contains(@resource-id, 'accept_btn') or @text='Accept' or @text='Agree']")
+    INFO_REJECT_BTN = (AppiumBy.XPATH, "//*[contains(@resource-id, 'reject_btn') or @text='Reject' or @text='Disagree']")
 
-    # Login Input Fields & Action Buttons
-    LOGIN_INPUT = (AppiumBy.XPATH, "//*[contains(@resource-id, 'loginID_edtxt') or contains(@hint, 'Mobile Number')]")
-    LOGIN_SUBMIT_BTN = (AppiumBy.XPATH, "//*[contains(@resource-id, 'login_btn') or @text='Login']")
-    SIGNUP_LINK = (AppiumBy.XPATH, "//*[contains(@resource-id, 'signup_txt') or contains(@text, 'Sign Up')]")
-    SKIP_LOGIN_LINK = (AppiumBy.XPATH, "//*[contains(@resource-id, 'linkforskiplogin') or contains(@text, 'Skip')]")
+    # Login Input Fields and Action Buttons
+    LOGIN_INPUT = (AppiumBy.XPATH, "//*[contains(@resource-id, 'loginID_edtxt') or contains(@resource-id, 'mobileNumber') or contains(@hint, 'Mobile Number') or contains(@text, 'Mobile Number')]")
+    LOGIN_SUBMIT_BTN = (AppiumBy.XPATH, "//*[contains(@resource-id, 'login_btn') or contains(@resource-id, 'btnLogin') or @text='Login' or @text='LOGIN' or @text='Continue']")
+    SIGNUP_LINK = (AppiumBy.XPATH, "//*[contains(@resource-id, 'signup_txt') or contains(@resource-id, 'signUpLink') or contains(@text, 'Sign Up') or contains(@text, 'Register')]")
+    SKIP_LOGIN_LINK = (AppiumBy.XPATH, "//*[contains(@resource-id, 'linkforskiplogin') or contains(@resource-id, 'skipLogin') or contains(@text, 'Skip Login') or contains(@text, 'Explore as Guest')]")
     GUEST_USER_PIN = (AppiumBy.XPATH, "//*[contains(@resource-id, 'guestUserPinType')]")
 
-    # Country Code Dropdown
-    COUNTRY_DROPDOWN = (AppiumBy.ID, "com.electreefi.techperspect:id/dropDownArrow")
-    COUNTRY_LIST = (AppiumBy.ID, "com.electreefi.techperspect:id/recyclerViewCountryCodes")
+    # Corporate Login Elements
+    CORPORATE_LOGIN_TAB = (AppiumBy.XPATH, "//*[contains(@resource-id, 'corporate_tab') or contains(@text, 'Corporate') or contains(@text, 'Business')]")
+    CORPORATE_ID_INPUT = (AppiumBy.XPATH, "//*[contains(@resource-id, 'corporate_id') or contains(@resource-id, 'company_code') or contains(@hint, 'Corporate ID')]")
+    CORPORATE_LOGIN_BTN = (AppiumBy.XPATH, "//*[contains(@resource-id, 'corporate_login_btn') or contains(@text, 'Corporate Login')]")
 
-    # Alert & Toast messages
+    # Aliases for cross-suite compatibility
+    LOGIN_BTN = LOGIN_SUBMIT_BTN
+    MOBILE_INPUT = LOGIN_INPUT
+
+    # Country Code Dropdown
+    COUNTRY_DROPDOWN = (AppiumBy.XPATH, "//*[contains(@resource-id, 'dropDownArrow') or contains(@resource-id, 'countryPicker')]")
+    COUNTRY_LIST = (AppiumBy.XPATH, "//*[contains(@resource-id, 'recyclerViewCountryCodes') or contains(@resource-id, 'countryList')]")
+
+    # Password / OTP inputs
+    PASSWORD_INPUT = (AppiumBy.XPATH, "//*[contains(@resource-id, 'password_edtxt') or contains(@hint, 'Password')]")
+    OTP_INPUT = (AppiumBy.XPATH, "//*[contains(@resource-id, 'otp_edtxt') or contains(@resource-id, 'pinView') or contains(@hint, 'OTP')]")
+    REMEMBER_ME_CHECKBOX = (AppiumBy.XPATH, "//*[contains(@resource-id, 'remember_me') or contains(@text, 'Remember')]")
+
+    # Alert, Validation and Toast messages
     ALERT_TITLE = (AppiumBy.ID, "android:id/alertTitle")
     ALERT_MESSAGE = (AppiumBy.ID, "android:id/message")
     ALERT_OK_BTN = (AppiumBy.ID, "android:id/button1")
+    ALERT_CANCEL_BTN = (AppiumBy.ID, "android:id/button2")
     TOAST_MSG = (AppiumBy.XPATH, "//android.widget.Toast")
+    ERROR_MSG = (AppiumBy.XPATH, "//*[contains(@resource-id, 'textinput_error') or contains(@resource-id, 'error_msg') or contains(@resource-id, 'errorText')]")
 
     def handle_initial_screens(self):
         """Dismisses language selection, intros, and OS permission popups if displayed."""
@@ -81,11 +97,14 @@ class LoginPage(BasePage):
 
     def clear_mobile_number(self):
         """Clears the mobile number field."""
-        el = self.find_element(self.LOGIN_INPUT)
-        el.clear()
+        try:
+            el = self.find_element(self.LOGIN_INPUT)
+            el.clear()
+        except Exception:
+            pass
 
     def click_login(self):
-        """Clicks the Login / Continue button."""
+        """Clicks the Login or Continue button."""
         self.click(self.LOGIN_SUBMIT_BTN)
 
     def click_signup(self):
@@ -100,12 +119,28 @@ class LoginPage(BasePage):
         """Returns True if Login input or button is visible."""
         return self.is_displayed(self.LOGIN_INPUT, timeout=5) or self.is_displayed(self.LOGIN_SUBMIT_BTN, timeout=5)
 
+    def enter_corporate_id(self, corp_id: str):
+        """Switches to Corporate login tab and enters corporate ID."""
+        if self.is_displayed(self.CORPORATE_LOGIN_TAB, timeout=3):
+            self.click(self.CORPORATE_LOGIN_TAB)
+        if self.is_displayed(self.CORPORATE_ID_INPUT, timeout=3):
+            self.send_keys(self.CORPORATE_ID_INPUT, corp_id)
+
+    def click_corporate_login(self):
+        """Submits corporate login."""
+        if self.is_displayed(self.CORPORATE_LOGIN_BTN, timeout=3):
+            self.click(self.CORPORATE_LOGIN_BTN)
+        else:
+            self.click_login()
+
     def get_alert_text(self) -> str:
         """Retrieves text from system alert dialog if present."""
         if self.is_displayed(self.ALERT_MESSAGE, timeout=3):
             return self.get_text(self.ALERT_MESSAGE)
         if self.is_displayed(self.ALERT_TITLE, timeout=3):
             return self.get_text(self.ALERT_TITLE)
+        if self.is_displayed(self.ERROR_MSG, timeout=3):
+            return self.get_text(self.ERROR_MSG)
         return ""
 
     def dismiss_alert(self):

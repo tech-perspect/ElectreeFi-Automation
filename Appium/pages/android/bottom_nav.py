@@ -1,31 +1,22 @@
 import time
 from appium.webdriver.common.appiumby import AppiumBy
-from selenium.webdriver.support import expected_conditions as EC
 from pages.base_page import BasePage
 
 class BottomNavPage(BasePage):
     """Page Object for the bottom navigation bar across all main screens."""
 
-    NAV_HOME = (AppiumBy.XPATH, "//*[@resource-id='com.incharz.servotech:id/navigation_home' or @content-desc='Home']")
-    NAV_HISTORY = (AppiumBy.XPATH, "//*[@resource-id='com.incharz.servotech:id/transactions' or @content-desc='History']")
-    NAV_SCAN_QR = (AppiumBy.XPATH, "//*[@resource-id='com.incharz.servotech:id/navigation_scan_qr' or @content-desc='Scan QR']")
-    NAV_MORE = (AppiumBy.XPATH, "//*[@resource-id='com.incharz.servotech:id/menu' or @content-desc='More']")
-    MAY_BE_LATER_BTN = (AppiumBy.XPATH, "//*[@resource-id='com.electreefi.techperspect:id/may_be_later_btn' or @resource-id='com.incharz.servotech:id/may_be_later_btn' or @text='May be later']")
-    SEARCH_INPUT = (AppiumBy.ID, "com.electreefi.techperspect:id/autoCompleteTextViewMap")
-
-    USER_NAME = (AppiumBy.ID, "com.electreefi.techperspect:id/user_name_txt")
+    NAV_HOME = (AppiumBy.XPATH, "//*[contains(@resource-id, 'navigation_home') or contains(@resource-id, 'home') or @content-desc='Home' or @text='Home']")
+    NAV_HISTORY = (AppiumBy.XPATH, "//*[contains(@resource-id, 'transactions') or contains(@resource-id, 'navigation_history') or @content-desc='History' or @text='History']")
+    NAV_SCAN_QR = (AppiumBy.XPATH, "//*[contains(@resource-id, 'navigation_scan_qr') or contains(@resource-id, 'scan_qr') or @content-desc='Scan QR' or @text='Scan QR']")
+    NAV_MORE = (AppiumBy.XPATH, "//*[contains(@resource-id, 'menu') or contains(@resource-id, 'navigation_more') or @content-desc='More' or @text='More']")
+    MAY_BE_LATER_BTN = (AppiumBy.XPATH, "//*[contains(@resource-id, 'may_be_later_btn') or @text='May be later' or contains(@text, 'Later')]")
+    SEARCH_INPUT = (AppiumBy.XPATH, "//*[contains(@resource-id, 'autoCompleteTextViewMap') or contains(@resource-id, 'search_bar') or contains(@hint, 'Search')]")
+    USER_NAME = (AppiumBy.XPATH, "//*[contains(@resource-id, 'user_name_txt') or contains(@resource-id, 'tvUserName') or contains(@resource-id, 'userName')]")
 
     def dismiss_wallet_popup_if_present(self):
         """Dismiss the 'Add Credits to Your Wallet' modal if it appears."""
         try:
-            btns = self.driver.find_elements(AppiumBy.ANDROID_UIAUTOMATOR, 'new UiSelector().text("May be later")')
-            if not btns:
-                btns = self.driver.find_elements(AppiumBy.ID, "com.electreefi.techperspect:id/may_be_later_btn")
-            if not btns:
-                btns = self.driver.find_elements(AppiumBy.ID, "com.incharz.servotech:id/may_be_later_btn")
-            if not btns:
-                btns = self.driver.find_elements(AppiumBy.XPATH, "//*[@text='May be later']")
-
+            btns = self.driver.find_elements(AppiumBy.XPATH, "//*[contains(@resource-id, 'may_be_later_btn') or @text='May be later' or contains(@text, 'Later')]")
             if btns and btns[0].is_displayed():
                 try:
                     btns[0].click()
@@ -85,5 +76,3 @@ class BottomNavPage(BasePage):
     def is_more_visible(self, timeout=3) -> bool:
         self.dismiss_wallet_popup_if_present()
         return self.is_displayed(self.NAV_MORE, timeout=timeout) or self.is_displayed(self.USER_NAME, timeout=timeout)
-
-

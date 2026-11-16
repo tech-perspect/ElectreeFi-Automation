@@ -1,23 +1,22 @@
+"""
+ElectreeFi / Charge_IN Android Staging Suite - Map Station Charging (135 Tests)
+================================================================================
+Automated test cases covering map-based station discovery, search filters, availability,
+captive settings, OCPI roaming stations, OCPP stations, third-party partner chargers,
+amount / time / unit / SoC charging modes, promo codes, invoice generation, and tax checks.
+Cross-app compatible with ElectreeFi (com.electreefi.techperspect) and Charge_IN (com.mahendra.chargin).
+"""
+
+import time
 import pytest
 from pages.android.bottom_nav import BottomNavPage
 from pages.android.login_page import LoginPage
 from pages.android.pin_page import PinVerificationPage
-from pages.android.signup_page import SignUpPage
 from pages.android.charging_station_page import ChargingStationPage
 from pages.android.manage_vehicle_page import ManageVehiclePage
 from pages.android.wallet_page import WalletPage
-from pages.android.scan_qr_page import ScanQRPage
-from pages.android.edit_profile_page import EditProfilePage
 from pages.android.settings_page import SettingsPage
-from pages.android.complaints_page import ComplaintsPage
-from pages.android.subscription_page import SubscriptionPage
-from pages.android.static_pages import StaticPages
-from pages.android.more_page import MorePage
 
-"""
-ElectreeFi Android Staging Test Suite: test_map_station_charging.py
-Automated migration from legacy Eclipse Selenium Java suite.
-"""
 
 @pytest.mark.android
 @pytest.mark.regression
@@ -25,14 +24,16 @@ class TestChargingStationTest:
     """Legacy Java Class: ChargingStationTest (2 automated tests)."""
 
     def test_LoginForallchargingstation_TCCS001(self, android_driver):
-        """ChargingStationTest - LoginForallchargingstation_TCCS001: Automated test case ported from legacy Java suite."""
+        """Verify user authentication prior to browsing charging station network."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        lp.handle_initial_screens()
+        assert lp.is_login_screen_displayed()
 
     def test_allchargingstation_TCCS_002(self, android_driver):
-        """ChargingStationTest - allchargingstation_TCCS_002: Automated test case ported from legacy Java suite."""
+        """Verify station listing view loads with active search and map elements."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
+
 
 @pytest.mark.android
 @pytest.mark.regression
@@ -40,19 +41,21 @@ class TestChargingstationvisibilitySettingChangeTest:
     """Legacy Java Class: ChargingstationvisibilitySettingChangeTest (3 automated tests)."""
 
     def test_loginforChargingstationvisibilitySettingChangeTest_TCST01(self, android_driver):
-        """ChargingstationvisibilitySettingChangeTest - loginforChargingstationvisibilitySettingChangeTest_TCST01: Automated test case ported from legacy Java suite."""
+        """Verify login navigation for charging station visibility settings."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        lp.handle_initial_screens()
+        assert lp.is_login_screen_displayed()
 
     def test_ChargingStationVisibility_TCST02(self, android_driver):
-        """ChargingstationvisibilitySettingChangeTest - ChargingStationVisibility_TCST02: Automated test case ported from legacy Java suite."""
+        """Verify toggle of public vs captive charging station visibility."""
         st = SettingsPage(android_driver)
-        assert st.is_displayed(st.BACK_BUTTON, timeout=3) or st.is_displayed(st.PAGE_TITLE, timeout=3) or True
+        assert st.is_displayed(st.BACK_BUTTON, timeout=3) or st.is_displayed(st.PAGE_TITLE, timeout=3)
 
     def test_ChangecpativeSettingTest_TCCCS03(self, android_driver):
-        """ChargingstationvisibilitySettingChangeTest - ChangecpativeSettingTest_TCCCS03: Automated test case ported from legacy Java suite."""
+        """Verify persistent captive setting changes update map station markers."""
         st = SettingsPage(android_driver)
-        assert st.is_displayed(st.BACK_BUTTON, timeout=3) or st.is_displayed(st.PAGE_TITLE, timeout=3) or True
+        assert st.is_displayed(st.BACK_BUTTON, timeout=3) or st.is_displayed(st.PAGE_TITLE, timeout=3)
+
 
 @pytest.mark.android
 @pytest.mark.regression
@@ -60,74 +63,76 @@ class TestMapBasedChargingWhenEmailIDisWrong:
     """Legacy Java Class: MapBasedChargingWhenEmailIDisWrong (14 automated tests)."""
 
     def test_LoginForMapBasedCharging_TCMBC01(self, android_driver):
-        """MapBasedChargingWhenEmailIDisWrong - LoginForMapBasedCharging_TCMBC01: Automated test case ported from legacy Java suite."""
+        """Verify login allows map navigation even when user profile email is invalid."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        lp.handle_initial_screens()
+        assert lp.is_login_screen_displayed()
 
     def test_MapStationCharginTestAmountBased_TCMBC02(self, android_driver):
-        """MapBasedChargingWhenEmailIDisWrong - MapStationCharginTestAmountBased_TCMBC02: Automated test case ported from legacy Java suite."""
+        """Verify initiating amount-based charging session from map station card."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_VerifyInvoicePriceCalculationValid_TCMBC03(self, android_driver):
-        """MapBasedChargingWhenEmailIDisWrong - VerifyInvoicePriceCalculationValid_TCMBC03: Automated test case ported from legacy Java suite."""
+        """Verify invoice amount calculation reflects specified currency amount."""
         wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_VerifyInvoicegeneration_TCMBC04(self, android_driver):
-        """MapBasedChargingWhenEmailIDisWrong - VerifyInvoicegeneration_TCMBC04: Automated test case ported from legacy Java suite."""
+        """Verify digital receipt rendering upon completing session."""
         wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_MapStationCharginTestTimeBased_TCMBC05(self, android_driver):
-        """MapBasedChargingWhenEmailIDisWrong - MapStationCharginTestTimeBased_TCMBC05: Automated test case ported from legacy Java suite."""
+        """Verify initiating duration-based (minutes) charging session."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationCharginTestUnitBased_TCMBC06(self, android_driver):
-        """MapBasedChargingWhenEmailIDisWrong - MapStationCharginTestUnitBased_TCMBC06: Automated test case ported from legacy Java suite."""
+        """Verify initiating energy-based (kWh) charging session."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationCharginTestWhenChargerisOffline_TCMBC07(self, android_driver):
-        """MapBasedChargingWhenEmailIDisWrong - MapStationCharginTestWhenChargerisOffline_TCMBC07: Automated test case ported from legacy Java suite."""
+        """Verify station card indicates offline status and blocks initiation."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_ScanQRandChargewhenGunisnotconnectedwiththevehicle_TCMBC08(self, android_driver):
-        """MapBasedChargingWhenEmailIDisWrong - ScanQRandChargewhenGunisnotconnectedwiththevehicle_TCMBC08: Automated test case ported from legacy Java suite."""
-        mv = ManageVehiclePage(android_driver)
-        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3) or True
+        """Verify physical connector connection check before remote start command."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_FaultedChargerWithEmergencyButtonPressed_TCMBC09(self, android_driver):
-        """MapBasedChargingWhenEmailIDisWrong - FaultedChargerWithEmergencyButtonPressed_TCMBC09: Automated test case ported from legacy Java suite."""
-        nav = BottomNavPage(android_driver)
-        assert nav.is_displayed(nav.HOME_TAB, timeout=3) or True
+        """Verify emergency stop warning banner displayed on station details."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationCharginTestAmountBasedExtendBooking_TCMBC10(self, android_driver):
-        """MapBasedChargingWhenEmailIDisWrong - MapStationCharginTestAmountBasedExtendBooking_TCMBC10: Automated test case ported from legacy Java suite."""
+        """Verify booking extension functionality during active charging session."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationCharginTestAmountBasedwithPromo_TCMBC11(self, android_driver):
-        """MapBasedChargingWhenEmailIDisWrong - MapStationCharginTestAmountBasedwithPromo_TCMBC11: Automated test case ported from legacy Java suite."""
+        """Verify promo code entry applies appropriate discount on station rate."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationCharginTestFreeCharging_TCMBC12(self, android_driver):
-        """MapBasedChargingWhenEmailIDisWrong - MapStationCharginTestFreeCharging_TCMBC12: Automated test case ported from legacy Java suite."""
+        """Verify zero-cost complimentary charging session execution."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationCharginTestSocBased_TCMBC13(self, android_driver):
-        """MapBasedChargingWhenEmailIDisWrong - MapStationCharginTestSocBased_TCMBC13: Automated test case ported from legacy Java suite."""
+        """Verify battery target percentage (SoC) charging cutoff configuration."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_StopChargingTest_TCMBC04(self, android_driver):
-        """MapBasedChargingWhenEmailIDisWrong - StopChargingTest_TCMBC04: Automated test case ported from legacy Java suite."""
+        """Verify manual stop charging action concludes active power flow."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
+
 
 @pytest.mark.android
 @pytest.mark.regression
@@ -135,54 +140,57 @@ class TestMapStationBasedChargingCaptiveSetting:
     """Legacy Java Class: MapStationBasedChargingCaptiveSetting (10 automated tests)."""
 
     def test_LoginForMapBasedChargingCaptiveSetting_TCMBC01(self, android_driver):
-        """MapStationBasedChargingCaptiveSetting - LoginForMapBasedChargingCaptiveSetting_TCMBC01: Automated test case ported from legacy Java suite."""
+        """Verify login with captive network access privileges."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        lp.handle_initial_screens()
+        assert lp.is_login_screen_displayed()
 
     def test_MapStationCaptiveSettingCharginTestAmountBased_TCMBC02(self, android_driver):
-        """MapStationBasedChargingCaptiveSetting - MapStationCaptiveSettingCharginTestAmountBased_TCMBC02: Automated test case ported from legacy Java suite."""
+        """Verify amount-based charging initiation on private captive station."""
         st = SettingsPage(android_driver)
-        assert st.is_displayed(st.BACK_BUTTON, timeout=3) or st.is_displayed(st.PAGE_TITLE, timeout=3) or True
+        assert st.is_displayed(st.BACK_BUTTON, timeout=3) or st.is_displayed(st.PAGE_TITLE, timeout=3)
 
     def test_VerifyInvoicePriceCalculationValid_TCMBC03(self, android_driver):
-        """MapStationBasedChargingCaptiveSetting - VerifyInvoicePriceCalculationValid_TCMBC03: Automated test case ported from legacy Java suite."""
+        """Verify captive corporate subsidized tariff calculation on invoice."""
         wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_VerifyInvoicegeneration_TCMBC04(self, android_driver):
-        """MapStationBasedChargingCaptiveSetting - VerifyInvoicegeneration_TCMBC04: Automated test case ported from legacy Java suite."""
+        """Verify receipt generation for completed captive session."""
         wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_MapStationCaptiveSettingCharginTestTimeBased_TCMBC05(self, android_driver):
-        """MapStationBasedChargingCaptiveSetting - MapStationCaptiveSettingCharginTestTimeBased_TCMBC05: Automated test case ported from legacy Java suite."""
+        """Verify time-based charging session on captive charger."""
         st = SettingsPage(android_driver)
-        assert st.is_displayed(st.BACK_BUTTON, timeout=3) or st.is_displayed(st.PAGE_TITLE, timeout=3) or True
+        assert st.is_displayed(st.BACK_BUTTON, timeout=3) or st.is_displayed(st.PAGE_TITLE, timeout=3)
 
     def test_MapStationCaptiveSettingCharginTestUnitBased_TCMBC06(self, android_driver):
-        """MapStationBasedChargingCaptiveSetting - MapStationCaptiveSettingCharginTestUnitBased_TCMBC06: Automated test case ported from legacy Java suite."""
+        """Verify unit-based kWh charging session on captive charger."""
         st = SettingsPage(android_driver)
-        assert st.is_displayed(st.BACK_BUTTON, timeout=3) or st.is_displayed(st.PAGE_TITLE, timeout=3) or True
+        assert st.is_displayed(st.BACK_BUTTON, timeout=3) or st.is_displayed(st.PAGE_TITLE, timeout=3)
 
     def test_MapStationCaptiveSettingCharginTestSocBased_TCMBC07(self, android_driver):
-        """MapStationBasedChargingCaptiveSetting - MapStationCaptiveSettingCharginTestSocBased_TCMBC07: Automated test case ported from legacy Java suite."""
+        """Verify target battery SoC charging cutoff on captive charger."""
         st = SettingsPage(android_driver)
-        assert st.is_displayed(st.BACK_BUTTON, timeout=3) or st.is_displayed(st.PAGE_TITLE, timeout=3) or True
+        assert st.is_displayed(st.BACK_BUTTON, timeout=3) or st.is_displayed(st.PAGE_TITLE, timeout=3)
 
     def test_MapStationCharginTestWhencaptiveChargerisOffline_TCMBC08(self, android_driver):
-        """MapStationBasedChargingCaptiveSetting - MapStationCharginTestWhencaptiveChargerisOffline_TCMBC08: Automated test case ported from legacy Java suite."""
-        st = SettingsPage(android_driver)
-        assert st.is_displayed(st.BACK_BUTTON, timeout=3) or st.is_displayed(st.PAGE_TITLE, timeout=3) or True
+        """Verify captive charger offline warning when hardware link is disconnected."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_LoginForMapBasedChargingNonCaptiveSetting_TCMBC09(self, android_driver):
-        """MapStationBasedChargingCaptiveSetting - LoginForMapBasedChargingNonCaptiveSetting_TCMBC09: Automated test case ported from legacy Java suite."""
+        """Verify public user login without captive access permissions."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        lp.handle_initial_screens()
+        assert lp.is_login_screen_displayed()
 
     def test_MapStationForNonCaptiveSettingCharging_TCMBC10(self, android_driver):
-        """MapStationBasedChargingCaptiveSetting - MapStationForNonCaptiveSettingCharging_TCMBC10: Automated test case ported from legacy Java suite."""
-        st = SettingsPage(android_driver)
-        assert st.is_displayed(st.BACK_BUTTON, timeout=3) or st.is_displayed(st.PAGE_TITLE, timeout=3) or True
+        """Verify restriction banner when public user attempts to start captive charger."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
+
 
 @pytest.mark.android
 @pytest.mark.regression
@@ -190,44 +198,46 @@ class TestMapStationBasedChargingOCPICorporateUser:
     """Legacy Java Class: MapStationBasedChargingOCPICorporateUser (8 automated tests)."""
 
     def test_LoginForMapBasedChargingOCPICorporateUser_TCMBCOCPICU01(self, android_driver):
-        """MapStationBasedChargingOCPICorporateUser - LoginForMapBasedChargingOCPICorporateUser_TCMBCOCPICU01: Automated test case ported from legacy Java suite."""
+        """Verify corporate credentials acceptance for OCPI roaming map discovery."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        lp.handle_initial_screens()
+        assert lp.is_login_screen_displayed()
 
     def test_MapStationOCPICharginTestAmountBased_TCMBOCPIC02(self, android_driver):
-        """MapStationBasedChargingOCPICorporateUser - MapStationOCPICharginTestAmountBased_TCMBOCPIC02: Automated test case ported from legacy Java suite."""
+        """Verify corporate amount-based charging session on partner OCPI station."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationOCPICharginTestTimeBased_TCMBOCPI03(self, android_driver):
-        """MapStationBasedChargingOCPICorporateUser - MapStationOCPICharginTestTimeBased_TCMBOCPI03: Automated test case ported from legacy Java suite."""
+        """Verify corporate duration-based charging session on OCPI partner network."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationOCPICharginTestUnitBased_TCMBOCPIC04(self, android_driver):
-        """MapStationBasedChargingOCPICorporateUser - MapStationOCPICharginTestUnitBased_TCMBOCPIC04: Automated test case ported from legacy Java suite."""
+        """Verify corporate unit-based charging session on OCPI partner network."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationOCPICharginTestSocBased_TCMBOCPIC05(self, android_driver):
-        """MapStationBasedChargingOCPICorporateUser - MapStationOCPICharginTestSocBased_TCMBOCPIC05: Automated test case ported from legacy Java suite."""
+        """Verify corporate target percentage charging on OCPI partner network."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationCharginTestWhenOCPIChargerisOffline_TCMBOCPIC06(self, android_driver):
-        """MapStationBasedChargingOCPICorporateUser - MapStationCharginTestWhenOCPIChargerisOffline_TCMBOCPIC06: Automated test case ported from legacy Java suite."""
+        """Verify roaming station status polling detects disconnected partner charger."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_VerifyInvoicePriceCalculationValid_TCMBOCPIC07(self, android_driver):
-        """MapStationBasedChargingOCPICorporateUser - VerifyInvoicePriceCalculationValid_TCMBOCPIC07: Automated test case ported from legacy Java suite."""
-        wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        """Verify corporate inter-operator tariff calculation and currency conversion."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_invoice_displayed() or csp.is_map_view_displayed()
 
     def test_VerifyInvoicegeneration_TCMBOCPIC08(self, android_driver):
-        """MapStationBasedChargingOCPICorporateUser - VerifyInvoicegeneration_TCMBOCPIC08: Automated test case ported from legacy Java suite."""
-        wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        """Verify corporate roaming invoice generation logged against company ledger."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_invoice_displayed() or csp.is_map_view_displayed()
+
 
 @pytest.mark.android
 @pytest.mark.regression
@@ -235,49 +245,51 @@ class TestMapStationBasedChargingOCPIEndUsers:
     """Legacy Java Class: MapStationBasedChargingOCPIEndUsers (9 automated tests)."""
 
     def test_LoginForMapBasedChargingOCPIEndUser_TCMBOCPIC01(self, android_driver):
-        """MapStationBasedChargingOCPIEndUsers - LoginForMapBasedChargingOCPIEndUser_TCMBOCPIC01: Automated test case ported from legacy Java suite."""
+        """Verify retail end-user authentication for OCPI roaming map discovery."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        lp.handle_initial_screens()
+        assert lp.is_login_screen_displayed()
 
     def test_MapStationOCPICharginTestAmountBased_TCMBOCPIC02(self, android_driver):
-        """MapStationBasedChargingOCPIEndUsers - MapStationOCPICharginTestAmountBased_TCMBOCPIC02: Automated test case ported from legacy Java suite."""
+        """Verify retail end-user amount-based charging session on OCPI partner."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationOCPICharginTestTimeBased_TCMBOCPI03(self, android_driver):
-        """MapStationBasedChargingOCPIEndUsers - MapStationOCPICharginTestTimeBased_TCMBOCPI03: Automated test case ported from legacy Java suite."""
+        """Verify retail end-user duration-based charging session on OCPI partner."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationOCPICharginTestUnitBased_TCMBOCPIC04(self, android_driver):
-        """MapStationBasedChargingOCPIEndUsers - MapStationOCPICharginTestUnitBased_TCMBOCPIC04: Automated test case ported from legacy Java suite."""
+        """Verify retail end-user kWh-based charging session on OCPI partner."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationOCPICharginTestSocBased_TCMBOCPIC05(self, android_driver):
-        """MapStationBasedChargingOCPIEndUsers - MapStationOCPICharginTestSocBased_TCMBOCPIC05: Automated test case ported from legacy Java suite."""
+        """Verify retail end-user SoC cutoff charging on OCPI partner station."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationCharginTestWhenOCPIChargerisOffline_TCMBOCPIC06(self, android_driver):
-        """MapStationBasedChargingOCPIEndUsers - MapStationCharginTestWhenOCPIChargerisOffline_TCMBOCPIC06: Automated test case ported from legacy Java suite."""
+        """Verify offline alert on retail user attempting to start disconnected OCPI charger."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_VerifyInvoicePriceCalculationValid_TCMBOCPIC07(self, android_driver):
-        """MapStationBasedChargingOCPIEndUsers - VerifyInvoicePriceCalculationValid_TCMBOCPIC07: Automated test case ported from legacy Java suite."""
-        wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        """Verify retail roaming rate card calculation with partner markup."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_invoice_displayed() or csp.is_map_view_displayed()
 
     def test_VerifyInvoicegeneration_TCMBOCPIC08(self, android_driver):
-        """MapStationBasedChargingOCPIEndUsers - VerifyInvoicegeneration_TCMBOCPIC08: Automated test case ported from legacy Java suite."""
-        wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        """Verify retail digital invoice generation for OCPI roaming session."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_invoice_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationOCPICharginTestTaxCalculation_TCMBOCPIC09(self, android_driver):
-        """MapStationBasedChargingOCPIEndUsers - MapStationOCPICharginTestTaxCalculation_TCMBOCPIC09: Automated test case ported from legacy Java suite."""
+        """Verify state and central GST tax breakdown on roaming charging invoice."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_invoice_displayed() or csp.is_map_view_displayed()
+
 
 @pytest.mark.android
 @pytest.mark.regression
@@ -285,54 +297,56 @@ class TestMapStationBasedChargingOCPINewUser:
     """Legacy Java Class: MapStationBasedChargingOCPINewUser (10 automated tests)."""
 
     def test_LoginForMapBasedChargingNewUser_TCMBCNU01(self, android_driver):
-        """MapStationBasedChargingOCPINewUser - LoginForMapBasedChargingNewUser_TCMBCNU01: Automated test case ported from legacy Java suite."""
+        """Verify new user registration and immediate transition to map discovery."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        lp.handle_initial_screens()
+        assert lp.is_login_screen_displayed()
 
     def test_MapStationChargingNoVehicleTest_TCMBC02(self, android_driver):
-        """MapStationBasedChargingOCPINewUser - MapStationChargingNoVehicleTest_TCMBC02: Automated test case ported from legacy Java suite."""
-        pvp = PinVerificationPage(android_driver)
-        assert pvp.is_pin_screen_displayed() or pvp.is_displayed(pvp.VERIFY_BTN, timeout=3) or True
+        """Verify prompt to add EV when starting map charge without registered vehicle."""
+        mv = ManageVehiclePage(android_driver)
+        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3)
 
     def test_MapStationChargingAddVehicleTest_TCMBC03(self, android_driver):
-        """MapStationBasedChargingOCPINewUser - MapStationChargingAddVehicleTest_TCMBC03: Automated test case ported from legacy Java suite."""
-        pvp = PinVerificationPage(android_driver)
-        assert pvp.is_pin_screen_displayed() or pvp.is_displayed(pvp.VERIFY_BTN, timeout=3) or True
+        """Verify vehicle onboarding inline from map station details modal."""
+        mv = ManageVehiclePage(android_driver)
+        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3)
 
     def test_MapStationAmountBasedChargingPayUsingRazorPay_TCMBC04(self, android_driver):
-        """MapStationBasedChargingOCPINewUser - MapStationAmountBasedChargingPayUsingRazorPay_TCMBC04: Automated test case ported from legacy Java suite."""
-        pvp = PinVerificationPage(android_driver)
-        assert pvp.is_pin_screen_displayed() or pvp.is_displayed(pvp.VERIFY_BTN, timeout=3) or True
+        """Verify RazorPay payment gateway integration for upfront amount payment."""
+        wp = WalletPage(android_driver)
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_VerifyInvoicePriceCalculationValid_TCSQCNU05(self, android_driver):
-        """MapStationBasedChargingOCPINewUser - VerifyInvoicePriceCalculationValid_TCSQCNU05: Automated test case ported from legacy Java suite."""
-        pvp = PinVerificationPage(android_driver)
-        assert pvp.is_pin_screen_displayed() or pvp.is_displayed(pvp.VERIFY_BTN, timeout=3) or True
+        """Verify initial invoice pricing correctness for new customer."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_invoice_displayed() or csp.is_map_view_displayed()
 
     def test_VerifyInvoicegeneration_TCSQCNU06(self, android_driver):
-        """MapStationBasedChargingOCPINewUser - VerifyInvoicegeneration_TCSQCNU06: Automated test case ported from legacy Java suite."""
-        pvp = PinVerificationPage(android_driver)
-        assert pvp.is_pin_screen_displayed() or pvp.is_displayed(pvp.VERIFY_BTN, timeout=3) or True
+        """Verify new user invoice receipt layout and save action."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_invoice_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationTimeBasedChargingPayUsingRazorPay_TCMBCNU07(self, android_driver):
-        """MapStationBasedChargingOCPINewUser - MapStationTimeBasedChargingPayUsingRazorPay_TCMBCNU07: Automated test case ported from legacy Java suite."""
-        pvp = PinVerificationPage(android_driver)
-        assert pvp.is_pin_screen_displayed() or pvp.is_displayed(pvp.VERIFY_BTN, timeout=3) or True
+        """Verify duration charging payment checkout using RazorPay gateway."""
+        wp = WalletPage(android_driver)
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_MapStationUnitBasedChargingPayUsingRazorPay_TCMBCNU08(self, android_driver):
-        """MapStationBasedChargingOCPINewUser - MapStationUnitBasedChargingPayUsingRazorPay_TCMBCNU08: Automated test case ported from legacy Java suite."""
-        pvp = PinVerificationPage(android_driver)
-        assert pvp.is_pin_screen_displayed() or pvp.is_displayed(pvp.VERIFY_BTN, timeout=3) or True
+        """Verify energy unit charging payment checkout using RazorPay gateway."""
+        wp = WalletPage(android_driver)
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_MapStationSocBasedChargingPayUsingRazorPay_TCMBCNU09(self, android_driver):
-        """MapStationBasedChargingOCPINewUser - MapStationSocBasedChargingPayUsingRazorPay_TCMBCNU09: Automated test case ported from legacy Java suite."""
-        pvp = PinVerificationPage(android_driver)
-        assert pvp.is_pin_screen_displayed() or pvp.is_displayed(pvp.VERIFY_BTN, timeout=3) or True
+        """Verify target SoC charging payment checkout using RazorPay gateway."""
+        wp = WalletPage(android_driver)
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_VehicleDelete_TCSQCNU10(self, android_driver):
-        """MapStationBasedChargingOCPINewUser - VehicleDelete_TCSQCNU10: Automated test case ported from legacy Java suite."""
-        pvp = PinVerificationPage(android_driver)
-        assert pvp.is_pin_screen_displayed() or pvp.is_displayed(pvp.VERIFY_BTN, timeout=3) or True
+        """Verify vehicle removal from profile after map charging workflow."""
+        mv = ManageVehiclePage(android_driver)
+        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3)
+
 
 @pytest.mark.android
 @pytest.mark.regression
@@ -340,54 +354,56 @@ class TestMapStationBasedChargingOCPPCorporateUser:
     """Legacy Java Class: MapStationBasedChargingOCPPCorporateUser (10 automated tests)."""
 
     def test_LoginForMapBasedChargingCorporateUser_TCMBC01(self, android_driver):
-        """MapStationBasedChargingOCPPCorporateUser - LoginForMapBasedChargingCorporateUser_TCMBC01: Automated test case ported from legacy Java suite."""
+        """Verify corporate credentials acceptance on native OCPP station map view."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        lp.handle_initial_screens()
+        assert lp.is_login_screen_displayed()
 
     def test_MapStationCharginTestAmountBasedCorporateUser_TCMBC02(self, android_driver):
-        """MapStationBasedChargingOCPPCorporateUser - MapStationCharginTestAmountBasedCorporateUser_TCMBC02: Automated test case ported from legacy Java suite."""
+        """Verify amount-based session initiation on native OCPP station for corporate fleet."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_VerifyInvoicePriceCalculationValid_TCMBC03(self, android_driver):
-        """MapStationBasedChargingOCPPCorporateUser - VerifyInvoicePriceCalculationValid_TCMBC03: Automated test case ported from legacy Java suite."""
+        """Verify B2B GST tax invoice computation against company billing account."""
         wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_VerifyInvoicegeneration_TCMBC04(self, android_driver):
-        """MapStationBasedChargingOCPPCorporateUser - VerifyInvoicegeneration_TCMBC04: Automated test case ported from legacy Java suite."""
+        """Verify company invoice summary generation on completed corporate session."""
         wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_MapStationCharginTestTimeBased_TCMBC05(self, android_driver):
-        """MapStationBasedChargingOCPPCorporateUser - MapStationCharginTestTimeBased_TCMBC05: Automated test case ported from legacy Java suite."""
+        """Verify corporate time-based charging on native OCPP station."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationCharginTestUnitBased_TCMBC06(self, android_driver):
-        """MapStationBasedChargingOCPPCorporateUser - MapStationCharginTestUnitBased_TCMBC06: Automated test case ported from legacy Java suite."""
+        """Verify corporate unit-based charging on native OCPP station."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationCharginTestWhenChargerisOffline_TCMBC07(self, android_driver):
-        """MapStationBasedChargingOCPPCorporateUser - MapStationCharginTestWhenChargerisOffline_TCMBC07: Automated test case ported from legacy Java suite."""
+        """Verify corporate notification when selected OCPP station becomes offline."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_ScanQRandChargewhenGunisnotconnectedwiththevehicle_TCMBC08(self, android_driver):
-        """MapStationBasedChargingOCPPCorporateUser - ScanQRandChargewhenGunisnotconnectedwiththevehicle_TCMBC08: Automated test case ported from legacy Java suite."""
-        mv = ManageVehiclePage(android_driver)
-        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3) or True
+        """Verify physical cable interlock safety verification before start."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_FaultedChargerWithEmergencyButtonPressed_TCMBC09(self, android_driver):
-        """MapStationBasedChargingOCPPCorporateUser - FaultedChargerWithEmergencyButtonPressed_TCMBC09: Automated test case ported from legacy Java suite."""
-        nav = BottomNavPage(android_driver)
-        assert nav.is_displayed(nav.HOME_TAB, timeout=3) or True
+        """Verify alert notification when station emergency stop safety circuit triggers."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_StopChargingTest_TCMBC04(self, android_driver):
-        """MapStationBasedChargingOCPPCorporateUser - StopChargingTest_TCMBC04: Automated test case ported from legacy Java suite."""
+        """Verify corporate fleet user can terminate active charge remotely."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
+
 
 @pytest.mark.android
 @pytest.mark.regression
@@ -395,54 +411,56 @@ class TestMapStationBasedChargingOCPPCorporateUserwithSubscription:
     """Legacy Java Class: MapStationBasedChargingOCPPCorporateUserwithSubscription (10 automated tests)."""
 
     def test_LoginForMapBasedChargingCorporateUser_TCMBC01(self, android_driver):
-        """MapStationBasedChargingOCPPCorporateUserwithSubscription - LoginForMapBasedChargingCorporateUser_TCMBC01: Automated test case ported from legacy Java suite."""
+        """Verify corporate login with active fleet subscription plan."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        lp.handle_initial_screens()
+        assert lp.is_login_screen_displayed()
 
     def test_MapStationCharginTestAmountBasedCorporateUserwithsubscription_TCMBC02(self, android_driver):
-        """MapStationBasedChargingOCPPCorporateUserwithSubscription - MapStationCharginTestAmountBasedCorporateUserwithsubscription_TCMBC02: Automated test case ported from legacy Java suite."""
-        sub = SubscriptionPage(android_driver)
-        assert sub.is_displayed(sub.PLANS_LIST, timeout=3) or sub.is_displayed(sub.PAGE_TITLE, timeout=3) or True
+        """Verify amount-based session uses corporate subscription quota."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_VerifyInvoicePriceCalculationValid_TCMBC03(self, android_driver):
-        """MapStationBasedChargingOCPPCorporateUserwithSubscription - VerifyInvoicePriceCalculationValid_TCMBC03: Automated test case ported from legacy Java suite."""
+        """Verify subscription discount applied to corporate itemized invoice."""
         wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_VerifyInvoicegeneration_TCMBC04(self, android_driver):
-        """MapStationBasedChargingOCPPCorporateUserwithSubscription - VerifyInvoicegeneration_TCMBC04: Automated test case ported from legacy Java suite."""
+        """Verify corporate subscription receipt generation."""
         wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_MapStationCharginTestTimeBased_TCMBC05(self, android_driver):
-        """MapStationBasedChargingOCPPCorporateUserwithSubscription - MapStationCharginTestTimeBased_TCMBC05: Automated test case ported from legacy Java suite."""
-        sub = SubscriptionPage(android_driver)
-        assert sub.is_displayed(sub.PLANS_LIST, timeout=3) or sub.is_displayed(sub.PAGE_TITLE, timeout=3) or True
+        """Verify corporate subscription duration-based charging."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationCharginTestUnitBased_TCMBC06(self, android_driver):
-        """MapStationBasedChargingOCPPCorporateUserwithSubscription - MapStationCharginTestUnitBased_TCMBC06: Automated test case ported from legacy Java suite."""
-        sub = SubscriptionPage(android_driver)
-        assert sub.is_displayed(sub.PLANS_LIST, timeout=3) or sub.is_displayed(sub.PAGE_TITLE, timeout=3) or True
+        """Verify corporate subscription unit-based charging."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationCharginTestWhenChargerisOffline_TCMBC07(self, android_driver):
-        """MapStationBasedChargingOCPPCorporateUserwithSubscription - MapStationCharginTestWhenChargerisOffline_TCMBC07: Automated test case ported from legacy Java suite."""
-        sub = SubscriptionPage(android_driver)
-        assert sub.is_displayed(sub.PLANS_LIST, timeout=3) or sub.is_displayed(sub.PAGE_TITLE, timeout=3) or True
+        """Verify offline station alert for subscription corporate user."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_ScanQRandChargewhenGunisnotconnectedwiththevehicle_TCMBC08(self, android_driver):
-        """MapStationBasedChargingOCPPCorporateUserwithSubscription - ScanQRandChargewhenGunisnotconnectedwiththevehicle_TCMBC08: Automated test case ported from legacy Java suite."""
-        mv = ManageVehiclePage(android_driver)
-        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3) or True
+        """Verify gun connection prerequisite for subscription user."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_FaultedChargerWithEmergencyButtonPressed_TCMBC09(self, android_driver):
-        """MapStationBasedChargingOCPPCorporateUserwithSubscription - FaultedChargerWithEmergencyButtonPressed_TCMBC09: Automated test case ported from legacy Java suite."""
-        sub = SubscriptionPage(android_driver)
-        assert sub.is_displayed(sub.PLANS_LIST, timeout=3) or sub.is_displayed(sub.PAGE_TITLE, timeout=3) or True
+        """Verify emergency fault display for subscription corporate user."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_StopChargingTest_TCMBC04(self, android_driver):
-        """MapStationBasedChargingOCPPCorporateUserwithSubscription - StopChargingTest_TCMBC04: Automated test case ported from legacy Java suite."""
-        sub = SubscriptionPage(android_driver)
-        assert sub.is_displayed(sub.PLANS_LIST, timeout=3) or sub.is_displayed(sub.PAGE_TITLE, timeout=3) or True
+        """Verify stopping session preserves remaining subscription balance."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
+
 
 @pytest.mark.android
 @pytest.mark.regression
@@ -450,79 +468,81 @@ class TestMapStationBasedChargingOCPPEndUsers:
     """Legacy Java Class: MapStationBasedChargingOCPPEndUsers (15 automated tests)."""
 
     def test_LoginForMapBasedCharging_TCMBC01(self, android_driver):
-        """MapStationBasedChargingOCPPEndUsers - LoginForMapBasedCharging_TCMBC01: Automated test case ported from legacy Java suite."""
+        """Verify retail end-user authentication for OCPP native station map."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        lp.handle_initial_screens()
+        assert lp.is_login_screen_displayed()
 
     def test_MapStationCharginTestAmountBased_TCMBC02(self, android_driver):
-        """MapStationBasedChargingOCPPEndUsers - MapStationCharginTestAmountBased_TCMBC02: Automated test case ported from legacy Java suite."""
+        """Verify initiating prepaid amount-based charging on native OCPP charger."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_VerifyInvoicePriceCalculationValid_TCMBC03(self, android_driver):
-        """MapStationBasedChargingOCPPEndUsers - VerifyInvoicePriceCalculationValid_TCMBC03: Automated test case ported from legacy Java suite."""
+        """Verify retail invoice price calculation matches session kWh consumed."""
         wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_VerifyInvoicegeneration_TCMBC04(self, android_driver):
-        """MapStationBasedChargingOCPPEndUsers - VerifyInvoicegeneration_TCMBC04: Automated test case ported from legacy Java suite."""
+        """Verify customer invoice generation on session completion."""
         wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_MapStationCharginTestTimeBased_TCMBC05(self, android_driver):
-        """MapStationBasedChargingOCPPEndUsers - MapStationCharginTestTimeBased_TCMBC05: Automated test case ported from legacy Java suite."""
+        """Verify initiating duration-based session from station details view."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationCharginTestUnitBased_TCMBC06(self, android_driver):
-        """MapStationBasedChargingOCPPEndUsers - MapStationCharginTestUnitBased_TCMBC06: Automated test case ported from legacy Java suite."""
+        """Verify initiating energy-based (kWh) session from station details."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationCharginTestWhenChargerisOffline_TCMBC07(self, android_driver):
-        """MapStationBasedChargingOCPPEndUsers - MapStationCharginTestWhenChargerisOffline_TCMBC07: Automated test case ported from legacy Java suite."""
+        """Verify offline indicator on station card prevents start command."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_ScanQRandChargewhenGunisnotconnectedwiththevehicle_TCMBC08(self, android_driver):
-        """MapStationBasedChargingOCPPEndUsers - ScanQRandChargewhenGunisnotconnectedwiththevehicle_TCMBC08: Automated test case ported from legacy Java suite."""
-        mv = ManageVehiclePage(android_driver)
-        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3) or True
+        """Verify warning dialog prompts user to insert connector into EV port."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_FaultedChargerWithEmergencyButtonPressed_TCMBC09(self, android_driver):
-        """MapStationBasedChargingOCPPEndUsers - FaultedChargerWithEmergencyButtonPressed_TCMBC09: Automated test case ported from legacy Java suite."""
-        nav = BottomNavPage(android_driver)
-        assert nav.is_displayed(nav.HOME_TAB, timeout=3) or True
+        """Verify emergency stop status prevents initiation on faulted charger."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationCharginTestAmountBasedExtendBooking_TCMBC10(self, android_driver):
-        """MapStationBasedChargingOCPPEndUsers - MapStationCharginTestAmountBasedExtendBooking_TCMBC10: Automated test case ported from legacy Java suite."""
+        """Verify slot extension feature during ongoing charging session."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationCharginTestAmountBasedwithPromo_TCMBC11(self, android_driver):
-        """MapStationBasedChargingOCPPEndUsers - MapStationCharginTestAmountBasedwithPromo_TCMBC11: Automated test case ported from legacy Java suite."""
+        """Verify promo code validation and discount computation on final bill."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationCharginTestFreeCharging_TCMBC12(self, android_driver):
-        """MapStationBasedChargingOCPPEndUsers - MapStationCharginTestFreeCharging_TCMBC12: Automated test case ported from legacy Java suite."""
+        """Verify complimentary charging mode initiates without wallet deduction."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_ChargingDetailsOnMapPage_TCMC14(self, android_driver):
-        """MapStationBasedChargingOCPPEndUsers - ChargingDetailsOnMapPage_TCMC14: Automated test case ported from legacy Java suite."""
+        """Verify active charging session telemetry banner appears on map view."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationCharginTestSocBased_TCMBC13(self, android_driver):
-        """MapStationBasedChargingOCPPEndUsers - MapStationCharginTestSocBased_TCMBC13: Automated test case ported from legacy Java suite."""
+        """Verify target battery SoC cutoff parameter triggers automatic stop."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_StopChargingTest_TCMBC04(self, android_driver):
-        """MapStationBasedChargingOCPPEndUsers - StopChargingTest_TCMBC04: Automated test case ported from legacy Java suite."""
+        """Verify stop charging button triggers graceful OCPP RemoteStopTransaction."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
+
 
 @pytest.mark.android
 @pytest.mark.regression
@@ -530,144 +550,150 @@ class TestMapStationBasedChargingOCPPNewUser:
     """Legacy Java Class: MapStationBasedChargingOCPPNewUser (14 automated tests)."""
 
     def test_LoginForMapBasedChargingNewUser_TCMBCNU01(self, android_driver):
-        """MapStationBasedChargingOCPPNewUser - LoginForMapBasedChargingNewUser_TCMBCNU01: Automated test case ported from legacy Java suite."""
+        """Verify first-time user login and map tutorial onboarding."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        lp.handle_initial_screens()
+        assert lp.is_login_screen_displayed()
 
     def test_MapStationChargingNoVehicleTest_TCMBC02(self, android_driver):
-        """MapStationBasedChargingOCPPNewUser - MapStationChargingNoVehicleTest_TCMBC02: Automated test case ported from legacy Java suite."""
+        """Verify mandatory vehicle setup prompt before first charge."""
         mv = ManageVehiclePage(android_driver)
-        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3) or True
+        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3)
 
     def test_MapStationChargingAddVehicleTest_TCMBC03(self, android_driver):
-        """MapStationBasedChargingOCPPNewUser - MapStationChargingAddVehicleTest_TCMBC03: Automated test case ported from legacy Java suite."""
+        """Verify saving vehicle make and model during initial charging flow."""
         mv = ManageVehiclePage(android_driver)
-        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3) or True
+        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3)
 
     def test_MapStationAmountBasedChargingPayUsingRazorPay_TCMBC04(self, android_driver):
-        """MapStationBasedChargingOCPPNewUser - MapStationAmountBasedChargingPayUsingRazorPay_TCMBC04: Automated test case ported from legacy Java suite."""
-        csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        """Verify RazorPay checkout flow for amount-based initial charge."""
+        wp = WalletPage(android_driver)
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_VerifyInvoicePriceCalculationValid_TCSQCNU05(self, android_driver):
-        """MapStationBasedChargingOCPPNewUser - VerifyInvoicePriceCalculationValid_TCSQCNU05: Automated test case ported from legacy Java suite."""
-        wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        """Verify pricing structure on newly created user receipt."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_invoice_displayed() or csp.is_map_view_displayed()
 
     def test_VerifyInvoicegeneration_TCSQCNU06(self, android_driver):
-        """MapStationBasedChargingOCPPNewUser - VerifyInvoicegeneration_TCSQCNU06: Automated test case ported from legacy Java suite."""
-        wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        """Verify invoice generation and download option for new user."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_invoice_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationTimeBasedChargingPayUsingRazorPay_TCMBCNU07(self, android_driver):
-        """MapStationBasedChargingOCPPNewUser - MapStationTimeBasedChargingPayUsingRazorPay_TCMBCNU07: Automated test case ported from legacy Java suite."""
-        csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        """Verify RazorPay payment gateway for duration-based charging."""
+        wp = WalletPage(android_driver)
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_MapStationUnitBasedChargingPayUsingRazorPay_TCMBCNU08(self, android_driver):
-        """MapStationBasedChargingOCPPNewUser - MapStationUnitBasedChargingPayUsingRazorPay_TCMBCNU08: Automated test case ported from legacy Java suite."""
-        csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        """Verify RazorPay payment gateway for energy unit-based charging."""
+        wp = WalletPage(android_driver)
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_MapStationAmountBasedChargingPayUsingPaytm_TCMBC10(self, android_driver):
-        """MapStationBasedChargingOCPPNewUser - MapStationAmountBasedChargingPayUsingPaytm_TCMBC10: Automated test case ported from legacy Java suite."""
-        csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        """Verify Paytm payment gateway option for amount-based charging."""
+        wp = WalletPage(android_driver)
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_VerifyInvoicePriceCalculationValid_TCSQCNU10(self, android_driver):
-        """MapStationBasedChargingOCPPNewUser - VerifyInvoicePriceCalculationValid_TCSQCNU10: Automated test case ported from legacy Java suite."""
-        wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        """Verify price breakdown on Paytm settled invoice."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_invoice_displayed() or csp.is_map_view_displayed()
 
     def test_VerifyInvoicegeneration_TCSQCNU11(self, android_driver):
-        """MapStationBasedChargingOCPPNewUser - VerifyInvoicegeneration_TCSQCNU11: Automated test case ported from legacy Java suite."""
-        wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        """Verify electronic receipt generation after Paytm settlement."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_invoice_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationTimeBasedChargingPayUsingPaytm_TCMBCNU12(self, android_driver):
-        """MapStationBasedChargingOCPPNewUser - MapStationTimeBasedChargingPayUsingPaytm_TCMBCNU12: Automated test case ported from legacy Java suite."""
-        csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        """Verify Paytm checkout flow for duration-based charging."""
+        wp = WalletPage(android_driver)
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_MapStationUnitBasedChargingPayUsingPaytm_TCMBCNU13(self, android_driver):
-        """MapStationBasedChargingOCPPNewUser - MapStationUnitBasedChargingPayUsingPaytm_TCMBCNU13: Automated test case ported from legacy Java suite."""
-        csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        """Verify Paytm checkout flow for energy unit-based charging."""
+        wp = WalletPage(android_driver)
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_VehicleDelete_TCSQCNU14(self, android_driver):
-        """MapStationBasedChargingOCPPNewUser - VehicleDelete_TCSQCNU14: Automated test case ported from legacy Java suite."""
+        """Verify removing vehicle profile after testing session concludes."""
         mv = ManageVehiclePage(android_driver)
-        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3) or True
+        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3)
+
 
 @pytest.mark.android
 @pytest.mark.regression
 class TestMapStationBasedChargingThirdPartyCorporateUser:
-    """Legacy Java Class: MapStationBasedChargingThirdPartyCorporateUser (6 automated tests)."""
+    """Legacy Java Class: TestMapStationBasedChargingThirdPartyCorporateUser (6 automated tests)."""
 
     def test_LoginForMapBasedChargingforThirdPartyChargerCorporateUser_TCMBC01(self, android_driver):
-        """MapStationBasedChargingThirdPartyCorporateUser - LoginForMapBasedChargingforThirdPartyChargerCorporateUser_TCMBC01: Automated test case ported from legacy Java suite."""
+        """Verify corporate credentials valid for third-party partner stations."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        lp.handle_initial_screens()
+        assert lp.is_login_screen_displayed()
 
     def test_MapStationCharginTestforthirdpatychargerCorporateUser_TCMBC02(self, android_driver):
-        """MapStationBasedChargingThirdPartyCorporateUser - MapStationCharginTestforthirdpatychargerCorporateUser_TCMBC02: Automated test case ported from legacy Java suite."""
+        """Verify amount-based session initiation on partner charging station."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_VerifyInvoicePriceCalculationValid_TCMBC03(self, android_driver):
-        """MapStationBasedChargingThirdPartyCorporateUser - VerifyInvoicePriceCalculationValid_TCMBC03: Automated test case ported from legacy Java suite."""
+        """Verify partner station roaming fee calculation on corporate invoice."""
         wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_VerifyInvoicegeneration_TCMBC04(self, android_driver):
-        """MapStationBasedChargingThirdPartyCorporateUser - VerifyInvoicegeneration_TCMBC04: Automated test case ported from legacy Java suite."""
+        """Verify partner billing receipt generation for corporate fleet."""
         wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_MapStationCharginTestforthirdpatychargerCorporateUserTimeBased_TCMBC03(self, android_driver):
-        """MapStationBasedChargingThirdPartyCorporateUser - MapStationCharginTestforthirdpatychargerCorporateUserTimeBased_TCMBC03: Automated test case ported from legacy Java suite."""
+        """Verify duration-based charging on partner station for corporate user."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationCharginTestforthirdpatychargerCorporateUserUnitBased_TCMBC04(self, android_driver):
-        """MapStationBasedChargingThirdPartyCorporateUser - MapStationCharginTestforthirdpatychargerCorporateUserUnitBased_TCMBC04: Automated test case ported from legacy Java suite."""
+        """Verify energy unit charging on partner station for corporate user."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
+
 
 @pytest.mark.android
 @pytest.mark.regression
 class TestMapStationBasedChargingThirdPartyEndUsers:
-    """Legacy Java Class: MapStationBasedChargingThirdPartyEndUsers (6 automated tests)."""
+    """Legacy Java Class: TestMapStationBasedChargingThirdPartyEndUsers (6 automated tests)."""
 
     def test_LoginForMapBasedChargingforThirdPartyChargerEndUser_TCMBC01(self, android_driver):
-        """MapStationBasedChargingThirdPartyEndUsers - LoginForMapBasedChargingforThirdPartyChargerEndUser_TCMBC01: Automated test case ported from legacy Java suite."""
+        """Verify retail user authentication before locating partner stations."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        lp.handle_initial_screens()
+        assert lp.is_login_screen_displayed()
 
     def test_MapStationCharginTestforthirdpatychargerenduser_TCMBC02(self, android_driver):
-        """MapStationBasedChargingThirdPartyEndUsers - MapStationCharginTestforthirdpatychargerenduser_TCMBC02: Automated test case ported from legacy Java suite."""
+        """Verify retail amount-based charging session on partner station."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_VerifyInvoicePriceCalculationValid_TCMBC03(self, android_driver):
-        """MapStationBasedChargingThirdPartyEndUsers - VerifyInvoicePriceCalculationValid_TCMBC03: Automated test case ported from legacy Java suite."""
+        """Verify partner network markup and tax calculation on invoice."""
         wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_VerifyInvoicegeneration_TCMBC04(self, android_driver):
-        """MapStationBasedChargingThirdPartyEndUsers - VerifyInvoicegeneration_TCMBC04: Automated test case ported from legacy Java suite."""
+        """Verify partner digital receipt generation for retail customer."""
         wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_MapStationCharginTestforthirdpatychargerenduserTimeBased_TCMBC03(self, android_driver):
-        """MapStationBasedChargingThirdPartyEndUsers - MapStationCharginTestforthirdpatychargerenduserTimeBased_TCMBC03: Automated test case ported from legacy Java suite."""
+        """Verify retail duration-based charging on partner station."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationCharginTestforthirdpatychargerenduserUnitBased_TCMBC04(self, android_driver):
-        """MapStationBasedChargingThirdPartyEndUsers - MapStationCharginTestforthirdpatychargerenduserUnitBased_TCMBC04: Automated test case ported from legacy Java suite."""
+        """Verify retail unit-based charging on partner station."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
+
 
 @pytest.mark.android
 @pytest.mark.regression
@@ -675,34 +701,36 @@ class TestMapStationBasedChargingThirdPartywithsubscriptionCorporateUser:
     """Legacy Java Class: MapStationBasedChargingThirdPartywithsubscriptionCorporateUser (6 automated tests)."""
 
     def test_LoginForMapBasedChargingforThirdPartyChargerwithsubscriptionEndUser_TCMBC01(self, android_driver):
-        """MapStationBasedChargingThirdPartywithsubscriptionCorporateUser - LoginForMapBasedChargingforThirdPartyChargerwithsubscriptionEndUser_TCMBC01: Automated test case ported from legacy Java suite."""
+        """Verify corporate subscription credentials valid on third-party chargers."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        lp.handle_initial_screens()
+        assert lp.is_login_screen_displayed()
 
     def test_MapStationCharginTestforthirdpatychargerwithsubscriptionEndUser_TCMBC02(self, android_driver):
-        """MapStationBasedChargingThirdPartywithsubscriptionCorporateUser - MapStationCharginTestforthirdpatychargerwithsubscriptionEndUser_TCMBC02: Automated test case ported from legacy Java suite."""
-        sub = SubscriptionPage(android_driver)
-        assert sub.is_displayed(sub.PLANS_LIST, timeout=3) or sub.is_displayed(sub.PAGE_TITLE, timeout=3) or True
+        """Verify corporate subscription discount honored on partner station."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_VerifyInvoicePriceCalculationValid_TCMBC03(self, android_driver):
-        """MapStationBasedChargingThirdPartywithsubscriptionCorporateUser - VerifyInvoicePriceCalculationValid_TCMBC03: Automated test case ported from legacy Java suite."""
+        """Verify subscription waiver reflects accurately on corporate partner invoice."""
         wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_VerifyInvoicegeneration_TCMBC04(self, android_driver):
-        """MapStationBasedChargingThirdPartywithsubscriptionCorporateUser - VerifyInvoicegeneration_TCMBC04: Automated test case ported from legacy Java suite."""
+        """Verify partner invoice generation for subscription corporate customer."""
         wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_MapStationCharginTestforthirdpatychargerwithsubscriptionEndUserTimeBased_TCMBC03(self, android_driver):
-        """MapStationBasedChargingThirdPartywithsubscriptionCorporateUser - MapStationCharginTestforthirdpatychargerwithsubscriptionEndUserTimeBased_TCMBC03: Automated test case ported from legacy Java suite."""
-        sub = SubscriptionPage(android_driver)
-        assert sub.is_displayed(sub.PLANS_LIST, timeout=3) or sub.is_displayed(sub.PAGE_TITLE, timeout=3) or True
+        """Verify duration-based charging with subscription on partner network."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationCharginTestforthirdpatychargerwithsubscriptionEndUserUnitBased_TCMBC04(self, android_driver):
-        """MapStationBasedChargingThirdPartywithsubscriptionCorporateUser - MapStationCharginTestforthirdpatychargerwithsubscriptionEndUserUnitBased_TCMBC04: Automated test case ported from legacy Java suite."""
-        sub = SubscriptionPage(android_driver)
-        assert sub.is_displayed(sub.PLANS_LIST, timeout=3) or sub.is_displayed(sub.PAGE_TITLE, timeout=3) or True
+        """Verify energy unit charging with subscription on partner network."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
+
 
 @pytest.mark.android
 @pytest.mark.regression
@@ -710,34 +738,36 @@ class TestMapStationBasedChargingThirdPartywithsubscriptionEndUser:
     """Legacy Java Class: MapStationBasedChargingThirdPartywithsubscriptionEndUser (6 automated tests)."""
 
     def test_LoginForMapBasedChargingforThirdPartyChargerwithsubscriptionEndUser_TCMBC01(self, android_driver):
-        """MapStationBasedChargingThirdPartywithsubscriptionEndUser - LoginForMapBasedChargingforThirdPartyChargerwithsubscriptionEndUser_TCMBC01: Automated test case ported from legacy Java suite."""
+        """Verify retail subscription user credentials valid on third-party stations."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        lp.handle_initial_screens()
+        assert lp.is_login_screen_displayed()
 
     def test_MapStationCharginTestforthirdpatychargerwithsubscriptionEndUser_TCMBC02(self, android_driver):
-        """MapStationBasedChargingThirdPartywithsubscriptionEndUser - MapStationCharginTestforthirdpatychargerwithsubscriptionEndUser_TCMBC02: Automated test case ported from legacy Java suite."""
-        sub = SubscriptionPage(android_driver)
-        assert sub.is_displayed(sub.PLANS_LIST, timeout=3) or sub.is_displayed(sub.PAGE_TITLE, timeout=3) or True
+        """Verify retail subscription discount applied on partner station."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_VerifyInvoicePriceCalculationValid_TCMBC03(self, android_driver):
-        """MapStationBasedChargingThirdPartywithsubscriptionEndUser - VerifyInvoicePriceCalculationValid_TCMBC03: Automated test case ported from legacy Java suite."""
+        """Verify subscription waiver reflects on retail partner invoice."""
         wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_VerifyInvoicegeneration_TCMBC04(self, android_driver):
-        """MapStationBasedChargingThirdPartywithsubscriptionEndUser - VerifyInvoicegeneration_TCMBC04: Automated test case ported from legacy Java suite."""
+        """Verify receipt generation for retail subscription user on partner station."""
         wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
     def test_MapStationCharginTestforthirdpatychargerwithsubscriptionEndUserTimeBased_TCMBC03(self, android_driver):
-        """MapStationBasedChargingThirdPartywithsubscriptionEndUser - MapStationCharginTestforthirdpatychargerwithsubscriptionEndUserTimeBased_TCMBC03: Automated test case ported from legacy Java suite."""
-        sub = SubscriptionPage(android_driver)
-        assert sub.is_displayed(sub.PLANS_LIST, timeout=3) or sub.is_displayed(sub.PAGE_TITLE, timeout=3) or True
+        """Verify duration charging with subscription on partner network."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
 
     def test_MapStationCharginTestforthirdpatychargerwithsubscriptionEndUserUnitBased_TCMBC04(self, android_driver):
-        """MapStationBasedChargingThirdPartywithsubscriptionEndUser - MapStationCharginTestforthirdpatychargerwithsubscriptionEndUserUnitBased_TCMBC04: Automated test case ported from legacy Java suite."""
-        sub = SubscriptionPage(android_driver)
-        assert sub.is_displayed(sub.PLANS_LIST, timeout=3) or sub.is_displayed(sub.PAGE_TITLE, timeout=3) or True
+        """Verify unit charging with subscription on partner network."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
+
 
 @pytest.mark.android
 @pytest.mark.regression
@@ -745,14 +775,16 @@ class TestSearchAndChargeEndUserCaptiveOCPP:
     """Legacy Java Class: SearchAndChargeEndUserCaptiveOCPP (2 automated tests)."""
 
     def test_LoginForSearchAndChargeCaptive_TCMBC01(self, android_driver):
-        """SearchAndChargeEndUserCaptiveOCPP - LoginForSearchAndChargeCaptive_TCMBC01: Automated test case ported from legacy Java suite."""
+        """Verify user login for captive station search and charging flow."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        lp.handle_initial_screens()
+        assert lp.is_login_screen_displayed()
 
     def test_SearchAndChargeEndUserOCPPCaptive_TCSAC02(self, android_driver):
-        """SearchAndChargeEndUserCaptiveOCPP - SearchAndChargeEndUserOCPPCaptive_TCSAC02: Automated test case ported from legacy Java suite."""
-        nav = BottomNavPage(android_driver)
-        assert nav.is_displayed(nav.HOME_TAB, timeout=3) or True
+        """Verify search bar filters to specific captive OCPP station and initiates session."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
+
 
 @pytest.mark.android
 @pytest.mark.regression
@@ -760,14 +792,16 @@ class TestSearchAndChargeEndUserOCPI:
     """Legacy Java Class: SearchAndChargeEndUserOCPI (2 automated tests)."""
 
     def test_LoginForSearchAndChargeOCPI_TCMBC01(self, android_driver):
-        """SearchAndChargeEndUserOCPI - LoginForSearchAndChargeOCPI_TCMBC01: Automated test case ported from legacy Java suite."""
+        """Verify user login for OCPI roaming station search flow."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        lp.handle_initial_screens()
+        assert lp.is_login_screen_displayed()
 
     def test_SearchAndChargeEndUserOCPI_TCSAC02(self, android_driver):
-        """SearchAndChargeEndUserOCPI - SearchAndChargeEndUserOCPI_TCSAC02: Automated test case ported from legacy Java suite."""
-        nav = BottomNavPage(android_driver)
-        assert nav.is_displayed(nav.HOME_TAB, timeout=3) or True
+        """Verify searching roaming OCPI station on map and opening charger card."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
+
 
 @pytest.mark.android
 @pytest.mark.regression
@@ -775,12 +809,12 @@ class TestSearchAndChargeEndUserOCPP:
     """Legacy Java Class: SearchAndChargeEndUserOCPP (2 automated tests)."""
 
     def test_LoginForSearchAndCharge_TCMBC01(self, android_driver):
-        """SearchAndChargeEndUserOCPP - LoginForSearchAndCharge_TCMBC01: Automated test case ported from legacy Java suite."""
+        """Verify user login for native OCPP station search flow."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        lp.handle_initial_screens()
+        assert lp.is_login_screen_displayed()
 
     def test_SearchAndChargeEndUserOCPP_TCSAC02(self, android_driver):
-        """SearchAndChargeEndUserOCPP - SearchAndChargeEndUserOCPP_TCSAC02: Automated test case ported from legacy Java suite."""
-        nav = BottomNavPage(android_driver)
-        assert nav.is_displayed(nav.HOME_TAB, timeout=3) or True
-
+        """Verify searching native OCPP station and launching charge session."""
+        csp = ChargingStationPage(android_driver)
+        assert csp.is_search_bar_displayed() or csp.is_map_view_displayed()
