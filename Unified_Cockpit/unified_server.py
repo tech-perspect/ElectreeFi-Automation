@@ -11,6 +11,7 @@ Integrated Test Orchestration Platform combining:
 
 import os
 import sys
+import re
 import json
 import time
 import queue
@@ -412,19 +413,104 @@ def notify_web_subscribers(data):
 
 def get_web_clients():
     try:
-        import server as robot_server
-        return robot_server.get_clients()
+        rf_cfg_dir = str(AUTOMATION_DIR / "config")
+        if rf_cfg_dir not in sys.path:
+            sys.path.insert(0, rf_cfg_dir)
+        import clients as rf_clients
+        return rf_clients.CLIENTS, "chargein"
     except Exception as e:
         print(f"[WARN] Error loading clients: {e}")
-        return {"chargein": {"name": "Mahindra (Charge_IN)", "host": "https://web-chargein.m-devsecops.com"}}, "chargein"
+        return {
+            "chargein": {"name": "Mahindra (Charge_IN)", "host": "https://web-chargein.m-devsecops.com", "has_captcha": True},
+            "electreefi": {"name": "ElectreeFi", "host": "https://ev.electreefi.com", "has_captcha": False},
+            "vida": {"name": "VIDA", "host": "https://charging-dev.vidaworld.com", "has_captcha": True}
+        }, "chargein"
 
 def discover_web_tests(client="chargein"):
+    canonical = "chargein" if client in ["chargein", "mahindra", "mm", "m&m"] else ("vida" if client in ["vida", "hero"] else ("electreefi" if client == "electreefi" else client))
+    client_test_dir = AUTOMATION_DIR / "tests" / canonical
+    if not client_test_dir.exists():
+        client_test_dir = AUTOMATION_DIR / "tests"
+    
+    modules = []
+    icon_map = {
+        "alert": "🔔",
+        "station": "⚡",
+        "charger": "⚡",
+        "onboarding": "🚀",
+        "toggle": "🗺️",
+        "energy": "🔋",
+        "login": "🔐",
+        "menu": "🌐",
+        "pos": "💳",
+        "smoke": "🔥",
+        "deletion": "🗑️",
+        "user": "👤",
+        "edit": "✏️",
+        "k8s": "☸️"
+    }
+
     try:
-        import server as robot_server
-        return robot_server.discover_all_tests(client)
+        robot_files = sorted(client_test_dir.glob("*.robot"))
+        for rf in robot_files:
+            file_content = rf.read_text(encoding="utf-8", errors="ignore")
+            stem = rf.stem
+            mod_title = stem.replace("_", " ").title()
+            
+            icon = "📁"
+            for k, ic in icon_map.items():
+                if k in stem.lower():
+                    icon = ic
+                    break
+
+            in_tc = False
+            tests = []
+            curr_test = None
+            for line in file_content.splitlines():
+                if re.match(r"^\*\*\*\s*Test Cases?\s*\*\*\*", line, re.I):
+                    in_tc = True
+                    continue
+                elif re.match(r"^\*\*\*\s*[A-Za-z ]+\s*\*\*\*", line):
+                    in_tc = False
+                    if curr_test:
+                        tests.append(curr_test)
+                        curr_test = None
+                    continue
+                
+                if in_tc:
+                    m = re.match(r"^([A-Za-z0-9][^\t\n\r]+)$", line)
+                    if m and not line.startswith(" ") and not line.startswith("\t"):
+                        if curr_test:
+                            tests.append(curr_test)
+                        t_name = m.group(1).strip()
+                        curr_test = {"name": t_name, "test_name": t_name, "severity": "P1", "doc": ""}
+                    elif curr_test and line.strip().startswith("[Documentation]"):
+                        curr_test["doc"] = line.strip().replace("[Documentation]", "").strip()
+                    elif curr_test and line.strip().startswith("[Tags]"):
+                        tags = line.strip().replace("[Tags]", "").lower()
+                        if "critical" in tags or "p0" in tags:
+                            curr_test["severity"] = "Critical"
+                        elif "high" in tags or "p1" in tags:
+                            curr_test["severity"] = "P1"
+                        elif "p2" in tags or "medium" in tags:
+                            curr_test["severity"] = "P2"
+            if curr_test:
+                tests.append(curr_test)
+            
+            if tests:
+                modules.append({
+                    "name": mod_title,
+                    "module_name": mod_title,
+                    "icon": icon,
+                    "file": str(rf),
+                    "suite": mod_title,
+                    "tests": tests,
+                    "count": len(tests)
+                })
     except Exception as e:
-        print(f"[WARN] Error discovering web tests: {e}")
-        return []
+        print(f"[WARN] Error scanning robot tests: {e}")
+    
+    return modules
 
 @app.route("/api/web/clients", methods=["GET"])
 @app.route("/api/clients", methods=["GET"])
@@ -438,14 +524,16 @@ def api_web_clients():
 
 @app.route("/api/web/tests", methods=["GET"])
 def api_web_tests():
-    client = request.args.get("client", "chargein")
-    modules = discover_web_tests(client)
+    client = request.args.get("client", "chargein").strip().lower()
+    canonical_client = "chargein" if client in ["chargein", "mahindra", "mm", "m&m"] else ("vida" if client in ["vida", "hero"] else ("electreefi" if client == "electreefi" else client))
+    modules = discover_web_tests(canonical_client)
+    total_tests_count = sum(len(m.get("tests", [])) for m in modules)
     return jsonify({
         "success": True,
-        "client": client,
+        "client": canonical_client,
         "modules": modules,
         "total_modules": len(modules),
-        "total_tests": len(ALL_WEB_TESTS) if ALL_WEB_TESTS else sum(len(m.get("tests", [])) for m in modules)
+        "total_tests": total_tests_count
     })
 
 @app.route("/api/web/run", methods=["POST"])
@@ -462,7 +550,20 @@ def api_web_run():
     browser = data.get("browser", "chrome")
     env = data.get("env", "Staging")
     trigger = data.get("trigger", "Unified Cockpit")
-    client = data.get("client", "chargein")
+    client_raw = data.get("client", "chargein").strip().lower()
+    client = "chargein" if client_raw in ["chargein", "mahindra", "mm", "m&m"] else ("vida" if client_raw in ["vida", "hero"] else ("electreefi" if client_raw == "electreefi" else client_raw))
+
+    # Google reCAPTCHA visibility handling
+    captcha_notice = ""
+    if client in ["chargein", "vida"]:
+        # reCAPTCHA is active. Ensure Chrome is visible so the user can manually click the checkbox.
+        if headless:
+            headless = False
+            captcha_notice = f"🖥️ [CHROME VISIBLE] Client '{client.upper()}' has Google reCAPTCHA integrated. Visible Chrome window launched so you can click the reCAPTCHA checkbox.\n"
+        else:
+            captcha_notice = f"🖥️ [CHROME VISIBLE] Interactive Chrome Window active for '{client.upper()}' Google reCAPTCHA verification.\n"
+    elif client == "electreefi":
+        captcha_notice = "⚡ [ELECTREEFI CMS] No Google reCAPTCHA integrated. Automated direct login enabled.\n"
 
     def _worker():
         global web_current_proc, web_execution_state
@@ -482,11 +583,24 @@ def api_web_run():
         password = web_creds.get("password", "")
         two_fa = web_creds.get("two_factor_auth", "No")
 
-        log_banner = f"\n⚡ [WEB RUNNER] Launching Robot Framework Test Execution (Client: {client}, Env: {env}, Browser: {browser})...\nTarget URL: {target_url} | User ID: {user_id} | 2FA: {two_fa}\n"
+        log_banner = f"\n⚡ [WEB RUNNER] Launching Robot Framework Test Execution (Client: {client}, Env: {env}, Browser: {browser}, Headless: {headless})...\nTarget URL: {target_url} | User ID: {user_id} | 2FA: {two_fa}\n{captcha_notice}"
         web_execution_state["logs"].append(log_banner)
         notify_web_subscribers(log_banner)
 
         login_url = f"{target_url.rstrip('/')}/Account/Login" if target_url else ""
+        
+        # Build ID to name lookup from ALL_WEB_TESTS
+        id_to_name = {}
+        for t_item in ALL_WEB_TESTS:
+            if t_item.get("id") and t_item.get("name"):
+                id_to_name[t_item["id"]] = t_item["name"]
+            if t_item.get("code") and t_item.get("name"):
+                id_to_name[t_item["code"]] = t_item["name"]
+        
+        resolved_tests = []
+        for t in selected_tests:
+            resolved_tests.append(id_to_name.get(t, t))
+
         # Build robot command
         out_dir = str(AUTOMATION_DIR / "results" / client)
         os.makedirs(out_dir, exist_ok=True)
@@ -506,7 +620,7 @@ def api_web_run():
             "--variable", f"PASSWORD:{password}",
             "--variable", f"TWO_FA:{two_fa}"
         ]
-        for t in selected_tests:
+        for t in resolved_tests:
             cmd.extend(["--test", t])
         for s in selected_suites:
             cmd.extend(["--suite", s])
@@ -2146,7 +2260,20 @@ def runner_view():
     return index()
 
 if __name__ == "__main__":
-    port = int(os.environ.get("RUNNER_PORT", 5050))
+    def find_open_port(preferred):
+        import socket
+        for p in [preferred, 5051, 5052, 5055]:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            try:
+                sock.bind(('127.0.0.1', p))
+                sock.close()
+                return p
+            except Exception:
+                pass
+        return preferred
+
+    preferred_port = int(os.environ.get("RUNNER_PORT", 5050))
+    port = find_open_port(preferred_port)
     print("\n" + "=" * 65)
     print("  ⚡ ELECTREEFI UNIFIED TEST COCKPIT v3.0 (AUTONOMOUS ORCHESTRATOR)")
     print(f"  🌐 Local Access URL: http://127.0.0.1:{port}")

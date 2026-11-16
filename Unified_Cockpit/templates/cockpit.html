@@ -383,8 +383,8 @@
                 <label class="strip-lbl">Client Portal</label>
                 <div class="client-chips" id="webClientChips">
                     {% for key, c in web_clients.items() %}
-                    <button class="chip-btn {% if key == 'chargein' or loop.first %}active{% endif %}" onclick="selectWebClient('{{ key }}')">
-                        {{ c.name }}
+                    <button class="chip-btn {% if key == 'chargein' or loop.first %}active{% endif %}" data-client="{{ key }}" onclick="selectWebClient('{{ key }}')">
+                        {{ c.name }}{% if c.has_captcha %} <span class="badge-recaptcha">[reCAPTCHA]</span>{% elif c.has_captcha is defined and not c.has_captcha %} <span class="badge-direct">[Direct Login]</span>{% endif %}
                     </button>
                     {% endfor %}
                 </div>

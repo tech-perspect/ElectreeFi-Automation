@@ -13,7 +13,8 @@ TC01: Valid User Authentication (Positive)
     [Tags]             p1    severity_critical    positive    smoke
     Enter Username                     ${LOGIN_USERNAME}
     Enter Password                     ${LOGIN_PASSWORD}
-    Click Sign In Button
+    Wait For Manual Captcha And Sign In
+    Wait For OTP If Required
     Verify Login Successful
     Capture Page Screenshot            login_tc01_valid_success.png
     Log To Console                     \n[PASS] TC01: Valid user authenticated and dashboard verified.

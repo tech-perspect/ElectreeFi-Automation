@@ -52,11 +52,15 @@ function switchTab(tabId) {
 // 2. WEB AUTOMATION (ROBOT FRAMEWORK)
 // ==============================================================================
 function selectWebClient(clientKey) {
-    activeWebClient = clientKey;
+    activeWebClient = clientKey
     document.querySelectorAll('#webClientChips .chip-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.textContent.toLowerCase().includes(clientKey));
-    });
-    loadWebTests(clientKey);
+        const matches = (btn.getAttribute('data-client') === clientKey) || btn.textContent.toLowerCase().includes(clientKey)
+        btn.classList.toggle('active', matches)
+    })
+    if (clientKey === 'chargein' || clientKey === 'vida' || clientKey === 'mahindra') {
+        setWebHeadless(false)
+    }
+    loadWebTests(clientKey)
 }
 
 function setWebHeadless(val) {

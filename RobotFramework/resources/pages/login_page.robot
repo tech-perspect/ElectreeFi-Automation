@@ -34,41 +34,81 @@ Click Sign In Button
     Sleep    1s
     ${after_url}=    Get Location
     IF    'Account/Login' in '''${after_url}'''
-        Execute Javascript    if (typeof UserLogin === 'function') { UserLogin(); } else { var btn = document.querySelector("input[value='Sign In']"); if (btn) btn.click(); }
+        Execute Javascript    if (typeof UserLogin === 'function') { UserLogin() } else { var btn = document.querySelector("input[value='Sign In']") \n if (btn) btn.click() }
+    END
+
+Wait For Manual Captcha If Present
+    [Documentation]    Detects if Google reCAPTCHA is present on login form.
+    ...                For ElectreeFi: No captcha is present, returns immediately.
+    ...                For VIDA and ChargeIn (Mahindra): Google reCAPTCHA is integrated.
+    ...                Waits up to 120 seconds for the user to manually click the reCAPTCHA tick button.
+    ${captcha}=    Get Element Count    css:.g-recaptcha, iframe[src*='recaptcha'], div#recaptcha, textarea[name='g-recaptcha-response']
+    IF    ${captcha} == 0
+        Log To Console    \n⚡ [CAPTCHA CHECK] No Google reCAPTCHA on login form (${CLIENT}). Direct login proceeding.
+        RETURN
+    END
+
+    Log To Console    \n===================================================================
+    Log To Console    ⏳ [MANUAL CAPTCHA WAIT] Google reCAPTCHA detected on ${CLIENT} login!
+    Log To Console    👉 PLEASE CLICK THE GOOGLE RECAPTCHA TICK BUTTON IN THE CHROME WINDOW!
+    Log To Console    ⏳ Automation is waiting for your manual tick (up to 120 seconds)...
+    Log To Console    ===================================================================
+
+    ${solved}=    Set Variable    ${FALSE}
+    FOR    ${i}    IN RANGE    1    121
+        # Check if already submitted and navigated away from login
+        ${cur_url}=    Get Location
+        IF    'Account/Login' not in '''${cur_url}'''
+            Log To Console    \n✅ [ALREADY LOGGED IN] Redirected to: ${cur_url}
+            ${solved}=    Set Variable    ${TRUE}
+            BREAK
+        END
+
+        # Check if reCAPTCHA checkbox is checked
+        ${token}=    Execute Javascript
+        ...    try {
+        ...        if (typeof grecaptcha !== 'undefined' && typeof grecaptcha.getResponse === 'function') {
+        ...            var t = grecaptcha.getResponse()
+        ...            if (t && t.length > 0) { return t }
+        ...        }
+        ...    } catch(e) {}
+        ...    try {
+        ...        var r = document.getElementById('g-recaptcha-response') || document.querySelector('[name="g-recaptcha-response"]')
+        ...        if (r && r.value && r.value.length > 0) { return r.value }
+        ...    } catch(e) {}
+        ...    return ''
+
+        IF    '''${token}''' != ''
+            Log To Console    \n✅ [CAPTCHA CHECKED] Google reCAPTCHA tick verified in browser!
+            ${solved}=    Set Variable    ${TRUE}
+            Sleep    1s
+            BREAK
+        END
+
+        ${rem}=    Evaluate    ${i} % 10
+        IF    ${rem} == 0
+            Log To Console    ⏳ [WAITING FOR CAPTCHA] Waiting for manual Google reCAPTCHA click (${i}s / 120s)...
+        END
+        Sleep    1s
+    END
+
+    ${final_url}=    Get Location
+    IF    'Account/Login' in '''${final_url}''' and not ${solved}
+        Fail    Login halted: Timed out waiting 120 seconds for manual Google reCAPTCHA click. Please ensure Chrome browser window is visible and tick the reCAPTCHA checkbox.
+    END
+
+Wait For Manual Captcha And Sign In
+    [Documentation]    Waits for manual reCAPTCHA tick if present, then clicks Sign In button.
+    Wait For Manual Captcha If Present
+    ${cur_url}=    Get Location
+    IF    'Account/Login' in '''${cur_url}'''
+        Log To Console    \n🚀 [SIGN IN] Clicking Sign In button...
+        Click Sign In Button
     END
 
 Handle Captcha If Present
-    [Documentation]    Checks if reCAPTCHA is present on login form.
-    ...                Waits up to 60 seconds for the user to tick reCAPTCHA and log in.
-    ${captcha}=    Get Element Count    css:.g-recaptcha, iframe[src*='recaptcha'], div#recaptcha
-    IF    ${captcha} > 0
-        Log To Console    \n===================================================================
-        Log To Console    ⏳ [MANUAL CAPTCHA WAIT] Google reCAPTCHA detected on login form!
-        Log To Console    👉 PLEASE TICK reCAPTCHA & CLICK SIGN IN IN CHROME WINDOW NOW!
-        Log To Console    ⏳ Waiting up to 60 seconds...
-        Log To Console    ===================================================================
-        FOR    ${i}    IN RANGE    60
-            # 1. Check if user already submitted and navigated to dashboard
-            ${cur_url}=    Get Location
-            IF    'Account/Login' not in '''${cur_url}'''
-                Log To Console    \n✅ [LOGGED IN] Redirected to: ${cur_url}
-                BREAK
-            END
-            # 2. Check if reCAPTCHA response token is ready
-            ${token}=    Execute Javascript    return (typeof grecaptcha !== 'undefined') ? grecaptcha.getResponse() : '';
-            IF    '''${token}''' != ''
-                Log To Console    \n✅ [CAPTCHA READY] reCAPTCHA verified! Submitting Sign In in 2 seconds...
-                Sleep    2s
-                ${cur_url_after}=    Get Location
-                IF    'Account/Login' not in '''${cur_url_after}'''    BREAK
-                Click Sign In Button
-                Sleep    3s
-                ${cur_url_final}=    Get Location
-                IF    'Account/Login' not in '''${cur_url_final}'''    BREAK
-            END
-            Sleep    1s
-        END
-    END
+    [Documentation]    Backward-compatible alias for Wait For Manual Captcha If Present.
+    Wait For Manual Captcha If Present
 
 Verify Login Successful
     [Documentation]    Verifies that the user dashboard has loaded successfully.
@@ -83,7 +123,7 @@ Fail If Login Blocked By Captcha
     IF    ${alert_visible}
         ${alert_txt}=    Get Text    ${LOGIN_ALERT_MESSAGE}
         IF    'Captcha' in '''${alert_txt}'''
-            Fail    Mahindra (Charge_IN) login blocked: '${alert_txt}'. The reCAPTCHA was not verified before clicking Sign In.
+            Fail    ${CLIENT_NAME} login blocked: '${alert_txt}'. The reCAPTCHA was not verified before clicking Sign In.
         END
     END
 
@@ -155,8 +195,7 @@ Login To Portal
     Navigate To Login Page
     Enter Username    ${username}
     Enter Password    ${password}
-    Handle Captcha If Present
-    Click Sign In Button
+    Wait For Manual Captcha And Sign In
     Wait For OTP If Required
     Verify Login Successful
 
