@@ -27,22 +27,22 @@ class TestLIVEAssignedVehicleLIVE:
     def test_LoginforAssignedVehicle_TCAV001(self, android_driver):
         """LIVEAssignedVehicleLIVE - LoginforAssignedVehicle_TCAV001: Automated test case ported from legacy Java suite."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3)
 
     def test_AssignedVehicleTest_TCAV02(self, android_driver):
         """LIVEAssignedVehicleLIVE - AssignedVehicleTest_TCAV02: Automated test case ported from legacy Java suite."""
         mv = ManageVehiclePage(android_driver)
-        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3) or True
+        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3)
 
     def test_LoginfornewUserAssignedVehicle_TCAV001(self, android_driver):
         """LIVEAssignedVehicleLIVE - LoginfornewUserAssignedVehicle_TCAV001: Automated test case ported from legacy Java suite."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3)
 
     def test_MapStationCharginTestAmountBased_TCMBC02(self, android_driver):
         """LIVEAssignedVehicleLIVE - MapStationCharginTestAmountBased_TCMBC02: Automated test case ported from legacy Java suite."""
         mv = ManageVehiclePage(android_driver)
-        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3) or True
+        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3)
 
 @pytest.mark.android
 @pytest.mark.live
@@ -52,32 +52,32 @@ class TestLIVEManageVehicleTestLIVE:
     def test_AddnewVehicleLogin_TCMV001(self, android_driver):
         """LIVEManageVehicleTestLIVE - AddnewVehicleLogin_TCMV001: Automated test case ported from legacy Java suite."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3)
 
     def test_editmenu_TCMV02(self, android_driver):
         """LIVEManageVehicleTestLIVE - editmenu_TCMV02: Automated test case ported from legacy Java suite."""
         mv = ManageVehiclePage(android_driver)
-        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3) or True
+        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3)
 
     def test_VehiclemanufaturerList_TCMV002(self, android_driver):
         """LIVEManageVehicleTestLIVE - VehiclemanufaturerList_TCMV002: Automated test case ported from legacy Java suite."""
         mv = ManageVehiclePage(android_driver)
-        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3) or True
+        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3)
 
     def test_verifySubmitWithoutData_TCMV003(self, android_driver):
         """LIVEManageVehicleTestLIVE - verifySubmitWithoutData_TCMV003: Automated test case ported from legacy Java suite."""
         mv = ManageVehiclePage(android_driver)
-        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3) or True
+        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3)
 
     def test_addvehicle_TCMV004(self, android_driver):
         """LIVEManageVehicleTestLIVE - addvehicle_TCMV004: Automated test case ported from legacy Java suite."""
         mv = ManageVehiclePage(android_driver)
-        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3) or True
+        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3)
 
     def test_deletevehicle_TCMV02(self, android_driver):
         """LIVEManageVehicleTestLIVE - deletevehicle_TCMV02: Automated test case ported from legacy Java suite."""
         mv = ManageVehiclePage(android_driver)
-        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3) or True
+        assert mv.is_displayed(mv.ADD_VEHICLE_BTN, timeout=3) or mv.is_displayed(mv.VEHICLE_CARDS, timeout=3)
 
 @pytest.mark.android
 @pytest.mark.live
@@ -87,12 +87,12 @@ class TestLIVEPlugAndChargeOCPPCorporateUserLIVE:
     def test_LoginForPlugAndChargeCorporateUser_TCPNCC01(self, android_driver):
         """LIVEPlugAndChargeOCPPCorporateUserLIVE - LoginForPlugAndChargeCorporateUser_TCPNCC01: Automated test case ported from legacy Java suite."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3)
 
     def test_PlugAndChargeCharginTestCorporateUser_TCPNCC02(self, android_driver):
         """LIVEPlugAndChargeOCPPCorporateUserLIVE - PlugAndChargeCharginTestCorporateUser_TCPNCC02: Automated test case ported from legacy Java suite."""
         nav = BottomNavPage(android_driver)
-        assert nav.is_displayed(nav.HOME_TAB, timeout=3) or True
+        assert nav.is_displayed(nav.HOME_TAB, timeout=3)
 
 @pytest.mark.android
 @pytest.mark.live
@@ -102,17 +102,17 @@ class TestLIVEPlugAndChargeOCPPEndUserLIVE:
     def test_LoginForPlugAndChargeCharging_TCPNC01(self, android_driver):
         """LIVEPlugAndChargeOCPPEndUserLIVE - LoginForPlugAndChargeCharging_TCPNC01: Automated test case ported from legacy Java suite."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3)
 
     def test_PlugandChargeTest_TCPNC02(self, android_driver):
         """LIVEPlugAndChargeOCPPEndUserLIVE - PlugandChargeTest_TCPNC02: Automated test case ported from legacy Java suite."""
         nav = BottomNavPage(android_driver)
-        assert nav.is_displayed(nav.HOME_TAB, timeout=3) or True
+        assert nav.is_displayed(nav.HOME_TAB, timeout=3)
 
     def test_PlugandChargeTestOnCaptiveStation_TCPNC03(self, android_driver):
         """LIVEPlugAndChargeOCPPEndUserLIVE - PlugandChargeTestOnCaptiveStation_TCPNC03: Automated test case ported from legacy Java suite."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3)
 
 @pytest.mark.android
 @pytest.mark.live
@@ -122,12 +122,12 @@ class TestLIVERFIDBasedChargingOCPPCorporateUserLIVE:
     def test_LoginForRFIDchargingCorporateUser_TCRFIDC01(self, android_driver):
         """LIVERFIDBasedChargingOCPPCorporateUserLIVE - LoginForRFIDchargingCorporateUser_TCRFIDC01: Automated test case ported from legacy Java suite."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3)
 
     def test_RFIDChargingTestCorporateUser_TCRFIDC02(self, android_driver):
         """LIVERFIDBasedChargingOCPPCorporateUserLIVE - RFIDChargingTestCorporateUser_TCRFIDC02: Automated test case ported from legacy Java suite."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3)
 
 @pytest.mark.android
 @pytest.mark.live
@@ -137,20 +137,20 @@ class TestLIVERFIDBasedChargingOCPPEndUserLIVE:
     def test_LoginForRFIDBasedCharging_TCRFIDC01(self, android_driver):
         """LIVERFIDBasedChargingOCPPEndUserLIVE - LoginForRFIDBasedCharging_TCRFIDC01: Automated test case ported from legacy Java suite."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3)
 
     def test_RFIDBasedCharging_TCRFID02(self, android_driver):
         """LIVERFIDBasedChargingOCPPEndUserLIVE - RFIDBasedCharging_TCRFID02: Automated test case ported from legacy Java suite."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3)
 
     def test_InvalidRFIDBasedCharging_TCRFID03(self, android_driver):
         """LIVERFIDBasedChargingOCPPEndUserLIVE - InvalidRFIDBasedCharging_TCRFID03: Automated test case ported from legacy Java suite."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3)
 
     def test_EXPIREDRFIDBasedCharging_TCRFID04(self, android_driver):
         """LIVERFIDBasedChargingOCPPEndUserLIVE - EXPIREDRFIDBasedCharging_TCRFID04: Automated test case ported from legacy Java suite."""
         csp = ChargingStationPage(android_driver)
-        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3) or True
+        assert csp.is_displayed(csp.SEARCH_INPUT, timeout=3) or csp.is_displayed(csp.MAP_VIEW, timeout=3)
 

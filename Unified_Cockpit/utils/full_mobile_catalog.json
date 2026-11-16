@@ -30387,5 +30387,2006 @@
     "source": "Charge_IN Android Staging Suite",
     "client": "chargein_android",
     "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "PIN-001",
+    "key": "pin_001",
+    "name": "Loginforchangepin Tccp001",
+    "module": "PIN Management",
+    "priority": "P0",
+    "associated_api": "com.mahendra.chargin:id/pin (TestChangePinTest)",
+    "description": "Automated test case for Loginforchangepin Tccp001 under TestChangePinTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Loginforchangepin Tccp001 under TestChangePinTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Loginforchangepin Tccp001 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "PIN Management",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestChangePinTest in test_pin_auth.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "PIN-002",
+    "key": "pin_002",
+    "name": "Validateuiofchangepin Tccp02",
+    "module": "PIN Management",
+    "priority": "P0",
+    "associated_api": "com.mahendra.chargin:id/pin (TestChangePinTest)",
+    "description": "Automated test case for Validateuiofchangepin Tccp02 under TestChangePinTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Validateuiofchangepin Tccp02 under TestChangePinTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Validateuiofchangepin Tccp02 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "PIN Management",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestChangePinTest in test_pin_auth.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "PIN-003",
+    "key": "pin_003",
+    "name": "Verifybackbutton Tccp03",
+    "module": "PIN Management",
+    "priority": "P0",
+    "associated_api": "com.mahendra.chargin:id/pin (TestChangePinTest)",
+    "description": "Automated test case for Verifybackbutton Tccp03 under TestChangePinTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Verifybackbutton Tccp03 under TestChangePinTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Verifybackbutton Tccp03 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "PIN Management",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestChangePinTest in test_pin_auth.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "PIN-004",
+    "key": "pin_004",
+    "name": "Verifypagetitle Tccp04",
+    "module": "PIN Management",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/pin (TestChangePinTest)",
+    "description": "Automated test case for Verifypagetitle Tccp04 under TestChangePinTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Verifypagetitle Tccp04 under TestChangePinTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Verifypagetitle Tccp04 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "PIN Management",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestChangePinTest in test_pin_auth.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "PIN-005",
+    "key": "pin_005",
+    "name": "Blankpins Tccp06",
+    "module": "PIN Management",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/pin (TestChangePinTest)",
+    "description": "Automated test case for Blankpins Tccp06 under TestChangePinTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Blankpins Tccp06 under TestChangePinTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Blankpins Tccp06 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "PIN Management",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestChangePinTest in test_pin_auth.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "PIN-006",
+    "key": "pin_006",
+    "name": "Wrongcurrentpin Tccp07",
+    "module": "PIN Management",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/pin (TestChangePinTest)",
+    "description": "Automated test case for Wrongcurrentpin Tccp07 under TestChangePinTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Wrongcurrentpin Tccp07 under TestChangePinTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Wrongcurrentpin Tccp07 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "PIN Management",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestChangePinTest in test_pin_auth.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "PIN-007",
+    "key": "pin_007",
+    "name": "Digit5currentpin Tccp07",
+    "module": "PIN Management",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/pin (TestChangePinTest)",
+    "description": "Automated test case for Digit5currentpin Tccp07 under TestChangePinTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Digit5currentpin Tccp07 under TestChangePinTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Digit5currentpin Tccp07 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "PIN Management",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestChangePinTest in test_pin_auth.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "PIN-008",
+    "key": "pin_008",
+    "name": "Blanknewpin Tccp08",
+    "module": "PIN Management",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/pin (TestChangePinTest)",
+    "description": "Automated test case for Blanknewpin Tccp08 under TestChangePinTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Blanknewpin Tccp08 under TestChangePinTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Blanknewpin Tccp08 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "PIN Management",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestChangePinTest in test_pin_auth.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "PIN-009",
+    "key": "pin_009",
+    "name": "Alphanewpin Tccp09",
+    "module": "PIN Management",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/pin (TestChangePinTest)",
+    "description": "Automated test case for Alphanewpin Tccp09 under TestChangePinTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Alphanewpin Tccp09 under TestChangePinTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Alphanewpin Tccp09 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "PIN Management",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestChangePinTest in test_pin_auth.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "PIN-010",
+    "key": "pin_010",
+    "name": "Differentnewandconfirmpin Tccp10",
+    "module": "PIN Management",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/pin (TestChangePinTest)",
+    "description": "Automated test case for Differentnewandconfirmpin Tccp10 under TestChangePinTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Differentnewandconfirmpin Tccp10 under TestChangePinTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Differentnewandconfirmpin Tccp10 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "PIN Management",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestChangePinTest in test_pin_auth.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "PIN-011",
+    "key": "pin_011",
+    "name": "Blankconfirmpin Tccp11",
+    "module": "PIN Management",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/pin (TestChangePinTest)",
+    "description": "Automated test case for Blankconfirmpin Tccp11 under TestChangePinTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Blankconfirmpin Tccp11 under TestChangePinTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Blankconfirmpin Tccp11 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "PIN Management",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestChangePinTest in test_pin_auth.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "PIN-012",
+    "key": "pin_012",
+    "name": "Samenewandconfirmpin Tccp12",
+    "module": "PIN Management",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/pin (TestChangePinTest)",
+    "description": "Automated test case for Samenewandconfirmpin Tccp12 under TestChangePinTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Samenewandconfirmpin Tccp12 under TestChangePinTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Samenewandconfirmpin Tccp12 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "PIN Management",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestChangePinTest in test_pin_auth.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "PIN-013",
+    "key": "pin_013",
+    "name": "Verifymaskingfunctionalitypin Tccp13",
+    "module": "PIN Management",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/pin (TestChangePinTest)",
+    "description": "Automated test case for Verifymaskingfunctionalitypin Tccp13 under TestChangePinTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Verifymaskingfunctionalitypin Tccp13 under TestChangePinTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Verifymaskingfunctionalitypin Tccp13 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "PIN Management",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestChangePinTest in test_pin_auth.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "PIN-014",
+    "key": "pin_014",
+    "name": "Clearbuttonpin Tccp14",
+    "module": "PIN Management",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/pin (TestChangePinTest)",
+    "description": "Automated test case for Clearbuttonpin Tccp14 under TestChangePinTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Clearbuttonpin Tccp14 under TestChangePinTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Clearbuttonpin Tccp14 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "PIN Management",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestChangePinTest in test_pin_auth.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "PIN-015",
+    "key": "pin_015",
+    "name": "Changepintest Tccp002",
+    "module": "PIN Management",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/pin (TestChangePinTest)",
+    "description": "Automated test case for Changepintest Tccp002 under TestChangePinTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Changepintest Tccp002 under TestChangePinTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Changepintest Tccp002 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "PIN Management",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestChangePinTest in test_pin_auth.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "PIN-016",
+    "key": "pin_016",
+    "name": "Forgotpin Tcfp01",
+    "module": "PIN Management",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/pin (TestForgotPINTest)",
+    "description": "Automated test case for Forgotpin Tcfp01 under TestForgotPINTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Forgotpin Tcfp01 under TestForgotPINTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Forgotpin Tcfp01 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "PIN Management",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestForgotPINTest in test_pin_auth.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "PIN-017",
+    "key": "pin_017",
+    "name": "Verifyloginwithnewpin Tcfp02",
+    "module": "PIN Management",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/pin (TestForgotPINTest)",
+    "description": "Automated test case for Verifyloginwithnewpin Tcfp02 under TestForgotPINTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Verifyloginwithnewpin Tcfp02 under TestForgotPINTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Verifyloginwithnewpin Tcfp02 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "PIN Management",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestForgotPINTest in test_pin_auth.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "PIN-018",
+    "key": "pin_018",
+    "name": "Forgotpinwrongotp Tcfp03",
+    "module": "PIN Management",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/pin (TestForgotPINTest)",
+    "description": "Automated test case for Forgotpinwrongotp Tcfp03 under TestForgotPINTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Forgotpinwrongotp Tcfp03 under TestForgotPINTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Forgotpinwrongotp Tcfp03 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "PIN Management",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestForgotPINTest in test_pin_auth.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "WAL-001",
+    "key": "wal_001",
+    "name": "Loginforbooking Tcbd001",
+    "module": "Wallet & Payments",
+    "priority": "P0",
+    "associated_api": "com.mahendra.chargin:id/wallet (TestInvoiceTest)",
+    "description": "Automated test case for Loginforbooking Tcbd001 under TestInvoiceTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Loginforbooking Tcbd001 under TestInvoiceTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Loginforbooking Tcbd001 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Wallet & Payments",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestInvoiceTest in test_wallet_payments.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "WAL-002",
+    "key": "wal_002",
+    "name": "Bookinginvoice Tcbd002",
+    "module": "Wallet & Payments",
+    "priority": "P0",
+    "associated_api": "com.mahendra.chargin:id/wallet (TestInvoiceTest)",
+    "description": "Automated test case for Bookinginvoice Tcbd002 under TestInvoiceTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Bookinginvoice Tcbd002 under TestInvoiceTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Bookinginvoice Tcbd002 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Wallet & Payments",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestInvoiceTest in test_wallet_payments.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "WAL-003",
+    "key": "wal_003",
+    "name": "Bookingviewinvoice Tcbd03",
+    "module": "Wallet & Payments",
+    "priority": "P0",
+    "associated_api": "com.mahendra.chargin:id/wallet (TestInvoiceTest)",
+    "description": "Automated test case for Bookingviewinvoice Tcbd03 under TestInvoiceTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Bookingviewinvoice Tcbd03 under TestInvoiceTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Bookingviewinvoice Tcbd03 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Wallet & Payments",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestInvoiceTest in test_wallet_payments.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "WAL-004",
+    "key": "wal_004",
+    "name": "Downloadinvoice Tcbd04",
+    "module": "Wallet & Payments",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/wallet (TestInvoiceTest)",
+    "description": "Automated test case for Downloadinvoice Tcbd04 under TestInvoiceTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Downloadinvoice Tcbd04 under TestInvoiceTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Downloadinvoice Tcbd04 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Wallet & Payments",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestInvoiceTest in test_wallet_payments.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "WAL-005",
+    "key": "wal_005",
+    "name": "Verifyinvoicepricecalculation Tcbd04",
+    "module": "Wallet & Payments",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/wallet (TestInvoiceTest)",
+    "description": "Automated test case for Verifyinvoicepricecalculation Tcbd04 under TestInvoiceTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Verifyinvoicepricecalculation Tcbd04 under TestInvoiceTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Verifyinvoicepricecalculation Tcbd04 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Wallet & Payments",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestInvoiceTest in test_wallet_payments.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "WAL-006",
+    "key": "wal_006",
+    "name": "Loginforwalletrecharge Tcamw01",
+    "module": "Wallet & Payments",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/wallet (TestWalletRechargeTest)",
+    "description": "Automated test case for Loginforwalletrecharge Tcamw01 under TestWalletRechargeTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Loginforwalletrecharge Tcamw01 under TestWalletRechargeTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Loginforwalletrecharge Tcamw01 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Wallet & Payments",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestWalletRechargeTest in test_wallet_payments.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "WAL-007",
+    "key": "wal_007",
+    "name": "Walletrechargetestwithrazorpay Tcamw02",
+    "module": "Wallet & Payments",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/wallet (TestWalletRechargeTest)",
+    "description": "Automated test case for Walletrechargetestwithrazorpay Tcamw02 under TestWalletRechargeTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Walletrechargetestwithrazorpay Tcamw02 under TestWalletRechargeTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Walletrechargetestwithrazorpay Tcamw02 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Wallet & Payments",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestWalletRechargeTest in test_wallet_payments.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "WAL-008",
+    "key": "wal_008",
+    "name": "Refundstatuschecked Tcwr03",
+    "module": "Wallet & Payments",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/wallet (TestWalletRechargeTest)",
+    "description": "Automated test case for Refundstatuschecked Tcwr03 under TestWalletRechargeTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Refundstatuschecked Tcwr03 under TestWalletRechargeTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Refundstatuschecked Tcwr03 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Wallet & Payments",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestWalletRechargeTest in test_wallet_payments.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "WAL-009",
+    "key": "wal_009",
+    "name": "Walletrechargetestwithphonepay Tcamw03",
+    "module": "Wallet & Payments",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/wallet (TestWalletRechargeTest)",
+    "description": "Automated test case for Walletrechargetestwithphonepay Tcamw03 under TestWalletRechargeTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Walletrechargetestwithphonepay Tcamw03 under TestWalletRechargeTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Walletrechargetestwithphonepay Tcamw03 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Wallet & Payments",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestWalletRechargeTest in test_wallet_payments.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "WAL-010",
+    "key": "wal_010",
+    "name": "Walletrechargetestwithnbk Tcamw04",
+    "module": "Wallet & Payments",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/wallet (TestWalletRechargeTest)",
+    "description": "Automated test case for Walletrechargetestwithnbk Tcamw04 under TestWalletRechargeTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Walletrechargetestwithnbk Tcamw04 under TestWalletRechargeTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Walletrechargetestwithnbk Tcamw04 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Wallet & Payments",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestWalletRechargeTest in test_wallet_payments.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "RFID-001",
+    "key": "rfid_001",
+    "name": "Loginforplugandchargecorporateuser Tcpncc01",
+    "module": "RFID & Plug and Charge",
+    "priority": "P0",
+    "associated_api": "com.mahendra.chargin:id/rfid (TestPlugAndChargeOCPPCorporateUser)",
+    "description": "Automated test case for Loginforplugandchargecorporateuser Tcpncc01 under TestPlugAndChargeOCPPCorporateUser in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Loginforplugandchargecorporateuser Tcpncc01 under TestPlugAndChargeOCPPCorporateUser.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Loginforplugandchargecorporateuser Tcpncc01 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "RFID & Plug and Charge",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestPlugAndChargeOCPPCorporateUser in test_rfid_plug_charge.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "RFID-002",
+    "key": "rfid_002",
+    "name": "Plugandchargechargintestcorporateuser Tcpncc02",
+    "module": "RFID & Plug and Charge",
+    "priority": "P0",
+    "associated_api": "com.mahendra.chargin:id/rfid (TestPlugAndChargeOCPPCorporateUser)",
+    "description": "Automated test case for Plugandchargechargintestcorporateuser Tcpncc02 under TestPlugAndChargeOCPPCorporateUser in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Plugandchargechargintestcorporateuser Tcpncc02 under TestPlugAndChargeOCPPCorporateUser.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Plugandchargechargintestcorporateuser Tcpncc02 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "RFID & Plug and Charge",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestPlugAndChargeOCPPCorporateUser in test_rfid_plug_charge.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "RFID-003",
+    "key": "rfid_003",
+    "name": "Loginforplugandchargecharging Tcpnc01",
+    "module": "RFID & Plug and Charge",
+    "priority": "P0",
+    "associated_api": "com.mahendra.chargin:id/rfid (TestPlugAndChargeOCPPEndUser)",
+    "description": "Automated test case for Loginforplugandchargecharging Tcpnc01 under TestPlugAndChargeOCPPEndUser in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Loginforplugandchargecharging Tcpnc01 under TestPlugAndChargeOCPPEndUser.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Loginforplugandchargecharging Tcpnc01 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "RFID & Plug and Charge",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestPlugAndChargeOCPPEndUser in test_rfid_plug_charge.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "RFID-004",
+    "key": "rfid_004",
+    "name": "Plugandchargetest Tcpnc02",
+    "module": "RFID & Plug and Charge",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/rfid (TestPlugAndChargeOCPPEndUser)",
+    "description": "Automated test case for Plugandchargetest Tcpnc02 under TestPlugAndChargeOCPPEndUser in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Plugandchargetest Tcpnc02 under TestPlugAndChargeOCPPEndUser.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Plugandchargetest Tcpnc02 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "RFID & Plug and Charge",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestPlugAndChargeOCPPEndUser in test_rfid_plug_charge.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "RFID-005",
+    "key": "rfid_005",
+    "name": "Plugandchargetestoncaptivestation Tcpnc03",
+    "module": "RFID & Plug and Charge",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/rfid (TestPlugAndChargeOCPPEndUser)",
+    "description": "Automated test case for Plugandchargetestoncaptivestation Tcpnc03 under TestPlugAndChargeOCPPEndUser in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Plugandchargetestoncaptivestation Tcpnc03 under TestPlugAndChargeOCPPEndUser.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Plugandchargetestoncaptivestation Tcpnc03 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "RFID & Plug and Charge",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestPlugAndChargeOCPPEndUser in test_rfid_plug_charge.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "RFID-006",
+    "key": "rfid_006",
+    "name": "Loginforrfidchargingcorporateuser Tcrfidc01",
+    "module": "RFID & Plug and Charge",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/rfid (TestRFIDBasedChargingOCPPCorporateUser)",
+    "description": "Automated test case for Loginforrfidchargingcorporateuser Tcrfidc01 under TestRFIDBasedChargingOCPPCorporateUser in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Loginforrfidchargingcorporateuser Tcrfidc01 under TestRFIDBasedChargingOCPPCorporateUser.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Loginforrfidchargingcorporateuser Tcrfidc01 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "RFID & Plug and Charge",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestRFIDBasedChargingOCPPCorporateUser in test_rfid_plug_charge.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "RFID-007",
+    "key": "rfid_007",
+    "name": "Rfidchargingtestcorporateuser Tcrfidc02",
+    "module": "RFID & Plug and Charge",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/rfid (TestRFIDBasedChargingOCPPCorporateUser)",
+    "description": "Automated test case for Rfidchargingtestcorporateuser Tcrfidc02 under TestRFIDBasedChargingOCPPCorporateUser in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Rfidchargingtestcorporateuser Tcrfidc02 under TestRFIDBasedChargingOCPPCorporateUser.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Rfidchargingtestcorporateuser Tcrfidc02 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "RFID & Plug and Charge",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestRFIDBasedChargingOCPPCorporateUser in test_rfid_plug_charge.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "RFID-008",
+    "key": "rfid_008",
+    "name": "Loginforrfidbasedcharging Tcrfidc01",
+    "module": "RFID & Plug and Charge",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/rfid (TestRFIDBasedChargingOCPPEndUser)",
+    "description": "Automated test case for Loginforrfidbasedcharging Tcrfidc01 under TestRFIDBasedChargingOCPPEndUser in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Loginforrfidbasedcharging Tcrfidc01 under TestRFIDBasedChargingOCPPEndUser.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Loginforrfidbasedcharging Tcrfidc01 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "RFID & Plug and Charge",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestRFIDBasedChargingOCPPEndUser in test_rfid_plug_charge.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "RFID-009",
+    "key": "rfid_009",
+    "name": "Rfidbasedcharging Tcrfid02",
+    "module": "RFID & Plug and Charge",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/rfid (TestRFIDBasedChargingOCPPEndUser)",
+    "description": "Automated test case for Rfidbasedcharging Tcrfid02 under TestRFIDBasedChargingOCPPEndUser in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Rfidbasedcharging Tcrfid02 under TestRFIDBasedChargingOCPPEndUser.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Rfidbasedcharging Tcrfid02 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "RFID & Plug and Charge",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestRFIDBasedChargingOCPPEndUser in test_rfid_plug_charge.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "RFID-010",
+    "key": "rfid_010",
+    "name": "Invalidrfidbasedcharging Tcrfid03",
+    "module": "RFID & Plug and Charge",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/rfid (TestRFIDBasedChargingOCPPEndUser)",
+    "description": "Automated test case for Invalidrfidbasedcharging Tcrfid03 under TestRFIDBasedChargingOCPPEndUser in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Invalidrfidbasedcharging Tcrfid03 under TestRFIDBasedChargingOCPPEndUser.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Invalidrfidbasedcharging Tcrfid03 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "RFID & Plug and Charge",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestRFIDBasedChargingOCPPEndUser in test_rfid_plug_charge.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "RFID-011",
+    "key": "rfid_011",
+    "name": "Expiredrfidbasedcharging Tcrfid04",
+    "module": "RFID & Plug and Charge",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/rfid (TestRFIDBasedChargingOCPPEndUser)",
+    "description": "Automated test case for Expiredrfidbasedcharging Tcrfid04 under TestRFIDBasedChargingOCPPEndUser in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Expiredrfidbasedcharging Tcrfid04 under TestRFIDBasedChargingOCPPEndUser.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Expiredrfidbasedcharging Tcrfid04 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "RFID & Plug and Charge",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestRFIDBasedChargingOCPPEndUser in test_rfid_plug_charge.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "LEG-001",
+    "key": "leg_001",
+    "name": "Loginforstaticpages Tcsp01",
+    "module": "Settings & Legal Documents",
+    "priority": "P0",
+    "associated_api": "com.mahendra.chargin:id/legal (TestStaticPagesTest)",
+    "description": "Automated test case for Loginforstaticpages Tcsp01 under TestStaticPagesTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Loginforstaticpages Tcsp01 under TestStaticPagesTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Loginforstaticpages Tcsp01 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Settings & Legal Documents",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestStaticPagesTest in test_static_pages.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "LEG-002",
+    "key": "leg_002",
+    "name": "Contactuspage Tcsp02",
+    "module": "Settings & Legal Documents",
+    "priority": "P0",
+    "associated_api": "com.mahendra.chargin:id/legal (TestStaticPagesTest)",
+    "description": "Automated test case for Contactuspage Tcsp02 under TestStaticPagesTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Contactuspage Tcsp02 under TestStaticPagesTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Contactuspage Tcsp02 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Settings & Legal Documents",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestStaticPagesTest in test_static_pages.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "LEG-003",
+    "key": "leg_003",
+    "name": "Privacypolicypage Tcsp03",
+    "module": "Settings & Legal Documents",
+    "priority": "P0",
+    "associated_api": "com.mahendra.chargin:id/legal (TestStaticPagesTest)",
+    "description": "Automated test case for Privacypolicypage Tcsp03 under TestStaticPagesTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Privacypolicypage Tcsp03 under TestStaticPagesTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Privacypolicypage Tcsp03 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Settings & Legal Documents",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestStaticPagesTest in test_static_pages.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "LEG-004",
+    "key": "leg_004",
+    "name": "Refundandcancelpolicypage Tcsp04",
+    "module": "Settings & Legal Documents",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/legal (TestStaticPagesTest)",
+    "description": "Automated test case for Refundandcancelpolicypage Tcsp04 under TestStaticPagesTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Refundandcancelpolicypage Tcsp04 under TestStaticPagesTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Refundandcancelpolicypage Tcsp04 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Settings & Legal Documents",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestStaticPagesTest in test_static_pages.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "LEG-005",
+    "key": "leg_005",
+    "name": "Productandservicespage Tcsp05",
+    "module": "Settings & Legal Documents",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/legal (TestStaticPagesTest)",
+    "description": "Automated test case for Productandservicespage Tcsp05 under TestStaticPagesTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Productandservicespage Tcsp05 under TestStaticPagesTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Productandservicespage Tcsp05 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Settings & Legal Documents",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestStaticPagesTest in test_static_pages.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "LEG-006",
+    "key": "leg_006",
+    "name": "Termsandconditionspage Tcsp06",
+    "module": "Settings & Legal Documents",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/legal (TestStaticPagesTest)",
+    "description": "Automated test case for Termsandconditionspage Tcsp06 under TestStaticPagesTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Termsandconditionspage Tcsp06 under TestStaticPagesTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Termsandconditionspage Tcsp06 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Settings & Legal Documents",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestStaticPagesTest in test_static_pages.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "LEG-007",
+    "key": "leg_007",
+    "name": "Aboutuspage Tcsp07",
+    "module": "Settings & Legal Documents",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/legal (TestStaticPagesTest)",
+    "description": "Automated test case for Aboutuspage Tcsp07 under TestStaticPagesTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Aboutuspage Tcsp07 under TestStaticPagesTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Aboutuspage Tcsp07 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Settings & Legal Documents",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestStaticPagesTest in test_static_pages.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "LEG-008",
+    "key": "leg_008",
+    "name": "Faqpage Tcsp08",
+    "module": "Settings & Legal Documents",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/legal (TestStaticPagesTest)",
+    "description": "Automated test case for Faqpage Tcsp08 under TestStaticPagesTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Faqpage Tcsp08 under TestStaticPagesTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Faqpage Tcsp08 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Settings & Legal Documents",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestStaticPagesTest in test_static_pages.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "LEG-009",
+    "key": "leg_009",
+    "name": "Complaintspage Tcsp09",
+    "module": "Settings & Legal Documents",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/legal (TestStaticPagesTest)",
+    "description": "Automated test case for Complaintspage Tcsp09 under TestStaticPagesTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Complaintspage Tcsp09 under TestStaticPagesTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Complaintspage Tcsp09 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Settings & Legal Documents",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestStaticPagesTest in test_static_pages.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "LEG-010",
+    "key": "leg_010",
+    "name": "Settingspage Tcsp10",
+    "module": "Settings & Legal Documents",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/legal (TestStaticPagesTest)",
+    "description": "Automated test case for Settingspage Tcsp10 under TestStaticPagesTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Settingspage Tcsp10 under TestStaticPagesTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Settingspage Tcsp10 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Settings & Legal Documents",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestStaticPagesTest in test_static_pages.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "ROU-001",
+    "key": "rou_001",
+    "name": "Loginforrouteplanner Tcrp001",
+    "module": "Routes & Booking",
+    "priority": "P0",
+    "associated_api": "com.mahendra.chargin:id/routes (TestRoutePlannerTest)",
+    "description": "Automated test case for Loginforrouteplanner Tcrp001 under TestRoutePlannerTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Loginforrouteplanner Tcrp001 under TestRoutePlannerTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Loginforrouteplanner Tcrp001 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Routes & Booking",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestRoutePlannerTest in test_bookings_routes.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "ROU-002",
+    "key": "rou_002",
+    "name": "Createandsavedrouteplanner",
+    "module": "Routes & Booking",
+    "priority": "P0",
+    "associated_api": "com.mahendra.chargin:id/routes (TestRoutePlannerTest)",
+    "description": "Automated test case for Createandsavedrouteplanner under TestRoutePlannerTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Createandsavedrouteplanner under TestRoutePlannerTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Createandsavedrouteplanner completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Routes & Booking",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestRoutePlannerTest in test_bookings_routes.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "ROU-003",
+    "key": "rou_003",
+    "name": "Scheduledbooking Tcsb01",
+    "module": "Routes & Booking",
+    "priority": "P0",
+    "associated_api": "com.mahendra.chargin:id/routes (TestScheduleBookingTest)",
+    "description": "Automated test case for Scheduledbooking Tcsb01 under TestScheduleBookingTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Scheduledbooking Tcsb01 under TestScheduleBookingTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Scheduledbooking Tcsb01 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Routes & Booking",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestScheduleBookingTest in test_bookings_routes.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "ROU-004",
+    "key": "rou_004",
+    "name": "Schedulebookingtest Tcsb02",
+    "module": "Routes & Booking",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/routes (TestScheduleBookingTest)",
+    "description": "Automated test case for Schedulebookingtest Tcsb02 under TestScheduleBookingTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Schedulebookingtest Tcsb02 under TestScheduleBookingTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Schedulebookingtest Tcsb02 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Routes & Booking",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestScheduleBookingTest in test_bookings_routes.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "ROU-005",
+    "key": "rou_005",
+    "name": "Usingsametimeslotafterscheduledbooking Tcsb03",
+    "module": "Routes & Booking",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/routes (TestScheduleBookingTest)",
+    "description": "Automated test case for Usingsametimeslotafterscheduledbooking Tcsb03 under TestScheduleBookingTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Usingsametimeslotafterscheduledbooking Tcsb03 under TestScheduleBookingTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Usingsametimeslotafterscheduledbooking Tcsb03 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Routes & Booking",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestScheduleBookingTest in test_bookings_routes.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "ROU-006",
+    "key": "rou_006",
+    "name": "Schedulebookingtestwithrozorpay Tcsb03",
+    "module": "Routes & Booking",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/routes (TestScheduleBookingTest)",
+    "description": "Automated test case for Schedulebookingtestwithrozorpay Tcsb03 under TestScheduleBookingTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Schedulebookingtestwithrozorpay Tcsb03 under TestScheduleBookingTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Schedulebookingtestwithrozorpay Tcsb03 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Routes & Booking",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestScheduleBookingTest in test_bookings_routes.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "ROU-007",
+    "key": "rou_007",
+    "name": "Scheduledbookingfornowalletbalance Tcsb01",
+    "module": "Routes & Booking",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/routes (TestScheduleBookingTest)",
+    "description": "Automated test case for Scheduledbookingfornowalletbalance Tcsb01 under TestScheduleBookingTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Scheduledbookingfornowalletbalance Tcsb01 under TestScheduleBookingTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Scheduledbookingfornowalletbalance Tcsb01 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Routes & Booking",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestScheduleBookingTest in test_bookings_routes.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "ROU-008",
+    "key": "rou_008",
+    "name": "Schedulebookingtestwithnowalletbalance Tcsb02",
+    "module": "Routes & Booking",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/routes (TestScheduleBookingTest)",
+    "description": "Automated test case for Schedulebookingtestwithnowalletbalance Tcsb02 under TestScheduleBookingTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Schedulebookingtestwithnowalletbalance Tcsb02 under TestScheduleBookingTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Schedulebookingtestwithnowalletbalance Tcsb02 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Routes & Booking",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestScheduleBookingTest in test_bookings_routes.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "VEH-001",
+    "key": "veh_001",
+    "name": "Addnewvehiclelogin Tcmv001",
+    "module": "Manage Vehicles",
+    "priority": "P0",
+    "associated_api": "com.mahendra.chargin:id/vehicles (TestManageVehicleTest)",
+    "description": "Automated test case for Addnewvehiclelogin Tcmv001 under TestManageVehicleTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Addnewvehiclelogin Tcmv001 under TestManageVehicleTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Addnewvehiclelogin Tcmv001 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Manage Vehicles",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestManageVehicleTest in test_vehicles.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "VEH-002",
+    "key": "veh_002",
+    "name": "Editmenu Tcmv02",
+    "module": "Manage Vehicles",
+    "priority": "P0",
+    "associated_api": "com.mahendra.chargin:id/vehicles (TestManageVehicleTest)",
+    "description": "Automated test case for Editmenu Tcmv02 under TestManageVehicleTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Editmenu Tcmv02 under TestManageVehicleTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Editmenu Tcmv02 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Manage Vehicles",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestManageVehicleTest in test_vehicles.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "VEH-003",
+    "key": "veh_003",
+    "name": "Vehiclemanufaturerlist Tcmv002",
+    "module": "Manage Vehicles",
+    "priority": "P0",
+    "associated_api": "com.mahendra.chargin:id/vehicles (TestManageVehicleTest)",
+    "description": "Automated test case for Vehiclemanufaturerlist Tcmv002 under TestManageVehicleTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Vehiclemanufaturerlist Tcmv002 under TestManageVehicleTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Vehiclemanufaturerlist Tcmv002 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Manage Vehicles",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestManageVehicleTest in test_vehicles.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "VEH-004",
+    "key": "veh_004",
+    "name": "Verifysubmitwithoutdata Tcmv003",
+    "module": "Manage Vehicles",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/vehicles (TestManageVehicleTest)",
+    "description": "Automated test case for Verifysubmitwithoutdata Tcmv003 under TestManageVehicleTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Verifysubmitwithoutdata Tcmv003 under TestManageVehicleTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Verifysubmitwithoutdata Tcmv003 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Manage Vehicles",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestManageVehicleTest in test_vehicles.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "VEH-005",
+    "key": "veh_005",
+    "name": "Addvehicle Tcmv004",
+    "module": "Manage Vehicles",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/vehicles (TestManageVehicleTest)",
+    "description": "Automated test case for Addvehicle Tcmv004 under TestManageVehicleTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Addvehicle Tcmv004 under TestManageVehicleTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Addvehicle Tcmv004 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Manage Vehicles",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestManageVehicleTest in test_vehicles.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "SUB-001",
+    "key": "sub_001",
+    "name": "Loginforcomplainttest Tcct01",
+    "module": "Subscriptions & Support",
+    "priority": "P0",
+    "associated_api": "com.mahendra.chargin:id/support (TestComplaintTest)",
+    "description": "Automated test case for Loginforcomplainttest Tcct01 under TestComplaintTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Loginforcomplainttest Tcct01 under TestComplaintTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Loginforcomplainttest Tcct01 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Subscriptions & Support",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestComplaintTest in test_subscriptions_complaints.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "SUB-002",
+    "key": "sub_002",
+    "name": "Createticket Tcct02",
+    "module": "Subscriptions & Support",
+    "priority": "P0",
+    "associated_api": "com.mahendra.chargin:id/support (TestComplaintTest)",
+    "description": "Automated test case for Createticket Tcct02 under TestComplaintTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Createticket Tcct02 under TestComplaintTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Createticket Tcct02 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Subscriptions & Support",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestComplaintTest in test_subscriptions_complaints.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "SUB-003",
+    "key": "sub_003",
+    "name": "Backbuttonaftercreateticket Tcct03",
+    "module": "Subscriptions & Support",
+    "priority": "P0",
+    "associated_api": "com.mahendra.chargin:id/support (TestComplaintTest)",
+    "description": "Automated test case for Backbuttonaftercreateticket Tcct03 under TestComplaintTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Backbuttonaftercreateticket Tcct03 under TestComplaintTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Backbuttonaftercreateticket Tcct03 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Subscriptions & Support",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestComplaintTest in test_subscriptions_complaints.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "SUB-004",
+    "key": "sub_004",
+    "name": "Loginformanagesubscription Tcms001",
+    "module": "Subscriptions & Support",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/support (TestManageSubscriptionsTest)",
+    "description": "Automated test case for Loginformanagesubscription Tcms001 under TestManageSubscriptionsTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Loginformanagesubscription Tcms001 under TestManageSubscriptionsTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Loginformanagesubscription Tcms001 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Subscriptions & Support",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestManageSubscriptionsTest in test_subscriptions_complaints.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "SUB-005",
+    "key": "sub_005",
+    "name": "Verifypurchasedsubscription Tcmc002",
+    "module": "Subscriptions & Support",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/support (TestManageSubscriptionsTest)",
+    "description": "Automated test case for Verifypurchasedsubscription Tcmc002 under TestManageSubscriptionsTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Verifypurchasedsubscription Tcmc002 under TestManageSubscriptionsTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Verifypurchasedsubscription Tcmc002 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Subscriptions & Support",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestManageSubscriptionsTest in test_subscriptions_complaints.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "SUB-006",
+    "key": "sub_006",
+    "name": "Buymonthlysubscription Tcmc002",
+    "module": "Subscriptions & Support",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/support (TestManageSubscriptionsTest)",
+    "description": "Automated test case for Buymonthlysubscription Tcmc002 under TestManageSubscriptionsTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Buymonthlysubscription Tcmc002 under TestManageSubscriptionsTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Buymonthlysubscription Tcmc002 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Subscriptions & Support",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestManageSubscriptionsTest in test_subscriptions_complaints.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
+  },
+  {
+    "id": "SUB-007",
+    "key": "sub_007",
+    "name": "Buyyearlysubscription Tcmc003",
+    "module": "Subscriptions & Support",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/support (TestManageSubscriptionsTest)",
+    "description": "Automated test case for Buyyearlysubscription Tcmc003 under TestManageSubscriptionsTest in Charge_IN Android.",
+    "steps": [
+      "1. Open Charge_IN app.",
+      "2. Execute Buyyearlysubscription Tcmc003 under TestManageSubscriptionsTest.",
+      "3. Assert expected state and UI components."
+    ],
+    "prerequisites": [
+      "Charge_IN installed and configured."
+    ],
+    "expected_result": "Buyyearlysubscription Tcmc003 completes successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Subscriptions & Support",
+    "platform": "Android",
+    "type": "Functional",
+    "locators": "backBtn, toolbar_title, submit_btn",
+    "remarks": "Ported from TestManageSubscriptionsTest in test_subscriptions_complaints.py",
+    "source": "Charge_IN Android Staging Suite",
+    "client": "chargein_android",
+    "client_label": "Charge_IN Android"
   }
 ]
