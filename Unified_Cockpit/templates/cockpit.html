@@ -382,14 +382,11 @@
             <!-- 1. Env. (Dropdown with data) -->
             <div class="strip-group">
                 <label class="strip-lbl" for="webEnvSelect">Env.</label>
-                <div style="display: flex; align-items: center; gap: 6px;">
-                    <select id="webEnvSelect" class="cockpit-select custom-cockpit-select" style="min-width: 140px">
-                        <option value="Staging" selected>Staging</option>
-                        <option value="Production">Production</option>
-                        <option value="Dev">Development (QA)</option>
-                    </select>
-                    <button type="button" class="btn-ribbon-edit-cfg" onclick="openEnvConfigModal('web')" title="Edit Environment Credentials">⚙️</button>
-                </div>
+                <select id="webEnvSelect" class="cockpit-select custom-cockpit-select" style="min-width: 140px">
+                    <option value="Staging" selected>Staging</option>
+                    <option value="Production">Production</option>
+                    <option value="Dev">Development (QA)</option>
+                </select>
             </div>
 
             <div class="strip-divider"></div>
@@ -411,10 +408,21 @@
             <!-- 3. Browser (Dropdown for Headless and Chrome) -->
             <div class="strip-group">
                 <label class="strip-lbl" for="webBrowserSelect">Browser</label>
-                <select id="webBrowserSelect" class="cockpit-select custom-cockpit-select" onchange="onWebBrowserChange(this.value)" style="min-width: 170px">
+                <select id="webBrowserSelect" class="cockpit-select custom-cockpit-select" onchange="onWebBrowserChange(this.value)" style="min-width: 160px">
                     <option value="headless">Headless</option>
                     <option value="chrome" selected>Chrome</option>
                 </select>
+            </div>
+
+            <div class="strip-divider"></div>
+
+            <!-- Test Environment & Credentials Configuration (Dedicated Toolbar Action) -->
+            <div class="strip-group">
+                <label class="strip-lbl" style="visibility: hidden;">Credentials</label>
+                <button type="button" class="btn-ribbon-edit-cfg btn-web-env-config" onclick="openContextualWebEnvModal()" title="Configure runtime credentials and URLs for the selected client" style="display: flex; align-items: center; gap: 7px; padding: 7px 15px; font-weight: 700; font-size: 13px; background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 2px 8px rgba(0,0,0,0.25);">
+                    <span style="font-size: 14px;">⚙️</span>
+                    <span>Test Environment &amp; Credentials Configuration</span>
+                </button>
             </div>
 
             <div class="strip-divider"></div>
@@ -462,10 +470,10 @@
                         <span class="icon">🔍</span>
                         <input type="text" id="webSearchInput" placeholder="Search web CMS test cases..." oninput="filterWebCards()">
                     </div>
-                    <button class="btn-sm" onclick="selectAllWebTests(true)">Select All</button>
-                    <button class="btn-sm" onclick="selectAllWebTests(false)">Clear</button>
-                    <button class="btn-sm" onclick="toggleAllWebCoverage(true)" title="Expand all test coverage details">👁️ Expand All</button>
-                    <button class="btn-sm" onclick="toggleAllWebCoverage(false)" title="Collapse all test coverage details">Collapse</button>
+                    <button class="btn-sm" onclick="selectAllWebTests(true)">☑️ Select All</button>
+                    <button class="btn-sm" onclick="selectAllWebTests(false)">⬜ Unselect All</button>
+                    <button class="btn-sm" onclick="toggleAllWebCoverage(true)" title="Expand all test case details">👁️ Expand All</button>
+                    <button class="btn-sm" onclick="toggleAllWebCoverage(false)" title="Collapse all test case details">Collapse</button>
                 </div>
 
                 <div class="mobile-tests-list web-tests-list" id="webTestsContainer">
@@ -550,7 +558,7 @@
                     <div class="term-title">Web Console Output Stream</div>
                     <div class="term-actions">
                         <button class="term-btn" onclick="clearWebLogs()">Clear</button>
-                        <button class="term-btn" onclick="copyWebLogs()">Copy</button>
+                        <button class="term-btn term-btn-copy" id="btnCopyWebLogs" onclick="copyWebLogs(this)" title="Copy all console output to clipboard">📋 Copy Logs</button>
                     </div>
                 </div>
 

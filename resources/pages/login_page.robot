@@ -34,7 +34,7 @@ Click Sign In Button
     Sleep    1s
     ${after_url}=    Get Location
     IF    'Account/Login' in '''${after_url}'''
-        Execute Javascript    if (typeof UserLogin === 'function') { UserLogin() } else { var btn = document.querySelector("input[value='Sign In']") \n if (btn) btn.click() }
+        Execute Javascript    (typeof UserLogin === 'function') ? UserLogin() : (document.querySelector("input[value='Sign In']") ? document.querySelector("input[value='Sign In']").click() : null)
     END
 
 Wait For Manual Captcha If Present
@@ -65,18 +65,7 @@ Wait For Manual Captcha If Present
         END
 
         # Check if reCAPTCHA checkbox is checked
-        ${token}=    Execute Javascript
-        ...    try {
-        ...        if (typeof grecaptcha !== 'undefined' && typeof grecaptcha.getResponse === 'function') {
-        ...            var t = grecaptcha.getResponse()
-        ...            if (t && t.length > 0) { return t }
-        ...        }
-        ...    } catch(e) {}
-        ...    try {
-        ...        var r = document.getElementById('g-recaptcha-response') || document.querySelector('[name="g-recaptcha-response"]')
-        ...        if (r && r.value && r.value.length > 0) { return r.value }
-        ...    } catch(e) {}
-        ...    return ''
+        ${token}=    Execute Javascript    return (typeof grecaptcha !== 'undefined' && typeof grecaptcha.getResponse === 'function' && grecaptcha.getResponse().length > 0) ? grecaptcha.getResponse() : ((document.getElementById('g-recaptcha-response') && document.getElementById('g-recaptcha-response').value) ? document.getElementById('g-recaptcha-response').value : '')
 
         IF    '''${token}''' != ''
             Log To Console    \n✅ [CAPTCHA CHECKED] Google reCAPTCHA tick verified in browser!

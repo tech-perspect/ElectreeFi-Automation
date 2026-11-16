@@ -1,6 +1,6 @@
 {
   "active_mobile_platform": "android",
-  "active_web_env": "eks_staging",
+  "active_web_env": "electreefi_cms",
   "environments": {
     "chargein_web": {
       "description": "Mahindra Charge_IN Web Portal",

@@ -788,6 +788,26 @@ html, body {
     color: #cbd5e1;
     white-space: pre-wrap;
     word-break: break-all;
+    user-select: text !important;
+    -webkit-user-select: text !important;
+    cursor: text;
+}
+
+.terminal-body * {
+    user-select: text !important;
+    -webkit-user-select: text !important;
+}
+
+.btn-web-env-config:hover {
+    background: rgba(56, 189, 248, 0.22) !important;
+    border-color: #38bdf8 !important;
+    color: #ffffff !important;
+    transform: translateY(-1px);
+}
+
+.web-test-item:hover {
+    border-color: rgba(56, 189, 248, 0.4) !important;
+    background: rgba(15, 23, 42, 0.75) !important;
 }
 
 .term-line.dim { color: #64748b; }

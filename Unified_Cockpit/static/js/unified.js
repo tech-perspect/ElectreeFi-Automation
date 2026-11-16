@@ -86,31 +86,72 @@ function setWebHeadless(val) {
 async function loadWebTests(client = 'chargein') {
     const listEl = document.getElementById('webTestsList') || document.getElementById('webTestsContainer');
     if (!listEl) return;
-    listEl.innerHTML = '<div class="loading-shimmer">Scanning Robot test suites from D:\\ElectreeFi\\automation\\tests...</div>';
+    listEl.innerHTML = '<div class="loading-shimmer" style="padding: 20px; color: #38bdf8;">Scanning Robot test suites from D:\\ElectreeFi\\automation\\tests...</div>';
 
     try {
         const res = await fetch(`/api/web/tests?client=${client}`);
         const data = await res.json();
         currentWebModules = data.modules || [];
-        const badge = document.getElementById('webCountBadge')
+        const total = data.total_tests || 0;
+        const badge = document.getElementById('webCountBadge');
         if (badge) {
-            badge.textContent = data.total_tests || 0
+            badge.textContent = total;
         }
-        const modBadge = document.getElementById('webModuleCountBadge')
+        const modBadge = document.getElementById('webModuleCountBadge');
         if (modBadge) {
-            modBadge.textContent = (data.total_tests || 0) + ' Tests'
+            modBadge.textContent = `${total} Tests`;
         }
+        updateWebModuleDropdown(currentWebModules, total);
         renderWebModules(currentWebModules);
+        updateWebSelectedCount();
     } catch (e) {
-        if (listEl) listEl.innerHTML = `<div class="term-line text-danger">Failed to discover web tests: ${e}</div>`;
+        if (listEl) listEl.innerHTML = `<div class="term-line text-danger" style="padding: 16px;">Failed to discover web tests: ${e}</div>`;
     }
+}
+
+function updateWebModuleDropdown(modules, totalTests) {
+    const sel = document.getElementById('webModuleSelect');
+    if (!sel) return;
+    const counts = { all: totalTests || 0, login: 0, station: 0, alert: 0, energy: 0, pos: 0, corporate: 0, menu: 0, smoke: 0 };
+    (modules || []).forEach(mod => {
+        const mName = (mod.name || '').toLowerCase();
+        (mod.tests || []).forEach(t => {
+            const tName = (t.name || '').toLowerCase();
+            if (mName.includes('login') || tName.includes('login') || tName.includes('auth')) counts.login++;
+            if (mName.includes('station') || mName.includes('charger') || mName.includes('onboarding') || tName.includes('station') || tName.includes('charger')) counts.station++;
+            if (mName.includes('alert') || tName.includes('alert')) counts.alert++;
+            if (mName.includes('energy') || mName.includes('meter') || tName.includes('energy')) counts.energy++;
+            if (mName.includes('pos') || mName.includes('rfid') || tName.includes('pos')) counts.pos++;
+            if (mName.includes('user') || mName.includes('edit') || mName.includes('corporate') || mName.includes('cms')) counts.corporate++;
+            if (mName.includes('menu') || mName.includes('link') || tName.includes('menu')) counts.menu++;
+            if (mName.includes('smoke') || tName.includes('smoke')) counts.smoke++;
+        });
+    });
+
+    const optMap = {
+        'all': `📋 All Modules (${counts.all})`,
+        'login': `🔐 Login & Auth (${counts.login})`,
+        'station': `⚡ Stations & Chargers (${counts.station})`,
+        'alert': `🔔 Alerts & Alarms (${counts.alert})`,
+        'energy': `🔋 Energy & Metering (${counts.energy})`,
+        'pos': `💳 POS & RFID (${counts.pos})`,
+        'corporate': `🏢 Corporate & CMS (${counts.corporate})`,
+        'menu': `🌐 Menu & Navigation (${counts.menu})`,
+        'smoke': `🔥 Smoke Suite (${counts.smoke})`
+    };
+
+    Array.from(sel.options).forEach(opt => {
+        if (optMap[opt.value]) {
+            opt.textContent = optMap[opt.value];
+        }
+    });
 }
 
 function renderWebModules(modules) {
     const listEl = document.getElementById('webTestsList') || document.getElementById('webTestsContainer');
     if (!listEl) return;
     if (!modules || modules.length === 0) {
-        listEl.innerHTML = '<div class="term-line dim">No test suites found for this client.</div>';
+        listEl.innerHTML = '<div class="term-line dim" style="padding: 20px;">No test suites found for this client.</div>';
         return;
     }
 
@@ -119,27 +160,83 @@ function renderWebModules(modules) {
         const tests = mod.tests || [];
         const modName = mod.module_name || mod.name || 'Test Module';
         const modIcon = mod.icon || '📁';
+        const modKey = modName.toLowerCase();
+
         html += `
-        <div class="web-mod-group" style="margin-bottom: 12px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px;">
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-                <label style="font-weight: 700; color: #38bdf8; font-size: 13px; display: flex; align-items: center; gap: 8px; cursor: pointer;">
+        <div class="web-mod-group" data-module="${modKey}" style="margin-bottom: 12px; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 8px; padding: 10px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.06);">
+                <label style="font-weight: 700; color: #38bdf8; font-size: 13.5px; display: flex; align-items: center; gap: 8px; cursor: pointer;">
                     <input type="checkbox" class="web-suite-chk" data-suite="${modName}" onchange="toggleSuiteTests(this, '${modName}')" checked>
-                    ${modIcon} ${modName} (${tests.length})
+                    <span>${modIcon} ${modName}</span>
+                    <span style="font-size: 11px; background: rgba(56, 189, 248, 0.15); color: #7dd3fc; padding: 2px 8px; border-radius: 10px;">${tests.length}</span>
                 </label>
+                <button type="button" class="btn-sm" onclick="toggleSuiteGroupCoverage('${mIdx}', this)" style="font-size: 10.5px; padding: 2px 7px; background: rgba(255,255,255,0.05); color: #94a3b8; border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; cursor: pointer;">Toggle Details</button>
             </div>
-            <div style="display: flex; flex-direction: column; gap: 4px; padding-left: 20px;">
+            <div class="web-tests-sublist" id="web-mod-sublist-${mIdx}" style="display: flex; flex-direction: column; gap: 6px;">
         `;
-        tests.forEach(t => {
+
+        tests.forEach((t, tIdx) => {
             const testName = t.name || t.test_name || 'Test';
-            const testSev = t.severity || '';
+            const tId = `wt-${mIdx}-${tIdx}`;
+            const testSev = t.severity || 'P1';
+            const sevClass = (testSev === 'Critical' || testSev === 'P0') ? 'critical' : (testSev === 'P1' ? 'p1' : 'p2');
+            const doc = t.doc || t.description || testName;
+            const steps = (t.steps && t.steps.length) ? t.steps : ['Verify module page loads with HTTP 200', 'Validate critical UI components and data grids', 'Execute user actions and verify database state'];
+            const prereqs = (t.prerequisites && t.prerequisites.length) ? t.prerequisites : ['Target Web Portal accessible in Chrome / Headless', 'CPO Administrator session credentials provided'];
+            const expected = t.expected_result || doc;
+            const tags = t.tags || [];
+
             html += `
-                <label style="display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #cbd5e1; cursor: pointer; padding: 3px 0;">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <input type="checkbox" class="web-test-chk" data-suite="${modName}" value="${testName}" checked>
-                        <span>${testName}</span>
+                <div class="mobile-test-item web-test-item" data-id="${tId}" data-module="${modKey}" style="border: 1px solid rgba(255,255,255,0.06); border-radius: 6px; background: rgba(10, 15, 29, 0.55); transition: background 0.15s ease;">
+                    <div class="mobile-test-item-main" onclick="toggleWebCoverage('${tId}')" style="cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; gap: 10px;">
+                        <label class="chk-wrap" onclick="event.stopPropagation()" style="margin: 0; display: flex; align-items: center; cursor: pointer;">
+                            <input type="checkbox" class="web-chk web-test-chk" data-suite="${modName}" value="${testName}" checked onchange="updateWebSelectedCount()">
+                            <span class="checkmark"></span>
+                        </label>
+                        <div class="test-meta" style="flex: 1; min-width: 0;">
+                            <div class="test-top" style="display: flex; align-items: center; gap: 8px; margin-bottom: 3px;">
+                                <span class="test-id" style="font-size: 11px; color: #94a3b8; font-family: monospace;">${tId.toUpperCase()}</span>
+                                <span class="test-sev sev-${sevClass}" style="font-size: 10.5px; padding: 2px 7px; border-radius: 4px; font-weight: 700;">${testSev}</span>
+                                <span class="test-type-badge" style="font-size: 10.5px; color: #38bdf8; background: rgba(56, 189, 248, 0.1); padding: 2px 6px; border-radius: 4px;">${modName}</span>
+                            </div>
+                            <div class="test-title" style="font-size: 12.5px; font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${testName}">${testName}</div>
+                        </div>
+                        <div class="test-actions" onclick="event.stopPropagation()" style="display: flex; align-items: center; gap: 6px;">
+                            <button type="button" class="btn-inspect-coverage" onclick="toggleWebCoverage('${tId}')" title="Click to view test objective, preconditions, and steps" style="background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.3); color: #38bdf8; border-radius: 5px; padding: 4px 9px; font-size: 11px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 4px;">
+                                <span>👁️</span> Details
+                            </button>
+                            <button type="button" class="btn-single-run" onclick="runSingleWebTest('${testName}')" title="Run only this web test" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.35); color: #10b981; border-radius: 5px; padding: 4px 8px; font-size: 11px; cursor: pointer; font-weight: 700;">▶</button>
+                        </div>
                     </div>
-                    ${testSev ? `<span class="test-sev sev-s2">${testSev}</span>` : ''}
-                </label>
+
+                    <!-- Test Specification & Coverage Accordion Drawer -->
+                    <div class="mobile-test-coverage" id="webcov-${tId}" style="display: none; padding: 10px 14px 12px 14px; background: rgba(10, 15, 29, 0.85); border-top: 1px solid rgba(56, 189, 248, 0.2); border-radius: 0 0 6px 6px;">
+                        <div class="cov-item" style="margin-bottom: 8px;">
+                            <span class="cov-lbl" style="font-size: 10.5px; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px;">🎯 Objective / What It Covers</span>
+                            <div class="cov-val" style="color: #e2e8f0; font-size: 12px; margin-top: 2px;">${doc}</div>
+                        </div>
+                        <div class="cov-item" style="margin-bottom: 8px;">
+                            <span class="cov-lbl" style="font-size: 10.5px; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px;">📋 Preconditions</span>
+                            <ul class="cov-list" style="margin: 3px 0 0 0; padding-left: 18px; color: #cbd5e1; font-size: 11.5px;">
+                                ${prereqs.map(p => `<li>${p}</li>`).join('')}
+                            </ul>
+                        </div>
+                        <div class="cov-item" style="margin-bottom: 8px;">
+                            <span class="cov-lbl" style="font-size: 10.5px; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px;">👣 Verification Steps</span>
+                            <ol class="cov-list-num" style="margin: 3px 0 0 0; padding-left: 18px; color: #cbd5e1; font-size: 11.5px;">
+                                ${steps.map(s => `<li>${s}</li>`).join('')}
+                            </ol>
+                        </div>
+                        <div class="cov-item expected-box" style="background: rgba(16, 185, 129, 0.08); border-left: 3px solid #10b981; padding: 6px 10px; border-radius: 0 4px 4px 0; margin-top: 6px;">
+                            <span class="cov-lbl" style="color: #10b981; font-size: 10.5px; font-weight: 700; text-transform: uppercase;">✓ Expected Result</span>
+                            <div class="cov-val" style="color: #e2e8f0; font-size: 12px; margin-top: 2px;">${expected}</div>
+                        </div>
+                        ${tags.length ? `
+                        <div class="cov-tags" style="display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.06);">
+                            ${tags.map(tag => `<span style="background: rgba(148, 163, 184, 0.12); color: #94a3b8; font-size: 10px; padding: 2px 6px; border-radius: 4px; font-family: monospace;">#${tag}</span>`).join('')}
+                        </div>` : ''}
+                    </div>
+                </div>
             `;
         });
         html += `</div></div>`;
@@ -147,13 +244,53 @@ function renderWebModules(modules) {
     listEl.innerHTML = html;
 }
 
+function toggleSuiteGroupCoverage(mIdx, btn) {
+    const sublist = document.getElementById(`web-mod-sublist-${mIdx}`);
+    if (!sublist) return;
+    const drawers = sublist.querySelectorAll('.mobile-test-coverage');
+    if (drawers.length === 0) return;
+    const anyHidden = Array.from(drawers).some(d => d.style.display === 'none' || !d.style.display);
+    drawers.forEach(d => d.style.display = anyHidden ? 'block' : 'none');
+}
+
 function toggleSuiteTests(suiteChk, suiteName) {
     const checked = suiteChk.checked;
-    document.querySelectorAll(`.web-test-chk[data-suite="${suiteName}"]`).forEach(chk => chk.checked = checked);
+    const grp = suiteChk.closest('.web-mod-group');
+    if (grp) {
+        grp.querySelectorAll('.web-test-chk').forEach(chk => chk.checked = checked);
+    } else {
+        document.querySelectorAll(`.web-test-chk[data-suite="${suiteName}"]`).forEach(chk => chk.checked = checked);
+    }
+    updateWebSelectedCount();
 }
 
 function selectAllWebTests(checked) {
-    document.querySelectorAll('.web-suite-chk, .web-test-chk, .web-chk').forEach(chk => chk.checked = checked);
+    document.querySelectorAll('.web-mod-group').forEach(grp => {
+        if (grp.style.display !== 'none') {
+            const suiteChk = grp.querySelector('.web-suite-chk');
+            if (suiteChk) suiteChk.checked = checked;
+            grp.querySelectorAll('.web-test-chk').forEach(chk => {
+                const item = chk.closest('.web-test-item');
+                if (!item || item.style.display !== 'none') {
+                    chk.checked = checked;
+                }
+            });
+        }
+    });
+    document.querySelectorAll('.web-chk').forEach(chk => {
+        const item = chk.closest('.web-test-item');
+        if (!item || item.style.display !== 'none') {
+            chk.checked = checked;
+        }
+    });
+    updateWebSelectedCount();
+}
+
+function updateWebSelectedCount() {
+    let count = 0;
+    document.querySelectorAll('.web-test-chk:checked').forEach(() => count++);
+    const metricQueued = document.getElementById('webMetricQueued');
+    if (metricQueued) metricQueued.textContent = count;
 }
 
 function selectWebPreset(preset) {
@@ -162,24 +299,15 @@ function selectWebPreset(preset) {
     document.querySelectorAll('.web-test-chk, .web-chk').forEach(chk => {
         if (chk.value.toLowerCase().includes(kw) || (chk.getAttribute('data-suite') || '').toLowerCase().includes(kw)) {
             chk.checked = true;
-            // Also check parent suite
             const pSuite = document.querySelector(`.web-suite-chk[data-suite="${chk.getAttribute('data-suite')}"]`);
             if (pSuite) pSuite.checked = true;
         }
     });
+    updateWebSelectedCount();
 }
 
 function filterWebTests() {
-    const q = document.getElementById('webSearchInput').value.toLowerCase();
-    document.querySelectorAll('.web-mod-group').forEach(grp => {
-        let matchCount = 0;
-        grp.querySelectorAll('.web-test-chk, .web-chk').forEach(tChk => {
-            const matches = tChk.value.toLowerCase().includes(q);
-            tChk.parentElement.style.display = matches ? 'flex' : 'none';
-            if (matches) matchCount++;
-        });
-        grp.style.display = (matchCount > 0 || q === '') ? 'block' : 'none';
-    });
+    filterWebCards();
 }
 
 async function runWebTests() {
@@ -314,9 +442,61 @@ async function pollWebStatus() {
 }
 
 function clearWebLogs() { document.getElementById('webTerminalBody').innerHTML = ''; }
-function copyWebLogs() {
-    navigator.clipboard.writeText(document.getElementById('webTerminalBody').innerText);
-    alert('Web logs copied to clipboard.');
+async function copyWebLogs(btnElement) {
+    const term = document.getElementById('webTerminalBody');
+    if (!term) return;
+    const text = term.innerText || term.textContent || '';
+    if (!text.trim()) {
+        if (typeof showToast === 'function') {
+            showToast('No terminal logs to copy.', 'warning');
+        }
+        return;
+    }
+
+    let copied = false;
+    if (navigator.clipboard && window.isSecureContext) {
+        try {
+            await navigator.clipboard.writeText(text);
+            copied = true;
+        } catch (e) {
+            copied = false;
+        }
+    }
+
+    if (!copied) {
+        try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            ta.style.top = '0';
+            ta.setAttribute('readonly', '');
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            copied = document.execCommand('copy');
+            document.body.removeChild(ta);
+        } catch (err) {
+            console.error('Fallback copy failed', err);
+        }
+    }
+
+    const copyBtns = btnElement ? [btnElement] : Array.from(document.querySelectorAll('.term-btn-copy, #btnCopyWebLogs, [onclick*="copyWebLogs"]'));
+    copyBtns.forEach(btn => {
+        const origText = btn.innerHTML;
+        btn.innerHTML = copied ? '✅ Copied!' : '❌ Copy Failed';
+        btn.style.borderColor = copied ? '#10b981' : '#f43f5e';
+        btn.style.color = copied ? '#10b981' : '#f43f5e';
+        setTimeout(() => {
+            btn.innerHTML = origText;
+            btn.style.borderColor = '';
+            btn.style.color = '';
+        }, 2200);
+    });
+
+    if (typeof showToast === 'function') {
+        showToast(copied ? 'Web logs successfully copied to clipboard!' : 'Failed to copy logs to clipboard', copied ? 'success' : 'error');
+    }
 }
 function openWebReport() { window.open('/reports/executive', '_blank'); }
 
@@ -564,42 +744,138 @@ function filterWebCategory(cat) {
         sel.value = cat;
     }
 
-    let matchCount = 0;
-    document.querySelectorAll('.web-test-item').forEach(item => {
-        const mod = (item.getAttribute('data-module') || '').toLowerCase();
-        let matches = false;
-        if (cat === 'all') matches = true;
-        else if (cat === 'login') matches = mod.includes('login') || mod.includes('auth');
-        else if (cat === 'station') matches = mod.includes('station') || mod.includes('charger');
-        else if (cat === 'alert') matches = mod.includes('alert');
-        else if (cat === 'energy') matches = mod.includes('energy');
-        else if (cat === 'pos') matches = mod.includes('pos') || mod.includes('rfid');
-        else if (cat === 'corporate') matches = mod.includes('corporate') || mod.includes('groups') || mod.includes('cms');
-        else if (cat === 'menu') matches = mod.includes('menu') || mod.includes('link');
-        else if (cat === 'smoke') matches = mod.includes('smoke');
-        else matches = mod.includes(cat);
+    let totalVisible = 0;
+    const groups = document.querySelectorAll('.web-mod-group');
+    if (groups.length === 0) {
+        document.querySelectorAll('.web-test-item').forEach(item => {
+            const mod = (item.getAttribute('data-module') || '').toLowerCase();
+            let matches = (cat === 'all') || mod.includes(cat);
+            item.style.display = matches ? 'block' : 'none';
+            const chk = item.querySelector('.web-chk, .web-test-chk');
+            if (chk) chk.checked = matches;
+            if (matches) totalVisible++;
+        });
+    } else {
+        groups.forEach(group => {
+            const modKey = (group.getAttribute('data-module') || '').toLowerCase();
+            const suiteName = (group.querySelector('.web-suite-chk')?.getAttribute('data-suite') || '').toLowerCase();
+            let groupVisible = 0;
 
-        item.style.display = matches ? 'flex' : 'none';
-        const chk = item.querySelector('.web-chk');
-        if (chk) chk.checked = matches;
-        if (matches) matchCount++;
-    });
+            group.querySelectorAll('.web-test-item').forEach(item => {
+                const itemMod = (item.getAttribute('data-module') || modKey).toLowerCase();
+                const title = (item.querySelector('.test-title')?.textContent || '').toLowerCase();
+                let matches = false;
+
+                if (cat === 'all') {
+                    matches = true;
+                } else if (cat === 'login') {
+                    matches = itemMod.includes('login') || itemMod.includes('auth') || title.includes('login') || suiteName.includes('login');
+                } else if (cat === 'station') {
+                    matches = itemMod.includes('station') || itemMod.includes('charger') || itemMod.includes('onboarding') || title.includes('station') || title.includes('charger') || suiteName.includes('station') || suiteName.includes('charger') || suiteName.includes('onboarding');
+                } else if (cat === 'alert') {
+                    matches = itemMod.includes('alert') || title.includes('alert') || suiteName.includes('alert');
+                } else if (cat === 'energy') {
+                    matches = itemMod.includes('energy') || itemMod.includes('meter') || title.includes('energy') || suiteName.includes('energy');
+                } else if (cat === 'pos') {
+                    matches = itemMod.includes('pos') || itemMod.includes('rfid') || title.includes('pos') || suiteName.includes('pos');
+                } else if (cat === 'corporate') {
+                    matches = itemMod.includes('corporate') || itemMod.includes('cms') || itemMod.includes('user') || itemMod.includes('edit') || title.includes('user') || suiteName.includes('user') || suiteName.includes('corporate');
+                } else if (cat === 'menu') {
+                    matches = itemMod.includes('menu') || itemMod.includes('link') || itemMod.includes('navigation') || title.includes('menu') || suiteName.includes('menu');
+                } else if (cat === 'smoke') {
+                    matches = itemMod.includes('smoke') || title.includes('smoke') || suiteName.includes('smoke');
+                } else {
+                    matches = itemMod.includes(cat) || title.includes(cat) || suiteName.includes(cat);
+                }
+
+                item.style.display = matches ? 'block' : 'none';
+                const chk = item.querySelector('.web-chk, .web-test-chk');
+                if (chk) chk.checked = matches;
+                if (matches) {
+                    groupVisible++;
+                    totalVisible++;
+                }
+            });
+
+            group.style.display = (groupVisible > 0 || cat === 'all') ? 'block' : 'none';
+            const suiteChk = group.querySelector('.web-suite-chk');
+            if (suiteChk) suiteChk.checked = (groupVisible > 0);
+        });
+    }
 
     const wBadge = document.getElementById('webModuleCountBadge');
     if (wBadge) {
-        wBadge.textContent = `${matchCount} Tests`;
+        wBadge.textContent = `${totalVisible} Tests`;
     }
+    updateWebSelectedCount();
 }
 
 function filterWebCards() {
     const q = (document.getElementById('webSearchInput').value || '').toLowerCase().trim();
-    document.querySelectorAll('.web-test-item').forEach(item => {
-        const title = (item.querySelector('.test-title')?.textContent || '').toLowerCase();
-        const id = (item.getAttribute('data-id') || '').toLowerCase();
-        const mod = (item.getAttribute('data-module') || '').toLowerCase();
-        const matches = !q || title.includes(q) || id.includes(q) || mod.includes(q);
-        item.style.display = matches ? 'flex' : 'none';
-    });
+    let totalVisible = 0;
+    const groups = document.querySelectorAll('.web-mod-group');
+    if (groups.length === 0) {
+        document.querySelectorAll('.web-test-item').forEach(item => {
+            const title = (item.querySelector('.test-title')?.textContent || '').toLowerCase();
+            const id = (item.getAttribute('data-id') || '').toLowerCase();
+            const matches = !q || title.includes(q) || id.includes(q);
+            item.style.display = matches ? 'block' : 'none';
+            if (matches) totalVisible++;
+        });
+    } else {
+        groups.forEach(group => {
+            let groupMatch = 0;
+            group.querySelectorAll('.web-test-item').forEach(item => {
+                const title = (item.querySelector('.test-title')?.textContent || '').toLowerCase();
+                const id = (item.getAttribute('data-id') || '').toLowerCase();
+                const doc = (item.querySelector('.cov-val')?.textContent || '').toLowerCase();
+                const matches = !q || title.includes(q) || id.includes(q) || doc.includes(q);
+                item.style.display = matches ? 'block' : 'none';
+                if (matches) {
+                    groupMatch++;
+                    totalVisible++;
+                }
+            });
+            group.style.display = (groupMatch > 0 || !q) ? 'block' : 'none';
+        });
+    }
+    const wBadge = document.getElementById('webModuleCountBadge');
+    if (wBadge) {
+        wBadge.textContent = `${totalVisible} Tests`;
+    }
+    updateWebSelectedCount();
+}
+
+function openContextualWebEnvModal() {
+    const clientSelect = document.getElementById('webClientSelect');
+    const envSelect = document.getElementById('webEnvSelect');
+    const clientVal = clientSelect ? clientSelect.value : 'chargein';
+    const envName = envSelect ? envSelect.value : 'Staging';
+
+    const clientToEnvKeyMap = {
+        'electreefi': 'electreefi_cms',
+        'chargein': 'chargein_web',
+        'mahindra': 'chargein_web',
+        'vida': 'vida_prod',
+        'evuat': 'ev_uat',
+        'eks_staging': 'eks_staging'
+    };
+
+    const targetKey = clientToEnvKeyMap[clientVal.toLowerCase()] || 'chargein_web';
+    openEnvConfigModal(targetKey);
+
+    const clientLabelMap = {
+        'electreefi': 'ElectreeFi CMS Staging',
+        'chargein': 'Mahindra Charge_IN',
+        'vida': 'Hero MotoCorp VIDA CPO',
+        'evuat': 'EV_UAT (Kubernetes Staging)',
+        'eks_staging': 'EKS Staging (emonitoring)'
+    };
+    const cName = clientLabelMap[clientVal.toLowerCase()] || clientVal.toUpperCase();
+    const sub = document.querySelector('.env-cfg-subtitle');
+    if (sub) {
+        sub.innerHTML = `<span style="color: #38bdf8; font-weight: 700;">🎯 Selected Target:</span> <strong>${cName}</strong> (${envName} Environment) &mdash; Verify or update portal endpoint URL, User ID, and Password below.`;
+    }
 }
 
 function toggleWebCoverage(testId) {

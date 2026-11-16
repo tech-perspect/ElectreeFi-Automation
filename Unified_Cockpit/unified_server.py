@@ -466,11 +466,21 @@ def discover_web_tests(client="chargein"):
             in_tc = False
             tests = []
             curr_test = None
+            in_doc = False
+            captcha_client = canonical in ["vida", "chargein", "mahindra"]
+            base_prereqs = [
+                f"Target Web Portal ({canonical.upper()}) accessible in Chrome / Headless",
+                "CPO Administrator session credentials provided"
+            ]
+            if captcha_client:
+                base_prereqs.append("Google reCAPTCHA manual tick click verified in browser")
+
             for line in file_content.splitlines():
-                if re.match(r"^\*\*\*\s*Test Cases?\s*\*\*\*", line, re.I):
+                stripped = line.strip()
+                if re.match(r"^\*\*\*\s*Test Cases?\s*\*\*\*", stripped, re.I):
                     in_tc = True
                     continue
-                elif re.match(r"^\*\*\*\s*[A-Za-z ]+\s*\*\*\*", line):
+                elif re.match(r"^\*\*\*\s*[A-Za-z ]+\s*\*\*\*", stripped):
                     in_tc = False
                     if curr_test:
                         tests.append(curr_test)
@@ -483,19 +493,64 @@ def discover_web_tests(client="chargein"):
                         if curr_test:
                             tests.append(curr_test)
                         t_name = m.group(1).strip()
-                        curr_test = {"name": t_name, "test_name": t_name, "severity": "P1", "doc": ""}
-                    elif curr_test and line.strip().startswith("[Documentation]"):
-                        curr_test["doc"] = line.strip().replace("[Documentation]", "").strip()
-                    elif curr_test and line.strip().startswith("[Tags]"):
-                        tags = line.strip().replace("[Tags]", "").lower()
-                        if "critical" in tags or "p0" in tags:
-                            curr_test["severity"] = "Critical"
-                        elif "high" in tags or "p1" in tags:
-                            curr_test["severity"] = "P1"
-                        elif "p2" in tags or "medium" in tags:
-                            curr_test["severity"] = "P2"
+                        curr_test = {
+                            "name": t_name,
+                            "test_name": t_name,
+                            "severity": "P1",
+                            "doc": "",
+                            "tags": [],
+                            "step_comments": [],
+                            "step_keywords": [],
+                            "steps": [],
+                            "prerequisites": list(base_prereqs),
+                            "expected_result": f"Verify {t_name} completes with assertions passing and grid/dashboard updated successfully."
+                        }
+                        in_doc = False
+                    elif curr_test:
+                        if stripped.startswith("[Documentation]"):
+                            curr_test["doc"] = stripped.replace("[Documentation]", "").strip()
+                            in_doc = True
+                        elif stripped.startswith("[Tags]"):
+                            in_doc = False
+                            raw_tags = stripped.replace("[Tags]", "").lower()
+                            curr_test["tags"] = [t.strip() for t in raw_tags.split() if t.strip()]
+                            if any(x in raw_tags for x in ["critical", "p0", "sev1", "sev0"]):
+                                curr_test["severity"] = "Critical"
+                            elif any(x in raw_tags for x in ["high", "p1", "sev2"]):
+                                curr_test["severity"] = "P1"
+                            elif any(x in raw_tags for x in ["p2", "medium", "sev3"]):
+                                curr_test["severity"] = "P2"
+                        elif stripped.startswith("..."):
+                            if in_doc:
+                                curr_test["doc"] += " " + stripped.replace("...", "").strip()
+                        elif stripped.startswith("# Step") or (stripped.startswith("#") and any(w in stripped.lower() for w in ["step", "verify", "navigate", "login", "action"])):
+                            in_doc = False
+                            clean_comment = stripped.lstrip("#").strip()
+                            if clean_comment and not clean_comment.lower().startswith("todo"):
+                                curr_test["step_comments"].append(clean_comment)
+                        elif stripped and not stripped.startswith("[") and not stripped.startswith("#"):
+                            in_doc = False
+                            first_token = re.split(r"\s{2,}|\t", stripped)[0].strip()
+                            if first_token and not first_token.startswith(("Set Selenium", "Sleep", "Capture Page", "Log To Console")):
+                                if len(curr_test["step_keywords"]) < 6:
+                                    curr_test["step_keywords"].append(first_token)
+
             if curr_test:
                 tests.append(curr_test)
+            
+            for t in tests:
+                if t.get("step_comments"):
+                    t["steps"] = t["step_comments"]
+                elif t.get("step_keywords"):
+                    t["steps"] = t["step_keywords"]
+                else:
+                    t["steps"] = ["Execute automated Robot Framework verification workflow"]
+                if "step_comments" in t:
+                    del t["step_comments"]
+                if "step_keywords" in t:
+                    del t["step_keywords"]
+                if t.get("doc"):
+                    t["expected_result"] = t["doc"]
             
             if tests:
                 modules.append({
