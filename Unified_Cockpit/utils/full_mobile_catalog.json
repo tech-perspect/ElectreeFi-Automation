@@ -22383,5 +22383,382 @@
     "locators": "CMS API",
     "client": "chargein_android",
     "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SET-001",
+    "key": "cia_set_001",
+    "name": "[Charge_IN] Login and Open Application Settings Screen",
+    "module": "Profile & Settings",
+    "priority": "P0",
+    "associated_api": "com.mahendra.chargin:id/header_txt",
+    "description": "1. Launch app and log in.\n2. Navigate to More / Settings.\n3. Assert Settings screen loads with categories.",
+    "steps": [
+      "Open Login",
+      "Authenticate",
+      "Navigate to Settings",
+      "Verify categories visible"
+    ],
+    "prerequisites": [
+      "User logged in on Home or More screen."
+    ],
+    "expected_result": "Settings screen loaded successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Settings",
+    "platform": "Android",
+    "type": "Settings",
+    "locators": "header_txt, charging_station_visibility_constly",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_profile_settings.py"
+  },
+  {
+    "id": "CIA-SET-002",
+    "key": "cia_set_002",
+    "name": "[Charge_IN] Charging Station Visibility Preference and Captive Toggle",
+    "module": "Profile & Settings",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/header_txt",
+    "description": "1. Open Settings.\n2. Tap Charging Station Visibility.\n3. Toggle Captive station switch.\n4. Verify switch state persists.",
+    "steps": [
+      "Tap Station Visibility",
+      "Toggle captive switch",
+      "Verify state"
+    ],
+    "prerequisites": [
+      "User logged in on Home or More screen."
+    ],
+    "expected_result": "Station visibility switch toggled successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Settings",
+    "platform": "Android",
+    "type": "Settings",
+    "locators": "charging_station_visibility_constly, captive_station_switch",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_profile_settings.py"
+  },
+  {
+    "id": "CIA-SET-003",
+    "key": "cia_set_003",
+    "name": "[Charge_IN] Notification Preferences and Alert Toggle Configuration",
+    "module": "Profile & Settings",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/header_txt",
+    "description": "1. Open Settings.\n2. Tap Notification Settings.\n3. Toggle notification alert switches.\n4. Assert state updated.",
+    "steps": [
+      "Tap Notification Settings",
+      "Toggle notification switch",
+      "Verify state"
+    ],
+    "prerequisites": [
+      "User logged in on Home or More screen."
+    ],
+    "expected_result": "Notification preferences updated.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Settings",
+    "platform": "Android",
+    "type": "Settings",
+    "locators": "notification_setting_constly, switch_notification",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_profile_settings.py"
+  },
+  {
+    "id": "CIA-SET-004",
+    "key": "cia_set_004",
+    "name": "[Charge_IN] Language Preference Menu Navigation and Options Audit",
+    "module": "Profile & Settings",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/header_txt",
+    "description": "1. Open Settings.\n2. Tap Language Settings.\n3. Audit available language options (English, Hindi, Arabic).",
+    "steps": [
+      "Tap Language Settings",
+      "Inspect language options",
+      "Assert English visible"
+    ],
+    "prerequisites": [
+      "User logged in on Home or More screen."
+    ],
+    "expected_result": "Language options displayed correctly.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Settings",
+    "platform": "Android",
+    "type": "Settings",
+    "locators": "language_setting_constly, englishLayout",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_profile_settings.py"
+  },
+  {
+    "id": "CIA-SET-005",
+    "key": "cia_set_005",
+    "name": "[Charge_IN] Location Preference and Radius Selection Configuration",
+    "module": "Profile & Settings",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/header_txt",
+    "description": "1. Open Settings.\n2. Tap Location Preference.\n3. Verify GPS radius and distance unit preferences.",
+    "steps": [
+      "Tap Location Preference",
+      "Inspect radius options",
+      "Assert settings saved"
+    ],
+    "prerequisites": [
+      "User logged in on Home or More screen."
+    ],
+    "expected_result": "Location preferences verified.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Settings",
+    "platform": "Android",
+    "type": "Settings",
+    "locators": "location_preference_constly",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_profile_settings.py"
+  },
+  {
+    "id": "CIA-SET-006",
+    "key": "cia_set_006",
+    "name": "[Charge_IN] Localization Verification for Hindi Language Selection",
+    "module": "Profile & Settings",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/header_txt",
+    "description": "1. Open Language Settings.\n2. Select Hindi language.\n3. Assert UI headers update to Hindi.\n4. Revert to English.",
+    "steps": [
+      "Select Hindi",
+      "Assert Hindi text",
+      "Revert to English"
+    ],
+    "prerequisites": [
+      "User logged in on Home or More screen."
+    ],
+    "expected_result": "Hindi localization applied successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Settings",
+    "platform": "Android",
+    "type": "Settings",
+    "locators": "hindiLayout, englishLayout",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_profile_settings.py"
+  },
+  {
+    "id": "CIA-SET-007",
+    "key": "cia_set_007",
+    "name": "[Charge_IN] International Language Selection and Reset to English",
+    "module": "Profile & Settings",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/header_txt",
+    "description": "1. Open Language Settings.\n2. Select Arabic language if present.\n3. Verify RTL/text.\n4. Revert to English.",
+    "steps": [
+      "Select Arabic",
+      "Verify locale update",
+      "Revert to English"
+    ],
+    "prerequisites": [
+      "User logged in on Home or More screen."
+    ],
+    "expected_result": "Language switch and reset verified.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Settings",
+    "platform": "Android",
+    "type": "Settings",
+    "locators": "arabicLayout, englishLayout",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_profile_settings.py"
+  },
+  {
+    "id": "CIA-PRF-009",
+    "key": "cia_prf_009",
+    "name": "[Charge_IN] Profile Screen Re-authentication and Session Check",
+    "module": "Profile & Settings",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/user_edit_txt",
+    "description": "1. Authenticate user.\n2. Navigate to More -> Edit Profile.\n3. Assert active session loads profile data.",
+    "steps": [
+      "Login",
+      "Navigate to Edit Profile",
+      "Verify profile session"
+    ],
+    "prerequisites": [
+      "User logged in on Home or More screen."
+    ],
+    "expected_result": "Profile screen loads with active user session.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Profile",
+    "platform": "Android",
+    "type": "Profile",
+    "locators": "user_edit_txt, header_txt",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_profile_settings.py"
+  },
+  {
+    "id": "CIA-PRF-010",
+    "key": "cia_prf_010",
+    "name": "[Charge_IN] Pre-filled Data Integrity Across Navigation",
+    "module": "Profile & Settings",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/user_edit_txt",
+    "description": "1. Open Edit Profile.\n2. Verify pre-filled Name and Mobile number match account.\n3. Navigate back and re-enter to assert persistence.",
+    "steps": [
+      "Open Edit Profile",
+      "Verify Name and Mobile",
+      "Re-enter and assert match"
+    ],
+    "prerequisites": [
+      "User logged in on Home or More screen."
+    ],
+    "expected_result": "Pre-filled data persists across screen navigations.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Profile",
+    "platform": "Android",
+    "type": "Profile",
+    "locators": "name_edtxt, mobile_edtxt",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_profile_settings.py"
+  },
+  {
+    "id": "CIA-PRF-011",
+    "key": "cia_prf_011",
+    "name": "[Charge_IN] Full Form Element Existence and Accessibility Audit",
+    "module": "Profile & Settings",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/user_edit_txt",
+    "description": "1. Open Edit Profile.\n2. Audit presence of Name, Email, Mobile, Address, State, City, Zip, and Save buttons.",
+    "steps": [
+      "Inspect all fields",
+      "Verify labels and inputs visible"
+    ],
+    "prerequisites": [
+      "User logged in on Home or More screen."
+    ],
+    "expected_result": "All profile form elements are present and accessible.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Profile",
+    "platform": "Android",
+    "type": "Profile",
+    "locators": "name_edtxt, email_edtxt, mobile_edtxt, update_profile",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_profile_settings.py"
+  },
+  {
+    "id": "CIA-PRF-012",
+    "key": "cia_prf_012",
+    "name": "[Charge_IN] Secondary Name Field Boundary and Character Restriction",
+    "module": "Profile & Settings",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/user_edit_txt",
+    "description": "1. Open Edit Profile.\n2. Enter name with special characters and boundary lengths.\n3. Assert field enforces character rules.",
+    "steps": [
+      "Enter boundary name",
+      "Verify sanitization"
+    ],
+    "prerequisites": [
+      "User logged in on Home or More screen."
+    ],
+    "expected_result": "Name field enforces validation rules.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Profile",
+    "platform": "Android",
+    "type": "Profile",
+    "locators": "name_edtxt",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_profile_settings.py"
+  },
+  {
+    "id": "CIA-PRF-013",
+    "key": "cia_prf_013",
+    "name": "[Charge_IN] Secondary Email Input Validation and Sanitization",
+    "module": "Profile & Settings",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/user_edit_txt",
+    "description": "1. Open Edit Profile.\n2. Enter invalid email formats.\n3. Assert validation rejects invalid domains.",
+    "steps": [
+      "Enter invalid email",
+      "Tap Update",
+      "Assert rejection message"
+    ],
+    "prerequisites": [
+      "User logged in on Home or More screen."
+    ],
+    "expected_result": "Invalid email format rejected.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Profile",
+    "platform": "Android",
+    "type": "Profile",
+    "locators": "email_edtxt, message",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_profile_settings.py"
+  },
+  {
+    "id": "CIA-PRF-014",
+    "key": "cia_prf_014",
+    "name": "[Charge_IN] Profile Update Confirmation and Toast Message Verification",
+    "module": "Profile & Settings",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/user_edit_txt",
+    "description": "1. Update profile details.\n2. Tap Update Profile.\n3. Assert confirmation message displayed.",
+    "steps": [
+      "Edit profile details",
+      "Tap Update Profile",
+      "Assert confirmation message"
+    ],
+    "prerequisites": [
+      "User logged in on Home or More screen."
+    ],
+    "expected_result": "Confirmation alert / toast displayed.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Profile",
+    "platform": "Android",
+    "type": "Profile",
+    "locators": "update_profile, message",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_profile_settings.py"
+  },
+  {
+    "id": "CIA-PRF-015",
+    "key": "cia_prf_015",
+    "name": "[Charge_IN] Secondary Business Profile and Tax ID Verification",
+    "module": "Profile & Settings",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/user_edit_txt",
+    "description": "1. Navigate to Business tab on Edit Profile.\n2. Enter GST identification number.\n3. Assert GST format validation.",
+    "steps": [
+      "Open Business tab",
+      "Enter GST",
+      "Verify validation"
+    ],
+    "prerequisites": [
+      "User logged in on Home or More screen."
+    ],
+    "expected_result": "Business profile and GST validation enforced.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Profile",
+    "platform": "Android",
+    "type": "Profile",
+    "locators": "bussiness_profile_btn, gst_edtxt",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_profile_settings.py"
   }
 ]
