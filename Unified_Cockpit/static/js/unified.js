@@ -170,16 +170,24 @@ function renderWebModules(modules) {
         const modCat = getWebSuiteCategory(modName);
 
         html += `
-        <div class="web-mod-group" data-module="${modKey}" data-category="${modCat}" style="margin-bottom: 12px; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 8px; padding: 10px;">
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.06);">
-                <label style="font-weight: 700; color: #38bdf8; font-size: 13.5px; display: flex; align-items: center; gap: 8px; cursor: pointer;">
-                    <input type="checkbox" class="web-suite-chk" data-suite="${modName}" data-category="${modCat}" onchange="toggleSuiteTests(this, '${modName}')" checked>
-                    <span>${modIcon} ${modName}</span>
-                    <span style="font-size: 11px; background: rgba(56, 189, 248, 0.15); color: #7dd3fc; padding: 2px 8px; border-radius: 10px;">${tests.length}</span>
-                </label>
-                <button type="button" class="btn-sm" onclick="toggleSuiteGroupCoverage('${mIdx}', this)" style="font-size: 10.5px; padding: 2px 7px; background: rgba(255,255,255,0.05); color: #94a3b8; border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; cursor: pointer;">Toggle Details</button>
+        <div class="web-mod-group" data-module="${modKey}" data-category="${modCat}" style="margin-bottom: 10px; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 8px; overflow: hidden;">
+            <div class="web-mod-header" onclick="toggleModuleAccordion('${mIdx}')" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; cursor: pointer; user-select: none; background: rgba(255,255,255,0.02); transition: background 0.15s ease;" onmouseover="this.style.background='rgba(56, 189, 248, 0.08)'" onmouseout="this.style.background='rgba(255,255,255,0.02)'" title="Click to collapse or expand ${modName}">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <label class="chk-wrap" onclick="event.stopPropagation()" style="margin: 0; display: flex; align-items: center; cursor: pointer;">
+                        <input type="checkbox" class="web-suite-chk" data-suite="${modName}" data-category="${modCat}" onchange="toggleSuiteTests(this, '${modName}')" checked>
+                        <span class="checkmark"></span>
+                    </label>
+                    <span id="web-mod-chevron-${mIdx}" style="font-size: 11px; color: #38bdf8; display: inline-block; transition: transform 0.2s ease;">▶</span>
+                    <span style="font-weight: 700; color: #38bdf8; font-size: 13.5px; display: flex; align-items: center; gap: 8px;">
+                        ${modIcon} ${modName}
+                    </span>
+                    <span style="font-size: 11px; background: rgba(56, 189, 248, 0.15); color: #7dd3fc; padding: 2px 8px; border-radius: 10px; font-weight: 700;">${tests.length}</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;" onclick="event.stopPropagation()">
+                    <button type="button" class="btn-sm" onclick="toggleSuiteGroupCoverage('${mIdx}', this)" style="font-size: 10.5px; padding: 3px 8px; background: rgba(255,255,255,0.05); color: #94a3b8; border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; cursor: pointer;" title="Toggle test coverage drawers inside this module">All Details</button>
+                </div>
             </div>
-            <div class="web-tests-sublist" id="web-mod-sublist-${mIdx}" style="display: flex; flex-direction: column; gap: 6px;">
+            <div class="web-tests-sublist" id="web-mod-sublist-${mIdx}" style="display: none; flex-direction: column; gap: 6px; padding: 10px 12px; border-top: 1px solid rgba(255,255,255,0.06); background: rgba(8, 12, 22, 0.4);">
         `;
 
         tests.forEach((t, tIdx) => {
@@ -251,9 +259,37 @@ function renderWebModules(modules) {
     listEl.innerHTML = html;
 }
 
+function toggleModuleAccordion(mIdx) {
+    const sublist = document.getElementById(`web-mod-sublist-${mIdx}`);
+    const chev = document.getElementById(`web-mod-chevron-${mIdx}`);
+    if (!sublist) return;
+    const isHidden = (sublist.style.display === 'none' || !sublist.style.display);
+    sublist.style.display = isHidden ? 'flex' : 'none';
+    if (chev) {
+        chev.textContent = isHidden ? '▼' : '▶';
+    }
+}
+
+function toggleAllWebAccordions(open) {
+    document.querySelectorAll('.web-tests-sublist').forEach(sublist => {
+        sublist.style.display = open ? 'flex' : 'none';
+    });
+    document.querySelectorAll('[id^="web-mod-chevron-"]').forEach(chev => {
+        chev.textContent = open ? '▼' : '▶';
+    });
+    if (!open) {
+        document.querySelectorAll('.mobile-test-coverage').forEach(cov => cov.style.display = 'none');
+    }
+}
+
 function toggleSuiteGroupCoverage(mIdx, btn) {
     const sublist = document.getElementById(`web-mod-sublist-${mIdx}`);
+    const chev = document.getElementById(`web-mod-chevron-${mIdx}`);
     if (!sublist) return;
+    if (sublist.style.display === 'none' || !sublist.style.display) {
+        sublist.style.display = 'flex';
+        if (chev) chev.textContent = '▼';
+    }
     const drawers = sublist.querySelectorAll('.mobile-test-coverage');
     if (drawers.length === 0) return;
     const anyHidden = Array.from(drawers).some(d => d.style.display === 'none' || !d.style.display);
@@ -793,6 +829,18 @@ function filterWebCategory(cat) {
             const suiteChk = group.querySelector('.web-suite-chk');
             if (suiteChk) suiteChk.checked = matches;
 
+            const sublist = group.querySelector('.web-tests-sublist');
+            const chev = group.querySelector('[id^="web-mod-chevron-"]');
+            if (sublist && chev) {
+                if (matches && cat !== 'all') {
+                    sublist.style.display = 'flex';
+                    chev.textContent = '▼';
+                } else if (cat === 'all') {
+                    sublist.style.display = 'none';
+                    chev.textContent = '▶';
+                }
+            }
+
             group.querySelectorAll('.web-test-item').forEach(item => {
                 item.style.display = matches ? 'block' : 'none';
                 const chk = item.querySelector('.web-chk, .web-test-chk');
@@ -885,6 +933,7 @@ function toggleWebCoverage(testId) {
 }
 
 function toggleAllWebCoverage(open) {
+    toggleAllWebAccordions(open);
     document.querySelectorAll('.web-test-item .mobile-test-coverage').forEach(el => {
         el.style.display = open ? 'block' : 'none';
     });
