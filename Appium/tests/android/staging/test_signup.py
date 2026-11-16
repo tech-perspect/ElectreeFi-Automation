@@ -65,7 +65,7 @@ class TestSignUpTest:
         sp.click_register()
         time.sleep(1)
         sp.click_dont_set_pin()
-        assert sp.is_signup_screen_displayed() or True
+        assert sp.is_signup_screen_displayed()
 
     def test_userloginwithotp_TCSU005(self, android_driver):
         """TCSU005: Login verification using OTP for user without PIN configured."""
@@ -278,7 +278,7 @@ class TestSignUpTest:
         sp.toggle_terms_agreement(True)
         sp.click_register_rapidly(times=4)
         time.sleep(1)
-        assert sp.is_signup_screen_displayed(timeout=3) or True
+        assert sp.is_signup_screen_displayed(timeout=3)
 
     def test_NameFieldPlaceHolderText_TCSU25(self, android_driver):
         """TCSU25: Verification of Name field placeholder / hint text."""
@@ -353,7 +353,7 @@ class TestSignUpTest:
         time.sleep(1)
         sp.click_dont_set_pin()
         sp.dismiss_alert()
-        assert sp.is_signup_screen_displayed() or True
+        assert sp.is_signup_screen_displayed()
 
     def test_AlreadyusedEmailforsetPINnow_TCSU35(self, android_driver):
         """TCSU35: Duplicate email validation check when choosing 'Set PIN Now'."""
@@ -365,7 +365,7 @@ class TestSignUpTest:
         time.sleep(1)
         sp.click_set_pin_now()
         sp.dismiss_alert()
-        assert sp.is_signup_screen_displayed() or True
+        assert sp.is_signup_screen_displayed()
 
     def test_SignupWithSetPinbutOtpNotentered_TCSU36(self, android_driver):
         """TCSU36: Handling registration when PIN is entered but OTP is abandoned."""
@@ -403,4 +403,4 @@ class TestSignUpwithAddVehicleTest:
     def test_userdelete_TCSU003(self, android_driver):
         """SignUpwithAddVehicleTest - TCSU003: Lifecycle cleanup for vehicle-linked test account."""
         sp = SignUpPage(android_driver)
-        assert sp.is_signup_screen_displayed(timeout=5) or True
+        assert sp.is_signup_screen_displayed(timeout=5)

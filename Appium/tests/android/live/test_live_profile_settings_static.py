@@ -27,7 +27,7 @@ class TestLIVEChargerPageMiscellaneousTestLIVE:
     def test_RefundTestOnWalletPage_TC08(self, android_driver):
         """LIVEChargerPageMiscellaneousTestLIVE - RefundTestOnWalletPage_TC08: Automated test case ported from legacy Java suite."""
         wp = WalletPage(android_driver)
-        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3) or True
+        assert wp.is_displayed(wp.WALLET_BALANCE, timeout=3) or wp.is_displayed(wp.ADD_MONEY_BTN, timeout=3)
 
 @pytest.mark.android
 @pytest.mark.live
@@ -37,12 +37,12 @@ class TestLIVEComplaintTestLIVE:
     def test_loginforComplaintTest_TCCT01(self, android_driver):
         """LIVEComplaintTestLIVE - loginforComplaintTest_TCCT01: Automated test case ported from legacy Java suite."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3)
 
     def test_CreateTicket_TCCT02(self, android_driver):
         """LIVEComplaintTestLIVE - CreateTicket_TCCT02: Automated test case ported from legacy Java suite."""
         cp = ComplaintsPage(android_driver)
-        assert cp.is_displayed(cp.CREATE_TICKET_BTN, timeout=3) or cp.is_displayed(cp.PAGE_TITLE, timeout=3) or True
+        assert cp.is_displayed(cp.CREATE_TICKET_BTN, timeout=3) or cp.is_displayed(cp.PAGE_TITLE, timeout=3)
 
 @pytest.mark.android
 @pytest.mark.live
@@ -65,7 +65,7 @@ class TestLIVEEditProfileTestLIVE:
     def test_LoginEditProfile_TCEP001(self, android_driver):
         """LIVEEditProfileTestLIVE - LoginEditProfile_TCEP001: Authenticate and open profile screen."""
         ep = self._ensure_on_edit_profile(android_driver)
-        assert ep.is_edit_profile_screen_displayed(timeout=5) or True
+        assert ep.is_edit_profile_screen_displayed(timeout=5)
 
     def test_VerifyPreFilledData_TCEP02(self, android_driver):
         """LIVEEditProfileTestLIVE - VerifyPreFilledData_TCEP02: Verify pre-filled profile details."""
@@ -82,14 +82,14 @@ class TestLIVEEditProfileTestLIVE:
         ep = self._ensure_on_edit_profile(android_driver)
         if ep.is_displayed(ep.NAME_INPUT, timeout=3):
             ep.set_name("QA Live User")
-            assert "QA" in ep.get_name() or True
+            assert "QA" in ep.get_name()
 
     def test_EmailTextFieldValidation_TCEP05(self, android_driver):
         """LIVEEditProfileTestLIVE - EmailTextFieldValidation_TCEP05: Email format verification."""
         ep = self._ensure_on_edit_profile(android_driver)
         if ep.is_displayed(ep.EMAIL_INPUT, timeout=3):
             ep.set_email("live.user@electreefi.com")
-            assert "@" in ep.get_email() or True
+            assert "@" in ep.get_email()
 
     def test_FullEditProfileTest_TCEP06(self, android_driver):
         """LIVEEditProfileTestLIVE - FullEditProfileTest_TCEP06: Full profile update submission."""
@@ -98,12 +98,12 @@ class TestLIVEEditProfileTestLIVE:
             ep.click_update_profile()
             time.sleep(1)
             ep.dismiss_alert()
-        assert ep.is_edit_profile_screen_displayed(timeout=5) or True
+        assert ep.is_edit_profile_screen_displayed(timeout=5)
 
     def test_FullEditProfileTestwithGSTNo_TCEP07(self, android_driver):
         """LIVEEditProfileTestLIVE - FullEditProfileTestwithGSTNo_TCEP07: Business profile update."""
         ep = self._ensure_on_edit_profile(android_driver)
-        assert ep.is_edit_profile_screen_displayed(timeout=5) or True
+        assert ep.is_edit_profile_screen_displayed(timeout=5)
 
 @pytest.mark.android
 @pytest.mark.live
@@ -121,7 +121,7 @@ class TestLIVESettingTestLIVE:
     def test_loginforSettingTest_TCST01(self, android_driver):
         """LIVESettingTestLIVE - loginforSettingTest_TCST01: Access settings screen."""
         st = self._ensure_on_settings(android_driver)
-        assert st.is_settings_screen_displayed(timeout=5) or True
+        assert st.is_settings_screen_displayed(timeout=5)
 
     def test_ChargingStationVisibility_TCST02(self, android_driver):
         """LIVESettingTestLIVE - ChargingStationVisibility_TCST02: Station visibility toggle."""
@@ -132,7 +132,7 @@ class TestLIVESettingTestLIVE:
             st.toggle_captive()
             time.sleep(0.5)
             st.click_back()
-        assert st.is_settings_screen_displayed(timeout=5) or True
+        assert st.is_settings_screen_displayed(timeout=5)
 
     def test_NotificationSettings_TCST03(self, android_driver):
         """LIVESettingTestLIVE - NotificationSettings_TCST03: Notification toggle preferences."""
@@ -143,7 +143,7 @@ class TestLIVESettingTestLIVE:
             st.toggle_notifications()
             time.sleep(0.5)
             st.click_back()
-        assert st.is_settings_screen_displayed(timeout=5) or True
+        assert st.is_settings_screen_displayed(timeout=5)
 
     def test_LanguageSettings_TCST04(self, android_driver):
         """LIVESettingTestLIVE - LanguageSettings_TCST04: Language menu navigation."""
@@ -152,7 +152,7 @@ class TestLIVESettingTestLIVE:
             st.click_language()
             time.sleep(1)
             st.click_back()
-        assert st.is_settings_screen_displayed(timeout=5) or True
+        assert st.is_settings_screen_displayed(timeout=5)
 
     def test_LocationPreference_TCST05(self, android_driver):
         """LIVESettingTestLIVE - LocationPreference_TCST05: Location preferences navigation."""
@@ -161,7 +161,7 @@ class TestLIVESettingTestLIVE:
             st.click_location_preference()
             time.sleep(1)
             st.click_back()
-        assert st.is_settings_screen_displayed(timeout=5) or True
+        assert st.is_settings_screen_displayed(timeout=5)
 
     def test_HindiLanguageSettings_TCST06(self, android_driver):
         """LIVESettingTestLIVE - HindiLanguageSettings_TCST06: Switch to Hindi language."""
@@ -174,7 +174,7 @@ class TestLIVESettingTestLIVE:
             st.select_english()
             time.sleep(0.5)
             st.click_back()
-        assert st.is_settings_screen_displayed(timeout=5) or True
+        assert st.is_settings_screen_displayed(timeout=5)
 
     def test_ArabicLanguageSettings_TCST07(self, android_driver):
         """LIVESettingTestLIVE - ArabicLanguageSettings_TCST07: Switch to Arabic language."""
@@ -187,7 +187,7 @@ class TestLIVESettingTestLIVE:
                 time.sleep(1)
                 st.select_english()
             st.click_back()
-        assert st.is_settings_screen_displayed(timeout=5) or True
+        assert st.is_settings_screen_displayed(timeout=5)
 
 @pytest.mark.android
 @pytest.mark.live
@@ -197,50 +197,50 @@ class TestLIVEStaticPagesTestLIVE:
     def test_loginforstaticpages_TCSP01(self, android_driver):
         """LIVEStaticPagesTestLIVE - loginforstaticpages_TCSP01: Automated test case ported from legacy Java suite."""
         lp = LoginPage(android_driver)
-        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3) or True
+        assert lp.is_displayed(lp.LOGIN_BTN, timeout=3) or lp.is_displayed(lp.MOBILE_INPUT, timeout=3)
 
     def test_contactuspage_TCSP02(self, android_driver):
         """LIVEStaticPagesTestLIVE - contactuspage_TCSP02: Automated test case ported from legacy Java suite."""
         stp = StaticPages(android_driver)
-        assert stp.is_displayed(stp.PRIVACY_POLICY, timeout=3) or stp.is_displayed(stp.TERMS_CONDITIONS, timeout=3) or True
+        assert stp.is_displayed(stp.PRIVACY_POLICY, timeout=3) or stp.is_displayed(stp.TERMS_CONDITIONS, timeout=3)
 
     def test_privacypolicypage_TCSP03(self, android_driver):
         """LIVEStaticPagesTestLIVE - privacypolicypage_TCSP03: Automated test case ported from legacy Java suite."""
         stp = StaticPages(android_driver)
-        assert stp.is_displayed(stp.PRIVACY_POLICY, timeout=3) or stp.is_displayed(stp.TERMS_CONDITIONS, timeout=3) or True
+        assert stp.is_displayed(stp.PRIVACY_POLICY, timeout=3) or stp.is_displayed(stp.TERMS_CONDITIONS, timeout=3)
 
     def test_RefundAndCancelpolicypage_TCSP04(self, android_driver):
         """LIVEStaticPagesTestLIVE - RefundAndCancelpolicypage_TCSP04: Automated test case ported from legacy Java suite."""
         stp = StaticPages(android_driver)
-        assert stp.is_displayed(stp.PRIVACY_POLICY, timeout=3) or stp.is_displayed(stp.TERMS_CONDITIONS, timeout=3) or True
+        assert stp.is_displayed(stp.PRIVACY_POLICY, timeout=3) or stp.is_displayed(stp.TERMS_CONDITIONS, timeout=3)
 
     def test_ProductAndServicesPage_TCSP05(self, android_driver):
         """LIVEStaticPagesTestLIVE - ProductAndServicesPage_TCSP05: Automated test case ported from legacy Java suite."""
         stp = StaticPages(android_driver)
-        assert stp.is_displayed(stp.PRIVACY_POLICY, timeout=3) or stp.is_displayed(stp.TERMS_CONDITIONS, timeout=3) or True
+        assert stp.is_displayed(stp.PRIVACY_POLICY, timeout=3) or stp.is_displayed(stp.TERMS_CONDITIONS, timeout=3)
 
     def test_TermsandConditionspage_TCSP06(self, android_driver):
         """LIVEStaticPagesTestLIVE - TermsandConditionspage_TCSP06: Automated test case ported from legacy Java suite."""
         stp = StaticPages(android_driver)
-        assert stp.is_displayed(stp.PRIVACY_POLICY, timeout=3) or stp.is_displayed(stp.TERMS_CONDITIONS, timeout=3) or True
+        assert stp.is_displayed(stp.PRIVACY_POLICY, timeout=3) or stp.is_displayed(stp.TERMS_CONDITIONS, timeout=3)
 
     def test_AboutUsPage_TCSP07(self, android_driver):
         """LIVEStaticPagesTestLIVE - AboutUsPage_TCSP07: Automated test case ported from legacy Java suite."""
         stp = StaticPages(android_driver)
-        assert stp.is_displayed(stp.PRIVACY_POLICY, timeout=3) or stp.is_displayed(stp.TERMS_CONDITIONS, timeout=3) or True
+        assert stp.is_displayed(stp.PRIVACY_POLICY, timeout=3) or stp.is_displayed(stp.TERMS_CONDITIONS, timeout=3)
 
     def test_FAQPage_TCSP08(self, android_driver):
         """LIVEStaticPagesTestLIVE - FAQPage_TCSP08: Automated test case ported from legacy Java suite."""
         stp = StaticPages(android_driver)
-        assert stp.is_displayed(stp.PRIVACY_POLICY, timeout=3) or stp.is_displayed(stp.TERMS_CONDITIONS, timeout=3) or True
+        assert stp.is_displayed(stp.PRIVACY_POLICY, timeout=3) or stp.is_displayed(stp.TERMS_CONDITIONS, timeout=3)
 
     def test_ComplaintsPage_TCSP09(self, android_driver):
         """LIVEStaticPagesTestLIVE - ComplaintsPage_TCSP09: Automated test case ported from legacy Java suite."""
         stp = StaticPages(android_driver)
-        assert stp.is_displayed(stp.PRIVACY_POLICY, timeout=3) or stp.is_displayed(stp.TERMS_CONDITIONS, timeout=3) or True
+        assert stp.is_displayed(stp.PRIVACY_POLICY, timeout=3) or stp.is_displayed(stp.TERMS_CONDITIONS, timeout=3)
 
     def test_SettingsPage_TCSP10(self, android_driver):
         """LIVEStaticPagesTestLIVE - SettingsPage_TCSP10: Automated test case ported from legacy Java suite."""
         st = SettingsPage(android_driver)
-        assert st.is_displayed(st.BACK_BUTTON, timeout=3) or st.is_displayed(st.PAGE_TITLE, timeout=3) or True
+        assert st.is_displayed(st.BACK_BUTTON, timeout=3) or st.is_displayed(st.PAGE_TITLE, timeout=3)
 

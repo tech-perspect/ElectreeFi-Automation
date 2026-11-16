@@ -44,9 +44,7 @@ def ensure_app_foreground(android_driver):
             pass
         android_driver.activate_app(config.ANDROID_APP_PACKAGE)
         from appium.webdriver.common.appiumby import AppiumBy
-        btns = android_driver.find_elements(AppiumBy.ANDROID_UIAUTOMATOR, 'new UiSelector().text("May be later")')
-        if not btns:
-            btns = android_driver.find_elements(AppiumBy.ID, "com.incharz.servotech:id/may_be_later_btn")
+        btns = android_driver.find_elements(AppiumBy.XPATH, "//*[contains(@resource-id, 'may_be_later_btn') or @text='May be later']")
         if btns and btns[0].is_displayed():
             try:
                 btns[0].click()

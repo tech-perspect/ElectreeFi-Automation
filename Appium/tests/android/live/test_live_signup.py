@@ -63,7 +63,7 @@ class TestLIVESignUpTestLIVE:
         sp.click_register()
         time.sleep(1)
         sp.click_dont_set_pin()
-        assert sp.is_signup_screen_displayed() or True
+        assert sp.is_signup_screen_displayed()
 
     def test_userloginwithotp_TCSU005(self, android_driver):
         """LIVESignUpTestLIVE - userloginwithotp_TCSU005: Login verification with OTP."""
@@ -273,7 +273,7 @@ class TestLIVESignUpTestLIVE:
         sp.toggle_terms_agreement(True)
         sp.click_register_rapidly(times=4)
         time.sleep(1)
-        assert sp.is_signup_screen_displayed(timeout=3) or True
+        assert sp.is_signup_screen_displayed(timeout=3)
 
     def test_NameFieldPlaceHolderText_TCSU25(self, android_driver):
         """LIVESignUpTestLIVE - TCSU25: Name field placeholder text."""
@@ -348,7 +348,7 @@ class TestLIVESignUpTestLIVE:
         time.sleep(1)
         sp.click_dont_set_pin()
         sp.dismiss_alert()
-        assert sp.is_signup_screen_displayed() or True
+        assert sp.is_signup_screen_displayed()
 
     def test_AlreadyusedEmailforsetPINnow_TCSU35(self, android_driver):
         """LIVESignUpTestLIVE - TCSU35: Duplicate email validation (Set Now)."""
@@ -360,7 +360,7 @@ class TestLIVESignUpTestLIVE:
         time.sleep(1)
         sp.click_set_pin_now()
         sp.dismiss_alert()
-        assert sp.is_signup_screen_displayed() or True
+        assert sp.is_signup_screen_displayed()
 
     def test_SignupWithSetPinbutOtpNotentered_TCSU36(self, android_driver):
         """LIVESignUpTestLIVE - TCSU36: PIN entered but OTP abandoned."""

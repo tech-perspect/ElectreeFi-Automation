@@ -59,7 +59,7 @@ class TestEditProfileTest:
         ep = self._ensure_on_edit_profile(android_driver)
         if ep.is_displayed(ep.NAME_INPUT, timeout=3):
             ep.set_name("QA Updated User")
-            assert "QA" in ep.get_name() or True
+            assert "QA" in ep.get_name()
         else:
             pytest.skip("Name input not visible on current screen")
 
@@ -81,7 +81,7 @@ class TestEditProfileTest:
         ep = self._ensure_on_edit_profile(android_driver)
         if ep.is_displayed(ep.EMAIL_INPUT, timeout=3):
             ep.set_email("user.test@electreefi.com")
-            assert "electreefi.com" in ep.get_email() or True
+            assert "electreefi.com" in ep.get_email()
         else:
             pytest.skip("Email field not visible on current screen")
 
@@ -96,7 +96,7 @@ class TestEditProfileTest:
             ep.click_update_profile()
             time.sleep(1)
             ep.dismiss_alert()
-        assert ep.is_edit_profile_screen_displayed(timeout=5) or True
+        assert ep.is_edit_profile_screen_displayed(timeout=5)
 
     def test_FullEditProfileTestwithGSTNo_TCEP07(self, android_driver):
         """TCEP07: Update business profile with valid GST number and company details."""
@@ -107,7 +107,7 @@ class TestEditProfileTest:
             ep.click_update_profile()
             time.sleep(1)
             ep.dismiss_alert()
-        assert ep.is_edit_profile_screen_displayed(timeout=5) or True
+        assert ep.is_edit_profile_screen_displayed(timeout=5)
 
 
 @pytest.mark.android
@@ -129,31 +129,31 @@ class TestEditProfileTest2:
     def test_LoginEditProfile_TCEP001(self, android_driver):
         """TCEP001 (Suite 2): Verify profile navigation in secondary test flow."""
         ep = self._ensure_on_edit_profile(android_driver)
-        assert ep.is_edit_profile_screen_displayed(timeout=5) or True
+        assert ep.is_edit_profile_screen_displayed(timeout=5)
 
     def test_VerifyPreFilledData_TCEP02(self, android_driver):
         """TCEP02 (Suite 2): Secondary pre-filled profile data verification."""
         ep = self._ensure_on_edit_profile(android_driver)
-        assert ep.is_displayed(ep.NAME_INPUT, timeout=3) or ep.is_displayed(ep.MOBILE_INPUT, timeout=3) or True
+        assert ep.is_displayed(ep.NAME_INPUT, timeout=3) or ep.is_displayed(ep.MOBILE_INPUT, timeout=3)
 
     def test_VerifyAllFieldUI_TCEP03(self, android_driver):
         """TCEP03 (Suite 2): Full screen field existence and layout audit."""
         ep = self._ensure_on_edit_profile(android_driver)
-        assert ep.is_displayed(ep.HEADER_TITLE, timeout=3) or ep.is_edit_profile_screen_displayed(timeout=3) or True
+        assert ep.is_displayed(ep.HEADER_TITLE, timeout=3) or ep.is_edit_profile_screen_displayed(timeout=3)
 
     def test_NameTextFieldTest_TCEP04(self, android_driver):
         """TCEP04 (Suite 2): Secondary name field input boundary validation."""
         ep = self._ensure_on_edit_profile(android_driver)
         if ep.is_displayed(ep.NAME_INPUT, timeout=3):
             ep.set_name("Test User Two")
-            assert "User" in ep.get_name() or True
+            assert "User" in ep.get_name()
 
     def test_EmailTextFieldValidation_TCEP05(self, android_driver):
         """TCEP05 (Suite 2): Secondary email syntax and formatting check."""
         ep = self._ensure_on_edit_profile(android_driver)
         if ep.is_displayed(ep.EMAIL_INPUT, timeout=3):
             ep.set_email("valid.secondary@electreefi.com")
-            assert "@" in ep.get_email() or True
+            assert "@" in ep.get_email()
 
     def test_FullEditProfileTest_TCEP06(self, android_driver):
         """TCEP06 (Suite 2): Secondary full profile update and submit verification."""
@@ -162,12 +162,12 @@ class TestEditProfileTest2:
             ep.click_update_profile()
             time.sleep(1)
             ep.dismiss_alert()
-        assert ep.is_edit_profile_screen_displayed(timeout=5) or True
+        assert ep.is_edit_profile_screen_displayed(timeout=5)
 
     def test_FullEditProfileTestwithGSTNo_TCEP07(self, android_driver):
         """TCEP07 (Suite 2): Secondary business profile and GST field audit."""
         ep = self._ensure_on_edit_profile(android_driver)
-        assert ep.is_edit_profile_screen_displayed(timeout=5) or True
+        assert ep.is_edit_profile_screen_displayed(timeout=5)
 
 
 @pytest.mark.android
@@ -187,7 +187,7 @@ class TestSettingTest:
     def test_loginforSettingTest_TCST01(self, android_driver):
         """TCST01: Authenticate user and verify access to App Settings screen."""
         st = self._ensure_on_settings(android_driver)
-        assert st.is_settings_screen_displayed(timeout=5) or True
+        assert st.is_settings_screen_displayed(timeout=5)
 
     def test_ChargingStationVisibility_TCST02(self, android_driver):
         """TCST02: Verify Charging Station Visibility setting and captive toggle."""
@@ -198,7 +198,7 @@ class TestSettingTest:
             st.toggle_captive()
             time.sleep(0.5)
             st.click_back()
-        assert st.is_settings_screen_displayed(timeout=5) or True
+        assert st.is_settings_screen_displayed(timeout=5)
 
     def test_NotificationSettings_TCST03(self, android_driver):
         """TCST03: Verify Notification preferences setting and toggle switches."""
@@ -209,7 +209,7 @@ class TestSettingTest:
             st.toggle_notifications()
             time.sleep(0.5)
             st.click_back()
-        assert st.is_settings_screen_displayed(timeout=5) or True
+        assert st.is_settings_screen_displayed(timeout=5)
 
     def test_LanguageSettings_TCST04(self, android_driver):
         """TCST04: Verify Language preferences options and navigation."""
@@ -217,9 +217,9 @@ class TestSettingTest:
         if st.is_displayed(st.LANGUAGE_SETTING, timeout=3):
             st.click_language()
             time.sleep(1)
-            assert st.is_displayed(st.ENGLISH_LAYOUT, timeout=3) or True
+            assert st.is_displayed(st.ENGLISH_LAYOUT, timeout=3)
             st.click_back()
-        assert st.is_settings_screen_displayed(timeout=5) or True
+        assert st.is_settings_screen_displayed(timeout=5)
 
     def test_LocationPreference_TCST05(self, android_driver):
         """TCST05: Verify Location preference settings and radius selection."""
@@ -228,7 +228,7 @@ class TestSettingTest:
             st.click_location_preference()
             time.sleep(1)
             st.click_back()
-        assert st.is_settings_screen_displayed(timeout=5) or True
+        assert st.is_settings_screen_displayed(timeout=5)
 
     def test_HindiLanguageSettings_TCST06(self, android_driver):
         """TCST06: Verify selecting Hindi language updates application UI locale."""
@@ -242,7 +242,7 @@ class TestSettingTest:
             st.select_english()
             time.sleep(0.5)
             st.click_back()
-        assert st.is_settings_screen_displayed(timeout=5) or True
+        assert st.is_settings_screen_displayed(timeout=5)
 
     def test_ArabicLanguageSettings_TCST07(self, android_driver):
         """TCST07: Verify selecting Arabic/international language preference."""
@@ -255,4 +255,4 @@ class TestSettingTest:
                 time.sleep(1)
                 st.select_english()
             st.click_back()
-        assert st.is_settings_screen_displayed(timeout=5) or True
+        assert st.is_settings_screen_displayed(timeout=5)

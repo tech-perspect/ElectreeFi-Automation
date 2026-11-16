@@ -12243,3 +12243,691 @@ CHARGEIN_ANDROID_TESTS = (
     CHARGEIN_ANDROID_TESTS
     + STAGING_SEVEN_MODULES_TESTS
 )
+
+# =====================================================================
+# Sanity & Utilities (26 tests) for Charge_IN Android
+# =====================================================================
+SANITY_UTILITIES_TESTS = [
+    {
+        "id": "SAN-001",
+        "key": "san_001",
+        "name": "Findchargingstationfilter",
+        "module": "General Mobile Features",
+        "priority": "P0",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestFilterTest)",
+        "description": "Sanity and utility test case Findchargingstationfilter under TestFilterTest for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Findchargingstationfilter under TestFilterTest.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Findchargingstationfilter completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestFilterTest in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-002",
+        "key": "san_002",
+        "name": "Connectorfilters",
+        "module": "General Mobile Features",
+        "priority": "P0",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestFilterTest)",
+        "description": "Sanity and utility test case Connectorfilters under TestFilterTest for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Connectorfilters under TestFilterTest.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Connectorfilters completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestFilterTest in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-003",
+        "key": "san_003",
+        "name": "Findfavoritechargingstationfilter",
+        "module": "General Mobile Features",
+        "priority": "P0",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestFilterTest)",
+        "description": "Sanity and utility test case Findfavoritechargingstationfilter under TestFilterTest for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Findfavoritechargingstationfilter under TestFilterTest.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Findfavoritechargingstationfilter completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestFilterTest in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-004",
+        "key": "san_004",
+        "name": "Findfrequentlyvisitedchargingstationfilter",
+        "module": "General Mobile Features",
+        "priority": "P0",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestFilterTest)",
+        "description": "Sanity and utility test case Findfrequentlyvisitedchargingstationfilter under TestFilterTest for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Findfrequentlyvisitedchargingstationfilter under TestFilterTest.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Findfrequentlyvisitedchargingstationfilter completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestFilterTest in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-005",
+        "key": "san_005",
+        "name": "Loginfiltertest Tcf001",
+        "module": "General Mobile Features",
+        "priority": "P0",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestFilterTest)",
+        "description": "Sanity and utility test case Loginfiltertest Tcf001 under TestFilterTest for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Loginfiltertest Tcf001 under TestFilterTest.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Loginfiltertest Tcf001 completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestFilterTest in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-006",
+        "key": "san_006",
+        "name": "Refundtestonwalletpage Tc08",
+        "module": "General Mobile Features",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestChargerPageMiscellaneousTest)",
+        "description": "Sanity and utility test case Refundtestonwalletpage Tc08 under TestChargerPageMiscellaneousTest for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Refundtestonwalletpage Tc08 under TestChargerPageMiscellaneousTest.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Refundtestonwalletpage Tc08 completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestChargerPageMiscellaneousTest in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-007",
+        "key": "san_007",
+        "name": "Loginforcharging Tcmbc01",
+        "module": "General Mobile Features",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestChargingTest)",
+        "description": "Sanity and utility test case Loginforcharging Tcmbc01 under TestChargingTest for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Loginforcharging Tcmbc01 under TestChargingTest.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Loginforcharging Tcmbc01 completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestChargingTest in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-008",
+        "key": "san_008",
+        "name": "Stationchargintest Tcmbc02",
+        "module": "General Mobile Features",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestChargingTest)",
+        "description": "Sanity and utility test case Stationchargintest Tcmbc02 under TestChargingTest for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Stationchargintest Tcmbc02 under TestChargingTest.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Stationchargintest Tcmbc02 completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestChargingTest in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-009",
+        "key": "san_009",
+        "name": "Stopchargingtest Tcmbc04",
+        "module": "General Mobile Features",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestChargingTest)",
+        "description": "Sanity and utility test case Stopchargingtest Tcmbc04 under TestChargingTest for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Stopchargingtest Tcmbc04 under TestChargingTest.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Stopchargingtest Tcmbc04 completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestChargingTest in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-010",
+        "key": "san_010",
+        "name": "Searchandcharge Tcmbc04",
+        "module": "General Mobile Features",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestChargingTest)",
+        "description": "Sanity and utility test case Searchandcharge Tcmbc04 under TestChargingTest for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Searchandcharge Tcmbc04 under TestChargingTest.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Searchandcharge Tcmbc04 completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestChargingTest in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-011",
+        "key": "san_011",
+        "name": "Setup",
+        "module": "General Mobile Features",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestCodeFlowtest)",
+        "description": "Sanity and utility test case Setup under TestCodeFlowtest for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Setup under TestCodeFlowtest.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Setup completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestCodeFlowtest in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-012",
+        "key": "san_012",
+        "name": "Loginforchargermigration Tcbd001",
+        "module": "General Mobile Features",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestMahindraServiceTest)",
+        "description": "Sanity and utility test case Loginforchargermigration Tcbd001 under TestMahindraServiceTest for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Loginforchargermigration Tcbd001 under TestMahindraServiceTest.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Loginforchargermigration Tcbd001 completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestMahindraServiceTest in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-013",
+        "key": "san_013",
+        "name": "Loginformapbasedchargingocpienduser Tcmbocpic01",
+        "module": "General Mobile Features",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestPractise)",
+        "description": "Sanity and utility test case Loginformapbasedchargingocpienduser Tcmbocpic01 under TestPractise for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Loginformapbasedchargingocpienduser Tcmbocpic01 under TestPractise.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Loginformapbasedchargingocpienduser Tcmbocpic01 completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestPractise in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-014",
+        "key": "san_014",
+        "name": "Mapstationocpichargintestamountbased Tcmbocpic02",
+        "module": "General Mobile Features",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestPractise)",
+        "description": "Sanity and utility test case Mapstationocpichargintestamountbased Tcmbocpic02 under TestPractise for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Mapstationocpichargintestamountbased Tcmbocpic02 under TestPractise.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Mapstationocpichargintestamountbased Tcmbocpic02 completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestPractise in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-015",
+        "key": "san_015",
+        "name": "Simulatortest",
+        "module": "General Mobile Features",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestPractise)",
+        "description": "Sanity and utility test case Simulatortest under TestPractise for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Simulatortest under TestPractise.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Simulatortest completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestPractise in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-016",
+        "key": "san_016",
+        "name": "Bookinginvoice Tcbd002",
+        "module": "General Mobile Features",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestPractise)",
+        "description": "Sanity and utility test case Bookinginvoice Tcbd002 under TestPractise for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Bookinginvoice Tcbd002 under TestPractise.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Bookinginvoice Tcbd002 completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestPractise in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-017",
+        "key": "san_017",
+        "name": "Amountbasedchargingwithpaymentgateway Tccwpgu03",
+        "module": "General Mobile Features",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestPractise)",
+        "description": "Sanity and utility test case Amountbasedchargingwithpaymentgateway Tccwpgu03 under TestPractise for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Amountbasedchargingwithpaymentgateway Tccwpgu03 under TestPractise.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Amountbasedchargingwithpaymentgateway Tccwpgu03 completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestPractise in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-018",
+        "key": "san_018",
+        "name": "Simu",
+        "module": "General Mobile Features",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestPractise)",
+        "description": "Sanity and utility test case Simu under TestPractise for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Simu under TestPractise.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Simu completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestPractise in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-019",
+        "key": "san_019",
+        "name": "Loginwithvalidcredentials Tclp001",
+        "module": "General Mobile Features",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestPractise)",
+        "description": "Sanity and utility test case Loginwithvalidcredentials Tclp001 under TestPractise for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Loginwithvalidcredentials Tclp001 under TestPractise.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Loginwithvalidcredentials Tclp001 completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestPractise in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-020",
+        "key": "san_020",
+        "name": "Logintest",
+        "module": "General Mobile Features",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestGroups)",
+        "description": "Sanity and utility test case Logintest under TestGroups for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Logintest under TestGroups.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Logintest completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestGroups in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-021",
+        "key": "san_021",
+        "name": "Bookingtest",
+        "module": "General Mobile Features",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestGroups)",
+        "description": "Sanity and utility test case Bookingtest under TestGroups for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Bookingtest under TestGroups.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Bookingtest completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestGroups in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-022",
+        "key": "san_022",
+        "name": "Login",
+        "module": "General Mobile Features",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestGroups)",
+        "description": "Sanity and utility test case Login under TestGroups for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Login under TestGroups.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Login completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestGroups in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-023",
+        "key": "san_023",
+        "name": "Login Variant",
+        "module": "General Mobile Features",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestGroups)",
+        "description": "Sanity and utility test case Login Variant under TestGroups for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Login Variant under TestGroups.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Login Variant completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestGroups in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-024",
+        "key": "san_024",
+        "name": "Testsomething",
+        "module": "General Mobile Features",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestGroups)",
+        "description": "Sanity and utility test case Testsomething under TestGroups for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Testsomething under TestGroups.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Testsomething completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestGroups in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-025",
+        "key": "san_025",
+        "name": "Createbooking",
+        "module": "General Mobile Features",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestGroups)",
+        "description": "Sanity and utility test case Createbooking under TestGroups for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Createbooking under TestGroups.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Createbooking completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestGroups in test_miscellaneous.py"
+    },
+    {
+        "id": "SAN-026",
+        "key": "san_026",
+        "name": "Verifytransactiondetails",
+        "module": "General Mobile Features",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin:id/sanity (TestSoftAssertion)",
+        "description": "Sanity and utility test case Verifytransactiondetails under TestSoftAssertion for Charge_IN Android.",
+        "steps": [
+            "1. Launch Charge_IN app.",
+            "2. Execute Verifytransactiondetails under TestSoftAssertion.",
+            "3. Assert expected state and UI components."
+        ],
+        "prerequisites": [
+            "Charge_IN installed and configured."
+        ],
+        "expected_result": "Verifytransactiondetails completes successfully.",
+        "actual_result": "Standing by for execution on Android device.",
+        "status": "READY",
+        "duration": "--",
+        "phase": "Sanity & Utilities",
+        "platform": "Android",
+        "type": "Sanity",
+        "locators": "autoCompleteTextViewMap, navigation_home, wallet_balance_txt",
+        "remarks": "Ported from TestSoftAssertion in test_miscellaneous.py"
+    }
+]
+
+
+CHARGEIN_ANDROID_TESTS = (
+    CHARGEIN_ANDROID_TESTS
+    + SANITY_UTILITIES_TESTS
+)
