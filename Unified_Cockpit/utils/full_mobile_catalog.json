@@ -733,13 +733,13 @@
     "module": "History",
     "priority": "P1",
     "associated_api": "com.mahendra.chargin:id/charging_station_name (CancelledListFragment)",
-    "description": "1. Tap 'Cancelled' tab on Charging History screen.\n2. Verify chronological list of cancelled bookings loads.\n3. Verify card attributes: Station Name (charging_station_name), Transaction Date (transaction_date), Transaction Time (transaction_time), and Amount (transaction_amount, e.g. '₹0.0').",
+    "description": "1. Tap 'Cancelled' tab on Charging History screen.\n2. Verify chronological list of cancelled bookings loads.\n3. Verify card attributes: Station Name (charging_station_name), Transaction Date (transaction_date), Transaction Time (transaction_time), and Amount (transaction_amount, e.g. '\u20b90.0').",
     "steps": [
       "1. On History screen, tap 'Cancelled' tab.",
       "2. Assert cancelled session cards are rendered in list.",
       "3. Assert each card displays charging_station_name.",
       "4. Assert transaction_date and transaction_time are visible.",
-      "5. Assert transaction_amount displays zero fee ('₹0.0')."
+      "5. Assert transaction_amount displays zero fee ('\u20b90.0')."
     ],
     "prerequisites": [
       "User account with cancelled booking records (7310816868)."
@@ -823,7 +823,7 @@
     "module": "History",
     "priority": "P0",
     "associated_api": "com.mahendra.chargin:id/charging_station_name (CompletedListFragment)",
-    "description": "1. Tap 'Completed' tab on Charging History screen.\n2. Verify chronological list of completed charging sessions loads.\n3. Verify each card displays Station Name (charging_station_name), Date (transaction_date), Time (transaction_time), and Billed Amount (transaction_amount, e.g. '₹0.59', '₹2.36').",
+    "description": "1. Tap 'Completed' tab on Charging History screen.\n2. Verify chronological list of completed charging sessions loads.\n3. Verify each card displays Station Name (charging_station_name), Date (transaction_date), Time (transaction_time), and Billed Amount (transaction_amount, e.g. '\u20b90.59', '\u20b92.36').",
     "steps": [
       "1. On History screen, tap 'Completed' tab.",
       "2. Assert completed session cards render in chronological order.",
@@ -2584,7 +2584,7 @@
     "prerequisites": [
       "Charge_IN release build installed; user logged in; on Home map."
     ],
-    "expected_result": "The state matches both ways — quick selection is reflected in the modal, and modal changes reflect on the quick toggle/map.",
+    "expected_result": "The state matches both ways \u2014 quick selection is reflected in the modal, and modal changes reflect on the quick toggle/map.",
     "actual_result": "BUG (filter sync / 3.i): quick 'Available' and the modal Availability are NOT in sync. Repro: 1) tap Available -> unavailable pins hidden; 2) open Filter -> modal 'Availability' shows 'Show All stations' ON (does not reflect the Available toggle); 3) tap Apply -> Unavailable stations REAPPEAR on the map while the 'Available' toggle still shows active (filter badge 1). Confirmed pin 'M&M testing' = Unavailable. Evidence: P3-021_2/3/4.",
     "status": "FAIL",
     "duration": "12s",
@@ -20610,14 +20610,14 @@
     "module": "Wallet",
     "priority": "P0",
     "type": "Financial",
-    "description": "Verify Wallet screen displays current balance, currency symbol (₹), and Add Money CTA.",
+    "description": "Verify Wallet screen displays current balance, currency symbol (\u20b9), and Add Money CTA.",
     "prerequisites": [
       "User logged in on Home screen"
     ],
     "steps": [
       "Tap 'Wallet' tab in bottom bar.",
       "Verify wallet balance card displays active balance.",
-      "Verify 'Recharge Wallet' and quick amount chips (₹100, ₹200, ₹500) render."
+      "Verify 'Recharge Wallet' and quick amount chips (\u20b9100, \u20b9200, \u20b9500) render."
     ],
     "expected_result": "Wallet balance renders accurately with available recharge options.",
     "client": "chargein_ios",
@@ -21070,14 +21070,14 @@
     "module": "Wallet",
     "priority": "P0",
     "type": "Financial",
-    "description": "Verify Wallet screen displays current balance, currency symbol (₹), and Add Money CTA.",
+    "description": "Verify Wallet screen displays current balance, currency symbol (\u20b9), and Add Money CTA.",
     "prerequisites": [
       "User logged in on Home screen"
     ],
     "steps": [
       "Tap 'Wallet' tab in bottom bar.",
       "Verify wallet balance card displays active balance.",
-      "Verify 'Recharge Wallet' and quick amount chips (₹100, ₹200, ₹500) render."
+      "Verify 'Recharge Wallet' and quick amount chips (\u20b9100, \u20b9200, \u20b9500) render."
     ],
     "expected_result": "Wallet balance renders accurately with available recharge options.",
     "client": "electreefi_ios",
@@ -21316,5 +21316,1072 @@
     "duration": "12s",
     "actual_result": "Verified on ElectreeFi iOS runner.",
     "associated_api": "XCUITest (EF-IOS-18)"
+  },
+  {
+    "id": "CIA-SGN-001",
+    "key": "cia_sgn_001",
+    "name": "[Charge_IN] User Registration with OTP and Set PIN",
+    "module": "Sign Up & Registration",
+    "priority": "P0",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up from Login screen.\n2. Fill valid registration inputs.\n3. Tap Register.\n4. Select Set PIN Now and enter 4-digit PIN twice.\n5. Complete OTP verification and confirm Home screen active.",
+    "steps": [
+      "Open Sign Up",
+      "Enter inputs",
+      "Tap Register",
+      "Configure 4-digit PIN",
+      "Verify OTP and Home screen"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Registration completes and Home screen is active.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "loginID_edtxt, signup_txt, continueButton, pinSelect, edt_1Txt",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-002",
+    "key": "cia_sgn_002",
+    "name": "[Charge_IN] Login with Registered Mobile and Configured PIN",
+    "module": "Sign Up & Registration",
+    "priority": "P0",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Launch app on Login screen.\n2. Enter registered mobile number.\n3. Enter configured 4-digit PIN.\n4. Assert user successfully authenticates to Home screen.",
+    "steps": [
+      "Enter mobile",
+      "Tap Login",
+      "Enter PIN",
+      "Verify Home screen"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "User logs in successfully with PIN.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "loginID_edtxt, login_btn, edt_1Txt, verify",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-003",
+    "key": "cia_sgn_003",
+    "name": "[Charge_IN] CMS Test Account Lifecycle Deletion",
+    "module": "Sign Up & Registration",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Access portal user management.\n2. Query test user mobile.\n3. Delete user record to restore clean state for re-runs.",
+    "steps": [
+      "Query test mobile in CMS",
+      "Execute delete",
+      "Assert record removed"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Test user record successfully deleted from database.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "CMS API / User Delete",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-004",
+    "key": "cia_sgn_004",
+    "name": "[Charge_IN] User Registration with Don't Set PIN Now (Set Later)",
+    "module": "Sign Up & Registration",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Fill valid details and tap Register.\n3. Select Don't Set PIN Now.\n4. Verify progression directly to OTP verification.",
+    "steps": [
+      "Open Sign Up",
+      "Enter details",
+      "Tap Register",
+      "Select Don't Set PIN Now",
+      "Assert OTP screen appears"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "User advances to OTP verification without PIN setup.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "signup_txt, continueButton, otpSelect",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-005",
+    "key": "cia_sgn_005",
+    "name": "[Charge_IN] Login using Mobile and OTP Verification",
+    "module": "Sign Up & Registration",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Enter mobile without PIN.\n2. Tap Login.\n3. Complete OTP verification.\n4. Assert Home screen reached.",
+    "steps": [
+      "Enter mobile",
+      "Tap Login",
+      "Verify OTP prompt",
+      "Complete OTP",
+      "Verify Home screen"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "User successfully logs in via OTP without PIN.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "loginID_edtxt, login_btn, otpSelect",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-006",
+    "key": "cia_sgn_006",
+    "name": "[Charge_IN] CMS OTP User Lifecycle Deletion",
+    "module": "Sign Up & Registration",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Access portal user management.\n2. Query OTP test mobile.\n3. Delete record.",
+    "steps": [
+      "Query mobile in CMS",
+      "Delete record",
+      "Confirm removal"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "OTP test user record removed.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "CMS API",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-007",
+    "key": "cia_sgn_007",
+    "name": "[Charge_IN] Registration with Short Mobile Number (<10 Digits)",
+    "module": "Sign Up & Registration",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Enter short mobile number (e.g. 98765).\n3. Tap Register.\n4. Assert validation error appears and user stays on Registration.",
+    "steps": [
+      "Enter 5-digit mobile",
+      "Tap Register",
+      "Assert error dialog / message",
+      "Assert still on Registration"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Rejection message displayed and registration blocked.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "enterMobileNumberEditText, continueButton, message",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-008",
+    "key": "cia_sgn_008",
+    "name": "[Charge_IN] Registration with Long Mobile Number (>10 Digits)",
+    "module": "Sign Up & Registration",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Enter 14-digit mobile number.\n3. Assert input is truncated to 10 digits or rejected upon Register.",
+    "steps": [
+      "Enter 14-digit mobile",
+      "Verify field length <= 10 or error on submit"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Long mobile input restricted to 10 digits or rejected.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "enterMobileNumberEditText, continueButton",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-009",
+    "key": "cia_sgn_009",
+    "name": "[Charge_IN] Registration with Blank Mobile Number",
+    "module": "Sign Up & Registration",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Leave mobile field blank.\n3. Tap Register.\n4. Assert 'Mobile number is required' validation.",
+    "steps": [
+      "Leave mobile empty",
+      "Tap Register",
+      "Assert validation message"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Validation error displayed for blank mobile number.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "enterMobileNumberEditText, continueButton, message",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-010",
+    "key": "cia_sgn_010",
+    "name": "[Charge_IN] Registration with Alphanumeric Mobile Number",
+    "module": "Sign Up & Registration",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Enter alphanumeric characters in mobile field.\n3. Assert non-numeric characters blocked or rejected.",
+    "steps": [
+      "Enter alphanumeric string",
+      "Verify non-numeric input blocked or rejected"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Non-numeric characters blocked from mobile field.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "enterMobileNumberEditText",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-011",
+    "key": "cia_sgn_011",
+    "name": "[Charge_IN] Registration with Mobile Containing Middle Whitespace",
+    "module": "Sign Up & Registration",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Enter mobile with middle space (98765 43210).\n3. Assert space is sanitized or input rejected.",
+    "steps": [
+      "Enter mobile with middle space",
+      "Assert space stripped or rejected"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Mobile number sanitized or rejected.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "enterMobileNumberEditText",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-012",
+    "key": "cia_sgn_012",
+    "name": "[Charge_IN] Registration with Mobile Containing Trailing Whitespace",
+    "module": "Sign Up & Registration",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Enter mobile with trailing space.\n3. Assert auto-trimmed.",
+    "steps": [
+      "Enter mobile with trailing space",
+      "Assert auto-trimmed"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Trailing space automatically trimmed.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "enterMobileNumberEditText",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-013",
+    "key": "cia_sgn_013",
+    "name": "[Charge_IN] Registration with Mobile Containing Leading Whitespace",
+    "module": "Sign Up & Registration",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Enter mobile with leading space.\n3. Assert auto-trimmed.",
+    "steps": [
+      "Enter mobile with leading space",
+      "Assert auto-trimmed"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Leading space automatically trimmed.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "enterMobileNumberEditText",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-014",
+    "key": "cia_sgn_014",
+    "name": "[Charge_IN] Registration with Blank Name",
+    "module": "Sign Up & Registration",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Leave Name field blank.\n3. Enter valid mobile.\n4. Tap Register.\n5. Assert 'Name is required' error.",
+    "steps": [
+      "Leave Name empty",
+      "Enter valid mobile",
+      "Tap Register",
+      "Assert validation error"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Name is required validation displayed.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "appCompatEditText, enterMobileNumberEditText, continueButton",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-015",
+    "key": "cia_sgn_015",
+    "name": "[Charge_IN] Registration with Single Character Name",
+    "module": "Sign Up & Registration",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Enter single character name ('A').\n3. Tap Register.\n4. Assert min-length validation.",
+    "steps": [
+      "Enter single character name",
+      "Tap Register",
+      "Assert validation error"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Minimum length validation triggered.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "appCompatEditText, continueButton",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-016",
+    "key": "cia_sgn_016",
+    "name": "[Charge_IN] Registration with Name Exceeding 20 Characters",
+    "module": "Sign Up & Registration",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Enter name > 20 characters.\n3. Assert truncated or error.",
+    "steps": [
+      "Enter >20 char name",
+      "Assert length capped at 20 or rejected"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Max length restriction enforced.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "appCompatEditText",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-017",
+    "key": "cia_sgn_017",
+    "name": "[Charge_IN] Registration with Numeric Name",
+    "module": "Sign Up & Registration",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Enter numeric digits in Name field.\n3. Tap Register.\n4. Assert non-numeric validation error.",
+    "steps": [
+      "Enter numeric name",
+      "Tap Register",
+      "Assert error dialog"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Numeric name rejected.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "appCompatEditText, continueButton",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-018",
+    "key": "cia_sgn_018",
+    "name": "[Charge_IN] Registration with Alphanumeric Name",
+    "module": "Sign Up & Registration",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Enter alphanumeric name ('Amit123').\n3. Tap Register.\n4. Assert special/alphanumeric rejected.",
+    "steps": [
+      "Enter alphanumeric name",
+      "Tap Register",
+      "Assert error dialog"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Alphanumeric name rejected.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "appCompatEditText, continueButton",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-019",
+    "key": "cia_sgn_019",
+    "name": "[Charge_IN] Registration with Valid Name Containing Middle Whitespace",
+    "module": "Sign Up & Registration",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Enter 'Amit Kumar'.\n3. Assert valid space in name accepted.",
+    "steps": [
+      "Enter 'Amit Kumar'",
+      "Verify accepted"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Name with space accepted.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "appCompatEditText",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-020",
+    "key": "cia_sgn_020",
+    "name": "[Charge_IN] Registration with Name Containing Leading Whitespace",
+    "module": "Sign Up & Registration",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Enter name with leading space.\n3. Assert trimmed.",
+    "steps": [
+      "Enter name with leading space",
+      "Verify trimmed"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Leading space trimmed.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "appCompatEditText",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-021",
+    "key": "cia_sgn_021",
+    "name": "[Charge_IN] Registration with Name Containing Trailing Whitespace",
+    "module": "Sign Up & Registration",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Enter name with trailing space.\n3. Assert trimmed.",
+    "steps": [
+      "Enter name with trailing space",
+      "Verify trimmed"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Trailing space trimmed.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "appCompatEditText",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-022",
+    "key": "cia_sgn_022",
+    "name": "[Charge_IN] Registration with Full Compound Name with Spaces",
+    "module": "Sign Up & Registration",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Enter full compound name ('Amit Kumar Sheoran').\n3. Assert accepted.",
+    "steps": [
+      "Enter compound name",
+      "Verify accepted"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Compound name accepted.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "appCompatEditText",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-023",
+    "key": "cia_sgn_023",
+    "name": "[Charge_IN] Registration Without Accepting Terms & Conditions",
+    "module": "Sign Up & Registration",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Fill inputs but leave Terms checkbox unchecked.\n3. Tap Register.\n4. Assert agreement required error.",
+    "steps": [
+      "Leave Terms unchecked",
+      "Tap Register",
+      "Assert validation error"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Terms & Conditions acceptance required.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "checkBox, continueButton, message",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-024",
+    "key": "cia_sgn_024",
+    "name": "[Charge_IN] Rapid Multi-Click Debouncing on Register Button",
+    "module": "Sign Up & Registration",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Fill valid inputs.\n3. Tap Register 4 times rapidly.\n4. Assert only 1 submission request dispatched.",
+    "steps": [
+      "Tap Register rapidly 4 times",
+      "Verify no duplicate request / crash"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Debouncing prevents duplicate registrations.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "continueButton",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-025",
+    "key": "cia_sgn_025",
+    "name": "[Charge_IN] Name Field Placeholder and Hint Verification",
+    "module": "Sign Up & Registration",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Read hint / placeholder on Name field.\n3. Assert matches 'Enter your Name'.",
+    "steps": [
+      "Inspect Name hint attribute",
+      "Assert matches expected"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Placeholder displays 'Enter your Name'.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "appCompatEditText",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-026",
+    "key": "cia_sgn_026",
+    "name": "[Charge_IN] Mobile Field Placeholder and Hint Verification",
+    "module": "Sign Up & Registration",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Read hint / placeholder on Mobile field.\n3. Assert matches 'Enter mobile number'.",
+    "steps": [
+      "Inspect Mobile hint attribute",
+      "Assert matches expected"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Placeholder displays 'Enter mobile number'.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "enterMobileNumberEditText",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-027",
+    "key": "cia_sgn_027",
+    "name": "[Charge_IN] Register Button Text Verification",
+    "module": "Sign Up & Registration",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Read text on action button.\n3. Assert equals 'Register' or 'Continue'.",
+    "steps": [
+      "Inspect button text",
+      "Assert equals 'Register'"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Button text is verified.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "continueButton",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-028",
+    "key": "cia_sgn_028",
+    "name": "[Charge_IN] Terms & Conditions Consent Label Text Verification",
+    "module": "Sign Up & Registration",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Read consent label.\n3. Assert contains privacy policy, terms & conditions.",
+    "steps": [
+      "Inspect agreement text",
+      "Assert contains terms keywords"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Consent text verified.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "checkBoxText",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-029",
+    "key": "cia_sgn_029",
+    "name": "[Charge_IN] Registration Screen Page Title Verification",
+    "module": "Sign Up & Registration",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Read toolbar title.\n3. Assert matches 'Registration' or 'Sign Up'.",
+    "steps": [
+      "Inspect toolbar title",
+      "Assert matches 'Registration'"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Screen title verified.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "toolbarTitle",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-030",
+    "key": "cia_sgn_030",
+    "name": "[Charge_IN] Privacy Policy Webview Navigation Verification",
+    "module": "Sign Up & Registration",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Tap Privacy Policy link.\n3. Assert Privacy Policy page opens.",
+    "steps": [
+      "Tap Privacy Policy link",
+      "Assert webview / page displays",
+      "Tap back"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Privacy Policy page opened successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "privacyPolicyLink",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-031",
+    "key": "cia_sgn_031",
+    "name": "[Charge_IN] Terms & Conditions Webview Navigation Verification",
+    "module": "Sign Up & Registration",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Tap Terms & Conditions link.\n3. Assert Terms page opens.",
+    "steps": [
+      "Tap Terms link",
+      "Assert terms page displays",
+      "Tap back"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Terms & Conditions page opened successfully.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "termsLink",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-032",
+    "key": "cia_sgn_032",
+    "name": "[Charge_IN] Policy Documentation Direct Link Verification",
+    "module": "Sign Up & Registration",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Assert Policy and Agreement links are clickable.",
+    "steps": [
+      "Assert link elements enabled and clickable"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Policy links accessible.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "privacyPolicyLink, termsLink",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-033",
+    "key": "cia_sgn_033",
+    "name": "[Charge_IN] Registration Back Toolbar Button Returns to Login Screen",
+    "module": "Sign Up & Registration",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Tap toolbar Back button.\n3. Assert app returns to Login screen.",
+    "steps": [
+      "Tap Back button",
+      "Assert Login screen elements visible"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Back button navigates to Login.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "backToolBarButton, loginID_edtxt",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-034",
+    "key": "cia_sgn_034",
+    "name": "[Charge_IN] Duplicate Email Validation with Don't Set PIN Now",
+    "module": "Sign Up & Registration",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Enter existing registered email.\n3. Select Don't Set PIN Now.\n4. Assert 'EmailId already exist' error.",
+    "steps": [
+      "Enter existing email",
+      "Tap Register",
+      "Assert duplicate email error"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Duplicate email error displayed.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "emailCompatEditText, message",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-035",
+    "key": "cia_sgn_035",
+    "name": "[Charge_IN] Duplicate Email Validation with Set PIN Now",
+    "module": "Sign Up & Registration",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Enter existing registered email.\n3. Select Set PIN Now.\n4. Assert 'EmailId already exist' error.",
+    "steps": [
+      "Enter existing email",
+      "Select Set PIN Now",
+      "Assert duplicate email error"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Duplicate email error displayed.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "emailCompatEditText, message",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-036",
+    "key": "cia_sgn_036",
+    "name": "[Charge_IN] Registration with PIN Set but OTP Verification Abandoned",
+    "module": "Sign Up & Registration",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Enter PIN.\n2. On OTP prompt, abandon or timeout.\n3. Assert graceful cancellation.",
+    "steps": [
+      "Enter PIN",
+      "Wait on OTP",
+      "Cancel / timeout"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Registration safely paused / abandoned.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "otpSelect, backBtn",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-037",
+    "key": "cia_sgn_037",
+    "name": "[Charge_IN] Corporate Account Type Selection Verification",
+    "module": "Sign Up & Registration",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Open Sign Up.\n2. Toggle account type radio to Corporate.\n3. Assert Corporate mode selected.",
+    "steps": [
+      "Select Corporate radio",
+      "Assert Corporate mode active"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Corporate registration mode enabled.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "radioButtonCorporate",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-038",
+    "key": "cia_sgn_038",
+    "name": "[Charge_IN] Registration Flow with Immediate Vehicle Onboarding Prompt",
+    "module": "Sign Up & Registration",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Complete registration.\n2. Assert immediate prompt to add vehicle details.",
+    "steps": [
+      "Complete registration",
+      "Assert Add Vehicle modal opens"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Vehicle onboarding prompt displayed.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "addVehicleDialog",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-039",
+    "key": "cia_sgn_039",
+    "name": "[Charge_IN] Login Verification Following Vehicle Prompt Registration",
+    "module": "Sign Up & Registration",
+    "priority": "P1",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Authenticate registered vehicle user.\n2. Assert vehicles listed under user profile.",
+    "steps": [
+      "Login",
+      "Navigate to Manage Vehicles",
+      "Assert vehicle registered"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Vehicle displayed under profile.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "manageVehiclesBtn",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
+  },
+  {
+    "id": "CIA-SGN-040",
+    "key": "cia_sgn_040",
+    "name": "[Charge_IN] CMS Cleanup of Vehicle Onboarded Test User",
+    "module": "Sign Up & Registration",
+    "priority": "P2",
+    "associated_api": "com.mahendra.chargin:id/continueButton",
+    "description": "1. Delete vehicle user from portal to restore test bed.",
+    "steps": [
+      "Delete user in CMS",
+      "Confirm vehicle and user purged"
+    ],
+    "prerequisites": [
+      "User on Login or Sign Up screen."
+    ],
+    "expected_result": "Test data cleaned up.",
+    "actual_result": "Standing by for execution on Android device.",
+    "status": "READY",
+    "duration": "--",
+    "phase": "Sign Up",
+    "platform": "Android",
+    "type": "Registration",
+    "locators": "CMS API",
+    "client": "chargein_android",
+    "file": "tests/android/staging/test_signup.py"
   }
 ]
