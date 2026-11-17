@@ -170,24 +170,22 @@ function renderWebModules(modules) {
         const modCat = getWebSuiteCategory(modName);
 
         html += `
-        <div class="web-mod-group" data-module="${modKey}" data-category="${modCat}" style="margin-bottom: 10px; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 8px; overflow: hidden;">
-            <div class="web-mod-header" onclick="toggleModuleAccordion('${mIdx}')" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; cursor: pointer; user-select: none; background: rgba(255,255,255,0.02); transition: background 0.15s ease;" onmouseover="this.style.background='rgba(56, 189, 248, 0.08)'" onmouseout="this.style.background='rgba(255,255,255,0.02)'" title="Click to collapse or expand ${modName}">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <label class="chk-wrap" onclick="event.stopPropagation()" style="margin: 0; display: flex; align-items: center; cursor: pointer;">
+        <div class="web-mod-group" data-module="${modKey}" data-category="${modCat}">
+            <div class="web-mod-header" onclick="toggleModuleAccordion('${mIdx}')" title="Click to collapse or expand ${modName}">
+                <div class="web-mod-header-left">
+                    <label class="chk-wrap" onclick="event.stopPropagation()">
                         <input type="checkbox" class="web-suite-chk" data-suite="${modName}" data-category="${modCat}" onchange="toggleSuiteTests(this, '${modName}')" checked>
                         <span class="checkmark"></span>
                     </label>
-                    <span id="web-mod-chevron-${mIdx}" style="font-size: 11px; color: #38bdf8; display: inline-block; transition: transform 0.2s ease;">▶</span>
-                    <span style="font-weight: 700; color: #38bdf8; font-size: 13.5px; display: flex; align-items: center; gap: 8px;">
-                        ${modIcon} ${modName}
-                    </span>
-                    <span style="font-size: 11px; background: rgba(56, 189, 248, 0.15); color: #7dd3fc; padding: 2px 8px; border-radius: 10px; font-weight: 700;">${tests.length}</span>
+                    <span id="web-mod-chevron-${mIdx}" class="web-mod-chevron">▶</span>
+                    <span class="web-mod-title">${modIcon} ${modName}</span>
+                    <span class="web-mod-badge">${tests.length}</span>
                 </div>
-                <div style="display: flex; align-items: center; gap: 8px;" onclick="event.stopPropagation()">
-                    <button type="button" class="btn-sm" onclick="toggleSuiteGroupCoverage('${mIdx}', this)" style="font-size: 10.5px; padding: 3px 8px; background: rgba(255,255,255,0.05); color: #94a3b8; border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; cursor: pointer;" title="Toggle test coverage drawers inside this module">All Details</button>
+                <div class="web-mod-header-right" onclick="event.stopPropagation()">
+                    <button type="button" class="btn-sm btn-all-details" onclick="toggleSuiteGroupCoverage('${mIdx}', this)" title="Toggle test coverage drawers inside this module">All Details</button>
                 </div>
             </div>
-            <div class="web-tests-sublist" id="web-mod-sublist-${mIdx}" style="display: none; flex-direction: column; gap: 6px; padding: 10px 12px; border-top: 1px solid rgba(255,255,255,0.06); background: rgba(8, 12, 22, 0.4);">
+            <div class="web-tests-sublist" id="web-mod-sublist-${mIdx}" style="display: none;">
         `;
 
         tests.forEach((t, tIdx) => {
@@ -202,53 +200,53 @@ function renderWebModules(modules) {
             const tags = t.tags || [];
 
             html += `
-                <div class="mobile-test-item web-test-item" data-id="${tId}" data-module="${modKey}" data-category="${modCat}" style="border: 1px solid rgba(255,255,255,0.06); border-radius: 6px; background: rgba(10, 15, 29, 0.55); transition: background 0.15s ease;">
-                    <div class="mobile-test-item-main" onclick="toggleWebCoverage('${tId}')" style="cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; gap: 10px;">
-                        <label class="chk-wrap" onclick="event.stopPropagation()" style="margin: 0; display: flex; align-items: center; cursor: pointer;">
+                <div class="mobile-test-item web-test-item" data-id="${tId}" data-module="${modKey}" data-category="${modCat}">
+                    <div class="mobile-test-item-main" onclick="toggleWebCoverage('${tId}')">
+                        <label class="chk-wrap" onclick="event.stopPropagation()">
                             <input type="checkbox" class="web-chk web-test-chk" data-suite="${modName}" data-category="${modCat}" value="${testName}" checked onchange="updateWebSelectedCount()">
                             <span class="checkmark"></span>
                         </label>
-                        <div class="test-meta" style="flex: 1; min-width: 0;">
-                            <div class="test-top" style="display: flex; align-items: center; gap: 8px; margin-bottom: 3px;">
-                                <span class="test-id" style="font-size: 11px; color: #94a3b8; font-family: monospace;">${tId.toUpperCase()}</span>
-                                <span class="test-sev sev-${sevClass}" style="font-size: 10.5px; padding: 2px 7px; border-radius: 4px; font-weight: 700;">${testSev}</span>
-                                <span class="test-type-badge" style="font-size: 10.5px; color: #38bdf8; background: rgba(56, 189, 248, 0.1); padding: 2px 6px; border-radius: 4px;">${modName}</span>
+                        <div class="test-meta">
+                            <div class="test-top">
+                                <span class="test-id">${tId.toUpperCase()}</span>
+                                <span class="test-sev sev-${sevClass}">${testSev}</span>
+                                <span class="test-type-badge">${modName}</span>
                             </div>
-                            <div class="test-title" style="font-size: 12.5px; font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${testName}">${testName}</div>
+                            <div class="test-title" title="${testName}">${testName}</div>
                         </div>
-                        <div class="test-actions" onclick="event.stopPropagation()" style="display: flex; align-items: center; gap: 6px;">
-                            <button type="button" class="btn-inspect-coverage" onclick="toggleWebCoverage('${tId}')" title="Click to view test objective, preconditions, and steps" style="background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.3); color: #38bdf8; border-radius: 5px; padding: 4px 9px; font-size: 11px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 4px;">
+                        <div class="test-actions" onclick="event.stopPropagation()">
+                            <button type="button" class="btn-inspect-coverage" onclick="toggleWebCoverage('${tId}')" title="Click to view test objective, preconditions, and steps">
                                 <span>👁️</span> Details
                             </button>
-                            <button type="button" class="btn-single-run" onclick="runSingleWebTest('${testName}')" title="Run only this web test" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.35); color: #10b981; border-radius: 5px; padding: 4px 8px; font-size: 11px; cursor: pointer; font-weight: 700;">▶</button>
+                            <button type="button" class="btn-single-run" onclick="runSingleWebTest('${testName}')" title="Run only this web test">▶</button>
                         </div>
                     </div>
 
                     <!-- Test Specification & Coverage Accordion Drawer -->
-                    <div class="mobile-test-coverage" id="webcov-${tId}" style="display: none; padding: 10px 14px 12px 14px; background: rgba(10, 15, 29, 0.85); border-top: 1px solid rgba(56, 189, 248, 0.2); border-radius: 0 0 6px 6px;">
-                        <div class="cov-item" style="margin-bottom: 8px;">
-                            <span class="cov-lbl" style="font-size: 10.5px; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px;">🎯 Objective / What It Covers</span>
-                            <div class="cov-val" style="color: #e2e8f0; font-size: 12px; margin-top: 2px;">${doc}</div>
+                    <div class="mobile-test-coverage" id="webcov-${tId}" style="display: none;">
+                        <div class="cov-item">
+                            <span class="cov-lbl">🎯 Objective / What It Covers</span>
+                            <div class="cov-val">${doc}</div>
                         </div>
-                        <div class="cov-item" style="margin-bottom: 8px;">
-                            <span class="cov-lbl" style="font-size: 10.5px; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px;">📋 Preconditions</span>
-                            <ul class="cov-list" style="margin: 3px 0 0 0; padding-left: 18px; color: #cbd5e1; font-size: 11.5px;">
+                        <div class="cov-item">
+                            <span class="cov-lbl">📋 Preconditions</span>
+                            <ul class="cov-list">
                                 ${prereqs.map(p => `<li>${p}</li>`).join('')}
                             </ul>
                         </div>
-                        <div class="cov-item" style="margin-bottom: 8px;">
-                            <span class="cov-lbl" style="font-size: 10.5px; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px;">👣 Verification Steps</span>
-                            <ol class="cov-list-num" style="margin: 3px 0 0 0; padding-left: 18px; color: #cbd5e1; font-size: 11.5px;">
+                        <div class="cov-item">
+                            <span class="cov-lbl">👣 Verification Steps</span>
+                            <ol class="cov-list-num">
                                 ${steps.map(s => `<li>${s}</li>`).join('')}
                             </ol>
                         </div>
-                        <div class="cov-item expected-box" style="background: rgba(16, 185, 129, 0.08); border-left: 3px solid #10b981; padding: 6px 10px; border-radius: 0 4px 4px 0; margin-top: 6px;">
-                            <span class="cov-lbl" style="color: #10b981; font-size: 10.5px; font-weight: 700; text-transform: uppercase;">✓ Expected Result</span>
-                            <div class="cov-val" style="color: #e2e8f0; font-size: 12px; margin-top: 2px;">${expected}</div>
+                        <div class="cov-item expected-box">
+                            <span class="cov-lbl">✓ Expected Result</span>
+                            <div class="cov-val">${expected}</div>
                         </div>
                         ${tags.length ? `
-                        <div class="cov-tags" style="display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.06);">
-                            ${tags.map(tag => `<span style="background: rgba(148, 163, 184, 0.12); color: #94a3b8; font-size: 10px; padding: 2px 6px; border-radius: 4px; font-family: monospace;">#${tag}</span>`).join('')}
+                        <div class="cov-tags">
+                            ${tags.map(tag => `<span class="cov-tag">#${tag}</span>`).join('')}
                         </div>` : ''}
                     </div>
                 </div>
