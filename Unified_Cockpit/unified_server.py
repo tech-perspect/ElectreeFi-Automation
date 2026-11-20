@@ -141,7 +141,7 @@ def view_bug_file(bug_id, name):
     p = bugs_page.bug_file(bug_id, name)
     if not p:
         return "File not found", 404
-    return send_file(p)
+    return send_file(str(p))
 
 @app.route("/api/bugs", methods=["GET"])
 def api_get_bugs():
@@ -196,23 +196,29 @@ def api_bug_sp_log(bug_id):
         folder = Path(entry.get("folder", ""))
         sp_json_file = folder / "sharepoint.json"
         
-        # If already logged, return the existing SharePoint info gracefully
-        if entry.get("sharepoint_item_id") or sp_json_file.exists():
-            item_id = str(entry.get("sharepoint_item_id") or "")
-            sp_url = entry.get("sharepoint_url") or ""
-            if sp_json_file.exists():
-                try:
-                    sp_rec = json.loads(sp_json_file.read_text(encoding="utf-8"))
-                    item_id = str(sp_rec.get("item_id") or item_id)
-                    sp_url = sp_rec.get("url") or sp_url
-                except Exception:
-                    pass
+        # Check if genuinely already logged to SharePoint
+        existing_item_id = None
+        existing_url = entry.get("sharepoint_url") or ""
+        
+        if entry.get("sharepoint_item_id") and str(entry.get("sharepoint_item_id")).strip() not in ("", "None", "null"):
+            existing_item_id = str(entry.get("sharepoint_item_id"))
+        elif sp_json_file.exists():
+            try:
+                sp_rec = json.loads(sp_json_file.read_text(encoding="utf-8"))
+                rec_id = sp_rec.get("item_id")
+                if rec_id and str(rec_id).strip() not in ("", "None", "null"):
+                    existing_item_id = str(rec_id)
+                    existing_url = sp_rec.get("url") or existing_url
+            except Exception:
+                pass
+        
+        if existing_item_id and entry.get("status") == "logged":
             return jsonify({
                 "status": "ok",
-                "message": f"Already logged as SharePoint item #{item_id}",
-                "output": f"Bug {bug_id} is already logged to SharePoint as Issue #{item_id}\n{sp_url}",
-                "item_id": item_id,
-                "url": sp_url
+                "message": f"Already logged as SharePoint item #{existing_item_id}",
+                "output": f"Bug {bug_id} is already logged to SharePoint as Issue #{existing_item_id}\n{existing_url}",
+                "item_id": existing_item_id,
+                "url": existing_url
             })
         
         if entry.get("status") != "draft":
@@ -361,13 +367,12 @@ def api_bug_restore(bug_id):
             return jsonify({"status": "error", "message": str(_ex)}), 500
         return jsonify({"status": "error", "message": str(e)}), 500
 
-@app.route("/bugs/<bug_id>/file/<name>")
 @app.route("/bug-files/<bug_id>/<path:name>")
 def api_bug_file(bug_id, name):
     if bugs_page:
-        mime, data = bugs_page.bug_file(bug_id, name)
-        if data:
-            return Response(data, mimetype=mime)
+        p = bugs_page.bug_file(bug_id, name)
+        if p and Path(p).is_file():
+            return send_file(str(p))
     # Direct fallback
     target = BUGS_DIR / bug_id / name
     if not target.exists():
@@ -1358,6 +1363,7 @@ def detect_adb_device():
         proc = subprocess.run(["adb", "devices"], capture_output=True, text=True, timeout=3, check=False)
         lines = [l.strip() for l in proc.stdout.splitlines() if l.strip() and not l.startswith("List of")]
         if not any("device" in l for l in lines):
+            subprocess.run(["adb", "connect", "10.158.61.72:5037"], capture_output=True, text=True, timeout=3, check=False)
             subprocess.run(["adb", "connect", "10.158.61.9:5037"], capture_output=True, text=True, timeout=3, check=False)
             proc = subprocess.run(["adb", "devices"], capture_output=True, text=True, timeout=3, check=False)
             lines = [l.strip() for l in proc.stdout.splitlines() if l.strip() and not l.startswith("List of")]

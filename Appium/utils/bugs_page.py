@@ -231,11 +231,17 @@ function spLog(bugId){
         ok.style.display='none'; sub.innerText='Step 2 of 2: logging... (a Microsoft sign-in window may open - complete it)';
         out.innerText='Logging to SharePoint...';
         fetch('/api/bugs/'+bugId+'/sharepoint/log',{method:'POST'}).then(r=>r.json()).then(x=>{
-          out.innerText=x.output||x.message;
-          sub.innerHTML = x.status==='ok' ? ('✔ Logged as Issue ID <b>'+(x.item_id||'?')+'</b>'+(x.url?' - <a target=_blank href="'+x.url+'">open in SharePoint</a>':''))
-                        : (x.status==='partial' ? '⚠ Logged, but some attachments failed - add them by hand (see output).' : '✖ Not logged - see output.');
-          if(x.status!=='error') setTimeout(()=>location.reload(), 4000);
-        }).catch(()=>{ out.innerText='Runner not reachable.'; });
+          out.innerText=x.output||x.message
+          if(x.status==='ok' && x.item_id){
+            sub.innerHTML = '✔ Logged as Issue ID <b>#'+x.item_id+'</b>'+(x.url?' - <a target=_blank href="'+x.url+'">open in SharePoint</a>':'')
+            setTimeout(()=>location.reload(), 3000)
+          } else if(x.status==='partial'){
+            sub.innerHTML = '⚠ Logged as Issue ID <b>#'+(x.item_id||'?')+'</b>, but some attachments failed (see output).'
+            setTimeout(()=>location.reload(), 4000)
+          } else {
+            sub.innerHTML = '✖ Not logged - see output.'
+          }
+        }).catch(()=>{ out.innerText='Runner not reachable.' })
       };
     } else { sub.innerText='Dry run failed - fix the bug fields first.'; }
   }).catch(()=>{ out.innerText='Runner not reachable.'; });
@@ -314,6 +320,12 @@ BASE_CSS = """
                       cursor:pointer; font-size:13px; display:none; line-height:1; }
   .search-clear-btn:hover { color:var(--text); }
   .empty-filter-row td { text-align:center; padding:32px 16px; color:var(--muted); font-size:13.5px; }
+  .ftab-hint { font-size:10.5px; font-weight:500; opacity:0.75; margin-left:2px; margin-right:2px; }
+  .filter-controls-right { display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .filter-select { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:10px;
+                   padding:7.5px 10px; font-size:12px; font-weight:600; cursor:pointer; outline:none; transition:border-color .15s ease; }
+  .filter-select:hover, .filter-select:focus { border-color:var(--accent); }
+  .filter-select option { background:#0f172a; color:#fff; }
 """
 
 LIST_TEMPLATE = """<!DOCTYPE html>
@@ -327,22 +339,33 @@ LIST_TEMPLATE = """<!DOCTYPE html>
 
   <div class="filter-bar">
     <div class="filter-tabs">
-      <button class="ftab active" data-filter="all" onclick="setBugFilter('all')">
-        <span>📋</span> All <span class="ftab-badge" id="countAll">0</span>
+      <button class="ftab active" data-filter="all" onclick="setBugFilter('all')" title="Total Bugs in Store">
+        <span>📋</span> Total Bugs <span class="ftab-badge" id="countAll">0</span>
       </button>
-      <button class="ftab ftab-sp" data-filter="logged" onclick="setBugFilter('logged')">
-        <span>🔒</span> SharePoint Locked <span class="ftab-badge" id="countLogged">0</span>
+      <button class="ftab ftab-sp" data-filter="logged" onclick="setBugFilter('logged')" title="Bugs which are already shared on SharePoint">
+        <span>🔒</span> SharePoint <span class="ftab-hint">(Shared on SharePoint)</span> <span class="ftab-badge" id="countLogged">0</span>
       </button>
-      <button class="ftab ftab-draft" data-filter="draft" onclick="setBugFilter('draft')">
-        <span>📤</span> Log to SharePoint <span class="ftab-badge" id="countDraft">0</span>
+      <button class="ftab ftab-draft" data-filter="draft" onclick="setBugFilter('draft')" title="Bugs not locked on SharePoint">
+        <span>📝</span> Draft <span class="ftab-hint">(Not Locked on SharePoint)</span> <span class="ftab-badge" id="countDraft">0</span>
       </button>
-      <button class="ftab ftab-discarded" data-filter="discarded" onclick="setBugFilter('discarded')">
-        <span>🗑️</span> Discarded <span class="ftab-badge" id="countDiscarded">0</span>
+      <button class="ftab ftab-discarded" data-filter="discarded" onclick="setBugFilter('discarded')" title="Discarded bugs">
+        <span>🗑️</span> Discard <span class="ftab-badge" id="countDiscarded">0</span>
       </button>
     </div>
-    <div class="search-box-wrap">
-      <input type="text" id="bugSearchInput" class="search-input" placeholder="Search ID, title, module..." oninput="onBugSearch()">
-      <button class="search-clear-btn" id="searchClearBtn" onclick="clearBugSearch()" title="Clear search">✕</button>
+    <div class="filter-controls-right">
+      <select id="bugModuleSelect" class="filter-select" onchange="onModuleFilterChange()" title="Filter by Module">
+        <option value="all">All Modules</option>
+      </select>
+      <select id="bugPrioritySelect" class="filter-select" onchange="onPriorityFilterChange()" title="Filter by Priority">
+        <option value="all">All Priorities</option>
+        <option value="high">High</option>
+        <option value="medium">Medium</option>
+        <option value="low">Low</option>
+      </select>
+      <div class="search-box-wrap">
+        <input type="text" id="bugSearchInput" class="search-input" placeholder="Search ID, title, module..." oninput="onBugSearch()">
+        <button class="search-clear-btn" id="searchClearBtn" onclick="clearBugSearch()" title="Clear search">✕</button>
+      </div>
     </div>
   </div>
 
@@ -354,7 +377,7 @@ LIST_TEMPLATE = """<!DOCTYPE html>
       </thead>
       <tbody>
       {% for b in bugs %}
-      <tr class="row bug-row" data-status="{{ b.status }}" onclick="location.href='/bugs/{{ b.bug_id }}'">
+      <tr class="row bug-row" data-status="{{ b.status }}" data-module="{{ b.module }}" data-priority="{{ b.priority or '' }}" onclick="location.href='/bugs/{{ b.bug_id }}'">
         <td><span class="pill">{{ b.bug_id }}</span></td>
         <td><span class="badge s-{{ b.status }}">{{ b.status }}</span></td>
         <td><a href="/bugs/{{ b.bug_id }}" style="color:var(--text);text-decoration:none;font-weight:600;">{{ b.title or b.test_name }}</a></td>
@@ -375,6 +398,8 @@ LIST_TEMPLATE = """<!DOCTYPE html>
 </div>""" + LOG_UI_JS + """
 <script>
 let currentBugFilter = 'all';
+let currentModuleFilter = 'all';
+let currentPriorityFilter = 'all';
 let bugSearchText = '';
 
 function updateBugFilterCounts() {
@@ -393,12 +418,33 @@ function updateBugFilterCounts() {
   const cDiscarded = document.getElementById('countDiscarded'); if (cDiscarded) cDiscarded.innerText = counts.discarded;
 }
 
+function populateFilterDropdowns() {
+  const rows = document.querySelectorAll('tr.bug-row');
+  const modules = new Set();
+  rows.forEach(r => {
+    const m = r.getAttribute('data-module');
+    if (m && m.trim()) modules.add(m.trim());
+  });
+  const mSelect = document.getElementById('bugModuleSelect');
+  if (mSelect) {
+    const sorted = Array.from(modules).sort();
+    sorted.forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m;
+      opt.textContent = m;
+      mSelect.appendChild(opt);
+    });
+  }
+}
+
 function applyBugFilters() {
   const rows = document.querySelectorAll('tr.bug-row');
   let visibleCount = 0;
   const q = bugSearchText.toLowerCase().trim();
   rows.forEach(r => {
     const s = r.getAttribute('data-status') || '';
+    const m = r.getAttribute('data-module') || '';
+    const p = (r.getAttribute('data-priority') || '').toLowerCase();
     const text = (r.textContent || '').toLowerCase();
     
     let statusMatch = false;
@@ -407,9 +453,11 @@ function applyBugFilters() {
     else if (currentBugFilter === 'discarded') statusMatch = (s === 'discarded');
     else if (currentBugFilter === 'draft') statusMatch = (s === 'draft' || s === 'raw');
     
+    let moduleMatch = (currentModuleFilter === 'all' || m === currentModuleFilter);
+    let priorityMatch = (currentPriorityFilter === 'all' || p === currentPriorityFilter);
     const searchMatch = !q || text.includes(q);
     
-    if (statusMatch && searchMatch) {
+    if (statusMatch && moduleMatch && priorityMatch && searchMatch) {
       r.style.display = '';
       visibleCount++;
     } else {
@@ -431,6 +479,18 @@ function setBugFilter(filterType) {
   applyBugFilters();
 }
 
+function onModuleFilterChange() {
+  const select = document.getElementById('bugModuleSelect');
+  currentModuleFilter = select ? select.value : 'all';
+  applyBugFilters();
+}
+
+function onPriorityFilterChange() {
+  const select = document.getElementById('bugPrioritySelect');
+  currentPriorityFilter = select ? select.value.toLowerCase() : 'all';
+  applyBugFilters();
+}
+
 function onBugSearch() {
   const input = document.getElementById('bugSearchInput');
   const clearBtn = document.getElementById('searchClearBtn');
@@ -449,6 +509,7 @@ function clearBugSearch() {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
+  populateFilterDropdowns();
   updateBugFilterCounts();
   const urlParams = new URLSearchParams(window.location.search);
   const fParam = urlParams.get('filter');
@@ -525,7 +586,7 @@ DETAIL_TEMPLATE = """<!DOCTYPE html>
     <h3 class="grp">{{ g.title }} <span class="muted">({{ g['items']|length }})</span></h3>
     <div class="shots{{ ' proof' if 'SMS' in g.title else '' }}">
       {% for it in g['items'] %}
-      <figure><img src="/bugs/{{ entry.bug_id }}/file/{{ it.file }}" alt="{{ it.caption }}" loading="lazy" onclick="zoom(this.src)">
+      <figure><img src="/bugs/{{ entry.bug_id }}/file/{{ it.file }}" alt="{{ it.caption }}" loading="eager" onclick="zoom(this.src)">
         <figcaption>{% if it.attached %}<span class="att" title="Attached to SharePoint">📎</span> {% endif %}<b>{{ it.caption }}</b><br>{{ it.file }}</figcaption></figure>
       {% endfor %}
     </div>
