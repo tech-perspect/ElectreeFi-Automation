@@ -29,7 +29,7 @@
             <button class="nav-tab active" data-tab="dashboard" onclick="switchTab('dashboard')">
                 <span class="tab-icon">⚡</span>
                 <span class="tab-title">Command Center</span>
-                <span class="tab-badge" style="background: linear-gradient(135deg, #38bdf8, #818cf8);">LIVE</span>
+                <span class="tab-badge" style="background: linear-gradient(135deg, #0ea5e9, #6366f1);">LIVE</span>
             </button>
             <button class="nav-tab" data-tab="web" onclick="switchTab('web')">
                 <span class="tab-icon">🌐</span>
@@ -46,12 +46,6 @@
                 <span class="tab-title">E2E Workflows</span>
                 <span class="tab-badge" style="background: #a855f7;">PIPELINE</span>
             </button>
-            <button class="nav-tab highlight-tab" data-tab="evuat" onclick="switchTab('evuat')" style="border-color: rgba(14, 165, 233, 0.45);">
-                <span class="tab-icon">☸️</span>
-                <span class="tab-title">EV_UAT</span>
-                <span class="tab-count" id="evuatCountBadge" style="background: rgba(14, 165, 233, 0.2); color: #38bdf8;">{{ total_evuat_tests }}</span>
-                <span class="tab-badge" style="background: linear-gradient(135deg, #0284c7, #38bdf8);">K8S STAGING</span>
-            </button>
             <button class="nav-tab" data-tab="bugs" onclick="switchTab('bugs')">
                 <span class="tab-icon">🐞</span>
                 <span class="tab-title">SharePoint Bugs</span>
@@ -66,28 +60,22 @@
                 <span class="tab-icon">📊</span>
                 <span class="tab-title">Reports</span>
             </button>
-            <button class="nav-tab highlight-tab" data-tab="vida" onclick="switchTab('vida')" style="border-color: rgba(249, 115, 22, 0.45);">
-                <span class="tab-icon">⚡</span>
-                <span class="tab-title">Vida End User</span>
-                <span class="tab-count" id="vidaCountBadge" style="background: rgba(249, 115, 22, 0.2); color: #fb923c;">{{ total_vida_records }}</span>
-                <span class="tab-badge" style="background: #ea580c;">PROD</span>
-            </button>
         </nav>
 
         <!-- Right Header Status Strip -->
         <div class="header-status-strip">
             <button class="env-config-pill-btn" id="globalEnvConfigBtn" onclick="openEnvConfigModal()" title="Configure Test URLs, Credentials, 2FA and Mobile PINs">
                 <span class="cfg-icon">⚙️</span>
-                <span>Test Data &amp; Credentials</span>
+                <span>Test Credentials</span>
             </button>
-            <a href="http://192.168.1.181:5050" target="_blank" class="network-access-pill" title="Colleagues can open this URL directly across the office network">
+            <a href="https://automation.electreefi.com/" target="_blank" class="network-access-pill" title="Production & Staging Automation URL (HTTPS Secured)">
                 <span class="pulse-dot green"></span>
-                <span style="font-weight: 700; color: #f8fafc;">LAN:</span>
-                <span>192.168.1.181:5050</span>
+                <span style="font-weight: 700; color: #38bdf8;">LIVE:</span>
+                <span>automation.electreefi.com</span>
             </a>
             <div class="device-pill" id="globalDevicePill">
                 <span class="device-icon">📱</span>
-                <span id="globalDeviceName">Detecting ADB...</span>
+                <span id="globalDeviceName">OnePlus 11R 5G (USB)</span>
             </div>
         </div>
     </header>
@@ -100,238 +88,229 @@
     <!-- ======================================================================= -->
     <main class="tab-content active" id="tabContent-dashboard">
         <div class="dashboard-container">
-            <!-- 1. KPI Telemetry Ribbon -->
-            <section class="dash-kpi-ribbon">
-                <div class="dash-kpi-card" style="--card-accent: #38bdf8;">
-                    <div>
-                        <div class="dash-kpi-lbl">Total Automated Test Suite</div>
-                        <div class="dash-kpi-val" id="kpiTotalTests">{{ total_legacy_tests }}</div>
-                        <div class="dash-kpi-sub">
-                            <span class="dash-badge blue">{{ migrated_tests_count }} Migrated</span>
-                            <span>{{ migration_percentage }}% Pytest Active</span>
-                        </div>
+            <!-- 1. Executive Hero Header -->
+            <section class="dash-hero-banner">
+                <div class="dash-hero-left">
+                    <div class="dash-hero-tag">
+                        <span class="pulse-dot green"></span>
+                        <span>ENTERPRISE QA AUTOMATION COCKPIT</span>
                     </div>
-                    <div class="dash-kpi-icon">⚡</div>
+                    <h1 class="dash-hero-title">Continuous Testing &amp; Quality Intelligence</h1>
+                    <p class="dash-hero-desc">
+                        Unified test execution matrix covering Mobile Appium (OnePlus 11R), Robot Framework Web CMS, and End-to-End IoT Pipelines.
+                    </p>
+                </div>
+                <div class="dash-hero-actions">
+                    <button class="btn-hero-primary" onclick="switchTab('reports')">
+                        <span>📊</span> View Reports Hub
+                    </button>
+                    <button class="btn-hero-secondary" onclick="openEnvConfigModal()">
+                        <span>⚙️</span> Credentials &amp; URLs
+                    </button>
+                </div>
+            </section>
+
+            <!-- 2. High-Impact KPI Telemetry Grid -->
+            <section class="dash-kpi-ribbon">
+                <div class="dash-kpi-card" style="--card-accent: #0ea5e9;">
+                    <div class="dash-kpi-top">
+                        <span class="dash-kpi-lbl">Total Automated Tests</span>
+                        <div class="dash-kpi-icon">⚡</div>
+                    </div>
+                    <div class="dash-kpi-val">{{ total_web_tests + total_mobile_tests }}</div>
+                    <div class="dash-kpi-sub">
+                        <span class="dash-badge blue">Multi-Platform</span>
+                        <span>Web CMS + Mobile Appium</span>
+                    </div>
                 </div>
 
                 <div class="dash-kpi-card" style="--card-accent: #10b981;">
-                    <div>
-                        <div class="dash-kpi-lbl">Test Execution Engine</div>
-                        <div class="dash-kpi-val" style="color: #10b981;">OPERATIONAL</div>
-                        <div class="dash-kpi-sub">
-                            <span class="dash-badge green">Local Test Lab</span>
-                            <span>Appium & Robot Active</span>
-                        </div>
+                    <div class="dash-kpi-top">
+                        <span class="dash-kpi-lbl">Phase 3 Staging Pass Rate</span>
+                        <div class="dash-kpi-icon" style="color: #10b981;">📈</div>
                     </div>
-                    <div class="dash-kpi-icon" style="color: #10b981; background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.2);">⚙️</div>
+                    <div class="dash-kpi-val" style="color: #10b981;">69.4%</div>
+                    <div class="dash-kpi-sub">
+                        <span class="dash-badge green">68 Passed</span>
+                        <span>23 Failed · 7 Skipped</span>
+                    </div>
                 </div>
 
                 <div class="dash-kpi-card" style="--card-accent: #8b5cf6;">
-                    <div>
-                        <div class="dash-kpi-lbl">Hardware Testbed Fleet</div>
-                        <div class="dash-kpi-val" style="color: #a78bfa;">2 Devices</div>
-                        <div class="dash-kpi-sub">
-                            <span class="dash-badge" style="background: rgba(139, 92, 246, 0.15); color: #c084fc; border: 1px solid rgba(139, 92, 246, 0.3);">OnePlus 11R</span>
-                            <span>+ iPhone 15 Pro</span>
-                        </div>
+                    <div class="dash-kpi-top">
+                        <span class="dash-kpi-lbl">Connected Test Fleet</span>
+                        <div class="dash-kpi-icon" style="color: #a78bfa;">📱</div>
                     </div>
-                    <div class="dash-kpi-icon" style="color: #a78bfa; background: rgba(139, 92, 246, 0.1); border-color: rgba(139, 92, 246, 0.2);">📱</div>
+                    <div class="dash-kpi-val" style="color: #a78bfa;">Active Lab</div>
+                    <div class="dash-kpi-sub">
+                        <span class="dash-badge" style="background: rgba(139, 92, 246, 0.15); color: #c084fc; border: 1px solid rgba(139, 92, 246, 0.3);">OnePlus 11R 5G</span>
+                        <span>+ Linux Build Server</span>
+                    </div>
                 </div>
 
                 <div class="dash-kpi-card" style="--card-accent: #f43f5e;">
+                    <div class="dash-kpi-top">
+                        <span class="dash-kpi-lbl">Verified Defect Tracker</span>
+                        <div class="dash-kpi-icon" style="color: #fb7185;">🐞</div>
+                    </div>
+                    <div class="dash-kpi-val" style="color: #fb7185;">{{ sp_logged_count }} Verified</div>
+                    <div class="dash-kpi-sub">
+                        <span class="dash-badge" style="background: rgba(244, 63, 94, 0.15); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.3);">SharePoint Synced</span>
+                        <span>With Screenshot Evidence</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. Primary Execution Launchpad (Clean 4 Cards) -->
+            <section class="dash-section">
+                <div class="dash-section-header">
                     <div>
-                        <div class="dash-kpi-lbl">SharePoint Verified Bugs</div>
-                        <div class="dash-kpi-val" style="color: #fb7185;">{{ sp_logged_count }} Verified</div>
-                        <div class="dash-kpi-sub">
-                            <span class="dash-badge" style="background: rgba(244, 63, 94, 0.15); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.3);">SharePoint Locked</span>
-                            <span>Genuine Production Defects</span>
-                        </div>
+                        <h2 class="dash-section-title">🚀 Autonomous Execution Launchpad</h2>
+                        <p class="dash-section-sub">Trigger targeted suites directly with verified production and staging configurations.</p>
                     </div>
-                    <div class="dash-kpi-icon" style="color: #fb7185; background: rgba(244, 63, 94, 0.1); border-color: rgba(244, 63, 94, 0.2);">🐞</div>
-                </div>
-            </section>
-
-            <!-- 2. Hero Grid: Migration Hub + One-Click Launchpad -->
-            <section class="dash-hero-grid">
-                <!-- Left: Legacy Migration Hub -->
-                <div class="dash-card">
-                    <div class="dash-card-header">
-                        <div class="dash-card-title">
-                            <span>📦</span> Legacy Java to Python Appium Migration Hub
-                        </div>
-                        <span class="dash-badge green">100% COMPLETE | ALL 693 PORTED</span>
-                    </div>
-
-
-
-                    <div class="dash-progress-wrap">
-                        <div class="dash-progress-bar" style="width: {{ migration_percentage }}%;"></div>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-dim); margin-bottom: 12px;">
-                        <span>Progress: <strong style="color: #38bdf8;">{{ migrated_tests_count }} Migrated Tests</strong></span>
-                        <span>Target: <strong>{{ total_legacy_tests }} Total</strong> ({{ migration_percentage }}% complete)</span>
-                    </div>
-
-                    <div class="dash-chips-grid">
-                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>Map Station Charging (135)</span></div>
-                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>Scan QR Charging (87)</span></div>
-                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>User Registration (40)</span></div>
-                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>Auth & Login (47)</span></div>
-                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>PIN Management (18)</span></div>
-                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>Profile & Settings (22)</span></div>
-                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>Wallet & Payments (10)</span></div>
-                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>RFID & Plug/Charge (11)</span></div>
-                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>Static Legal Pages (10)</span></div>
-                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>Bookings & Routes (8)</span></div>
-                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>Manage Vehicles (5)</span></div>
-                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>Subscriptions & Support (7)</span></div>
-                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>Sanity & Utilities (26)</span></div>
-                        <div class="dash-mod-chip done"><span class="chip-icon">✅</span> <span>Live Production Suite (267)</span></div>
-                    </div>
-
-                    <div style="margin-top: 18px; display: flex; gap: 10px; align-items: center;">
-                        <button class="btn-run-master" onclick="switchTab('mobile'); setTimeout(runSelectedMobileTests, 200);">
-                            <span>🚀</span> Run Migrated Pytest Suite
-                        </button>
-                        <button class="btn-secondary" onclick="switchTab('mobile')">
-                            <span>📱</span> View in Mobile Studio ➔
-                        </button>
-                    </div>
+                    <span class="dash-badge blue">Instant Triggers</span>
                 </div>
 
-                <!-- Right: One-Click Instant Test Launchpad -->
-                <div class="dash-card">
-                    <div class="dash-card-header">
-                        <div class="dash-card-title">
-                            <span>🚀</span> One-Click Autonomous Test Launchpad
+                <div class="dash-action-grid">
+                    <div class="dash-action-card" onclick="switchTab('mobile'); setTimeout(runSelectedMobileTests, 200);">
+                        <div class="dash-action-header">
+                            <div class="dash-action-icon" style="background: rgba(16, 185, 129, 0.15); color: #10b981;">📱</div>
+                            <span class="dash-badge green">Mobile Appium</span>
                         </div>
-                        <span class="dash-badge blue">Autonomous Triggers</span>
-                    </div>
-
-                    <div class="dash-launchpad-grid">
-                        <div class="dash-launch-btn" style="--btn-accent: #38bdf8;" onclick="switchTab('web'); setTimeout(runWebTests, 200);">
-                            <div class="btn-top">
-                                <span style="font-size: 20px;">🌐</span>
-                                <span class="dash-badge blue">Web CMS</span>
-                            </div>
-                            <div class="btn-title">Run Web Robot Suite</div>
-                            <div class="btn-desc">Executes Robot Framework tests on Staging portal</div>
-                        </div>
-
-                        <div class="dash-launch-btn" style="--btn-accent: #10b981;" onclick="switchTab('mobile'); setTimeout(runSelectedMobileTests, 200);">
-                            <div class="btn-top">
-                                <span style="font-size: 20px;">📱</span>
-                                <span class="dash-badge green">Mobile</span>
-                            </div>
-                            <div class="btn-title">Run Mobile Appium Suite</div>
-                            <div class="btn-desc">Executes tests on OnePlus 11R 5G via ADB</div>
-                        </div>
-
-                        <div class="dash-launch-btn" style="--btn-accent: #f59e0b;" onclick="switchTab('e2e'); setTimeout(launchE2EWorkflow, 200);">
-                            <div class="btn-top">
-                                <span style="font-size: 20px;">🔄</span>
-                                <span class="dash-badge" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3);">Pipeline</span>
-                            </div>
-                            <div class="btn-title">Run Full E2E Flow</div>
-                            <div class="btn-desc">Web Charger onboarding + Virtual OCPP + App check</div>
-                        </div>
-
-                        <div class="dash-launch-btn" style="--btn-accent: #ec4899;" onclick="switchTab('regression'); setTimeout(() => runRegressionTest('RTC-032'), 200);">
-                            <div class="btn-top">
-                                <span style="font-size: 20px;">🔁</span>
-                                <span class="dash-badge" style="background: rgba(236, 72, 153, 0.15); color: #ec4899; border: 1px solid rgba(236, 72, 153, 0.3);">Defects</span>
-                            </div>
-                            <div class="btn-title">Run Re-verification</div>
-                            <div class="btn-desc">Checks RTC-032 timestamp format & IDOR fix</div>
+                        <h3 class="dash-action-title">Run Charge_IN Mobile Suite</h3>
+                        <p class="dash-action-desc">Executes all Phase 3 automated test cases (TC01 to TC98) on connected OnePlus 11R device.</p>
+                        <div class="dash-action-footer">
+                            <span class="dash-action-link">Open Mobile Studio &rarr;</span>
                         </div>
                     </div>
 
-                    <!-- Mini Live Telemetry Feed -->
-                    <div style="margin-top: 16px; background: rgba(10, 16, 32, 0.8); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px;">
-                        <div style="display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-dim); margin-bottom: 6px;">
-                            <span>⚡ Live Telemetry Status</span>
-                            <span style="color: #10b981;">● Online</span>
+                    <div class="dash-action-card" onclick="switchTab('web'); setTimeout(runWebTests, 200);">
+                        <div class="dash-action-header">
+                            <div class="dash-action-icon" style="background: rgba(14, 165, 233, 0.15); color: #38bdf8;">🌐</div>
+                            <span class="dash-badge blue">Robot Web CMS</span>
                         </div>
-                        <div style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted); line-height: 1.4;">
-                            > ADB Device: OnePlus 11R 5G (Android 16 API 36)<br>
-                            > Appium Mobile Engine: Ready on Port 4723<br>
-                            > Pytest Status: 59 Tests Collected (Exit Code 0)
+                        <h3 class="dash-action-title">Run Web CMS Robot Suite</h3>
+                        <p class="dash-action-desc">Executes automated test modules against Mahindra / ElectreeFi CMS in headless Chrome.</p>
+                        <div class="dash-action-footer">
+                            <span class="dash-action-link">Open Web Automation &rarr;</span>
+                        </div>
+                    </div>
+
+                    <div class="dash-action-card" onclick="switchTab('e2e'); setTimeout(launchE2EWorkflow, 200);">
+                        <div class="dash-action-header">
+                            <div class="dash-action-icon" style="background: rgba(168, 85, 247, 0.15); color: #c084fc;">🔄</div>
+                            <span class="dash-badge" style="background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3);">E2E Pipeline</span>
+                        </div>
+                        <h3 class="dash-action-title">Run End-to-End Pipeline</h3>
+                        <p class="dash-action-desc">Orchestrates Web Charger Onboarding, Virtual OCPP 1.6-J handshake, and Mobile discovery verification.</p>
+                        <div class="dash-action-footer">
+                            <span class="dash-action-link">Open E2E Pipelines &rarr;</span>
+                        </div>
+                    </div>
+
+                    <div class="dash-action-card" onclick="switchTab('reports')">
+                        <div class="dash-action-header">
+                            <div class="dash-action-icon" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24;">📊</div>
+                            <span class="dash-badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3);">Audit Reports</span>
+                        </div>
+                        <h3 class="dash-action-title">Executive Reports &amp; Audit Trail</h3>
+                        <p class="dash-action-desc">Interactive dashboard with Pass/Fail/Skipped filtering, search breakdown, and HTML report export.</p>
+                        <div class="dash-action-footer">
+                            <span class="dash-action-link">Open Reports Hub &rarr;</span>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <!-- 3. Infrastructure & Connected Fleet -->
-            <section class="dash-fleet-grid">
-
-
-                <!-- Hardware Lab -->
+            <!-- 4. Environment & Infrastructure Matrix -->
+            <section class="dash-dual-grid">
+                <!-- Target Portals & Environments -->
                 <div class="dash-card">
                     <div class="dash-card-header">
                         <div class="dash-card-title">
-                            <span>📱</span> Connected Mobile Lab
+                            <span>🎯</span> Target Test Portals &amp; Deployments
                         </div>
-                        <span class="dash-badge blue">Active ADB</span>
+                        <span class="dash-badge blue">Staging Matrix</span>
                     </div>
-                    <div class="dash-spec-row">
-                        <span class="dash-spec-lbl">Primary Android</span>
-                        <span class="dash-spec-val">OnePlus 11R 5G (Android 16)</span>
-                    </div>
-                    <div class="dash-spec-row">
-                        <span class="dash-spec-lbl">Secondary iOS</span>
-                        <span class="dash-spec-val">iPhone 15 Pro (iOS 17.5.1)</span>
-                    </div>
-                    <div class="dash-spec-row">
-                        <span class="dash-spec-lbl">App Packages</span>
-                        <span class="dash-spec-val mono" style="font-size: 11px;">com.incharz / com.electreefi</span>
-                    </div>
-                    <div class="dash-spec-row">
-                        <span class="dash-spec-lbl">Connection</span>
-                        <span class="dash-spec-val" style="color: #10b981;">USB Debugging Active</span>
+                    <div class="dash-env-list">
+                        <div class="dash-env-item">
+                            <div class="dash-env-meta">
+                                <div class="dash-env-name">Mahindra (Charge_IN) Staging</div>
+                                <div class="dash-env-url">https://web-chargein.m-devsecops.com/</div>
+                            </div>
+                            <span class="dash-status-tag active">ReCAPTCHA Active</span>
+                        </div>
+                        <div class="dash-env-item">
+                            <div class="dash-env-meta">
+                                <div class="dash-env-name">Charge_IN Android Application</div>
+                                <div class="dash-env-url">Package: com.incharz · Staging APK</div>
+                            </div>
+                            <span class="dash-status-tag active">Phase 3 Staging</span>
+                        </div>
+                        <div class="dash-env-item">
+                            <div class="dash-env-meta">
+                                <div class="dash-env-name">ElectreeFi Web CMS</div>
+                                <div class="dash-env-url">https://ev.electreefi.com/</div>
+                            </div>
+                            <span class="dash-status-tag ready">Direct Auth Ready</span>
+                        </div>
+                        <div class="dash-env-item">
+                            <div class="dash-env-meta">
+                                <div class="dash-env-name">Live Runner Endpoint</div>
+                                <div class="dash-env-url">https://automation.electreefi.com/</div>
+                            </div>
+                            <span class="dash-status-tag secure">HTTPS Wildcard SSL</span>
+                        </div>
                     </div>
                 </div>
 
-                <!-- OCPP Virtual Rig -->
+                <!-- Test Engines & Infrastructure Telemetry -->
                 <div class="dash-card">
                     <div class="dash-card-header">
                         <div class="dash-card-title">
-                            <span>🔌</span> OCPP 1.6-J Simulator Rig
+                            <span>⚙️</span> Automation Engine &amp; Hardware Telemetry
                         </div>
-                        <span class="dash-badge" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3);">IoT Standby</span>
+                        <span class="dash-badge green">Operational</span>
                     </div>
-                    <div class="dash-spec-row">
-                        <span class="dash-spec-lbl">Protocol</span>
-                        <span class="dash-spec-val">OCPP 1.6-JSON (WebSocket)</span>
-                    </div>
-                    <div class="dash-spec-row">
-                        <span class="dash-spec-lbl">Automation Engine</span>
-                        <span class="dash-spec-val">Win32 Native Message Driver</span>
-                    </div>
-                    <div class="dash-spec-row">
-                        <span class="dash-spec-lbl">Target Executable</span>
-                        <span class="dash-spec-val mono" style="font-size: 11px;">TP.OCPP.Simulator.exe</span>
-                    </div>
-                    <div class="dash-spec-row">
-                        <span class="dash-spec-lbl">Virtual Port</span>
-                        <span class="dash-spec-val mono">Port 9000</span>
+                    <div class="dash-telemetry-list">
+                        <div class="dash-spec-row">
+                            <span class="dash-spec-lbl">Headless Chrome</span>
+                            <span class="dash-spec-val">158.0.8127.88 (Linux Native)</span>
+                        </div>
+                        <div class="dash-spec-row">
+                            <span class="dash-spec-lbl">Robot Framework</span>
+                            <span class="dash-spec-val">v7.5.1 + SeleniumLibrary 6.9.0</span>
+                        </div>
+                        <div class="dash-spec-row">
+                            <span class="dash-spec-lbl">Mobile Appium Engine</span>
+                            <span class="dash-spec-val">Appium 2.11 + UiAutomator2</span>
+                        </div>
+                        <div class="dash-spec-row">
+                            <span class="dash-spec-lbl">Primary Physical Device</span>
+                            <span class="dash-spec-val">OnePlus 11R 5G (Android 16 API 36)</span>
+                        </div>
+                        <div class="dash-spec-row">
+                            <span class="dash-spec-lbl">Build Server Host</span>
+                            <span class="dash-spec-val mono">192.168.1.20 (Ubuntu 24.04 LTS)</span>
+                        </div>
                     </div>
                 </div>
             </section>
 
-            <!-- 4. Quick Jump to Runner Studio (Current Page Workspace) -->
-            <section class="dash-card">
+            <!-- 5. Quick Workspace Switcher -->
+            <section class="dash-card" style="margin-top: 20px;">
                 <div class="dash-card-header">
                     <div class="dash-card-title">
-                        <span>🛠️</span> Runner Studio Workspaces (Interactive Test Lab)
+                        <span>🛠️</span> Interactive Workspace Switcher
                     </div>
-                    <span class="dash-badge blue">Switch Workspaces</span>
+                    <span class="dash-badge blue">Quick Access</span>
                 </div>
                 <div class="dash-studio-jump-grid">
                     <div class="dash-studio-jump-card" onclick="switchTab('web')">
                         <span class="dash-jump-icon">🌐</span>
                         <div>
                             <div class="dash-jump-title">Web Automation Studio</div>
-                            <div class="dash-jump-desc">Robot Framework test suites & logs</div>
+                            <div class="dash-jump-desc">Robot Framework test suites and live execution logs</div>
                         </div>
                     </div>
 
@@ -339,7 +318,7 @@
                         <span class="dash-jump-icon">📱</span>
                         <div>
                             <div class="dash-jump-title">Mobile Appium Studio</div>
-                            <div class="dash-jump-desc">Charge_IN & ElectreeFi test cards</div>
+                            <div class="dash-jump-desc">Charge_IN and ElectreeFi automated mobile test cards</div>
                         </div>
                     </div>
 
@@ -347,15 +326,15 @@
                         <span class="dash-jump-icon">🔄</span>
                         <div>
                             <div class="dash-jump-title">E2E Pipeline Orchestrator</div>
-                            <div class="dash-jump-desc">Cross-platform step verification</div>
+                            <div class="dash-jump-desc">Cross-platform step verification with OCPP simulator</div>
                         </div>
                     </div>
 
                     <div class="dash-studio-jump-card" onclick="switchTab('bugs')">
                         <span class="dash-jump-icon">🐞</span>
                         <div>
-                            <div class="dash-jump-title">Defect Management Cockpit</div>
-                            <div class="dash-jump-desc">SharePoint Bug sync & local store</div>
+                            <div class="dash-jump-title">SharePoint Bug Management</div>
+                            <div class="dash-jump-desc">Verified defect tracker synced with SharePoint list</div>
                         </div>
                     </div>
 
@@ -363,7 +342,7 @@
                         <span class="dash-jump-icon">🔁</span>
                         <div>
                             <div class="dash-jump-title">Regression Re-verification</div>
-                            <div class="dash-jump-desc">Automated defect validation</div>
+                            <div class="dash-jump-desc">Automated defect validation and patch verification</div>
                         </div>
                     </div>
 
@@ -371,14 +350,14 @@
                         <span class="dash-jump-icon">📊</span>
                         <div>
                             <div class="dash-jump-title">Executive Reports Hub</div>
-                            <div class="dash-jump-desc">HTML audit reports & evidence</div>
+                            <div class="dash-jump-desc">Historical execution audit logs and HTML exports</div>
                         </div>
                     </div>
                 </div>
             </section>
         </div>
-    
-<!-- Interactive Test Cases Breakdown Drawer -->
+
+        <!-- Interactive Test Cases Breakdown Drawer -->
 <div id="testCasesDrawerOverlay" class="drawer-overlay" onclick="onDrawerOverlayClick(event)">
     <div class="drawer-box">
         <div class="drawer-header">
@@ -426,8 +405,7 @@
         </div>
     </div>
 </div>
-
-</main>
+    </main>
 
 <main class="tab-content" id="tabContent-web">
         <!-- Client & Env Selector Bar -->
@@ -451,7 +429,6 @@
                     <option value="electreefi">ElectreeFi</option>
                     <option value="chargein" selected>Mahindra(Charge_IN)</option>
                     <option value="vida">VIDA</option>
-                    <option value="evuat">EV_UAT(Kubernetes Staging)</option>
                     <option value="eks_staging">EKS Staging (emonitoring)</option>
                 </select>
             </div>
@@ -969,182 +946,7 @@
     </main>
 
     <!-- ======================================================================= -->
-    <!-- ======================================================================= -->
-    <!-- TAB: ☸️ EV_UAT (KUBERNETES STAGING VALIDATION)                           -->
-    <!-- ======================================================================= -->
-    <main class="tab-content" id="tabContent-evuat">
-        <!-- Modern Toolbar Strip for EV_UAT -->
-        <section class="toolbar-strip" style="justify-content: space-between;">
-            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-                <div class="strip-group">
-                    <span class="strip-lbl">Cluster & Environment</span>
-                    <div style="display: flex; align-items: center; gap: 8px; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.35); padding: 5px 12px; border-radius: 8px; font-size: 12px;">
-                        <span style="color: #38bdf8; font-weight: 700;">☸️ AWS EKS Staging:</span>
-                        <a id="evuatRibbonUrl" href="https://emonitoring.electreefi.com/" target="_blank" style="color: #f8fafc; text-decoration: none; font-weight: 600;">emonitoring.electreefi.com</a>
-                        <span style="color: #64748b;">|</span>
-                        <span style="color: #94a3b8;">User: <strong id="evuatRibbonUser" style="color: #38bdf8;">AnupAdmin</strong></span>
-                        <span style="color: #64748b;">|</span>
-                        <span id="evuatRibbon2Fa" class="badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); padding: 2px 8px; border-radius: 4px; font-size: 11px;">2FA: Yes</span>
-                        <span style="color: #64748b;">|</span>
-                        <span class="badge" style="background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); padding: 2px 8px; border-radius: 4px; font-size: 11px;">Internal Defect Locking Suppressed</span>
-                        <span style="color: #64748b;">|</span>
-                        <button type="button" class="btn-ribbon-edit-cfg" onclick="openEnvConfigModal('eks_staging')" title="Edit EV_UAT and EKS Staging Credentials">
-                            ⚙️ Configure
-                        </button>
-                    </div>
-                </div>
-
-                <div class="strip-group">
-                    <span class="strip-lbl">Browser</span>
-                    <div class="toggle-pill-group">
-                        <button class="pill-btn active" id="btnEvuatHeadless" onclick="setEvuatHeadless(true)">Headless</button>
-                        <button class="pill-btn" id="btnEvuatVisible" onclick="setEvuatHeadless(false)">Chrome</button>
-                    </div>
-                </div>
-
-                <div class="strip-divider"></div>
-
-                <div class="strip-group">
-                    <label class="strip-lbl" for="evuatModuleSelect">Module Filter</label>
-                    <div class="module-select-wrap" style="display: flex; align-items: center; gap: 8px;">
-                        <select id="evuatModuleSelect" class="form-select custom-cockpit-select" onchange="filterEvuatCategory(this.value)" style="background: rgba(15, 23, 42, 0.95); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 8px; padding: 7px 16px; font-weight: 700; font-size: 13px; cursor: pointer; outline: none; box-shadow: 0 2px 8px rgba(0,0,0,0.3); min-width: 230px;">
-                            <option value="all" selected>📋 All Modules ({{ total_evuat_tests }})</option>
-                            <option value="pvc">📦 Kubernetes PVC & Storage (2)</option>
-                            <option value="auth">🔐 Auth & WebAPI (6)</option>
-                            <option value="pos">🛡️ POS Isolation (1)</option>
-                            <option value="station">⚡ Station & CMS Management (2)</option>
-                            <option value="ingress">🌐 Ingress & OCPP Network (2)</option>
-                            <option value="core">⚙️ Core & Health (4)</option>
-                        </select>
-                        <span id="evuatModuleCountBadge" style="background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 12px; padding: 3px 10px; font-size: 11.5px; font-weight: 700;">
-                            {{ total_evuat_tests }} Tests
-                        </span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="strip-actions">
-                <button class="btn-run-master" id="btnRunEvuat" onclick="runEvuatTests()" style="background: linear-gradient(135deg, #0284c7, #38bdf8);">
-                    <span>🚀</span> Run Selected EV_UAT Tests
-                </button>
-                <button class="btn-stop-master" id="btnStopEvuat" onclick="stopEvuatTests()" disabled>
-                    <span>⏹</span> Stop
-                </button>
-                <button class="btn-secondary" onclick="openEvuatReport()">
-                    <span>📊</span> UAT Report
-                </button>
-            </div>
-        </section>
-
-        <!-- Main Workspace Grid -->
-        <div class="cockpit-grid">
-            <!-- Left: EV_UAT Tests Explorer -->
-            <section class="grid-card explorer-card">
-                <div class="card-top-bar">
-                    <div class="search-wrap">
-                        <span class="icon">🔍</span>
-                        <input type="text" id="evuatSearchInput" placeholder="Search EV_UAT test scenarios..." oninput="filterEvuatCards()">
-                    </div>
-                    <button class="btn-sm" onclick="selectAllEvuatTests(true)">Select All</button>
-                    <button class="btn-sm" onclick="selectAllEvuatTests(false)">Clear</button>
-                    <button class="btn-sm" onclick="toggleAllEvuatCoverage(true)" title="Expand all test coverage details">👁️ Expand All</button>
-                    <button class="btn-sm" onclick="toggleAllEvuatCoverage(false)" title="Collapse all test coverage details">Collapse</button>
-                </div>
-
-                <div class="mobile-tests-list web-tests-list" id="evuatTestsContainer">
-                    {% for t in evuat_tests %}
-                    <div class="mobile-test-item evuat-test-item" data-id="{{ t.id }}" data-module="{{ t.module | lower }}">
-                        <div class="mobile-test-item-main">
-                            <label class="chk-wrap">
-                                <input type="checkbox" class="evuat-chk" value="{{ t.id }}" checked>
-                                <span class="checkmark"></span>
-                            </label>
-                            <div class="test-meta" onclick="toggleEvuatCoverage('{{ t.id }}')" style="cursor: pointer;" title="Click to view test coverage and steps">
-                                <div class="test-top">
-                                    <span class="test-id" style="color: #38bdf8;">{{ t.id }}</span>
-                                    <span class="test-mod">{{ t.module }}</span>
-                                    <span class="test-sev sev-{{ (t.priority or 'P1')|lower }}">{{ t.priority or 'P1' }}</span>
-                                    <span class="test-type-badge" style="background: rgba(14, 165, 233, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3);">{{ t.type or 'EKS Staging' }}</span>
-                                </div>
-                                <div class="test-title">{{ t.name }}</div>
-                            </div>
-                            <div class="test-actions">
-                                <button class="btn-inspect-coverage" onclick="event.stopPropagation(); toggleEvuatCoverage('{{ t.id }}')" title="View test coverage and steps">
-                                    <span>🔍</span> Coverage
-                                </button>
-                                <button class="btn-single-run" onclick="event.stopPropagation(); runSingleEvuatTest('{{ t.id }}')" title="Run only this EV_UAT test">▶</button>
-                            </div>
-                        </div>
-
-                        <!-- Expandable Coverage Drawer -->
-                        <div class="test-coverage-drawer" id="coverage-evuat-{{ t.id }}" style="display: none;">
-                            <div class="coverage-content">
-                                <div class="cov-section">
-                                    <div class="cov-title">Test Objective & Description</div>
-                                    <div class="cov-text">{{ t.description }}</div>
-                                </div>
-                                {% if t.prerequisites %}
-                                <div class="cov-section">
-                                    <div class="cov-title">Prerequisites & Infrastructure Context</div>
-                                    <ul class="cov-list">
-                                        {% for p in t.prerequisites %}
-                                        <li>{{ p }}</li>
-                                        {% endfor %}
-                                    </ul>
-                                </div>
-                                {% endif %}
-                                {% if t.steps %}
-                                <div class="cov-section">
-                                    <div class="cov-title">Verification Steps</div>
-                                    <ol class="cov-list">
-                                        {% for s in t.steps %}
-                                        <li>{{ s }}</li>
-                                        {% endfor %}
-                                    </ol>
-                                </div>
-                                {% endif %}
-                                <div class="cov-section">
-                                    <div class="cov-title">Expected Architecture Result</div>
-                                    <div class="cov-text" style="color: #34d399; font-weight: 600;">{{ t.expected_result }}</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
-            </section>
-
-            <!-- Right: Real-Time Execution Console & Telemetry -->
-            <section class="grid-card terminal-card">
-                <div class="terminal-header-strip">
-                    <div class="terminal-dots">
-                        <span class="term-dot dot-red"></span>
-                        <span class="term-dot dot-yellow"></span>
-                        <span class="term-dot dot-green"></span>
-                    </div>
-                    <div class="terminal-title">
-                        <span>☸️</span>
-                        <span id="evuatStatusTitle">Kubernetes Staging Engine Idle</span>
-                        <span class="status-indicator-badge idle" id="evuatStatusBadge">IDLE</span>
-                    </div>
-                    <div class="terminal-stats-group">
-                        <div class="stat-pill"><span class="stat-num" id="evuatStatPassed">0</span> <span class="stat-lbl">PASSED</span></div>
-                        <div class="stat-pill"><span class="stat-num" id="evuatStatFailed">0</span> <span class="stat-lbl">FAILED</span></div>
-                        <div class="stat-pill"><span class="stat-num" id="evuatStatDuration">0s</span> <span class="stat-lbl">DURATION</span></div>
-                    </div>
-                    <div class="terminal-actions">
-                        <button class="btn-term-action" onclick="clearEvuatTerminal()" title="Clear console output">Clear</button>
-                        <button class="btn-term-action" onclick="copyEvuatTerminal()" title="Copy logs to clipboard">Copy</button>
-                    </div>
-                </div>
-
-                <div class="terminal-body" id="evuatTerminalBody">
-                    <div class="term-line prompt">[SYSTEM] EV_UAT Kubernetes Validation Engine Initialized. Target: https://evuat.electreefi.com (EKS Staging)</div>
-                    <div class="term-line prompt">[READY] Ready to execute Kubernetes PVC, Auth, POS Isolation, and Web Portal test scenarios.</div>
-                </div>
-            </section>
-        </div>
-    </main>
+    
 
     <!-- TAB 4: 🐞 DEFECT COCKPIT (SHAREPOINT BUG MANAGEMENT)                   -->
     <!-- ======================================================================= -->
@@ -1846,6 +1648,263 @@
             background: #ef4444;
         }
 
+
+
+/* ==========================================================================
+   Awesome Design Skills: Clean, Modern, High-Contrast Dashboard Styles
+   ========================================================================== */
+.dash-hero-banner {
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.75) 100%);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    border-radius: 14px;
+    padding: 24px 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-bottom: 22px;
+    box-shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.4);
+}
+.dash-hero-left {
+    max-width: 680px;
+}
+.dash-hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #38bdf8;
+    background: rgba(14, 165, 233, 0.12);
+    border: 1px solid rgba(14, 165, 233, 0.3);
+    padding: 4px 10px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+}
+.dash-hero-title {
+    margin: 0 0 8px 0;
+    font-size: 24px;
+    font-weight: 800;
+    color: #f8fafc;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+}
+.dash-hero-desc {
+    margin: 0;
+    color: #94a3b8;
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+.dash-hero-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.btn-hero-primary {
+    background: linear-gradient(135deg, #0284c7, #38bdf8);
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+    transition: all 0.2s ease;
+}
+.btn-hero-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(14, 165, 233, 0.5);
+}
+.btn-hero-secondary {
+    background: rgba(15, 23, 42, 0.85);
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+}
+.btn-hero-secondary:hover {
+    background: rgba(30, 41, 59, 0.95);
+    border-color: rgba(56, 189, 248, 0.4);
+    transform: translateY(-2px);
+}
+.dash-kpi-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+.dash-section {
+    margin-top: 24px;
+}
+.dash-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 14px;
+}
+.dash-section-title {
+    margin: 0 0 4px 0;
+    font-size: 17px;
+    font-weight: 800;
+    color: #f8fafc;
+    letter-spacing: -0.01em;
+}
+.dash-section-sub {
+    margin: 0;
+    font-size: 12.5px;
+    color: #94a3b8;
+}
+.dash-action-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+}
+.dash-action-card {
+    background: #0f172a;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 20px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+    overflow: hidden;
+}
+.dash-action-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #38bdf8, transparent);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+.dash-action-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(56, 189, 248, 0.4);
+    box-shadow: 0 10px 24px -4px rgba(0, 0, 0, 0.5);
+}
+.dash-action-card:hover::before {
+    opacity: 1;
+}
+.dash-action-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+.dash-action-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+}
+.dash-action-title {
+    margin: 0 0 8px 0;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #f8fafc;
+    line-height: 1.3;
+}
+.dash-action-desc {
+    margin: 0 0 16px 0;
+    font-size: 12.5px;
+    color: #94a3b8;
+    line-height: 1.45;
+}
+.dash-action-footer {
+    display: flex;
+    align-items: center;
+}
+.dash-action-link {
+    font-size: 12px;
+    font-weight: 700;
+    color: #38bdf8;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.dash-dual-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+    gap: 18px;
+    margin-top: 22px;
+}
+.dash-env-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.dash-env-item {
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 8px;
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+.dash-env-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f8fafc;
+    margin-bottom: 2px;
+}
+.dash-env-url {
+    font-size: 11px;
+    color: #64748b;
+    font-family: var(--font-mono);
+}
+.dash-status-tag {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+.dash-status-tag.active {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+}
+.dash-status-tag.ready {
+    background: rgba(14, 165, 233, 0.15);
+    color: #38bdf8;
+    border: 1px solid rgba(14, 165, 233, 0.3);
+}
+.dash-status-tag.secure {
+    background: rgba(168, 85, 247, 0.15);
+    color: #c084fc;
+    border: 1px solid rgba(168, 85, 247, 0.3);
+}
+.dash-telemetry-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
 </style>
 
         <div class="rh-container">
@@ -1914,8 +1973,7 @@
                     <button class="rh-pill" data-filter="platform" data-val="Charge_IN Android" onclick="setCockpitFilter('platform', 'Charge_IN Android', this)">📱 Charge_IN Android (Today's Run)</button>
                     <button class="rh-pill" data-filter="platform" data-val="VIDA CPO" onclick="setCockpitFilter('platform', 'VIDA CPO', this)">⚡ VIDA CPO &amp; Fleet</button>
                     <button class="rh-pill" data-filter="platform" data-val="ElectreeFi CMS Web" onclick="setCockpitFilter('platform', 'ElectreeFi CMS Web', this)">🌐 ElectreeFi Web CMS</button>
-                    <button class="rh-pill" data-filter="platform" data-val="EV_UAT" onclick="setCockpitFilter('platform', 'EV_UAT', this)">☸️ EV_UAT &amp; Roaming</button>
-                </div>
+                    </div>
 
                 <div class="rh-pill-group">
                     <span class="rh-pill-label">Outcome:</span>
@@ -2159,173 +2217,7 @@
         </script>
     </main>
 
-    <!-- ======================================================================= -->
-    <!-- TAB: ⚡ VIDA END USER EDIT STUDIO (PROD DATA)                             -->
-    <!-- ======================================================================= -->
-    <main class="tab-content" id="tabContent-vida">
-        <!-- Modern Toolbar Strip for Vida -->
-        <section class="toolbar-strip" style="justify-content: space-between;">
-            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-                <div class="strip-group">
-                    <span class="strip-lbl">Environment &amp; Target</span>
-                    <div style="display: flex; align-items: center; gap: 8px; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(249, 115, 22, 0.4); padding: 5px 12px; border-radius: 8px; font-size: 12px;">
-                        <span style="color: #fb923c; font-weight: 700;">⚡ VIDA CPO Production:</span>
-                        <a href="https://charging.vidaworld.com" target="_blank" style="color: #f8fafc; text-decoration: none; font-weight: 600;">charging.vidaworld.com</a>
-                        <span style="color: #64748b;">|</span>
-                        <span style="color: #94a3b8;">Source: <strong style="color: #fb923c;">VIDA_Subscribe.xlsx</strong></span>
-                        <span style="color: #64748b;">|</span>
-                        <span class="badge" style="background: rgba(249, 115, 22, 0.15); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.3); padding: 2px 8px; border-radius: 4px; font-size: 11px;">68 End Users</span>
-                    </div>
-                </div>
-
-                <div class="strip-divider"></div>
-
-                <div class="strip-group">
-                    <label class="strip-lbl" for="vidaSerialInput">Select S.No</label>
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                        <input type="text" id="vidaSerialInput" class="cockpit-input" style="width: 130px; text-align: center; font-weight: 700; color: #fb923c; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(249, 115, 22, 0.4); border-radius: 6px; padding: 5px 8px; font-size: 12px;" value="1" placeholder="e.g. 1 or 1-68" oninput="onVidaSerialInputChanged(this.value)">
-                        <button type="button" class="btn-micro" onclick="selectVidaQuick('1')" title="Select first record">1</button>
-                        <button type="button" class="btn-micro" onclick="selectVidaQuick('all')" title="Select all 68 records">All</button>
-                        <button type="button" class="btn-micro" onclick="selectVidaQuick('ready')" title="Select all Ready records" style="border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;">Ready (<span id="quickCntReady">41</span>)</button>
-                        <button type="button" class="btn-micro" onclick="selectVidaQuick('done')" title="Select all Done records" style="border-color: rgba(16, 185, 129, 0.4); color: #10b981;">Done (<span id="quickCntDone">27</span>)</button>
-                        <button type="button" class="btn-micro" onclick="selectVidaQuick('clear')" title="Clear selection">Clear</button>
-                        <span id="vidaSelectedBadge" style="background: rgba(249, 115, 22, 0.15); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.3); border-radius: 12px; padding: 3px 10px; font-size: 11.5px; font-weight: 700;">
-                            1 Selected
-                        </span>
-                    </div>
-                </div>
-
-                <div class="strip-divider"></div>
-
-                <div class="strip-group">
-                    <span class="strip-lbl">Filter Status</span>
-                    <div class="filter-pill-group" style="display: flex; gap: 4px; background: rgba(15, 23, 42, 0.6); padding: 3px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.08);">
-                        <button type="button" id="filterVidaAll" class="pill-btn active" onclick="setVidaStatusFilter('all')" style="font-size: 11.5px; padding: 4px 10px;">All (<span id="cntVidaAll">68</span>)</button>
-                        <button type="button" id="filterVidaReady" class="pill-btn" onclick="setVidaStatusFilter('ready')" style="font-size: 11.5px; padding: 4px 10px;">Ready (<span id="cntVidaReady">68</span>)</button>
-                        <button type="button" id="filterVidaDone" class="pill-btn" onclick="setVidaStatusFilter('done')" style="font-size: 11.5px; padding: 4px 10px;">Done (<span id="cntVidaDone">0</span>)</button>
-                    </div>
-                </div>
-
-                <div class="strip-group">
-                    <input type="text" id="vidaSearchInput" class="cockpit-input" placeholder="🔍 Search VIN, Email, Name..." oninput="filterVidaTable()" style="width: 200px; font-size: 12px; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 6px; padding: 5px 10px; color: #f8fafc;">
-                </div>
-            </div>
-
-            <div class="strip-actions">
-                <button class="btn-run-master" id="btnRunVida" onclick="runVidaEndUserEdit()" style="background: linear-gradient(135deg, #ea580c, #f97316);">
-                    <span>🚀</span> Run Selected Users
-                </button>
-                <button class="btn-stop-master" id="btnStopVida" onclick="stopVidaExecution()" disabled>
-                    <span>⏹</span> Stop
-                </button>
-                <button class="btn-secondary" onclick="reloadVidaExcelData()" title="Reload data directly from VIDA_Subscribe.xlsx">
-                    <span>🔄</span> Reload Excel
-                </button>
-                <button class="btn-secondary" onclick="resetVidaRecords()" title="Reset all records to READY (not done yet)" style="border-color: rgba(245, 158, 11, 0.4); color: #fbbf24;">
-                    <span>↺</span> Reset to Ready
-                </button>
-            </div>
-        </section>
-
-        <!-- Main Workspace Grid (Left: Table of End Users | Right: Console & Progress) -->
-        <div class="cockpit-grid" style="display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 14px; margin-top: 10px; height: calc(100vh - 160px);">
-            <!-- Left Panel: Data Table -->
-            <div class="cockpit-card" style="display: flex; flex-direction: column; overflow: hidden; background: #0b1120; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px;">
-                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); background: rgba(15, 23, 42, 0.7);">
-                    <div>
-                        <h3 style="margin: 0; font-size: 14px; font-weight: 700; color: #f8fafc; display: flex; align-items: center; gap: 8px;">
-                            <span>📋</span> VIDA Subscription End Users
-                            <span style="font-size: 11px; background: rgba(249, 115, 22, 0.2); color: #fb923c; padding: 2px 8px; border-radius: 10px; border: 1px solid rgba(249, 115, 22, 0.35);">VIDA_Subscribe.xlsx</span>
-                        </h3>
-                        <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">
-                            Search by VIN Number, update Customer Email, update Mobile Number, and mark Is Subscriber to Yes
-                        </div>
-                    </div>
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span style="font-size: 11.5px; color: #94a3b8; font-weight: 600;">List Filter:</span>
-                        <div class="filter-pill-group" style="display: flex; gap: 4px; background: rgba(15, 23, 42, 0.85); padding: 3px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.1);">
-                            <button type="button" id="tableFilterAll" class="pill-btn active" onclick="setVidaStatusFilter('all')" style="font-size: 11px; padding: 3px 9px;">All (<span id="tableCntAll">68</span>)</button>
-                            <button type="button" id="tableFilterReady" class="pill-btn" onclick="setVidaStatusFilter('ready')" style="font-size: 11px; padding: 3px 9px; color: #38bdf8;">Ready (<span id="tableCntReady">41</span>)</button>
-                            <button type="button" id="tableFilterDone" class="pill-btn" onclick="setVidaStatusFilter('done')" style="font-size: 11px; padding: 3px 9px; color: #10b981;">Done (<span id="tableCntDone">27</span>)</button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="card-body" style="flex: 1; overflow-y: auto; padding: 0;">
-                    <table class="cockpit-table" style="width: 100%; border-collapse: collapse; font-size: 12px; text-align: left;">
-                        <thead style="position: sticky; top: 0; background: #0f172a; z-index: 2; border-bottom: 1px solid rgba(255, 255, 255, 0.1);">
-                            <tr>
-                                <th style="width: 38px; text-align: center; padding: 10px 8px;">
-                                    <input type="checkbox" id="chkSelectAllVida" onchange="toggleVidaSelectAll(this.checked)" title="Select / Deselect All">
-                                </th>
-                                <th style="width: 45px; padding: 10px 8px;">#</th>
-                                <th style="padding: 10px 8px;">VIN Number</th>
-                                <th style="padding: 10px 8px;">Customer Email</th>
-                                <th style="padding: 10px 8px;">Customer / Display Name</th>
-                                <th style="padding: 10px 8px;">Mobile Number</th>
-                                <th style="width: 110px; text-align: center; padding: 10px 6px;">
-                                    <div style="display: inline-flex; align-items: center; gap: 4px; justify-content: center;">
-                                        <span>Status</span>
-                                        <select id="vidaStatusColumnSelect" onchange="setVidaStatusFilter(this.value)" title="Filter list by Status" style="background: rgba(15, 23, 42, 0.95); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 4px; font-size: 10.5px; padding: 1px 4px; cursor: pointer; outline: none;">
-                                            <option value="all">All</option>
-                                            <option value="ready">Ready</option>
-                                            <option value="done">Done</option>
-                                        </select>
-                                    </div>
-                                </th>
-                                <th style="width: 75px; text-align: center; padding: 10px 8px;">Proof</th>
-                                <th style="width: 50px; text-align: center; padding: 10px 8px;">Run</th>
-                            </tr>
-                        </thead>
-                        <tbody id="vidaTableBody">
-                            <tr>
-                                <td colspan="9" style="text-align: center; padding: 30px; color: var(--text-muted);">
-                                    <div class="spinner"></div> Loading records from VIDA_Subscribe.xlsx...
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Right Panel: Automation Engine Terminal & Live Telemetry -->
-            <div class="cockpit-card" style="display: flex; flex-direction: column; overflow: hidden; background: #0b1120; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px;">
-                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); background: rgba(15, 23, 42, 0.7);">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span class="status-indicator-badge idle" id="vidaStatusBadge">IDLE</span>
-                        <h4 style="margin: 0; font-size: 13px; font-weight: 700; color: #f8fafc;" id="vidaStatusTitle">VIDA Automation Engine Idle</h4>
-                    </div>
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <span id="vidaProgressText" style="color: #94a3b8; font-size: 11.5px; font-family: var(--font-mono);">0 / 68 Completed</span>
-                        <span id="vidaTimerText" style="color: #fb923c; font-size: 12px; font-family: var(--font-mono); font-weight: 700;">0s</span>
-                        <button type="button" class="btn-micro" onclick="clearVidaTerminal()">Clear</button>
-                    </div>
-                </div>
-
-                <div class="card-body" style="flex: 1; display: flex; flex-direction: column; padding: 12px; overflow: hidden; gap: 10px;">
-                    <!-- Active User Info Card -->
-                    <div id="vidaActiveUserCard" style="display: none; background: rgba(249, 115, 22, 0.08); border: 1px solid rgba(249, 115, 22, 0.3); border-radius: 8px; padding: 10px 14px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <span style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #fb923c; font-weight: 700;">Active Record Telemetry</span>
-                            <span class="step-badge running" id="vidaActiveStepBadge">RUNNING</span>
-                        </div>
-                        <div style="display: flex; gap: 16px; margin-top: 6px; font-size: 12px;">
-                            <div><span style="color: var(--text-muted);">VIN:</span> <strong id="vidaActiveVin" style="color: #fff; font-family: var(--font-mono);">-</strong></div>
-                            <div><span style="color: var(--text-muted);">Email:</span> <strong id="vidaActiveEmail" style="color: #38bdf8;">-</strong></div>
-                        </div>
-                    </div>
-
-                    <!-- Terminal Output Stream -->
-                    <div id="vidaTerminal" class="terminal-body" style="flex: 1; overflow-y: auto; background: #070b14; border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 8px; padding: 12px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; color: #cbd5e1;">
-                        <div class="term-line dim">[SYSTEM] VIDA Automation Engine Initialized. Target: https://charging.vidaworld.com (Production)</div>
-                        <div class="term-line dim">[DATA] Loaded data source: D:\Vida\Prod End User Data\VIDA_Subscribe.xlsx (68 End Users)</div>
-                        <div class="term-line dim">[READY] Select records and click 'Run Selected Users' or '▶' to execute manual updates.</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </main>
-</div>
+    
 
 <!-- Modal for Dry Run & SharePoint Logging Confirmation -->
 <div class="modal-overlay" id="spModalOverlay" style="display: none;">
@@ -2437,7 +2329,6 @@
                     <label class="cfg-label">Select Target Environment / Portal</label>
                     <select id="modalEnvSelector" class="env-cfg-select" onchange="onModalEnvChanged(this.value)">
                         <option value="eks_staging">EKS Staging (emonitoring.electreefi.com)</option>
-                        <option value="ev_uat">EV_UAT (evuat.electreefi.com)</option>
                         <option value="electreefi_cms">ElectreeFi CMS Staging (ev.electreefi.com)</option>
                         <option value="chargein_web">Mahindra Charge_IN (web-chargein.m-devsecops.com)</option>
                         <option value="vida_prod">VIDA CPO Portal (charging.vidaworld.com)</option>
