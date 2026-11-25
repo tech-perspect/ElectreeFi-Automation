@@ -53,7 +53,7 @@
       "app_package": "com.mahendra.chargin",
       "description": "Android mobile application automated test credentials",
       "login_number": "8824444866",
-      "login_pin": "2233",
+      "login_pin": "1234",
       "name": "Charge_IN / ElectreeFi Android App",
       "platform": "android",
       "two_factor_auth": "No"

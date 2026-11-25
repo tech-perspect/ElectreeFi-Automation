@@ -144,8 +144,8 @@ def ensure_logged_in(dev, emit, timeout=60):
     dev.sh("svc", "power", "stayon", "true"); dev.sh("input", "keyevent", "224"); dev.sh("input", "swipe", "600", "2000", "600", "500", "200"); dev.sh("wm", "dismiss-keyguard"); time.sleep(0.5)
     dev.launch(); time.sleep(3)
     deadline = time.time() + timeout
-    mobile = os.getenv("CIA_USER_MOBILE") or os.getenv("EF_USER_MOBILE") or "7310816868"
-    pin = os.getenv("CIA_USER_PIN") or "1111"
+    mobile = os.getenv("CIA_USER_MOBILE") or os.getenv("EF_USER_MOBILE") or "8824444866"
+    pin = os.getenv("CIA_USER_PIN") or "1234"
     while time.time() < deadline:
         foc = dev.focus()
         if any(act in foc for act in ["BottomNavigationBarActivity", "UserVehicleListActivity", "ChangePinActivity", "LegalDocumentActivity", "WebViewActivity", "SavedRouteActivity", "RoutePlannerSettingActivity", "SelectRouteGoogleMapActivity", "RouteAnimationGoogleMapActivity"]):

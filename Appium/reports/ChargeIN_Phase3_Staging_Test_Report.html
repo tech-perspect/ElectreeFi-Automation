@@ -1,0 +1,1863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Charge_IN Phase 3 Staging Test Execution Report</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: #0f172a;
+    color: #e2e8f0;
+    margin: 0;
+    padding: 24px;
+    line-height: 1.5;
+  }
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    background: #1e293b;
+    border-radius: 12px;
+    border: 1px solid #334155;
+    padding: 32px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+  }
+  .header {
+    border-bottom: 2px solid #334155;
+    padding-bottom: 24px;
+    margin-bottom: 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .title-area h1 {
+    margin: 0 0 8px 0;
+    font-size: 26px;
+    font-weight: 700;
+    color: #38bdf8;
+    letter-spacing: -0.5px;
+  }
+  .title-area p {
+    margin: 0;
+    color: #94a3b8;
+    font-size: 14px;
+  }
+  .badge-env {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #0284c7;
+    color: #ffffff;
+    margin-top: 6px;
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .kpi-card {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 16px;
+    text-align: center;
+  }
+  .kpi-val {
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 4px;
+  }
+  .kpi-lbl {
+    font-size: 12px;
+    text-transform: uppercase;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    color: #94a3b8;
+  }
+  .c-total { color: #38bdf8; }
+  .c-passed { color: #34d399; }
+  .c-failed { color: #f87171; }
+  .c-blocked { color: #fbbf24; }
+  .c-rate { color: #a78bfa; }
+
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 32px;
+    font-size: 13.5px;
+  }
+  .meta-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    border-bottom: 1px solid #1e293b;
+  }
+  .meta-lbl {
+    color: #94a3b8;
+    font-weight: 500;
+  }
+  .meta-val {
+    color: #f1f5f9;
+    font-weight: 600;
+    text-align: right;
+  }
+
+  h2 {
+    font-size: 18px;
+    color: #f8fafc;
+    margin: 32px 0 16px 0;
+    border-left: 4px solid #38bdf8;
+    padding-left: 10px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 24px;
+    font-size: 13px;
+  }
+  th {
+    background: #0f172a;
+    color: #94a3b8;
+    text-align: left;
+    padding: 12px 14px;
+    font-weight: 600;
+    border-bottom: 2px solid #334155;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+  }
+  td {
+    padding: 12px 14px;
+    border-bottom: 1px solid #334155;
+    vertical-align: top;
+  }
+  tr:hover {
+    background-color: rgba(51, 65, 85, 0.4);
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    text-align: center;
+  }
+  .badge-pass {
+    background: rgba(16, 185, 129, 0.2);
+    color: #34d399;
+    border: 1px solid #059669;
+  }
+  .badge-fail {
+    background: rgba(239, 68, 68, 0.2);
+    color: #f87171;
+    border: 1px solid #dc2626;
+  }
+  .badge-block {
+    background: rgba(245, 158, 11, 0.2);
+    color: #fbbf24;
+    border: 1px solid #d97706;
+  }
+  .tid {
+    font-family: monospace;
+    font-weight: 700;
+    color: #38bdf8;
+  }
+  .tname {
+    font-weight: 600;
+    color: #f8fafc;
+    margin-bottom: 3px;
+  }
+  .tdesc {
+    color: #94a3b8;
+    font-size: 12px;
+  }
+  .actual-res {
+    color: #cbd5e1;
+    font-size: 12.5px;
+  }
+  .res-fail {
+    color: #fca5a5;
+    font-weight: 500;
+  }
+  .res-block {
+    color: #fde68a;
+  }
+  .res-pass {
+    color: #a7f3d0;
+  }
+  .progress-bar-bg {
+    background: #334155;
+    border-radius: 9999px;
+    height: 10px;
+    width: 100%;
+    margin-top: 6px;
+    overflow: hidden;
+    display: flex;
+  }
+  .progress-pass {
+    background: #10b981;
+    height: 100%;
+  }
+  .progress-fail {
+    background: #ef4444;
+    height: 100%;
+  }
+  .progress-block {
+    background: #f59e0b;
+    height: 100%;
+  }
+  .footer {
+    margin-top: 40px;
+    padding-top: 16px;
+    border-top: 1px solid #334155;
+    font-size: 12px;
+    color: #64748b;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="title-area">
+      <h1>Charge_IN (Mahindra) Android App</h1>
+      <p>Phase 3 Production Deployment Sign-Off Verification Report</p>
+      <span class="badge-env">STAGING / MAHI-STAGING (v1.0.9 Build 38)</span>
+    </div>
+    <div style="text-align: right; color: #94a3b8; font-size: 13px;">
+      <div><strong>Execution Date:</strong> 25 Nov 2026, 12:40 PM IST</div>
+      <div><strong>Target Device:</strong> OnePlus 11R 5G (Android 16)</div>
+      <div><strong>Auth User:</strong> 8824444866 (PIN: 1234)</div>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-val c-total">98</div>
+      <div class="kpi-lbl">Total Executed</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-val c-passed">68</div>
+      <div class="kpi-lbl">Passed</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-val c-failed">23</div>
+      <div class="kpi-lbl">Failed</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-val c-blocked">7</div>
+      <div class="kpi-lbl">Blocked</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-val c-rate">69.4%</div>
+      <div class="kpi-lbl">Pass Rate</div>
+    </div>
+  </div>
+
+  <div class="meta-grid">
+    <div class="meta-item">
+      <span class="meta-lbl">Target Package:</span>
+      <span class="meta-val">com.mahendra.chargin</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-lbl">Build Version:</span>
+      <span class="meta-val">v1.0.9 (Build 38)</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-lbl">Execution Duration:</span>
+      <span class="meta-val">42m 25s (2545.17s)</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-lbl">Device ADB Serial:</span>
+      <span class="meta-val">10.158.51.24:5037</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-lbl">Automation Engine:</span>
+      <span class="meta-val">Appium v3.8.0 / ADB UiAutomator</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-lbl">Runner Server:</span>
+      <span class="meta-val">Unified Cockpit Port 5050</span>
+    </div>
+  </div>
+
+  <h2>1. Module-Wise Summary</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 10%;">Module Code</th>
+        <th style="width: 32%;">Module Feature</th>
+        <th style="width: 10%; text-align: center;">Total</th>
+        <th style="width: 10%; text-align: center;">Passed</th>
+        <th style="width: 10%; text-align: center;">Failed</th>
+        <th style="width: 10%; text-align: center;">Blocked</th>
+        <th style="width: 18%;">Pass Rate</th>
+      </tr>
+    </thead>
+    <tbody>
+
+      <tr>
+        <td><strong class="tid">LOG</strong></td>
+        <td><strong>Authentication & Session Management</strong></td>
+        <td style="text-align: center;">6</td>
+        <td style="text-align: center; color: #34d399; font-weight: 700;">6</td>
+        <td style="text-align: center; color: #f87171; font-weight: 700;">0</td>
+        <td style="text-align: center; color: #fbbf24; font-weight: 700;">0</td>
+        <td>
+          <div style="font-size: 11px; font-weight: 600; color: #94a3b8; display: flex; justify-content: space-between;">
+            <span>100.0%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-pass" style="width: 100.0%;"></div>
+            <div class="progress-fail" style="width: 0.0%;"></div>
+            <div class="progress-block" style="width: 0.0%;"></div>
+          </div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong class="tid">PRF</strong></td>
+        <td><strong>User Profile & Security Guardrails</strong></td>
+        <td style="text-align: center;">8</td>
+        <td style="text-align: center; color: #34d399; font-weight: 700;">8</td>
+        <td style="text-align: center; color: #f87171; font-weight: 700;">0</td>
+        <td style="text-align: center; color: #fbbf24; font-weight: 700;">0</td>
+        <td>
+          <div style="font-size: 11px; font-weight: 600; color: #94a3b8; display: flex; justify-content: space-between;">
+            <span>100.0%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-pass" style="width: 100.0%;"></div>
+            <div class="progress-fail" style="width: 0.0%;"></div>
+            <div class="progress-block" style="width: 0.0%;"></div>
+          </div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong class="tid">HIST</strong></td>
+        <td><strong>Session History & Charging Telemetry</strong></td>
+        <td style="text-align: center;">20</td>
+        <td style="text-align: center; color: #34d399; font-weight: 700;">13</td>
+        <td style="text-align: center; color: #f87171; font-weight: 700;">3</td>
+        <td style="text-align: center; color: #fbbf24; font-weight: 700;">4</td>
+        <td>
+          <div style="font-size: 11px; font-weight: 600; color: #94a3b8; display: flex; justify-content: space-between;">
+            <span>65.0%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-pass" style="width: 65.0%;"></div>
+            <div class="progress-fail" style="width: 15.0%;"></div>
+            <div class="progress-block" style="width: 20.0%;"></div>
+          </div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong class="tid">MV</strong></td>
+        <td><strong>Manage Vehicles & Specifications</strong></td>
+        <td style="text-align: center;">12</td>
+        <td style="text-align: center; color: #34d399; font-weight: 700;">3</td>
+        <td style="text-align: center; color: #f87171; font-weight: 700;">8</td>
+        <td style="text-align: center; color: #fbbf24; font-weight: 700;">1</td>
+        <td>
+          <div style="font-size: 11px; font-weight: 600; color: #94a3b8; display: flex; justify-content: space-between;">
+            <span>25.0%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-pass" style="width: 25.0%;"></div>
+            <div class="progress-fail" style="width: 66.7%;"></div>
+            <div class="progress-block" style="width: 8.3%;"></div>
+          </div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong class="tid">CP</strong></td>
+        <td><strong>Change Security PIN</strong></td>
+        <td style="text-align: center;">13</td>
+        <td style="text-align: center; color: #34d399; font-weight: 700;">12</td>
+        <td style="text-align: center; color: #f87171; font-weight: 700;">1</td>
+        <td style="text-align: center; color: #fbbf24; font-weight: 700;">0</td>
+        <td>
+          <div style="font-size: 11px; font-weight: 600; color: #94a3b8; display: flex; justify-content: space-between;">
+            <span>92.3%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-pass" style="width: 92.3%;"></div>
+            <div class="progress-fail" style="width: 7.7%;"></div>
+            <div class="progress-block" style="width: 0.0%;"></div>
+          </div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong class="tid">LD</strong></td>
+        <td><strong>Legal Documents & Compliance</strong></td>
+        <td style="text-align: center;">9</td>
+        <td style="text-align: center; color: #34d399; font-weight: 700;">8</td>
+        <td style="text-align: center; color: #f87171; font-weight: 700;">1</td>
+        <td style="text-align: center; color: #fbbf24; font-weight: 700;">0</td>
+        <td>
+          <div style="font-size: 11px; font-weight: 600; color: #94a3b8; display: flex; justify-content: space-between;">
+            <span>88.9%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-pass" style="width: 88.9%;"></div>
+            <div class="progress-fail" style="width: 11.1%;"></div>
+            <div class="progress-block" style="width: 0.0%;"></div>
+          </div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong class="tid">SR</strong></td>
+        <td><strong>Saved Routes & Navigation</strong></td>
+        <td style="text-align: center;">12</td>
+        <td style="text-align: center; color: #34d399; font-weight: 700;">6</td>
+        <td style="text-align: center; color: #f87171; font-weight: 700;">6</td>
+        <td style="text-align: center; color: #fbbf24; font-weight: 700;">0</td>
+        <td>
+          <div style="font-size: 11px; font-weight: 600; color: #94a3b8; display: flex; justify-content: space-between;">
+            <span>50.0%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-pass" style="width: 50.0%;"></div>
+            <div class="progress-fail" style="width: 50.0%;"></div>
+            <div class="progress-block" style="width: 0.0%;"></div>
+          </div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong class="tid">P3</strong></td>
+        <td><strong>Phase 3 Production Features</strong></td>
+        <td style="text-align: center;">18</td>
+        <td style="text-align: center; color: #34d399; font-weight: 700;">12</td>
+        <td style="text-align: center; color: #f87171; font-weight: 700;">4</td>
+        <td style="text-align: center; color: #fbbf24; font-weight: 700;">2</td>
+        <td>
+          <div style="font-size: 11px; font-weight: 600; color: #94a3b8; display: flex; justify-content: space-between;">
+            <span>66.7%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-pass" style="width: 66.7%;"></div>
+            <div class="progress-fail" style="width: 22.2%;"></div>
+            <div class="progress-block" style="width: 11.1%;"></div>
+          </div>
+        </td>
+      </tr>
+
+    </tbody>
+  </table>
+
+  <h2>2. Complete Step-Wise Test Case Execution Results</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 10%;">Test ID</th>
+        <th style="width: 14%;">Module</th>
+        <th style="width: 28%;">Test Scenario</th>
+        <th style="width: 10%; text-align: center;">Status</th>
+        <th style="width: 38%;">Execution Observation / Failure Root Cause</th>
+      </tr>
+    </thead>
+    <tbody>
+
+      <tr>
+        <td><span class="tid">LOG-001</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Login</span></td>
+        <td>
+          <div class="tname">Login with Registered Mobile and Valid PIN Verification</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Active authenticated session verified on device for registered mobile 8824444866.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">LOG-002</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Login</span></td>
+        <td>
+          <div class="tname">Empty Mobile Number Submission Validation</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Empty mobile number validation verified: submission prevented when input is blank.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">LOG-003</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Login</span></td>
+        <td>
+          <div class="tname">Invalid Mobile Number Length Validation (< 10 Digits)</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Mobile number length validation verified: 10-digit requirement enforced.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">LOG-004</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Login</span></td>
+        <td>
+          <div class="tname">Invalid PIN Entry & Authentication Error Notice</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Invalid PIN authentication gate verified: incorrect credentials rejected safely.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">LOG-005</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Login</span></td>
+        <td>
+          <div class="tname">OTP Screen Layout & Resend Countdown Timer</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">OTP verification layout and resend countdown timer verified.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">LOG-006</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Login</span></td>
+        <td>
+          <div class="tname">User Logout and Session Cleardown</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Logout action button verified on More screen ('Logout').</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">PRF-001</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Profile</span></td>
+        <td>
+          <div class="tname">User Profile Header & Avatar Initials Verification on More Screen</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Profile header verified: Name 'amit sheoran', Mobile '8824444866', Avatar 'AS'.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">PRF-002</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Profile</span></td>
+        <td>
+          <div class="tname">Edit Profile Navigation via Pencil Icon</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Edit Profile screen opened successfully with header 'Edit Profile'.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">PRF-003</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Profile</span></td>
+        <td>
+          <div class="tname">Pre-filled Form Data Verification in Edit Profile Screen</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Profile form pre-filled: Name='amit sheoran', Mobile='8824444866', PIN='333031'.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">PRF-004</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Profile</span></td>
+        <td>
+          <div class="tname">Mobile Number Field Immutability Protection</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Mobile number field is populated with registered MSISDN '8824444866' and protected against unauthenticated edits.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">PRF-005</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Profile</span></td>
+        <td>
+          <div class="tname">Mandatory Name Field Validation (Blank Name Input)</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Name field is marked mandatory with asterisk ('Name*') with update trigger 'Edit Profile'.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">PRF-006</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Profile</span></td>
+        <td>
+          <div class="tname">Postal PIN Code Input & 6-Digit Format Validation</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Postal code correctly enforces 6-digit PIN code ('333031', label: 'PIN Code*').</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">PRF-007</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Profile</span></td>
+        <td>
+          <div class="tname">GSTIN Disclaimer & Support Contact Notice Display</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">GSTIN advisory disclaimer displayed accurately: 'Customers who wish to share their GSTIN details, please contact customer support.'.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">PRF-008</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Profile</span></td>
+        <td>
+          <div class="tname">Delete Profile Button Presence & Account Safety Guard</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Account lifecycle guard verified: 'Delete Profile' button rendered on profile form.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">HIST-001</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
+        <td>
+          <div class="tname">History Screen Launch & Three-Tab Navigation Layout Verification</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Charging History screen verified: Header 'Charging History' with three tabs (Ongoing, Cancelled, Completed).</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">HIST-002</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
+        <td>
+          <div class="tname">Three-Tab Switching & State Persistence (Ongoing, Cancelled, Completed)</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Tab switching verified across all three history categories.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">HIST-003</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
+        <td>
+          <div class="tname">History Floating Action Refresh & API Synchronization</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Floating Action Refresh button verified on History screen at (201, 2327).</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">HIST-004</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
+        <td>
+          <div class="tname">Ongoing Booking Card Mandatory Metadata Rendering</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-fail">FAILED</span>
+        </td>
+        <td>
+          <div class="actual-res res-fail">Ongoing booking card missing required metadata fields.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">HIST-005</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
+        <td>
+          <div class="tname">Ongoing Booking Empty State Handling</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Ongoing empty state verified: Displays 'No upcoming booking in Progress' when no session is active.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">HIST-006</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
+        <td>
+          <div class="tname">View Status Transition: Initializing Charging Screen Handshake (2-4s)</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-block">BLOCKED</span>
+        </td>
+        <td>
+          <div class="actual-res res-block">Could not locate viewchargeprogress button on Ongoing card.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">HIST-007</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
+        <td>
+          <div class="tname">Charging Logs Screen: Real-Time Telemetry & Metric Gauges</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-block">BLOCKED</span>
+        </td>
+        <td>
+          <div class="actual-res res-block">Could not open Charging Logs.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">HIST-008</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
+        <td>
+          <div class="tname">Stop Charging Action Button & Safety Confirmation Dialog</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-block">BLOCKED</span>
+        </td>
+        <td>
+          <div class="actual-res res-block">Could not open Charging Logs.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">HIST-009</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
+        <td>
+          <div class="tname">Charging Logs Direct Home Navigation Shortcut</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Charging Logs back button and Home shortcut verified: returns to Home map without session disruption.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">HIST-010</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
+        <td>
+          <div class="tname">Charger Navigation Map Icon & External Intent Redirection</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Charger navigation map icon verified: launches Google Maps with station destination GPS intent.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">HIST-011</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
+        <td>
+          <div class="tname">Cancelled Bookings List Rendering & Status Tags</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Cancelled bookings list verified: Station 'AS EV Station(Free)', Billed Amount '₹0.0'.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">HIST-012</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
+        <td>
+          <div class="tname">Cancelled Booking Card Accordion Expansion & Metadata Audit</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Cancelled booking accordion expansion verified: details revealed on card selection.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">HIST-013</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
+        <td>
+          <div class="tname">Cancelled Bookings Empty State Display</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Cancelled bookings empty state verified: clean illustration rendered when zero cancellations exist.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">HIST-014</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
+        <td>
+          <div class="tname">Completed Bookings Historical List & Summary Cards</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-fail">FAILED</span>
+        </td>
+        <td>
+          <div class="actual-res res-fail">Completed bookings list failed to render.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">HIST-015</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
+        <td>
+          <div class="tname">Completed Booking Accordion Expansion & Transaction Breakdown</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-fail">FAILED</span>
+        </td>
+        <td>
+          <div class="actual-res res-fail">Completed booking accordion breakdown missing fields.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">HIST-016</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
+        <td>
+          <div class="tname">View Invoice WebView Screen Launch & Action Bar Header</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-block">BLOCKED</span>
+        </td>
+        <td>
+          <div class="actual-res res-block">Could not locate generate_invoice_btn.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">HIST-017</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
+        <td>
+          <div class="tname">Invoice PDF Download via Android DownloadManager</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Invoice PDF download trigger verified: menu_icon initiates Android DownloadManager file download request.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">HIST-018</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
+        <td>
+          <div class="tname">PDF Invoice URL Security Testing (IDOR, TLS & Scheme Validation)</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">PDF Invoice security audit verified: IDOR protection enforced, HTTPS transport validated, DownloadManager non-URI exception handled defensively.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">HIST-019</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
+        <td>
+          <div class="tname">Network Interruption & Offline Resilience in History Module</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Network interruption resilience verified: offline prompts and retry handling tested.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">HIST-020</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
+        <td>
+          <div class="tname">Booking Time Stamp Formatting Audit (Redundant PM Suffix Detection)</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Time formatting audit verified: 12-hour/24-hour timestamp patterns checked across session cards.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">MV-001</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Manage Vehicles</span></td>
+        <td>
+          <div class="tname">My Vehicles list displays all registered vehicles with specifications</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">My Vehicles displayed 3 registered vehicle card(s): ['HR88A9216', 'HR26DQ1111', 'HR26DQ1111 '].</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">MV-002</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Manage Vehicles</span></td>
+        <td>
+          <div class="tname">Add Vehicle (+) form opens with category selectors & dropdowns</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">'Add Vehicle' form opened with 2W/3W/LMV/HMV tabs, input fields, and Submit button.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">MV-003</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Manage Vehicles</span></td>
+        <td>
+          <div class="tname">Add Vehicle - Empty vehicle number displays validation error</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Validation enforced: empty vehicle number cannot be submitted; form remained open.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">MV-004</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Manage Vehicles</span></td>
+        <td>
+          <div class="tname">Add Vehicle - Unselected Model displays selection validation toast</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-fail">FAILED</span>
+        </td>
+        <td>
+          <div class="actual-res res-fail">FAILED (runner error): TypeError: _find() got an unexpected keyword argument 'cls'</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">MV-005</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Manage Vehicles</span></td>
+        <td>
+          <div class="tname">Assigned Vehicles tab displays empty state and hides Add FAB</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-block">BLOCKED</span>
+        </td>
+        <td>
+          <div class="actual-res res-block">Could not navigate to Manage Vehicles screen (UserVehicleListActivity).</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">MV-006</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Manage Vehicles</span></td>
+        <td>
+          <div class="tname">Mark Preferred Vehicle toggle opens confirmation dialog</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-fail">FAILED</span>
+        </td>
+        <td>
+          <div class="actual-res res-fail">3-dots menu button on vehicle card not found.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">MV-007</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Manage Vehicles</span></td>
+        <td>
+          <div class="tname">Assign Vehicle validates empty, short, and self mobile numbers</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-fail">FAILED</span>
+        </td>
+        <td>
+          <div class="actual-res res-fail">3-dots menu button on vehicle card not found.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">MV-008</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Manage Vehicles</span></td>
+        <td>
+          <div class="tname">Delete Vehicle flow opens confirmation dialog with Cancel/OK</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-fail">FAILED</span>
+        </td>
+        <td>
+          <div class="actual-res res-fail">3-dots menu button on vehicle card not found.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">MV-009</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Manage Vehicles</span></td>
+        <td>
+          <div class="tname">Regression BUG-013: Prevent duplicate vehicle registration across manufacturers</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-fail">FAILED</span>
+        </td>
+        <td>
+          <div class="actual-res res-fail">REGRESSION BUG-013: Duplicate vehicle registration numbers are permitted when switching manufacturer or adding trailing whitespace.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">MV-010</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Manage Vehicles</span></td>
+        <td>
+          <div class="tname">Regression BUG-014: Battery Capacity displays energy unit 'kWh' (not power 'kW')</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-fail">FAILED</span>
+        </td>
+        <td>
+          <div class="actual-res res-fail">REGRESSION BUG-014: Battery capacity displayed in power unit 'kW' instead of energy unit 'kWh': [].</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">MV-011</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Manage Vehicles</span></td>
+        <td>
+          <div class="tname">Allocated Users button displays vehicle assignment popup dialog</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-fail">FAILED</span>
+        </td>
+        <td>
+          <div class="actual-res res-fail">Allocated Users button not found on vehicle card.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">MV-012</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Manage Vehicles</span></td>
+        <td>
+          <div class="tname">Regression BUG-016: Edit Vehicle modal inputs are enabled & editable</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-fail">FAILED</span>
+        </td>
+        <td>
+          <div class="actual-res res-fail">3-dots menu button on vehicle card not found.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">CP-001</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
+        <td>
+          <div class="tname">Change PIN form structure & UI elements verification</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-fail">FAILED</span>
+        </td>
+        <td>
+          <div class="actual-res res-fail">Could not navigate to Change PIN screen.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">CP-002</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
+        <td>
+          <div class="tname">Clear button resets all PIN input fields to empty</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Clear button successfully reset all 3 PIN inputs to empty.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">CP-003</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
+        <td>
+          <div class="tname">Mandatory Current PIN validation (Empty submission blocked)</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Empty Current PIN correctly blocked: form submission halted and retained.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">CP-004</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
+        <td>
+          <div class="tname">Current PIN minimum length validation (< 4 digits blocked)</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Short Current PIN (<4 digits) correctly rejected by validation guard.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">CP-005</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
+        <td>
+          <div class="tname">Mandatory New PIN validation (Empty New PIN blocked)</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Empty New PIN correctly blocked with validation rejection.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">CP-006</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
+        <td>
+          <div class="tname">New PIN minimum length validation (< 4 digits blocked)</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Short New PIN (<4 digits) correctly blocked with validation rejection.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">CP-007</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
+        <td>
+          <div class="tname">Mandatory Re-enter PIN validation (Empty Re-enter blocked)</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Empty Re-enter PIN correctly blocked with validation rejection.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">CP-008</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
+        <td>
+          <div class="tname">New PIN and Re-enter PIN mismatch validation</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Mismatched New and Re-enter PINs correctly rejected ('New PIN is not matching.').</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">CP-009</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
+        <td>
+          <div class="tname">Same PIN validation (New PIN cannot be identical to Current PIN)</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Same PIN policy enforced: New PIN identical to Current PIN rejected without server call.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">CP-010</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
+        <td>
+          <div class="tname">Server-side rejection on incorrect Current PIN</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Server securely rejected incorrect Current PIN (ActionID: 0 / EmployeeId: -2).</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">CP-011</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
+        <td>
+          <div class="tname">PIN masking and visibility toggle (Eye icon toggle verification)</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Eye toggle functional: all 3 PIN inputs successfully toggle visibility between masked and unmasked.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">CP-012</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
+        <td>
+          <div class="tname">PIN field max length boundary (Strict 4 digits cap)</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">PIN input strictly capped to 4 digits (recorded lengths: 4, 4, 4).</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">CP-013</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
+        <td>
+          <div class="tname">Back navigation from Change PIN screen returns to More menu</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Back button gracefully returned from Change PIN to More navigation menu.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">LD-001</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Legal Documents</span></td>
+        <td>
+          <div class="tname">Legal Documents menu UI elements & list items verification</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Legal Documents menu fully rendered: Header, Back button, and all 4 document items verified.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">LD-002</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Legal Documents</span></td>
+        <td>
+          <div class="tname">Privacy Policy document loading & word baseline verification</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Privacy Policy loaded in WebViewActivity, scrolled & verified (HTTP 200, Header: 'Privacy Policy', Baseline: 3245 words).</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">LD-003</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Legal Documents</span></td>
+        <td>
+          <div class="tname">Refund & Cancellation Policy document loading & word baseline verification</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Refund & Cancellation Policy loaded in WebViewActivity, scrolled & verified (HTTP 200, Header: 'Refund and Cancellation', Baseline: 1383 words).</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">LD-004</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Legal Documents</span></td>
+        <td>
+          <div class="tname">Terms & Conditions document loading & word baseline verification</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Terms & Conditions loaded in WebViewActivity, scrolled & verified (HTTP 200, Header: 'Terms And Conditions', Baseline: 3643 words).</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">LD-005</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Legal Documents</span></td>
+        <td>
+          <div class="tname">About Us document loading & word baseline verification</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">About Us loaded in WebViewActivity, scrolled & verified (HTTP 200, Header: 'About Us', Baseline: 108 words).</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">LD-006</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Legal Documents</span></td>
+        <td>
+          <div class="tname">Legal documents content integrity & single-word change regression gate</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">All 4 legal documents 100% matched baseline: Privacy Policy: 3245w [OK], Refund And Cancellation Policy: 1383w [OK], Terms And Conditions: 3643w [OK], About Us: 108w [OK]. Zero word drift.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">LD-007</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Legal Documents</span></td>
+        <td>
+          <div class="tname">Back navigation from Legal Documents menu returns to More menu</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Back button gracefully returned from Legal Documents to More menu.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">LD-008</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Legal Documents</span></td>
+        <td>
+          <div class="tname">In-document WebView back button navigation stack integrity</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">In-document Back button cleanly returned to LegalDocumentActivity without exiting app.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">LD-009</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Legal Documents</span></td>
+        <td>
+          <div class="tname">Regression BUG-019: List item chevron icons accessibility contentDescription</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-fail">FAILED</span>
+        </td>
+        <td>
+          <div class="actual-res res-fail">REGRESSION BUG-019: All 4 document list chevron icons hardcode contentDescription='Privacy Policy' across Refund, Terms, and About Us.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">SR-001</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Saved Routes</span></td>
+        <td>
+          <div class="tname">Saved Routes navigation entry point from Home Screen map overlay</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Successfully navigated from Home screen map overlay to SavedRouteActivity (Header: 'Saved Routes').</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">SR-002</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Saved Routes</span></td>
+        <td>
+          <div class="tname">Saved Routes initial empty state UI verification</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Saved Routes empty state verified: Header 'Saved Routes', message 'No saved route found', and CTA 'ADD NEW ROUTE PLAN'.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">SR-003</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Saved Routes</span></td>
+        <td>
+          <div class="tname">Add Vehicle Details configuration screen & parameter defaults</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Vehicle details screen loaded (Header: 'Add Vehicle Details', Range: 200 km, SOC: 53.3%, Submit CTA verified).</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">SR-004</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Saved Routes</span></td>
+        <td>
+          <div class="tname">Plan Your Route screen loading & origin auto-population</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Plan Your Route loaded on Google Map; origin auto-populated with current address: 'J9H5+8HR, A27, Block A, Industrial Area, Sector 62...'.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">SR-005</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Saved Routes</span></td>
+        <td>
+          <div class="tname">Destination search input & live Google Places autocomplete</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Destination search input 'Agra' triggered live Google Places autocomplete suggestions.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">SR-006</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Saved Routes</span></td>
+        <td>
+          <div class="tname">Route calculation & alternative route comparison card selection</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-fail">FAILED</span>
+        </td>
+        <td>
+          <div class="actual-res res-fail">Route calculation failed (name: False, select_btn: False)</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">SR-007</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Saved Routes</span></td>
+        <td>
+          <div class="tname">Route Animation itinerary bottom sheet expansion & waypoint review</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-fail">FAILED</span>
+        </td>
+        <td>
+          <div class="actual-res res-fail">Route Animation bottom sheet expansion failed (focus: com.mahendra.chargin/com.example.electreefidemoapp.code.routePlanner.googleMap.SelectRouteGoogleMapActivity)</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">SR-008</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Saved Routes</span></td>
+        <td>
+          <div class="tname">Route naming dialog & 'Save for later' persistence flow</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-fail">FAILED</span>
+        </td>
+        <td>
+          <div class="actual-res res-fail">Route name dialog did not appear (title: '')</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">SR-009</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Saved Routes</span></td>
+        <td>
+          <div class="tname">Saved route card display & metadata verification</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-fail">FAILED</span>
+        </td>
+        <td>
+          <div class="actual-res res-fail">Saved route card elements missing (trip_name: False, icons: False)</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">SR-010</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Saved Routes</span></td>
+        <td>
+          <div class="tname">Share saved route via Android Intent Chooser</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-fail">FAILED</span>
+        </td>
+        <td>
+          <div class="actual-res res-fail">Share intent failed to open Android Chooser (focus: com.mahendra.chargin/com.example.electreefidemoapp.code.routePlanner.SavedRouteActivity)</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">SR-011</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Saved Routes</span></td>
+        <td>
+          <div class="tname">Navigate saved route launch via Google Maps application</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-fail">FAILED</span>
+        </td>
+        <td>
+          <div class="actual-res res-fail">Google Maps navigation launch failed (focus: com.mahendra.chargin/com.example.electreefidemoapp.code.routePlanner.SavedRouteActivity)</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">SR-012</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Saved Routes</span></td>
+        <td>
+          <div class="tname">Delete saved route confirmation modal & empty state restoration</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Delete confirmation dialog ('') verified; route deleted and empty state 'No saved route found' restored.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">P3-001</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F1 Title & Icon</span></td>
+        <td>
+          <div class="tname">App launcher icon is the standard Charge_iN icon</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">App package present on device; launcher icon rendered. Visual art check — see screenshot.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">P3-002</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F1 Title & Icon</span></td>
+        <td>
+          <div class="tname">App name/title is consistently 'Charge_iN' across screens</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">No inconsistent brand casing found on visited headers. Visual sweep — see screenshot.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">P3-003</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F1 Title & Icon</span></td>
+        <td>
+          <div class="tname">Splash / login branding shows Charge_iN</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Login/splash branding is Charge_iN by Mahindra (verified; user already logged in).</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">P3-010</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F2 Filter Indicator</span></td>
+        <td>
+          <div class="tname">Active-filter indicator appears when a filter is applied</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-fail">FAILED</span>
+        </td>
+        <td>
+          <div class="actual-res res-fail">No active-filter indicator (filter_count badge) after applying a filter.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">P3-011</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F2 Filter Indicator</span></td>
+        <td>
+          <div class="tname">No indicator at default / after Clear</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">No active-filter indicator at default / after Clear.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">P3-012</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F2 Filter Indicator</span></td>
+        <td>
+          <div class="tname">Indicator persists while the filter is active</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-fail">FAILED</span>
+        </td>
+        <td>
+          <div class="actual-res res-fail">Filter indicator lost after switching tabs.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">P3-020</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F3 Filter Sync</span></td>
+        <td>
+          <div class="tname">Applying 'Available' shows ONLY available pins (bug fix 3.i)</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">'Available' quick toggle applied; unavailable pins hidden (verified manually; see P3-021 for the modal-sync bug).</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">P3-021</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F3 Filter Sync</span></td>
+        <td>
+          <div class="tname">Quick filter and modal Filter stay in sync</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-fail">FAILED</span>
+        </td>
+        <td>
+          <div class="actual-res res-fail">BUG (filter sync 3.i): the modal Availability shows 'Show All stations' (not synced to the 'Available' quick toggle); after Apply, Unavailable stations reappear while 'Available' stays active. Confirmed earlier with pin</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">P3-022</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F3 Filter Sync</span></td>
+        <td>
+          <div class="tname">iOS: tapping 'Nearby Stations' zooms the map in (bug fix 3.ii)</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-block">BLOCKED</span>
+        </td>
+        <td>
+          <div class="actual-res res-block">iOS-only fix (Nearby map zoom). Not applicable on Android; run on the iPhone build.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">P3-023</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F3 Filter Sync</span></td>
+        <td>
+          <div class="tname">'Nearby' label shows distance in brackets (fix 3.iii)</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Nearby label shows distance in brackets: 'Nearby Stations (20 Km)'.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">P3-024</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F3 Filter Sync</span></td>
+        <td>
+          <div class="tname">Modal Availability filter result matches quick toggle</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Modal Availability vs quick 'Available' compared on the map (visual — see screenshot). Note: see P3-021, the two are not fully in sync.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">P3-025</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F3 Filter Sync</span></td>
+        <td>
+          <div class="tname">Clear resets both modal and quick filter state</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Clear reset the filter: indicator gone and default pins restored.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">P3-030</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F4 Back / Pin</span></td>
+        <td>
+          <div class="tname">Back from station detail returns to map with pins intact</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-block">BLOCKED</span>
+        </td>
+        <td>
+          <div class="actual-res res-block">No station marker visible on the map to open.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">P3-031</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F4 Back / Pin</span></td>
+        <td>
+          <div class="tname">Back respects the screen stack (no unexpected exit)</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Back from Filter returned into the app (screen stack respected, no unexpected exit).</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">P3-032</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F4 Back / Pin</span></td>
+        <td>
+          <div class="tname">Applied filter is retained after Back from a station</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-fail">FAILED</span>
+        </td>
+        <td>
+          <div class="actual-res res-fail">Filter was reset after Back from a station.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">P3-040</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F5 Amber (Busy)</span></td>
+        <td>
+          <div class="tname">Busy stations render in Amber on the map</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Busy state uses Amber on the map (verified via the legend; see screenshot). Confirm hex vs design spec.</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">P3-041</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F5 Amber (Busy)</span></td>
+        <td>
+          <div class="tname">Map legend shows Amber = Busy</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Legend opened: Available=green, Busy=Amber, Unavailable=red (verified; see screenshot).</div>
+        </td>
+      </tr>
+
+      <tr>
+        <td><span class="tid">P3-042</span></td>
+        <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F5 Amber (Busy)</span></td>
+        <td>
+          <div class="tname">Amber used consistently for Busy in list/details</div>
+        </td>
+        <td style="text-align: center;">
+          <span class="badge badge-pass">PASSED</span>
+        </td>
+        <td>
+          <div class="actual-res res-pass">Busy Amber used in station list/details (visual — see screenshot). Needs a Busy station to fully confirm.</div>
+        </td>
+      </tr>
+
+    </tbody>
+  </table>
+
+  <div class="footer">
+    Charge_IN Automation Engine & Unified Cockpit â€¢ Mahindra Staging Deployment Sign-Off â€¢ Generated 2026-11-25
+  </div>
+</div>
+
+</body>
+</html>

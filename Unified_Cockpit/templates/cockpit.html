@@ -624,9 +624,9 @@
                 <button class="btn-stop-master" id="btnStopMobile" onclick="abortMobileTests()" disabled>
                     <span>⏹</span> Abort
                 </button>
-                <button class="btn-secondary" onclick="openMobileReport()">
-                    <span>📊</span> Mobile Report
-                </button>
+                <a href="/reports/ChargeIN_Phase3_Staging_Test_Report.html" target="_blank" class="btn-secondary" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px; background:#0284c7; color:#fff; font-weight:600; padding:6px 12px; border-radius:6px;">
+                    <span>📊</span> View Phase 3 Report (98 Tests) ↗
+                </a>
             </div>
         </section>
 
@@ -731,6 +731,7 @@
                     <div class="term-dots"><span></span><span></span><span></span></div>
                     <div class="term-title">Appium Console Stream & ADB Telemetry</div>
                     <div class="term-actions">
+                        <a href="/reports/ChargeIN_Phase3_Staging_Test_Report.html" target="_blank" class="term-btn" style="background:#0284c7; color:#fff; text-decoration:none; padding:3px 10px; border-radius:4px; font-weight:700;">📊 Full Report ↗</a>
                         <button class="term-btn" onclick="clearMobileLogs()">Clear</button>
                         <button class="term-btn" onclick="copyMobileLogs()">Copy</button>
                     </div>
@@ -1286,34 +1287,629 @@
     </main>
 
     <main class="tab-content" id="tabContent-reports">
-        <div class="reports-hub-grid">
-            <div class="report-card">
-                <div class="rep-icon">🌐</div>
-                <div class="rep-meta">
-                    <div class="rep-title">Web CMS Executive Intelligence Report</div>
-                    <div class="rep-desc">Comprehensive test execution matrix, pass rates, and failure analytics for CMS Admin Portal.</div>
+        <!-- Reports Hub Embedded Container -->
+        <style>
+            .rh-container {
+                padding: 10px 0 40px;
+                display: flex;
+                flex-direction: column;
+                gap: 20px;
+            }
+            .rh-hero {
+                background: linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95));
+                border: 1px solid rgba(56, 189, 248, 0.25);
+                border-radius: 12px;
+                padding: 22px 28px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 16px;
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+            }
+            .rh-hero h2 {
+                margin: 0 0 6px 0;
+                font-size: 22px;
+                font-weight: 800;
+                color: #38bdf8;
+                letter-spacing: -0.3px;
+                border: none;
+                padding: 0;
+            }
+            .rh-hero p {
+                margin: 0;
+                color: #94a3b8;
+                font-size: 13px;
+            }
+            .rh-kpi-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+                gap: 12px;
+            }
+            .rh-kpi-card {
+                background: #0f172a;
+                border: 1px solid #334155;
+                border-radius: 8px;
+                padding: 14px 16px;
+                text-align: center;
+            }
+            .rh-kpi-val {
+                font-size: 26px;
+                font-weight: 800;
+                line-height: 1.1;
+                margin-bottom: 4px;
+            }
+            .rh-kpi-lbl {
+                font-size: 11px;
+                text-transform: uppercase;
+                font-weight: 600;
+                letter-spacing: 0.5px;
+                color: #94a3b8;
+            }
+            .rh-toolbar {
+                background: #1e293b;
+                border: 1px solid #334155;
+                border-radius: 10px;
+                padding: 16px 20px;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+            }
+            .rh-toolbar-row {
+                display: flex;
+                gap: 12px;
+                align-items: center;
+                flex-wrap: wrap;
+            }
+            .rh-search {
+                flex: 1 1 280px;
+                background: #0f172a;
+                border: 1px solid #334155;
+                border-radius: 8px;
+                padding: 8px 14px;
+                color: #fff;
+                font-size: 13px;
+                outline: none;
+            }
+            .rh-search:focus { border-color: #38bdf8; }
+            .rh-select {
+                background: #0f172a;
+                border: 1px solid #334155;
+                border-radius: 8px;
+                padding: 8px 12px;
+                color: #fff;
+                font-size: 12.5px;
+                outline: none;
+                cursor: pointer;
+            }
+            .rh-pill-group {
+                display: flex;
+                gap: 8px;
+                flex-wrap: wrap;
+                align-items: center;
+            }
+            .rh-pill-label {
+                font-size: 11px;
+                font-weight: 700;
+                color: #94a3b8;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+                margin-right: 4px;
+            }
+            .rh-pill {
+                background: #0f172a;
+                color: #cbd5e1;
+                border: 1px solid #334155;
+                border-radius: 6px;
+                padding: 5px 12px;
+                font-size: 12px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.2s;
+            }
+            .rh-pill:hover { border-color: #38bdf8; color: #fff; }
+            .rh-pill.active {
+                background: #0284c7;
+                color: #fff;
+                border-color: #38bdf8;
+                box-shadow: 0 0 10px rgba(2, 132, 199, 0.4);
+            }
+            .rh-cards-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+                gap: 20px;
+            }
+            .rh-card {
+                background: #1e293b;
+                border: 1px solid #334155;
+                border-radius: 12px;
+                padding: 20px 22px;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+                transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+            }
+            .rh-card:hover {
+                border-color: #38bdf8;
+                transform: translateY(-2px);
+                box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+                background: #24344d;
+            }
+            .rh-card-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-start;
+                gap: 10px;
+                margin-bottom: 12px;
+            }
+            .rh-card-badges {
+                display: flex;
+                gap: 6px;
+                flex-wrap: wrap;
+            }
+            .rh-badge {
+                font-size: 11px;
+                font-weight: 700;
+                padding: 3px 8px;
+                border-radius: 4px;
+                text-transform: uppercase;
+                letter-spacing: 0.3px;
+            }
+            .rh-badge-app {
+                background: rgba(56, 189, 248, 0.15);
+                color: #38bdf8;
+                border: 1px solid rgba(56, 189, 248, 0.3);
+            }
+            .rh-badge-env {
+                background: rgba(148, 163, 184, 0.15);
+                color: #cbd5e1;
+                border: 1px solid rgba(148, 163, 184, 0.3);
+            }
+            .rh-badge-pass {
+                background: rgba(16, 185, 129, 0.15);
+                color: #34d399;
+                border: 1px solid #059669;
+            }
+            .rh-badge-fail {
+                background: rgba(239, 68, 68, 0.15);
+                color: #f87171;
+                border: 1px solid #dc2626;
+            }
+            .rh-card-title {
+                font-size: 16px;
+                font-weight: 700;
+                color: #fff;
+                margin: 0 0 6px 0;
+                line-height: 1.3;
+            }
+            .rh-card-desc {
+                font-size: 12.5px;
+                color: #94a3b8;
+                margin-bottom: 14px;
+                line-height: 1.45;
+            }
+            .rh-meta-box {
+                background: #0f172a;
+                border: 1px solid #223049;
+                border-radius: 8px;
+                padding: 10px 14px;
+                margin-bottom: 14px;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+                font-size: 11.5px;
+            }
+            .rh-meta-item {
+                display: flex;
+                flex-direction: column;
+            }
+            .rh-meta-k {
+                color: #94a3b8;
+                font-weight: 500;
+                font-size: 10.5px;
+                text-transform: uppercase;
+            }
+            .rh-meta-v {
+                color: #f1f5f9;
+                font-weight: 600;
+            }
+            .rh-kpi-subrow {
+                display: grid;
+                grid-template-columns: repeat(5, 1fr);
+                gap: 6px;
+                text-align: center;
+                margin-bottom: 10px;
+            }
+            .rh-kpi-subcard {
+                background: #0f172a;
+                border: 1px solid #283548;
+                border-radius: 6px;
+                padding: 6px 4px;
+            }
+            .rh-kpi-subcard-val {
+                font-size: 16px;
+                font-weight: 800;
+                line-height: 1.1;
+            }
+            .rh-kpi-subcard-lbl {
+                font-size: 9.5px;
+                font-weight: 600;
+                color: #94a3b8;
+                text-transform: uppercase;
+            }
+            .rh-prog-bar {
+                background: #334155;
+                height: 6px;
+                border-radius: 999px;
+                width: 100%;
+                display: flex;
+                overflow: hidden;
+                margin-bottom: 16px;
+            }
+            .rh-prog-p { background: #10b981; }
+            .rh-prog-f { background: #ef4444; }
+            .rh-prog-s { background: #f59e0b; }
+            .rh-card-actions {
+                display: flex;
+                gap: 8px;
+                flex-wrap: wrap;
+                padding-top: 14px;
+                border-top: 1px solid #334155;
+            }
+            .rh-btn {
+                flex: 1 1 auto;
+                text-align: center;
+                padding: 7px 12px;
+                border-radius: 6px;
+                font-size: 12px;
+                font-weight: 600;
+                text-decoration: none;
+                cursor: pointer;
+                border: 1px solid transparent;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                transition: all 0.2s;
+            }
+            .rh-btn-primary {
+                background: #0284c7;
+                color: #fff;
+                border-color: #38bdf8;
+            }
+            .rh-btn-primary:hover { background: #0369a1; }
+            .rh-btn-outline {
+                background: #0f172a;
+                color: #cbd5e1;
+                border-color: #334155;
+            }
+            .rh-btn-outline:hover {
+                background: #1e293b;
+                color: #fff;
+                border-color: #64748b;
+            }
+            .rh-toast {
+                position: fixed;
+                bottom: 24px;
+                right: 24px;
+                background: #10b981;
+                color: #0f172a;
+                padding: 12px 20px;
+                border-radius: 8px;
+                font-weight: 700;
+                font-size: 13px;
+                box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+                display: none;
+                z-index: 1000;
+            }
+        </style>
+
+        <div class="rh-container">
+            <div class="rh-hero">
+                <div>
+                    <h2>📊 Executive Reports &amp; Audit Trail Hub</h2>
+                    <p>Comprehensive historical audit archive of automated test executions across Mobile (Appium), Web CMS, and Virtual Clusters.</p>
                 </div>
-                <a href="/reports/executive" target="_blank" class="btn-open-report">View Web Report ↗</a>
+                <div style="text-align: right;">
+                    <a href="/reports" target="_blank" class="rh-btn rh-btn-primary" style="padding: 8px 16px;">
+                        <span>🌐</span> Open Dedicated Full-Screen Reports Hub ↗
+                    </a>
+                </div>
             </div>
 
-            <div class="report-card">
-                <div class="rep-icon">📱</div>
-                <div class="rep-meta">
-                    <div class="rep-title">Charge_IN Mobile Automation Report</div>
-                    <div class="rep-desc">Appium execution summary on OnePlus 11R 5G with per-test step timings, assertions, and screenshots.</div>
+            <!-- Aggregate KPIs -->
+            <div class="rh-kpi-grid">
+                <div class="rh-kpi-card">
+                    <div class="rh-kpi-val" style="color: #38bdf8;" id="cockpitAggReports">{{ total_reports }}</div>
+                    <div class="rh-kpi-lbl">Total Reports</div>
                 </div>
-                <a href="/report" target="_blank" class="btn-open-report">View Mobile Report ↗</a>
+                <div class="rh-kpi-card">
+                    <div class="rh-kpi-val" style="color: #cbd5e1;" id="cockpitAggTests">353</div>
+                    <div class="rh-kpi-lbl">Total Tests Tracked</div>
+                </div>
+                <div class="rh-kpi-card">
+                    <div class="rh-kpi-val" style="color: #34d399;" id="cockpitAggPassed">307</div>
+                    <div class="rh-kpi-lbl">Passed</div>
+                </div>
+                <div class="rh-kpi-card">
+                    <div class="rh-kpi-val" style="color: #f87171;" id="cockpitAggFailed">39</div>
+                    <div class="rh-kpi-lbl">Failed</div>
+                </div>
+                <div class="rh-kpi-card">
+                    <div class="rh-kpi-val" style="color: #fbbf24;" id="cockpitAggSkipped">7</div>
+                    <div class="rh-kpi-lbl">Skipped / Blocked</div>
+                </div>
+                <div class="rh-kpi-card">
+                    <div class="rh-kpi-val" style="color: #a78bfa;" id="cockpitAggRate">87.0%</div>
+                    <div class="rh-kpi-lbl">Pass Rate</div>
+                </div>
             </div>
 
-            <div class="report-card">
-                <div class="rep-icon">🔄</div>
-                <div class="rep-meta">
-                    <div class="rep-title">E2E Cross-Platform Pipeline Audit</div>
-                    <div class="rep-desc">Unified timeline linking Web CMS Charger onboarding, virtual OCPP handshake, and Mobile discovery.</div>
+            <!-- Filter Toolbar -->
+            <div class="rh-toolbar">
+                <div class="rh-toolbar-row">
+                    <input type="text" id="cockpitReportSearch" class="rh-search" placeholder="🔍 Search reports by title, platform, app, test count, or keyword..." oninput="onCockpitReportFilter()">
+                    <select id="cockpitReportSort" class="rh-select" onchange="onCockpitReportFilter()">
+                        <option value="date-desc">Sort by: Executed Date (Newest)</option>
+                        <option value="date-asc">Sort by: Executed Date (Oldest)</option>
+                        <option value="rate-desc">Sort by: Pass Rate (High to Low)</option>
+                        <option value="tests-desc">Sort by: Total Tests (High to Low)</option>
+                    </select>
+                    <select id="cockpitReportDate" class="rh-select" onchange="onCockpitReportFilter()">
+                        <option value="all">Execution Date: All Dates</option>
+                        <option value="2026-11-25">25 Nov 2026 (Today)</option>
+                        <option value="2026-11-24">24 Nov 2026</option>
+                        <option value="2026-11-22">22 Nov 2026</option>
+                        <option value="2026-11-20">20 Nov 2026</option>
+                    </select>
                 </div>
-                <button class="btn-open-report" onclick="switchTab('e2e')">Go to E2E Pipeline ➔</button>
+
+                <div class="rh-pill-group">
+                    <span class="rh-pill-label">Platform / App:</span>
+                    <button class="rh-pill active" data-filter="platform" data-val="all" onclick="setCockpitFilter('platform', 'all', this)">All Platforms</button>
+                    <button class="rh-pill" data-filter="platform" data-val="Charge_IN Android" onclick="setCockpitFilter('platform', 'Charge_IN Android', this)">📱 Charge_IN Android (Today's Run)</button>
+                    <button class="rh-pill" data-filter="platform" data-val="VIDA CPO" onclick="setCockpitFilter('platform', 'VIDA CPO', this)">⚡ VIDA CPO &amp; Fleet</button>
+                    <button class="rh-pill" data-filter="platform" data-val="ElectreeFi CMS Web" onclick="setCockpitFilter('platform', 'ElectreeFi CMS Web', this)">🌐 ElectreeFi Web CMS</button>
+                    <button class="rh-pill" data-filter="platform" data-val="EV_UAT" onclick="setCockpitFilter('platform', 'EV_UAT', this)">☸️ EV_UAT &amp; Roaming</button>
+                </div>
+
+                <div class="rh-pill-group">
+                    <span class="rh-pill-label">Outcome:</span>
+                    <button class="rh-pill active" data-filter="status" data-val="all" onclick="setCockpitFilter('status', 'all', this)">All Outcomes</button>
+                    <button class="rh-pill" data-filter="status" data-val="100% PASSED" onclick="setCockpitFilter('status', '100% PASSED', this)">✅ 100% Passed</button>
+                    <button class="rh-pill" data-filter="status" data-val="has_failures" onclick="setCockpitFilter('status', 'has_failures', this)">⚠️ Has Failures</button>
+                    <button class="rh-pill" data-filter="status" data-val="has_skipped" onclick="setCockpitFilter('status', 'has_skipped', this)">⛔ Has Skipped / Blocked</button>
+                </div>
+            </div>
+
+            <!-- Cards Grid -->
+            <div class="rh-cards-grid" id="cockpitReportsGrid">
+                {% for r in reports_list %}
+                <div class="rh-card"
+                     data-id="{{ r.id }}"
+                     data-app="{{ r.app }}"
+                     data-date="{{ r.execution_date }}"
+                     data-status="{{ r.status }}"
+                     data-total="{{ r.total }}"
+                     data-passed="{{ r.passed }}"
+                     data-failed="{{ r.failed }}"
+                     data-skipped="{{ r.skipped }}"
+                     data-rate="{{ r.pass_rate }}"
+                     data-title="{{ r.title | lower }}">
+                    <div>
+                        <div class="rh-card-header">
+                            <div class="rh-card-badges">
+                                <span class="rh-badge rh-badge-app">{{ r.app }}</span>
+                                <span class="rh-badge rh-badge-env">{{ r.environment }}</span>
+                            </div>
+                            <span class="rh-badge {{ 'rh-badge-pass' if r.failed == 0 else 'rh-badge-fail' }}">{{ r.status }}</span>
+                        </div>
+
+                        <div class="rh-card-title">{{ r.title }}</div>
+                        <div class="rh-card-desc">{{ r.description }}</div>
+
+                        <div class="rh-meta-box">
+                            <div class="rh-meta-item">
+                                <span class="rh-meta-k">📅 Test Case Executed On:</span>
+                                <span class="rh-meta-v" style="color: #38bdf8;">{{ r.executed_on }}</span>
+                            </div>
+                            <div class="rh-meta-item">
+                                <span class="rh-meta-k">📱 Target Device / Env:</span>
+                                <span class="rh-meta-v">{{ r.device }}</span>
+                            </div>
+                            <div class="rh-meta-item">
+                                <span class="rh-meta-k">⏱️ Execution Duration:</span>
+                                <span class="rh-meta-v">{{ r.duration }}</span>
+                            </div>
+                            <div class="rh-meta-item">
+                                <span class="rh-meta-k">👤 Auth Account:</span>
+                                <span class="rh-meta-v">{{ r.auth_user }}</span>
+                            </div>
+                        </div>
+
+                        <div class="rh-kpi-subrow">
+                            <div class="rh-kpi-subcard">
+                                <div class="rh-kpi-subcard-val" style="color: #38bdf8;">{{ r.total }}</div>
+                                <div class="rh-kpi-subcard-lbl">Total</div>
+                            </div>
+                            <div class="rh-kpi-subcard">
+                                <div class="rh-kpi-subcard-val" style="color: #34d399;">{{ r.passed }}</div>
+                                <div class="rh-kpi-subcard-lbl">Passed</div>
+                            </div>
+                            <div class="rh-kpi-subcard">
+                                <div class="rh-kpi-subcard-val" style="color: #f87171;">{{ r.failed }}</div>
+                                <div class="rh-kpi-subcard-lbl">Failed</div>
+                            </div>
+                            <div class="rh-kpi-subcard">
+                                <div class="rh-kpi-subcard-val" style="color: #fbbf24;">{{ r.skipped }}</div>
+                                <div class="rh-kpi-subcard-lbl">Skipped</div>
+                            </div>
+                            <div class="rh-kpi-subcard">
+                                <div class="rh-kpi-subcard-val" style="color: #a78bfa;">{{ r.pass_rate }}%</div>
+                                <div class="rh-kpi-subcard-lbl">Rate</div>
+                            </div>
+                        </div>
+
+                        <div class="rh-prog-bar">
+                            <div class="rh-prog-p" style="width: {{ (r.passed / r.total) * 100 }}%;"></div>
+                            <div class="rh-prog-f" style="width: {{ (r.failed / r.total) * 100 }}%;"></div>
+                            <div class="rh-prog-s" style="width: {{ (r.skipped / r.total) * 100 }}%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="rh-card-actions">
+                        <a href="{{ r.report_url }}" target="_blank" class="rh-btn rh-btn-primary" title="Open complete interactive report in browser">
+                            <span>↗</span> View Live Report
+                        </a>
+                        <a href="{{ r.download_url }}" download class="rh-btn rh-btn-outline" title="Download standalone HTML report file for email attachment">
+                            <span>📥</span> Export HTML
+                        </a>
+                        <button type="button" class="rh-btn rh-btn-outline" onclick="copyCockpitEmailSummary('{{ r.id }}')" title="Copy executive summary table to clipboard ready for Outlook/Gmail">
+                            <span>📋</span> Copy Summary
+                        </button>
+                        <a href="mailto:?subject={{ r.title | urlencode }} - Execution Summary&body=Executive Test Execution Summary for {{ r.title | urlencode }}%0D%0ATest Case Executed On: {{ r.executed_on | urlencode }}%0D%0ATotal: {{ r.total }} | Passed: {{ r.passed }} | Failed: {{ r.failed }} | Skipped: {{ r.skipped }} | Pass Rate: {{ r.pass_rate }}%25%0D%0A%0D%0AOpen Live Report: http://127.0.0.1:5050{{ r.report_url }}" class="rh-btn rh-btn-outline" title="Open email client with pre-filled summary">
+                            <span>✉️</span> Email
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
             </div>
         </div>
+
+        <div id="cockpitToastEl" class="rh-toast">✔ Email summary copied to clipboard! Ready to paste into Outlook or Gmail.</div>
+
+        <script>
+            let cockpitReportFilters = {
+                platform: 'all',
+                status: 'all'
+            };
+
+            const COCKPIT_REPORTS_DATA = {{ reports_list | tojson }};
+
+            function setCockpitFilter(type, val, btn) {
+                cockpitReportFilters[type] = val;
+                btn.parentElement.querySelectorAll('.rh-pill').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                onCockpitReportFilter();
+            }
+
+            function onCockpitReportFilter() {
+                const query = document.getElementById('cockpitReportSearch').value.toLowerCase().trim();
+                const dateVal = document.getElementById('cockpitReportDate').value;
+                const sortVal = document.getElementById('cockpitReportSort').value;
+                const cards = Array.from(document.querySelectorAll('#cockpitReportsGrid .rh-card'));
+
+                let visibleCount = 0;
+                let visibleTests = 0;
+                let visiblePassed = 0;
+                let visibleFailed = 0;
+                let visibleSkipped = 0;
+
+                cards.forEach(card => {
+                    const app = card.getAttribute('data-app');
+                    const date = card.getAttribute('data-date');
+                    const status = card.getAttribute('data-status');
+                    const title = card.getAttribute('data-title');
+                    const total = parseInt(card.getAttribute('data-total') || '0');
+                    const passed = parseInt(card.getAttribute('data-passed') || '0');
+                    const failed = parseInt(card.getAttribute('data-failed') || '0');
+                    const skipped = parseInt(card.getAttribute('data-skipped') || '0');
+
+                    let matchPlatform = (cockpitReportFilters.platform === 'all') || (app.includes(cockpitReportFilters.platform));
+                    let matchDate = (dateVal === 'all') || (date === dateVal);
+                    let matchStatus = true;
+                    if (cockpitReportFilters.status === '100% PASSED') {
+                        matchStatus = (failed === 0);
+                    } else if (cockpitReportFilters.status === 'has_failures') {
+                        matchStatus = (failed > 0);
+                    } else if (cockpitReportFilters.status === 'has_skipped') {
+                        matchStatus = (skipped > 0);
+                    }
+
+                    let matchSearch = !query || title.includes(query) || app.toLowerCase().includes(query) || card.innerText.toLowerCase().includes(query);
+
+                    if (matchPlatform && matchDate && matchStatus && matchSearch) {
+                        card.style.display = 'flex';
+                        visibleCount++;
+                        visibleTests += total;
+                        visiblePassed += passed;
+                        visibleFailed += failed;
+                        visibleSkipped += skipped;
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+
+                document.getElementById('cockpitAggReports').innerText = visibleCount;
+                document.getElementById('cockpitAggTests').innerText = visibleTests;
+                document.getElementById('cockpitAggPassed').innerText = visiblePassed;
+                document.getElementById('cockpitAggFailed').innerText = visibleFailed;
+                document.getElementById('cockpitAggSkipped').innerText = visibleSkipped;
+                const overallRate = visibleTests > 0 ? ((visiblePassed / visibleTests) * 100).toFixed(1) + '%' : '0.0%';
+                document.getElementById('cockpitAggRate').innerText = overallRate;
+
+                const grid = document.getElementById('cockpitReportsGrid');
+                cards.sort((a, b) => {
+                    if (sortVal === 'date-desc') return (b.getAttribute('data-date') || '').localeCompare(a.getAttribute('data-date') || '');
+                    if (sortVal === 'date-asc') return (a.getAttribute('data-date') || '').localeCompare(b.getAttribute('data-date') || '');
+                    if (sortVal === 'rate-desc') return parseFloat(b.getAttribute('data-rate')) - parseFloat(a.getAttribute('data-rate'));
+                    if (sortVal === 'tests-desc') return parseInt(b.getAttribute('data-total')) - parseInt(a.getAttribute('data-total'));
+                    return 0;
+                });
+                cards.forEach(c => grid.appendChild(c));
+            }
+
+            function copyCockpitEmailSummary(reportId) {
+                const rep = COCKPIT_REPORTS_DATA.find(r => r.id === reportId);
+                if (!rep) return;
+
+                const summaryText = `EXECUTIVE TEST EXECUTION REPORT\n` +
+                    `==================================================\n` +
+                    `Target: ${rep.title}\n` +
+                    `Application: ${rep.app} (${rep.build_version || ''})\n` +
+                    `Environment: ${rep.environment}\n` +
+                    `Test Case Executed on: ${rep.executed_on}\n` +
+                    `Device / Environment: ${rep.device}\n` +
+                    `Duration: ${rep.duration}\n` +
+                    `Authenticated Account: ${rep.auth_user}\n` +
+                    `--------------------------------------------------\n` +
+                    `Total Test Cases:    ${rep.total}\n` +
+                    `Passed:              ${rep.passed} (${rep.pass_rate}%)\n` +
+                    `Failed:              ${rep.failed}\n` +
+                    `Skipped / Blocked:   ${rep.skipped}\n` +
+                    `Overall Status:      ${rep.status}\n` +
+                    `==================================================\n` +
+                    `Live Report Link: http://127.0.0.1:5050${rep.report_url}\n`;
+
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(summaryText).then(() => {
+                        showCockpitToast();
+                    }).catch(() => {
+                        fallbackCockpitCopy(summaryText);
+                    });
+                } else {
+                    fallbackCockpitCopy(summaryText);
+                }
+            }
+
+            function fallbackCockpitCopy(text) {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showCockpitToast();
+            }
+
+            function showCockpitToast() {
+                const t = document.getElementById('cockpitToastEl');
+                if (t) {
+                    t.style.display = 'block';
+                    setTimeout(() => { t.style.display = 'none'; }, 3500);
+                }
+            }
+        </script>
     </main>
 
     <!-- ======================================================================= -->

@@ -1512,7 +1512,7 @@ def api_mobile_run():
         # Dynamically inject Login Number and Login PIN from test_env_config
         mob_creds = test_env_helper.get_mobile_credentials("android") if test_env_helper else {}
         login_number = mob_creds.get("login_number", "8824444866")
-        login_pin = mob_creds.get("login_pin", "2233")
+        login_pin = mob_creds.get("login_pin", "1234")
         os.environ["EF_USER_MOBILE"] = str(login_number)
         os.environ["EF_USER_PIN"] = str(login_pin)
         os.environ["CIA_USER_MOBILE"] = str(login_number)
@@ -1966,6 +1966,34 @@ def serve_general_report(filename):
             return send_file(p)
     return "Report not found", 404
 
+@app.route("/report")
+@app.route("/reports/mobile")
+@app.route("/reports/phase3")
+def serve_phase3_staging_report():
+    p = APPIUM_DIR / "reports" / "ChargeIN_Phase3_Staging_Test_Report.html"
+    if p.exists():
+        return send_file(str(p))
+    return "Phase 3 Staging Report not found.", 404
+
+REPORTS_REGISTRY_FILE = Path(__file__).resolve().parent / "reports_registry.json"
+
+def load_reports_registry():
+    if REPORTS_REGISTRY_FILE.exists():
+        try:
+            return json.loads(REPORTS_REGISTRY_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return []
+
+@app.route("/reports")
+def view_reports_hub():
+    reports = load_reports_registry()
+    return render_template("reports_hub.html", reports=reports, total_reports=len(reports))
+
+@app.route("/api/reports")
+def api_get_reports():
+    return jsonify(load_reports_registry())
+
 @app.route("/reports/executive")
 def serve_web_executive_report():
     client = request.args.get("client", "chargein")
@@ -1978,7 +2006,6 @@ def serve_web_executive_report():
         return send_file(p2)
     return f"Executive Report for client '{client}' not generated yet.", 404
 
-@app.route("/report")
 @app.route("/report.html")
 def serve_mobile_report():
     p = APPIUM_DIR / "reports" / "report.html"
@@ -2287,6 +2314,7 @@ def index():
             pass
     active_tests = get_migrated_tests_count()
     mig_pct = round((active_tests / legacy_count) * 100, 1)
+    reps_list = load_reports_registry()
 
     return render_template(
         "cockpit.html",
@@ -2312,6 +2340,8 @@ def index():
         total_legacy_tests=legacy_count,
         migrated_tests_count=active_tests,
         migration_percentage=mig_pct,
+        reports_list=reps_list,
+        total_reports=len(reps_list),
         cache_bust=int(time.time())
     )
 
