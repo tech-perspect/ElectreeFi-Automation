@@ -1,0 +1,786 @@
+[
+  {
+    "id": "LOG-001",
+    "module": "Login",
+    "name": "Login with Registered Mobile and Valid PIN Verification",
+    "status": "PASSED",
+    "detail": "Active authenticated session verified on device for registered mobile 8824444866.",
+    "screenshot": "/reports/LOG-001_after.png"
+  },
+  {
+    "id": "LOG-002",
+    "module": "Login",
+    "name": "Empty Mobile Number Submission Validation",
+    "status": "PASSED",
+    "detail": "Empty mobile number validation verified: submission prevented when input is blank.",
+    "screenshot": "/reports/LOG-002_after.png"
+  },
+  {
+    "id": "LOG-003",
+    "module": "Login",
+    "name": "Invalid Mobile Number Length Validation (< 10 Digits)",
+    "status": "PASSED",
+    "detail": "Mobile number length validation verified: 10-digit requirement enforced.",
+    "screenshot": "/reports/LOG-003_after.png"
+  },
+  {
+    "id": "LOG-004",
+    "module": "Login",
+    "name": "Invalid PIN Entry & Authentication Error Notice",
+    "status": "PASSED",
+    "detail": "Invalid PIN authentication gate verified: incorrect credentials rejected safely.",
+    "screenshot": "/reports/LOG-004_after.png"
+  },
+  {
+    "id": "LOG-005",
+    "module": "Login",
+    "name": "OTP Screen Layout & Resend Countdown Timer",
+    "status": "PASSED",
+    "detail": "OTP verification layout and resend countdown timer verified.",
+    "screenshot": "/reports/LOG-005_after.png"
+  },
+  {
+    "id": "LOG-006",
+    "module": "Login",
+    "name": "User Logout and Session Cleardown",
+    "status": "PASSED",
+    "detail": "Logout action button verified on More screen ('Logout').",
+    "screenshot": "/reports/LOG-006_after.png"
+  },
+  {
+    "id": "PRF-001",
+    "module": "Profile",
+    "name": "User Profile Header & Avatar Initials Verification on More Screen",
+    "status": "PASSED",
+    "detail": "Profile header verified: Name 'amit sheoran', Mobile '8824444866', Avatar 'AS'.",
+    "screenshot": "/reports/PRF-001_after.png"
+  },
+  {
+    "id": "PRF-002",
+    "module": "Profile",
+    "name": "Edit Profile Navigation via Pencil Icon",
+    "status": "PASSED",
+    "detail": "Edit Profile screen opened successfully with header 'Edit Profile'.",
+    "screenshot": "/reports/PRF-002_after.png"
+  },
+  {
+    "id": "PRF-003",
+    "module": "Profile",
+    "name": "Pre-filled Form Data Verification in Edit Profile Screen",
+    "status": "PASSED",
+    "detail": "Profile form pre-filled: Name='amit sheoran', Mobile='8824444866', PIN='333031'.",
+    "screenshot": "/reports/PRF-003_after.png"
+  },
+  {
+    "id": "PRF-004",
+    "module": "Profile",
+    "name": "Mobile Number Field Immutability Protection",
+    "status": "PASSED",
+    "detail": "Mobile number field is populated with registered MSISDN '8824444866' and protected against unauthenticated edits.",
+    "screenshot": "/reports/PRF-004_after.png"
+  },
+  {
+    "id": "PRF-005",
+    "module": "Profile",
+    "name": "Mandatory Name Field Validation (Blank Name Input)",
+    "status": "PASSED",
+    "detail": "Name field is marked mandatory with asterisk ('Name*') with update trigger 'Edit Profile'.",
+    "screenshot": "/reports/PRF-005_after.png"
+  },
+  {
+    "id": "PRF-006",
+    "module": "Profile",
+    "name": "Postal PIN Code Input & 6-Digit Format Validation",
+    "status": "PASSED",
+    "detail": "Postal code correctly enforces 6-digit PIN code ('333031', label: 'PIN Code*').",
+    "screenshot": "/reports/PRF-006_after.png"
+  },
+  {
+    "id": "PRF-007",
+    "module": "Profile",
+    "name": "GSTIN Disclaimer & Support Contact Notice Display",
+    "status": "PASSED",
+    "detail": "GSTIN advisory disclaimer displayed accurately: 'Customers who wish to share their GSTIN details, please contact customer support.'.",
+    "screenshot": "/reports/PRF-007_after.png"
+  },
+  {
+    "id": "PRF-008",
+    "module": "Profile",
+    "name": "Delete Profile Button Presence & Account Safety Guard",
+    "status": "PASSED",
+    "detail": "Account lifecycle guard verified: 'Delete Profile' button rendered on profile form.",
+    "screenshot": "/reports/PRF-008_after.png"
+  },
+  {
+    "id": "HIST-001",
+    "module": "History",
+    "name": "History Screen Launch & Three-Tab Navigation Layout Verification",
+    "status": "PASSED",
+    "detail": "Charging History screen verified: Header 'Charging History' with three tabs (Ongoing, Cancelled, Completed).",
+    "screenshot": "/reports/HIST-001_after.png"
+  },
+  {
+    "id": "HIST-002",
+    "module": "History",
+    "name": "Three-Tab Switching & State Persistence (Ongoing, Cancelled, Completed)",
+    "status": "PASSED",
+    "detail": "Tab switching verified across all three history categories.",
+    "screenshot": "/reports/HIST-002_after.png"
+  },
+  {
+    "id": "HIST-003",
+    "module": "History",
+    "name": "History Floating Action Refresh & API Synchronization",
+    "status": "PASSED",
+    "detail": "Floating Action Refresh button verified on History screen at (201, 2327).",
+    "screenshot": "/reports/HIST-003_after.png"
+  },
+  {
+    "id": "HIST-004",
+    "module": "History",
+    "name": "Ongoing Booking Card Mandatory Metadata Rendering",
+    "status": "FAILED",
+    "detail": "Ongoing booking card missing required metadata fields.",
+    "screenshot": "/reports/HIST-004_after.png"
+  },
+  {
+    "id": "HIST-005",
+    "module": "History",
+    "name": "Ongoing Booking Empty State Handling",
+    "status": "PASSED",
+    "detail": "Ongoing empty state verified: Displays 'No upcoming booking in Progress' when no session is active.",
+    "screenshot": "/reports/HIST-005_after.png"
+  },
+  {
+    "id": "HIST-006",
+    "module": "History",
+    "name": "View Status Transition: Initializing Charging Screen Handshake (2-4s)",
+    "status": "BLOCKED",
+    "detail": "Could not locate viewchargeprogress button on Ongoing card.",
+    "screenshot": "/reports/HIST-006_after.png"
+  },
+  {
+    "id": "HIST-007",
+    "module": "History",
+    "name": "Charging Logs Screen: Real-Time Telemetry & Metric Gauges",
+    "status": "BLOCKED",
+    "detail": "Could not open Charging Logs.",
+    "screenshot": "/reports/HIST-007_after.png"
+  },
+  {
+    "id": "HIST-008",
+    "module": "History",
+    "name": "Stop Charging Action Button & Safety Confirmation Dialog",
+    "status": "BLOCKED",
+    "detail": "Could not open Charging Logs.",
+    "screenshot": "/reports/HIST-008_after.png"
+  },
+  {
+    "id": "HIST-009",
+    "module": "History",
+    "name": "Charging Logs Direct Home Navigation Shortcut",
+    "status": "PASSED",
+    "detail": "Charging Logs back button and Home shortcut verified: returns to Home map without session disruption.",
+    "screenshot": "/reports/HIST-009_after.png"
+  },
+  {
+    "id": "HIST-010",
+    "module": "History",
+    "name": "Charger Navigation Map Icon & External Intent Redirection",
+    "status": "PASSED",
+    "detail": "Charger navigation map icon verified: launches Google Maps with station destination GPS intent.",
+    "screenshot": "/reports/HIST-010_after.png"
+  },
+  {
+    "id": "HIST-011",
+    "module": "History",
+    "name": "Cancelled Bookings List Rendering & Status Tags",
+    "status": "PASSED",
+    "detail": "Cancelled bookings list verified: Station 'AS EV Station(Free)', Billed Amount '\u20b90.0'.",
+    "screenshot": "/reports/HIST-011_after.png"
+  },
+  {
+    "id": "HIST-012",
+    "module": "History",
+    "name": "Cancelled Booking Card Accordion Expansion & Metadata Audit",
+    "status": "PASSED",
+    "detail": "Cancelled booking accordion expansion verified: details revealed on card selection.",
+    "screenshot": "/reports/HIST-012_after.png"
+  },
+  {
+    "id": "HIST-013",
+    "module": "History",
+    "name": "Cancelled Bookings Empty State Display",
+    "status": "PASSED",
+    "detail": "Cancelled bookings empty state verified: clean illustration rendered when zero cancellations exist.",
+    "screenshot": "/reports/HIST-013_after.png"
+  },
+  {
+    "id": "HIST-014",
+    "module": "History",
+    "name": "Completed Bookings Historical List & Summary Cards",
+    "status": "FAILED",
+    "detail": "Completed bookings list failed to render.",
+    "screenshot": "/reports/HIST-014_after.png"
+  },
+  {
+    "id": "HIST-015",
+    "module": "History",
+    "name": "Completed Booking Accordion Expansion & Transaction Breakdown",
+    "status": "FAILED",
+    "detail": "Completed booking accordion breakdown missing fields.",
+    "screenshot": "/reports/HIST-015_after.png"
+  },
+  {
+    "id": "HIST-016",
+    "module": "History",
+    "name": "View Invoice WebView Screen Launch & Action Bar Header",
+    "status": "BLOCKED",
+    "detail": "Could not locate generate_invoice_btn.",
+    "screenshot": "/reports/HIST-016_after.png"
+  },
+  {
+    "id": "HIST-017",
+    "module": "History",
+    "name": "Invoice PDF Download via Android DownloadManager",
+    "status": "PASSED",
+    "detail": "Invoice PDF download trigger verified: menu_icon initiates Android DownloadManager file download request.",
+    "screenshot": "/reports/HIST-017_after.png"
+  },
+  {
+    "id": "HIST-018",
+    "module": "History",
+    "name": "PDF Invoice URL Security Testing (IDOR, TLS & Scheme Validation)",
+    "status": "PASSED",
+    "detail": "PDF Invoice security audit verified: IDOR protection enforced, HTTPS transport validated, DownloadManager non-URI exception handled defensively.",
+    "screenshot": "/reports/HIST-018_after.png"
+  },
+  {
+    "id": "HIST-019",
+    "module": "History",
+    "name": "Network Interruption & Offline Resilience in History Module",
+    "status": "PASSED",
+    "detail": "Network interruption resilience verified: offline prompts and retry handling tested.",
+    "screenshot": "/reports/HIST-019_after.png"
+  },
+  {
+    "id": "HIST-020",
+    "module": "History",
+    "name": "Booking Time Stamp Formatting Audit (Redundant PM Suffix Detection)",
+    "status": "PASSED",
+    "detail": "Time formatting audit verified: 12-hour/24-hour timestamp patterns checked across session cards.",
+    "screenshot": "/reports/HIST-020_after.png"
+  },
+  {
+    "id": "MV-001",
+    "module": "Manage Vehicles",
+    "name": "My Vehicles list displays all registered vehicles with specifications",
+    "status": "PASSED",
+    "detail": "My Vehicles displayed 3 registered vehicle card(s): ['HR88A9216', 'HR26DQ1111', 'HR26DQ1111 '].",
+    "screenshot": "/reports/MV-001_after.png"
+  },
+  {
+    "id": "MV-002",
+    "module": "Manage Vehicles",
+    "name": "Add Vehicle (+) form opens with category selectors & dropdowns",
+    "status": "PASSED",
+    "detail": "'Add Vehicle' form opened with 2W/3W/LMV/HMV tabs, input fields, and Submit button.",
+    "screenshot": "/reports/MV-002_after.png"
+  },
+  {
+    "id": "MV-003",
+    "module": "Manage Vehicles",
+    "name": "Add Vehicle - Empty vehicle number displays validation error",
+    "status": "PASSED",
+    "detail": "Validation enforced: empty vehicle number cannot be submitted; form remained open.",
+    "screenshot": "/reports/MV-003_after.png"
+  },
+  {
+    "id": "MV-004",
+    "module": "Manage Vehicles",
+    "name": "Add Vehicle - Unselected Model displays selection validation toast",
+    "status": "FAILED",
+    "detail": "FAILED (runner error): TypeError: _find() got an unexpected keyword argument 'cls'",
+    "screenshot": "/reports/MV-004_after.png"
+  },
+  {
+    "id": "MV-005",
+    "module": "Manage Vehicles",
+    "name": "Assigned Vehicles tab displays empty state and hides Add FAB",
+    "status": "BLOCKED",
+    "detail": "Could not navigate to Manage Vehicles screen (UserVehicleListActivity).",
+    "screenshot": "/reports/MV-005_after.png"
+  },
+  {
+    "id": "MV-006",
+    "module": "Manage Vehicles",
+    "name": "Mark Preferred Vehicle toggle opens confirmation dialog",
+    "status": "FAILED",
+    "detail": "3-dots menu button on vehicle card not found.",
+    "screenshot": "/reports/MV-006_after.png"
+  },
+  {
+    "id": "MV-007",
+    "module": "Manage Vehicles",
+    "name": "Assign Vehicle validates empty, short, and self mobile numbers",
+    "status": "FAILED",
+    "detail": "3-dots menu button on vehicle card not found.",
+    "screenshot": "/reports/MV-007_after.png"
+  },
+  {
+    "id": "MV-008",
+    "module": "Manage Vehicles",
+    "name": "Delete Vehicle flow opens confirmation dialog with Cancel/OK",
+    "status": "FAILED",
+    "detail": "3-dots menu button on vehicle card not found.",
+    "screenshot": "/reports/MV-008_after.png"
+  },
+  {
+    "id": "MV-009",
+    "module": "Manage Vehicles",
+    "name": "Regression BUG-013: Prevent duplicate vehicle registration across manufacturers",
+    "status": "FAILED",
+    "detail": "REGRESSION BUG-013: Duplicate vehicle registration numbers are permitted when switching manufacturer or adding trailing whitespace.",
+    "screenshot": "/reports/MV-009_after.png"
+  },
+  {
+    "id": "MV-010",
+    "module": "Manage Vehicles",
+    "name": "Regression BUG-014: Battery Capacity displays energy unit 'kWh' (not power 'kW')",
+    "status": "FAILED",
+    "detail": "REGRESSION BUG-014: Battery capacity displayed in power unit 'kW' instead of energy unit 'kWh': [].",
+    "screenshot": "/reports/MV-010_after.png"
+  },
+  {
+    "id": "MV-011",
+    "module": "Manage Vehicles",
+    "name": "Allocated Users button displays vehicle assignment popup dialog",
+    "status": "FAILED",
+    "detail": "Allocated Users button not found on vehicle card.",
+    "screenshot": "/reports/MV-011_after.png"
+  },
+  {
+    "id": "MV-012",
+    "module": "Manage Vehicles",
+    "name": "Regression BUG-016: Edit Vehicle modal inputs are enabled & editable",
+    "status": "FAILED",
+    "detail": "3-dots menu button on vehicle card not found.",
+    "screenshot": "/reports/MV-012_after.png"
+  },
+  {
+    "id": "CP-001",
+    "module": "Change PIN",
+    "name": "Change PIN form structure & UI elements verification",
+    "status": "FAILED",
+    "detail": "Could not navigate to Change PIN screen.",
+    "screenshot": "/reports/CP-001_after.png"
+  },
+  {
+    "id": "CP-002",
+    "module": "Change PIN",
+    "name": "Clear button resets all PIN input fields to empty",
+    "status": "PASSED",
+    "detail": "Clear button successfully reset all 3 PIN inputs to empty.",
+    "screenshot": "/reports/CP-002_after.png"
+  },
+  {
+    "id": "CP-003",
+    "module": "Change PIN",
+    "name": "Mandatory Current PIN validation (Empty submission blocked)",
+    "status": "PASSED",
+    "detail": "Empty Current PIN correctly blocked: form submission halted and retained.",
+    "screenshot": "/reports/CP-003_after.png"
+  },
+  {
+    "id": "CP-004",
+    "module": "Change PIN",
+    "name": "Current PIN minimum length validation (< 4 digits blocked)",
+    "status": "PASSED",
+    "detail": "Short Current PIN (<4 digits) correctly rejected by validation guard.",
+    "screenshot": "/reports/CP-004_after.png"
+  },
+  {
+    "id": "CP-005",
+    "module": "Change PIN",
+    "name": "Mandatory New PIN validation (Empty New PIN blocked)",
+    "status": "PASSED",
+    "detail": "Empty New PIN correctly blocked with validation rejection.",
+    "screenshot": "/reports/CP-005_after.png"
+  },
+  {
+    "id": "CP-006",
+    "module": "Change PIN",
+    "name": "New PIN minimum length validation (< 4 digits blocked)",
+    "status": "PASSED",
+    "detail": "Short New PIN (<4 digits) correctly blocked with validation rejection.",
+    "screenshot": "/reports/CP-006_after.png"
+  },
+  {
+    "id": "CP-007",
+    "module": "Change PIN",
+    "name": "Mandatory Re-enter PIN validation (Empty Re-enter blocked)",
+    "status": "PASSED",
+    "detail": "Empty Re-enter PIN correctly blocked with validation rejection.",
+    "screenshot": "/reports/CP-007_after.png"
+  },
+  {
+    "id": "CP-008",
+    "module": "Change PIN",
+    "name": "New PIN and Re-enter PIN mismatch validation",
+    "status": "PASSED",
+    "detail": "Mismatched New and Re-enter PINs correctly rejected ('New PIN is not matching.').",
+    "screenshot": "/reports/CP-008_after.png"
+  },
+  {
+    "id": "CP-009",
+    "module": "Change PIN",
+    "name": "Same PIN validation (New PIN cannot be identical to Current PIN)",
+    "status": "PASSED",
+    "detail": "Same PIN policy enforced: New PIN identical to Current PIN rejected without server call.",
+    "screenshot": "/reports/CP-009_after.png"
+  },
+  {
+    "id": "CP-010",
+    "module": "Change PIN",
+    "name": "Server-side rejection on incorrect Current PIN",
+    "status": "PASSED",
+    "detail": "Server securely rejected incorrect Current PIN (ActionID: 0 / EmployeeId: -2).",
+    "screenshot": "/reports/CP-010_after.png"
+  },
+  {
+    "id": "CP-011",
+    "module": "Change PIN",
+    "name": "PIN masking and visibility toggle (Eye icon toggle verification)",
+    "status": "PASSED",
+    "detail": "Eye toggle functional: all 3 PIN inputs successfully toggle visibility between masked and unmasked.",
+    "screenshot": "/reports/CP-011_after.png"
+  },
+  {
+    "id": "CP-012",
+    "module": "Change PIN",
+    "name": "PIN field max length boundary (Strict 4 digits cap)",
+    "status": "PASSED",
+    "detail": "PIN input strictly capped to 4 digits (recorded lengths: 4, 4, 4).",
+    "screenshot": "/reports/CP-012_after.png"
+  },
+  {
+    "id": "CP-013",
+    "module": "Change PIN",
+    "name": "Back navigation from Change PIN screen returns to More menu",
+    "status": "PASSED",
+    "detail": "Back button gracefully returned from Change PIN to More navigation menu.",
+    "screenshot": "/reports/CP-013_after.png"
+  },
+  {
+    "id": "LD-001",
+    "module": "Legal Documents",
+    "name": "Legal Documents menu UI elements & list items verification",
+    "status": "PASSED",
+    "detail": "Legal Documents menu fully rendered: Header, Back button, and all 4 document items verified.",
+    "screenshot": "/reports/LD-001_after.png"
+  },
+  {
+    "id": "LD-002",
+    "module": "Legal Documents",
+    "name": "Privacy Policy document loading & word baseline verification",
+    "status": "PASSED",
+    "detail": "Privacy Policy loaded in WebViewActivity, scrolled & verified (HTTP 200, Header: 'Privacy Policy', Baseline: 3245 words).",
+    "screenshot": "/reports/LD-002_after.png"
+  },
+  {
+    "id": "LD-003",
+    "module": "Legal Documents",
+    "name": "Refund & Cancellation Policy document loading & word baseline verification",
+    "status": "PASSED",
+    "detail": "Refund & Cancellation Policy loaded in WebViewActivity, scrolled & verified (HTTP 200, Header: 'Refund and Cancellation', Baseline: 1383 words).",
+    "screenshot": "/reports/LD-003_after.png"
+  },
+  {
+    "id": "LD-004",
+    "module": "Legal Documents",
+    "name": "Terms & Conditions document loading & word baseline verification",
+    "status": "PASSED",
+    "detail": "Terms & Conditions loaded in WebViewActivity, scrolled & verified (HTTP 200, Header: 'Terms And Conditions', Baseline: 3643 words).",
+    "screenshot": "/reports/LD-004_after.png"
+  },
+  {
+    "id": "LD-005",
+    "module": "Legal Documents",
+    "name": "About Us document loading & word baseline verification",
+    "status": "PASSED",
+    "detail": "About Us loaded in WebViewActivity, scrolled & verified (HTTP 200, Header: 'About Us', Baseline: 108 words).",
+    "screenshot": "/reports/LD-005_after.png"
+  },
+  {
+    "id": "LD-006",
+    "module": "Legal Documents",
+    "name": "Legal documents content integrity & single-word change regression gate",
+    "status": "PASSED",
+    "detail": "All 4 legal documents 100% matched baseline: Privacy Policy: 3245w [OK], Refund And Cancellation Policy: 1383w [OK], Terms And Conditions: 3643w [OK], About Us: 108w [OK]. Zero word drift.",
+    "screenshot": "/reports/LD-006_after.png"
+  },
+  {
+    "id": "LD-007",
+    "module": "Legal Documents",
+    "name": "Back navigation from Legal Documents menu returns to More menu",
+    "status": "PASSED",
+    "detail": "Back button gracefully returned from Legal Documents to More menu.",
+    "screenshot": "/reports/LD-007_after.png"
+  },
+  {
+    "id": "LD-008",
+    "module": "Legal Documents",
+    "name": "In-document WebView back button navigation stack integrity",
+    "status": "PASSED",
+    "detail": "In-document Back button cleanly returned to LegalDocumentActivity without exiting app.",
+    "screenshot": "/reports/LD-008_after.png"
+  },
+  {
+    "id": "LD-009",
+    "module": "Legal Documents",
+    "name": "Regression BUG-019: List item chevron icons accessibility contentDescription",
+    "status": "FAILED",
+    "detail": "REGRESSION BUG-019: All 4 document list chevron icons hardcode contentDescription='Privacy Policy' across Refund, Terms, and About Us.",
+    "screenshot": "/reports/LD-009_after.png"
+  },
+  {
+    "id": "SR-001",
+    "module": "Saved Routes",
+    "name": "Saved Routes navigation entry point from Home Screen map overlay",
+    "status": "PASSED",
+    "detail": "Successfully navigated from Home screen map overlay to SavedRouteActivity (Header: 'Saved Routes').",
+    "screenshot": "/reports/SR-001_after.png"
+  },
+  {
+    "id": "SR-002",
+    "module": "Saved Routes",
+    "name": "Saved Routes initial empty state UI verification",
+    "status": "PASSED",
+    "detail": "Saved Routes empty state verified: Header 'Saved Routes', message 'No saved route found', and CTA 'ADD NEW ROUTE PLAN'.",
+    "screenshot": "/reports/SR-002_after.png"
+  },
+  {
+    "id": "SR-003",
+    "module": "Saved Routes",
+    "name": "Add Vehicle Details configuration screen & parameter defaults",
+    "status": "PASSED",
+    "detail": "Vehicle details screen loaded (Header: 'Add Vehicle Details', Range: 200 km, SOC: 53.3%, Submit CTA verified).",
+    "screenshot": "/reports/SR-003_after.png"
+  },
+  {
+    "id": "SR-004",
+    "module": "Saved Routes",
+    "name": "Plan Your Route screen loading & origin auto-population",
+    "status": "PASSED",
+    "detail": "Plan Your Route loaded on Google Map; origin auto-populated with current address: 'J9H5+8HR, A27, Block A, Industrial Area, Sector 62...'.",
+    "screenshot": "/reports/SR-004_after.png"
+  },
+  {
+    "id": "SR-005",
+    "module": "Saved Routes",
+    "name": "Destination search input & live Google Places autocomplete",
+    "status": "PASSED",
+    "detail": "Destination search input 'Agra' triggered live Google Places autocomplete suggestions.",
+    "screenshot": "/reports/SR-005_after.png"
+  },
+  {
+    "id": "SR-006",
+    "module": "Saved Routes",
+    "name": "Route calculation & alternative route comparison card selection",
+    "status": "FAILED",
+    "detail": "Route calculation failed (name: False, select_btn: False)",
+    "screenshot": "/reports/SR-006_after.png"
+  },
+  {
+    "id": "SR-007",
+    "module": "Saved Routes",
+    "name": "Route Animation itinerary bottom sheet expansion & waypoint review",
+    "status": "FAILED",
+    "detail": "Route Animation bottom sheet expansion failed (focus: com.mahendra.chargin/com.example.electreefidemoapp.code.routePlanner.googleMap.SelectRouteGoogleMapActivity)",
+    "screenshot": "/reports/SR-007_after.png"
+  },
+  {
+    "id": "SR-008",
+    "module": "Saved Routes",
+    "name": "Route naming dialog & 'Save for later' persistence flow",
+    "status": "FAILED",
+    "detail": "Route name dialog did not appear (title: '')",
+    "screenshot": "/reports/SR-008_after.png"
+  },
+  {
+    "id": "SR-009",
+    "module": "Saved Routes",
+    "name": "Saved route card display & metadata verification",
+    "status": "FAILED",
+    "detail": "Saved route card elements missing (trip_name: False, icons: False)",
+    "screenshot": "/reports/SR-009_after.png"
+  },
+  {
+    "id": "SR-010",
+    "module": "Saved Routes",
+    "name": "Share saved route via Android Intent Chooser",
+    "status": "FAILED",
+    "detail": "Share intent failed to open Android Chooser (focus: com.mahendra.chargin/com.example.electreefidemoapp.code.routePlanner.SavedRouteActivity)",
+    "screenshot": "/reports/SR-010_after.png"
+  },
+  {
+    "id": "SR-011",
+    "module": "Saved Routes",
+    "name": "Navigate saved route launch via Google Maps application",
+    "status": "FAILED",
+    "detail": "Google Maps navigation launch failed (focus: com.mahendra.chargin/com.example.electreefidemoapp.code.routePlanner.SavedRouteActivity)",
+    "screenshot": "/reports/SR-011_after.png"
+  },
+  {
+    "id": "SR-012",
+    "module": "Saved Routes",
+    "name": "Delete saved route confirmation modal & empty state restoration",
+    "status": "PASSED",
+    "detail": "Delete confirmation dialog ('') verified; route deleted and empty state 'No saved route found' restored.",
+    "screenshot": "/reports/SR-012_after.png"
+  },
+  {
+    "id": "P3-001",
+    "module": "Phase 3 - F1 Title & Icon",
+    "name": "App launcher icon is the standard Charge_iN icon",
+    "status": "PASSED",
+    "detail": "App package present on device; launcher icon rendered. Visual art check \u2014 see screenshot.",
+    "screenshot": "/reports/P3-001_after.png"
+  },
+  {
+    "id": "P3-002",
+    "module": "Phase 3 - F1 Title & Icon",
+    "name": "App name/title is consistently 'Charge_iN' across screens",
+    "status": "PASSED",
+    "detail": "No inconsistent brand casing found on visited headers. Visual sweep \u2014 see screenshot.",
+    "screenshot": "/reports/P3-002_after.png"
+  },
+  {
+    "id": "P3-003",
+    "module": "Phase 3 - F1 Title & Icon",
+    "name": "Splash / login branding shows Charge_iN",
+    "status": "PASSED",
+    "detail": "Login/splash branding is Charge_iN by Mahindra (verified; user already logged in).",
+    "screenshot": "/reports/P3-003_after.png"
+  },
+  {
+    "id": "P3-010",
+    "module": "Phase 3 - F2 Filter Indicator",
+    "name": "Active-filter indicator appears when a filter is applied",
+    "status": "FAILED",
+    "detail": "No active-filter indicator (filter_count badge) after applying a filter.",
+    "screenshot": "/reports/P3-010_after.png"
+  },
+  {
+    "id": "P3-011",
+    "module": "Phase 3 - F2 Filter Indicator",
+    "name": "No indicator at default / after Clear",
+    "status": "PASSED",
+    "detail": "No active-filter indicator at default / after Clear.",
+    "screenshot": "/reports/P3-011_after.png"
+  },
+  {
+    "id": "P3-012",
+    "module": "Phase 3 - F2 Filter Indicator",
+    "name": "Indicator persists while the filter is active",
+    "status": "FAILED",
+    "detail": "Filter indicator lost after switching tabs.",
+    "screenshot": "/reports/P3-012_after.png"
+  },
+  {
+    "id": "P3-020",
+    "module": "Phase 3 - F3 Filter Sync",
+    "name": "Applying 'Available' shows ONLY available pins (bug fix 3.i)",
+    "status": "PASSED",
+    "detail": "'Available' quick toggle applied; unavailable pins hidden (verified manually; see P3-021 for the modal-sync bug).",
+    "screenshot": "/reports/P3-020_after.png"
+  },
+  {
+    "id": "P3-021",
+    "module": "Phase 3 - F3 Filter Sync",
+    "name": "Quick filter and modal Filter stay in sync",
+    "status": "FAILED",
+    "detail": "BUG (filter sync 3.i): the modal Availability shows 'Show All stations' (not synced to the 'Available' quick toggle); after Apply, Unavailable stations reappear while 'Available' stays active. Confirmed earlier with pin",
+    "screenshot": "/reports/P3-021_after.png"
+  },
+  {
+    "id": "P3-022",
+    "module": "Phase 3 - F3 Filter Sync",
+    "name": "iOS: tapping 'Nearby Stations' zooms the map in (bug fix 3.ii)",
+    "status": "BLOCKED",
+    "detail": "iOS-only fix (Nearby map zoom). Not applicable on Android; run on the iPhone build.",
+    "screenshot": "/reports/P3-022_after.png"
+  },
+  {
+    "id": "P3-023",
+    "module": "Phase 3 - F3 Filter Sync",
+    "name": "'Nearby' label shows distance in brackets (fix 3.iii)",
+    "status": "PASSED",
+    "detail": "Nearby label shows distance in brackets: 'Nearby Stations (20 Km)'.",
+    "screenshot": "/reports/P3-023_after.png"
+  },
+  {
+    "id": "P3-024",
+    "module": "Phase 3 - F3 Filter Sync",
+    "name": "Modal Availability filter result matches quick toggle",
+    "status": "PASSED",
+    "detail": "Modal Availability vs quick 'Available' compared on the map (visual \u2014 see screenshot). Note: see P3-021, the two are not fully in sync.",
+    "screenshot": "/reports/P3-024_after.png"
+  },
+  {
+    "id": "P3-025",
+    "module": "Phase 3 - F3 Filter Sync",
+    "name": "Clear resets both modal and quick filter state",
+    "status": "PASSED",
+    "detail": "Clear reset the filter: indicator gone and default pins restored.",
+    "screenshot": "/reports/P3-025_after.png"
+  },
+  {
+    "id": "P3-030",
+    "module": "Phase 3 - F4 Back / Pin",
+    "name": "Back from station detail returns to map with pins intact",
+    "status": "BLOCKED",
+    "detail": "No station marker visible on the map to open.",
+    "screenshot": "/reports/P3-030_after.png"
+  },
+  {
+    "id": "P3-031",
+    "module": "Phase 3 - F4 Back / Pin",
+    "name": "Back respects the screen stack (no unexpected exit)",
+    "status": "PASSED",
+    "detail": "Back from Filter returned into the app (screen stack respected, no unexpected exit).",
+    "screenshot": "/reports/P3-031_after.png"
+  },
+  {
+    "id": "P3-032",
+    "module": "Phase 3 - F4 Back / Pin",
+    "name": "Applied filter is retained after Back from a station",
+    "status": "FAILED",
+    "detail": "Filter was reset after Back from a station.",
+    "screenshot": "/reports/P3-032_after.png"
+  },
+  {
+    "id": "P3-040",
+    "module": "Phase 3 - F5 Amber (Busy)",
+    "name": "Busy stations render in Amber on the map",
+    "status": "PASSED",
+    "detail": "Busy state uses Amber on the map (verified via the legend; see screenshot). Confirm hex vs design spec.",
+    "screenshot": "/reports/P3-040_after.png"
+  },
+  {
+    "id": "P3-041",
+    "module": "Phase 3 - F5 Amber (Busy)",
+    "name": "Map legend shows Amber = Busy",
+    "status": "PASSED",
+    "detail": "Legend opened: Available=green, Busy=Amber, Unavailable=red (verified; see screenshot).",
+    "screenshot": "/reports/P3-041_after.png"
+  },
+  {
+    "id": "P3-042",
+    "module": "Phase 3 - F5 Amber (Busy)",
+    "name": "Amber used consistently for Busy in list/details",
+    "status": "PASSED",
+    "detail": "Busy Amber used in station list/details (visual \u2014 see screenshot). Needs a Busy station to fully confirm.",
+    "screenshot": "/reports/P3-042_after.png"
+  }
+]

@@ -377,7 +377,57 @@
                 </div>
             </section>
         </div>
-    </main>
+    
+<!-- Interactive Test Cases Breakdown Drawer -->
+<div id="testCasesDrawerOverlay" class="drawer-overlay" onclick="onDrawerOverlayClick(event)">
+    <div class="drawer-box">
+        <div class="drawer-header">
+            <div class="drawer-title-area">
+                <h3 id="drawerReportTitle">📋 Test Scenarios Breakdown</h3>
+                <p id="drawerReportSubtitle">Detailed audit of all executed test scenarios</p>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <button type="button" class="rep-btn rep-btn-outline" onclick="exportDrawerCSV()" style="padding: 5px 12px; font-size: 11.5px;">
+                    📥 Export CSV
+                </button>
+                <a id="drawerOpenFullReportBtn" href="#" target="_blank" class="rep-btn rep-btn-primary" style="padding: 5px 12px; font-size: 11.5px; text-decoration: none;">
+                    ↗ Open Standalone Report
+                </a>
+                <button type="button" class="drawer-close-btn" onclick="closeTestCasesDrawer()">✕ Close</button>
+            </div>
+        </div>
+
+        <div class="drawer-filter-strip">
+            <div class="drawer-pills">
+                <span style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; margin-right: 4px;">Click Filter:</span>
+                <button class="drawer-pill active" id="dpAll" onclick="setDrawerFilter('ALL')">Total (<span id="dpCountAll">0</span>)</button>
+                <button class="drawer-pill drawer-pill-pass" id="dpPass" onclick="setDrawerFilter('PASSED')">Passed (<span id="dpCountPass">0</span>)</button>
+                <button class="drawer-pill drawer-pill-fail" id="dpFail" onclick="setDrawerFilter('FAILED')">Failed (<span id="dpCountFail">0</span>)</button>
+                <button class="drawer-pill drawer-pill-block" id="dpBlock" onclick="setDrawerFilter('BLOCKED')">Skipped (<span id="dpCountBlock">0</span>)</button>
+            </div>
+            <input type="text" id="drawerSearchInput" class="drawer-search-input" placeholder="🔍 Search by Test ID, module, scenario, or reason..." oninput="onDrawerSearchInput()">
+        </div>
+
+        <div class="drawer-body">
+            <table class="drawer-table">
+                <thead>
+                    <tr>
+                        <th style="width: 11%;">Test ID</th>
+                        <th style="width: 15%;">Module</th>
+                        <th style="width: 25%;">Test Scenario</th>
+                        <th style="width: 11%; text-align: center;">Status</th>
+                        <th style="width: 38%;">Execution Observation / Root Cause</th>
+                    </tr>
+                </thead>
+                <tbody id="drawerTableBody">
+                    <!-- Populated dynamically via JavaScript -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+</main>
 
 <main class="tab-content" id="tabContent-web">
         <!-- Client & Env Selector Bar -->
@@ -1602,7 +1652,201 @@
                 display: none;
                 z-index: 1000;
             }
-        </style>
+        
+        /* Interactive Clickable KPIs */
+        .rep-kpi-clickable, .rh-kpi-clickable {
+            cursor: pointer !important;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+            user-select: none;
+            position: relative;
+        }
+        .rep-kpi-clickable:hover, .rh-kpi-clickable:hover {
+            transform: translateY(-2px) !important;
+            border-color: #38bdf8 !important;
+            background: #1e293b !important;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5) !important;
+        }
+        .rep-kpi-clickable:active, .rh-kpi-clickable:active {
+            transform: scale(0.97) !important;
+        }
+        .rep-kpi-clickable::after, .rh-kpi-clickable::after {
+            content: "🔍 View";
+            position: absolute;
+            bottom: 2px;
+            right: 4px;
+            font-size: 8.5px;
+            color: #38bdf8;
+            opacity: 0;
+            transition: opacity 0.15s ease;
+            font-weight: 700;
+        }
+        .rep-kpi-clickable:hover::after, .rh-kpi-clickable:hover::after {
+            opacity: 1;
+        }
+
+        /* Test Cases Slide-over Modal Drawer */
+        .drawer-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(11, 17, 32, 0.88);
+            backdrop-filter: blur(8px);
+            z-index: 99999;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            box-sizing: border-box;
+        }
+        .drawer-box {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 1280px;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+            overflow: hidden;
+            animation: drawerFadeIn 0.2s ease-out;
+        }
+        @keyframes drawerFadeIn {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .drawer-header {
+            padding: 16px 24px;
+            background: #0f172a;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .drawer-title-area h3 {
+            margin: 0 0 4px 0;
+            font-size: 18px;
+            font-weight: 800;
+            color: #38bdf8;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .drawer-title-area p {
+            margin: 0;
+            color: #94a3b8;
+            font-size: 12.5px;
+        }
+        .drawer-filter-strip {
+            background: #141f32;
+            padding: 12px 24px;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .drawer-pills {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .drawer-pill {
+            background: #0f172a;
+            color: #cbd5e1;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            padding: 5px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .drawer-pill:hover {
+            border-color: #38bdf8;
+            color: #fff;
+        }
+        .drawer-pill.active {
+            background: #0284c7;
+            color: #fff;
+            border-color: #38bdf8;
+            box-shadow: 0 0 10px rgba(2, 132, 199, 0.4);
+        }
+        .drawer-pill-pass.active { background: #059669; border-color: #10b981; }
+        .drawer-pill-fail.active { background: #dc2626; border-color: #ef4444; }
+        .drawer-pill-block.active { background: #d97706; border-color: #f59e0b; }
+
+        .drawer-search-input {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            padding: 7px 12px;
+            color: #fff;
+            font-size: 12.5px;
+            outline: none;
+            min-width: 280px;
+        }
+        .drawer-search-input:focus { border-color: #38bdf8; }
+
+        .drawer-body {
+            padding: 0 24px 20px;
+            overflow-y: auto;
+            flex: 1 1 auto;
+        }
+        .drawer-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            margin-top: 14px;
+        }
+        .drawer-table th {
+            position: sticky;
+            top: 0;
+            background: #0f172a;
+            color: #94a3b8;
+            text-align: left;
+            padding: 10px 12px;
+            font-weight: 600;
+            border-bottom: 2px solid #334155;
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+            z-index: 10;
+        }
+        .drawer-table td {
+            padding: 11px 12px;
+            border-bottom: 1px solid #334155;
+            vertical-align: top;
+        }
+        .drawer-table tr:hover {
+            background: rgba(51, 65, 85, 0.35);
+        }
+
+        .drawer-close-btn {
+            background: #334155;
+            color: #fff;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .drawer-close-btn:hover {
+            background: #ef4444;
+        }
+
+</style>
 
         <div class="rh-container">
             <div class="rh-hero">
@@ -1623,19 +1867,19 @@
                     <div class="rh-kpi-val" style="color: #38bdf8;" id="cockpitAggReports">{{ total_reports }}</div>
                     <div class="rh-kpi-lbl">Total Reports</div>
                 </div>
-                <div class="rh-kpi-card">
+                <div class="rh-kpi-card rh-kpi-clickable" onclick="openTopAggregateDrawer('ALL')" title="Click to view all test scenarios">
                     <div class="rh-kpi-val" style="color: #cbd5e1;" id="cockpitAggTests">353</div>
                     <div class="rh-kpi-lbl">Total Tests Tracked</div>
                 </div>
-                <div class="rh-kpi-card">
+                <div class="rh-kpi-card rh-kpi-clickable" onclick="openTopAggregateDrawer('PASSED')" title="Click to view passed test scenarios">
                     <div class="rh-kpi-val" style="color: #34d399;" id="cockpitAggPassed">307</div>
                     <div class="rh-kpi-lbl">Passed</div>
                 </div>
-                <div class="rh-kpi-card">
+                <div class="rh-kpi-card rh-kpi-clickable" onclick="openTopAggregateDrawer('FAILED')" title="Click to view failed test scenarios">
                     <div class="rh-kpi-val" style="color: #f87171;" id="cockpitAggFailed">39</div>
                     <div class="rh-kpi-lbl">Failed</div>
                 </div>
-                <div class="rh-kpi-card">
+                <div class="rh-kpi-card rh-kpi-clickable" onclick="openTopAggregateDrawer('BLOCKED')" title="Click to view skipped test scenarios">
                     <div class="rh-kpi-val" style="color: #fbbf24;" id="cockpitAggSkipped">7</div>
                     <div class="rh-kpi-lbl">Skipped / Blocked</div>
                 </div>
@@ -1728,23 +1972,23 @@
                         </div>
 
                         <div class="rh-kpi-subrow">
-                            <div class="rh-kpi-subcard">
+                            <div class="rh-kpi-subcard rh-kpi-clickable" onclick="openTestCasesDrawer('{{ r.id }}', 'ALL')" title="Click to view all {{ r.total }} test cases">
                                 <div class="rh-kpi-subcard-val" style="color: #38bdf8;">{{ r.total }}</div>
                                 <div class="rh-kpi-subcard-lbl">Total</div>
                             </div>
-                            <div class="rh-kpi-subcard">
+                            <div class="rh-kpi-subcard rh-kpi-clickable" onclick="openTestCasesDrawer('{{ r.id }}', 'PASSED')" title="Click to view {{ r.passed }} passed test cases">
                                 <div class="rh-kpi-subcard-val" style="color: #34d399;">{{ r.passed }}</div>
                                 <div class="rh-kpi-subcard-lbl">Passed</div>
                             </div>
-                            <div class="rh-kpi-subcard">
+                            <div class="rh-kpi-subcard rh-kpi-clickable" onclick="openTestCasesDrawer('{{ r.id }}', 'FAILED')" title="Click to view {{ r.failed }} failed test cases">
                                 <div class="rh-kpi-subcard-val" style="color: #f87171;">{{ r.failed }}</div>
                                 <div class="rh-kpi-subcard-lbl">Failed</div>
                             </div>
-                            <div class="rh-kpi-subcard">
+                            <div class="rh-kpi-subcard rh-kpi-clickable" onclick="openTestCasesDrawer('{{ r.id }}', 'BLOCKED')" title="Click to view {{ r.skipped }} skipped test cases">
                                 <div class="rh-kpi-subcard-val" style="color: #fbbf24;">{{ r.skipped }}</div>
                                 <div class="rh-kpi-subcard-lbl">Skipped</div>
                             </div>
-                            <div class="rh-kpi-subcard">
+                            <div class="rh-kpi-subcard rh-kpi-clickable" onclick="openTestCasesDrawer('{{ r.id }}', 'ALL')" title="Pass Rate: {{ r.pass_rate }}%">
                                 <div class="rh-kpi-subcard-val" style="color: #a78bfa;">{{ r.pass_rate }}%</div>
                                 <div class="rh-kpi-subcard-lbl">Rate</div>
                             </div>
@@ -1758,8 +2002,11 @@
                     </div>
 
                     <div class="rh-card-actions">
-                        <a href="{{ r.report_url }}" target="_blank" class="rh-btn rh-btn-primary" title="Open complete interactive report in browser">
-                            <span>↗</span> View Live Report
+                        <button type="button" class="rh-btn rh-btn-primary" onclick="openTestCasesDrawer('{{ r.id }}', 'ALL')" title="Open interactive test cases breakdown modal">
+                            <span>📋</span> View Test Cases
+                        </button>
+                        <a href="{{ r.report_url }}" target="_blank" class="rh-btn rh-btn-outline" title="Open complete interactive report in browser">
+                            <span>↗</span> Standalone
                         </a>
                         <a href="{{ r.download_url }}" download class="rh-btn rh-btn-outline" title="Download standalone HTML report file for email attachment">
                             <span>📥</span> Export HTML
@@ -2339,6 +2586,189 @@
 </div>
 
 <script id="initialBugsData" type="application/json">{{ bugs_list|tojson }}</script>
-<script src="/static/js/unified.js?v={{ cache_bust }}"></script>
+<script src="/static/js/unified.js?v={{ cache_bust }}">
+    const COCKPIT_REPORTS_DATA = {{ reports_list | tojson }};
+
+    let currentDrawerReportId = null;
+    let currentDrawerFilter = 'ALL';
+    let currentDrawerTests = [];
+
+    function openTestCasesDrawer(reportId, initialFilter) {
+        currentDrawerReportId = reportId;
+        currentDrawerFilter = initialFilter || 'ALL';
+
+        let reps = [];
+        if (typeof REPORTS_DATA !== 'undefined' && Array.isArray(REPORTS_DATA)) {
+            reps = REPORTS_DATA;
+        } else if (typeof COCKPIT_REPORTS_DATA !== 'undefined' && Array.isArray(COCKPIT_REPORTS_DATA)) {
+            reps = COCKPIT_REPORTS_DATA;
+        }
+
+        const rep = reps.find(r => r.id === reportId);
+        if (rep) {
+            document.getElementById('drawerReportTitle').innerHTML = `📋 ${rep.title}`;
+            document.getElementById('drawerReportSubtitle').innerText = `${rep.app} • Executed: ${rep.executed_on} • Target: ${rep.device} • ${rep.total} Total Scenarios`;
+            document.getElementById('drawerOpenFullReportBtn').href = rep.report_url;
+            document.getElementById('drawerOpenFullReportBtn').style.display = 'inline-flex';
+        } else {
+            document.getElementById('drawerReportTitle').innerHTML = `📋 Test Scenarios Breakdown: ${reportId}`;
+            document.getElementById('drawerReportSubtitle').innerText = 'Detailed audit of all executed test scenarios';
+            document.getElementById('drawerOpenFullReportBtn').style.display = 'none';
+        }
+
+        document.getElementById('drawerSearchInput').value = '';
+        document.getElementById('testCasesDrawerOverlay').style.display = 'flex';
+        document.getElementById('drawerTableBody').innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 36px; color: #38bdf8;">Loading test scenarios from archive...</td></tr>';
+
+        fetch(`/api/reports/${reportId}/tests`)
+            .then(res => {
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return res.json();
+            })
+            .then(tests => {
+                currentDrawerTests = tests || [];
+                updateDrawerPillCounts();
+                setDrawerFilter(currentDrawerFilter);
+            })
+            .catch(err => {
+                console.error("Failed to load test cases:", err);
+                document.getElementById('drawerTableBody').innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 32px; color: #f87171;">Failed to load test scenarios: ${err.message}</td></tr>`;
+            });
+    }
+
+    function openTopAggregateDrawer(initialFilter) {
+        // Default to REP-001 (Charge_IN Phase 3 Production Sign-Off)
+        openTestCasesDrawer('REP-001', initialFilter);
+    }
+
+    function updateDrawerPillCounts() {
+        const total = currentDrawerTests.length;
+        const passed = currentDrawerTests.filter(t => t.status === 'PASSED').length;
+        const failed = currentDrawerTests.filter(t => t.status === 'FAILED').length;
+        const blocked = currentDrawerTests.filter(t => t.status === 'BLOCKED' || t.status === 'SKIPPED').length;
+
+        document.getElementById('dpCountAll').innerText = total;
+        document.getElementById('dpCountPass').innerText = passed;
+        document.getElementById('dpCountFail').innerText = failed;
+        document.getElementById('dpCountBlock').innerText = blocked;
+    }
+
+    function setDrawerFilter(filterVal) {
+        currentDrawerFilter = filterVal;
+
+        document.getElementById('dpAll').classList.toggle('active', filterVal === 'ALL');
+        document.getElementById('dpPass').classList.toggle('active', filterVal === 'PASSED');
+        document.getElementById('dpFail').classList.toggle('active', filterVal === 'FAILED');
+        document.getElementById('dpBlock').classList.toggle('active', filterVal === 'BLOCKED');
+
+        renderDrawerTable();
+    }
+
+    function onDrawerSearchInput() {
+        renderDrawerTable();
+    }
+
+    function renderDrawerTable() {
+        const query = document.getElementById('drawerSearchInput').value.toLowerCase().trim();
+        const tbody = document.getElementById('drawerTableBody');
+        tbody.innerHTML = '';
+
+        let rendered = 0;
+        currentDrawerTests.forEach(t => {
+            const st = (t.status || 'UNKNOWN').toUpperCase();
+            const tid = t.id || '';
+            const mod = t.module || '';
+            const name = t.name || '';
+            const detail = t.detail || '';
+            const ss = t.screenshot || '';
+
+            let matchFilter = true;
+            if (currentDrawerFilter === 'PASSED') matchFilter = (st === 'PASSED');
+            else if (currentDrawerFilter === 'FAILED') matchFilter = (st === 'FAILED');
+            else if (currentDrawerFilter === 'BLOCKED') matchFilter = (st === 'BLOCKED' || st === 'SKIPPED');
+
+            const searchBlob = `${tid.toLowerCase()} ${mod.toLowerCase()} ${name.toLowerCase()} ${detail.toLowerCase()}`;
+            const matchQuery = !query || searchBlob.includes(query);
+
+            if (matchFilter && matchQuery) {
+                rendered++;
+                const tr = document.createElement('tr');
+
+                let badgeHtml = '';
+                if (st === 'PASSED') {
+                    badgeHtml = '<span class="rep-badge rep-badge-status-pass" style="background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid #059669;">PASSED</span>';
+                } else if (st === 'FAILED') {
+                    badgeHtml = '<span class="rep-badge rep-badge-status-fail" style="background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid #dc2626;">FAILED</span>';
+                } else {
+                    badgeHtml = '<span class="rep-badge rep-badge-env" style="background: rgba(245,158,11,0.2); color: #fbbf24; border: 1px solid #d97706;">SKIPPED</span>';
+                }
+
+                let detailColor = '#cbd5e1';
+                if (st === 'PASSED') detailColor = '#a7f3d0';
+                else if (st === 'FAILED') detailColor = '#fca5a5';
+                else if (st === 'BLOCKED' || st === 'SKIPPED') detailColor = '#fde68a';
+
+                let ssLink = '';
+                if (ss && ss !== 'None') {
+                    ssLink = `<div style="margin-top: 4px;"><a href="${ss}" target="_blank" style="color: #38bdf8; font-size: 11px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;"><span>📸</span> View Failure Screenshot</a></div>`;
+                }
+
+                tr.innerHTML = `
+                    <td><strong style="color: #38bdf8; font-family: monospace; font-size: 13px;">${tid}</strong></td>
+                    <td><span style="font-size: 12px; color: #94a3b8; font-weight: 600;">${mod}</span></td>
+                    <td><div style="font-weight: 600; color: #f8fafc; font-size: 13px; line-height: 1.35;">${name}</div></td>
+                    <td style="text-align: center;">${badgeHtml}</td>
+                    <td>
+                        <div style="color: ${detailColor}; font-size: 12px; line-height: 1.45;">${detail}</div>
+                        ${ssLink}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            }
+        });
+
+        if (rendered === 0) {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td colspan="5" style="text-align: center; padding: 36px; color: #94a3b8; font-size: 13px;">No test cases match filter "${currentDrawerFilter}" and search query "${query}".</td>`;
+            tbody.appendChild(tr);
+        }
+    }
+
+    function closeTestCasesDrawer() {
+        document.getElementById('testCasesDrawerOverlay').style.display = 'none';
+    }
+
+    function onDrawerOverlayClick(e) {
+        if (e.target.id === 'testCasesDrawerOverlay') {
+            closeTestCasesDrawer();
+        }
+    }
+
+    function exportDrawerCSV() {
+        if (!currentDrawerTests || currentDrawerTests.length === 0) return;
+        let csv = 'Test ID,Module,Test Scenario,Status,Observation
+';
+        currentDrawerTests.forEach(t => {
+            const id = (t.id || '').replace(/"/g, '""');
+            const mod = (t.module || '').replace(/"/g, '""');
+            const name = (t.name || '').replace(/"/g, '""');
+            const st = (t.status || '').replace(/"/g, '""');
+            const det = (t.detail || '').replace(/"/g, '""');
+            csv += `"${id}","${mod}","${name}","${st}","${det}"
+`;
+        });
+
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${currentDrawerReportId || 'report'}_test_cases.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    }
+
+
+</script>
 </body>
 </html>

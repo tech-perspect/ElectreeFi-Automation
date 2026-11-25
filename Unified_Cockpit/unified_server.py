@@ -31,6 +31,11 @@ if sys.platform == "win32":
     except Exception:
         pass
 
+# Add user local bin to PATH for Chrome and ChromeDriver on Linux
+user_local_bin = str(Path.home() / ".local" / "bin")
+if user_local_bin not in os.environ.get("PATH", ""):
+    os.environ["PATH"] = user_local_bin + os.pathsep + os.environ.get("PATH", "")
+
 # Setup Base Paths
 COCKPIT_DIR = Path(__file__).resolve().parent
 if COCKPIT_DIR.parent.name.lower() == "automation":
@@ -45,8 +50,23 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 # Dynamic resolution of Automation subsystems
-AUTOMATION_DIR = AUTOMATION_ROOT / "RobotFramework" if (AUTOMATION_ROOT / "RobotFramework").exists() else BASE_PROJECT_DIR / "automation"
-APPIUM_DIR = AUTOMATION_ROOT / "Appium" if (AUTOMATION_ROOT / "Appium").exists() else BASE_PROJECT_DIR / "appium"
+if (BASE_PROJECT_DIR / "tests").exists():
+    AUTOMATION_DIR = BASE_PROJECT_DIR
+elif (AUTOMATION_ROOT / "RobotFramework").exists():
+    AUTOMATION_DIR = AUTOMATION_ROOT / "RobotFramework"
+elif (BASE_PROJECT_DIR / "automation").exists():
+    AUTOMATION_DIR = BASE_PROJECT_DIR / "automation"
+else:
+    AUTOMATION_DIR = BASE_PROJECT_DIR
+
+if (BASE_PROJECT_DIR / "Appium").exists():
+    APPIUM_DIR = BASE_PROJECT_DIR / "Appium"
+elif (AUTOMATION_ROOT / "Appium").exists():
+    APPIUM_DIR = AUTOMATION_ROOT / "Appium"
+elif (BASE_PROJECT_DIR / "appium").exists():
+    APPIUM_DIR = BASE_PROJECT_DIR / "appium"
+else:
+    APPIUM_DIR = BASE_PROJECT_DIR / "Appium"
 BUGS_DIR = BASE_PROJECT_DIR / "Bugs"
 AUTOMATION_RUNNER_DIR = BASE_PROJECT_DIR / "Extra" / "Legacy_Runners" / "automation-runner"
 
@@ -387,8 +407,23 @@ def api_bug_file(bug_id, name):
 # ==============================================================================
 # 2. WEB AUTOMATION (ROBOT FRAMEWORK / CMS)
 # ==============================================================================
-VENV_ROBOT = str(AUTOMATION_DIR / "venv" / "Scripts" / "robot.exe")
-VENV_PYTHON = str(AUTOMATION_DIR / "venv" / "Scripts" / "python.exe")
+def _find_bin(name):
+    sub = "Scripts" if sys.platform == "win32" else "bin"
+    ext = ".exe" if sys.platform == "win32" else ""
+    for base in [AUTOMATION_DIR, BASE_PROJECT_DIR, COCKPIT_DIR.parent]:
+        cand = base / "venv" / sub / f"{name}{ext}"
+        if cand.exists():
+            return str(cand)
+    cand = Path(sys.prefix) / sub / f"{name}{ext}"
+    if cand.exists():
+        return str(cand)
+    found = shutil.which(name)
+    if found:
+        return found
+    return f"{name}{ext}"
+
+VENV_ROBOT = _find_bin("robot")
+VENV_PYTHON = _find_bin("python")
 TESTS_DIR = str(AUTOMATION_DIR / "tests")
 RESULTS_DIR = str(AUTOMATION_DIR / "results")
 GENERATE_REPORT_SCRIPT = str(AUTOMATION_DIR / "generate_report.py")
@@ -604,8 +639,8 @@ def api_web_run():
             return jsonify({"success": False, "message": "A web execution is already in progress."}), 400
 
     data = request.get_json() or {}
-    selected_tests = data.get("tests", [])
-    selected_suites = data.get("suites", [])
+    selected_tests = data.get("tests", []) or data.get("selected_tests", [])
+    selected_suites = data.get("suites", []) or data.get("selected_suites", [])
     headless = data.get("headless", True)
     browser = data.get("browser", "chrome")
     env = data.get("env", "Staging")
@@ -613,15 +648,20 @@ def api_web_run():
     client_raw = data.get("client", "chargein").strip().lower()
     client = "chargein" if client_raw in ["chargein", "mahindra", "mm", "m&m"] else ("vida" if client_raw in ["vida", "hero"] else ("electreefi" if client_raw == "electreefi" else client_raw))
 
+    # Check if a graphical display exists
+    has_display = sys.platform == "win32" or bool(os.environ.get("DISPLAY"))
+    if not has_display:
+        headless = True
+
     # Google reCAPTCHA visibility handling
     captcha_notice = ""
     if client in ["chargein", "vida"]:
-        # reCAPTCHA is active. Ensure Chrome is visible so the user can manually click the checkbox.
-        if headless:
-            headless = False
-            captcha_notice = f"🖥️ [CHROME VISIBLE] Client '{client.upper()}' has Google reCAPTCHA integrated. Visible Chrome window launched so you can click the reCAPTCHA checkbox.\n"
-        else:
+        if has_display and not headless:
             captcha_notice = f"🖥️ [CHROME VISIBLE] Interactive Chrome Window active for '{client.upper()}' Google reCAPTCHA verification.\n"
+        elif not has_display:
+            captcha_notice = f"⚙️ [HEADLESS SERVER] Headless Chrome active on Linux server for '{client.upper()}'.\n"
+        else:
+            captcha_notice = f"⚙️ [HEADLESS CHROME] Headless Chrome active for '{client.upper()}'.\n"
     elif client == "electreefi":
         captcha_notice = "⚡ [ELECTREEFI CMS] No Google reCAPTCHA integrated. Automated direct login enabled.\n"
 
@@ -739,12 +779,16 @@ def api_web_stop():
     with web_state_lock:
         if web_current_proc:
             try:
-                subprocess.run(["taskkill", "/F", "/T", "/PID", str(web_current_proc.pid)], capture_output=True)
+                if sys.platform == "win32":
+                    subprocess.run(["taskkill", "/F", "/T", "/PID", str(web_current_proc.pid)], capture_output=True)
                 web_current_proc.terminate()
             except Exception as e:
                 print(f"Error terminating web proc: {e}")
         try:
-            subprocess.run(["taskkill", "/F", "/IM", "chromedriver.exe"], capture_output=True)
+            if sys.platform == "win32":
+                subprocess.run(["taskkill", "/F", "/IM", "chromedriver.exe"], capture_output=True)
+            else:
+                subprocess.run(["pkill", "-f", "chromedriver"], capture_output=True)
         except Exception:
             pass
         web_execution_state["is_running"] = False
@@ -1005,12 +1049,16 @@ def api_evuat_stop():
     with evuat_state_lock:
         if evuat_current_proc:
             try:
-                subprocess.run(["taskkill", "/F", "/T", "/PID", str(evuat_current_proc.pid)], capture_output=True)
+                if sys.platform == "win32":
+                    subprocess.run(["taskkill", "/F", "/T", "/PID", str(evuat_current_proc.pid)], capture_output=True)
                 evuat_current_proc.terminate()
             except Exception as e:
                 print(f"Error terminating evuat proc: {e}")
         try:
-            subprocess.run(["taskkill", "/F", "/IM", "chromedriver.exe"], capture_output=True)
+            if sys.platform == "win32":
+                subprocess.run(["taskkill", "/F", "/IM", "chromedriver.exe"], capture_output=True)
+            else:
+                subprocess.run(["pkill", "-f", "chromedriver"], capture_output=True)
         except Exception:
             pass
         evuat_execution_state["is_running"] = False
@@ -1994,6 +2042,23 @@ def view_reports_hub():
 def api_get_reports():
     return jsonify(load_reports_registry())
 
+COCKPIT_DATA_DIR = Path(__file__).resolve().parent / "data"
+
+@app.route("/api/reports/<report_id>/tests")
+def api_get_report_tests(report_id):
+    rid = str(report_id).lower().replace("-", "_")
+    f = COCKPIT_DATA_DIR / f"{rid}_tests.json"
+    if not f.exists():
+        import re
+        m = re.search(r"rep_\d+", rid)
+        if m:
+            f = COCKPIT_DATA_DIR / f"{m.group(0)}_tests.json"
+    if not f.exists() and "chargein" in rid:
+        f = COCKPIT_DATA_DIR / "chargein_phase3_tests.json"
+    if f.exists():
+        return f.read_text(encoding="utf-8"), 200, {"Content-Type": "application/json"}
+    return jsonify([])
+
 @app.route("/reports/executive")
 def serve_web_executive_report():
     client = request.args.get("client", "chargein")
@@ -2387,11 +2452,12 @@ if __name__ == "__main__":
 
     preferred_port = int(os.environ.get("RUNNER_PORT", 5050))
     port = find_open_port(preferred_port)
+    host = os.environ.get("RUNNER_HOST", "0.0.0.0")
     print("\n" + "=" * 65)
     print("  ⚡ ELECTREEFI UNIFIED TEST COCKPIT v3.0 (AUTONOMOUS ORCHESTRATOR)")
-    print(f"  🌐 Local Access URL: http://127.0.0.1:{port}")
+    print(f"  🌐 Network Access URL: http://192.168.1.20:{port}")
+    print(f"  🌐 Local Access URL:   http://127.0.0.1:{port}")
     print(f"  📱 Architecture:     Web (Robot) • Mobile (Appium) • E2E Workflows")
     print(f"  🐞 Defect Tracker:   Connected to SharePoint (List: Portal-Issues-V2)")
     print("=" * 65 + "\n")
-    host = os.environ.get("RUNNER_HOST", "127.0.0.1")
     app.run(host=host, port=port, debug=False, threaded=True)

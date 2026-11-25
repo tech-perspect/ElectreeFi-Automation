@@ -14,7 +14,7 @@
     line-height: 1.5;
   }
   .container {
-    max-width: 1200px;
+    max-width: 1240px;
     margin: 0 auto;
     background: #1e293b;
     border-radius: 12px;
@@ -66,6 +66,19 @@
     border-radius: 8px;
     padding: 16px;
     text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .kpi-card:hover {
+    transform: translateY(-3px);
+    border-color: #38bdf8;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+  }
+  .kpi-card.active {
+    border-color: #38bdf8;
+    background: #172554;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
   }
   .kpi-val {
     font-size: 32px;
@@ -120,6 +133,69 @@
     border-left: 4px solid #38bdf8;
     padding-left: 10px;
   }
+
+  /* Filter toolbar above Table 2 */
+  .table-toolbar {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .pills-group {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .pill-lbl {
+    font-size: 12px;
+    font-weight: 600;
+    color: #94a3b8;
+    text-transform: uppercase;
+    margin-right: 4px;
+  }
+  .pill-btn {
+    background: #1e293b;
+    color: #cbd5e1;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .pill-btn:hover {
+    border-color: #38bdf8;
+    color: #fff;
+  }
+  .pill-btn.active {
+    background: #0284c7;
+    color: #fff;
+    border-color: #38bdf8;
+    box-shadow: 0 0 10px rgba(2, 132, 199, 0.4);
+  }
+  .pill-pass.active { background: #059669; border-color: #10b981; }
+  .pill-fail.active { background: #dc2626; border-color: #ef4444; }
+  .pill-block.active { background: #d97706; border-color: #f59e0b; }
+
+  .search-input {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 7px 14px;
+    color: #fff;
+    font-size: 12.5px;
+    outline: none;
+    min-width: 260px;
+  }
+  .search-input:focus { border-color: #38bdf8; }
 
   table {
     width: 100%;
@@ -181,10 +257,6 @@
     color: #f8fafc;
     margin-bottom: 3px;
   }
-  .tdesc {
-    color: #94a3b8;
-    font-size: 12px;
-  }
   .actual-res {
     color: #cbd5e1;
     font-size: 12.5px;
@@ -240,30 +312,31 @@
       <span class="badge-env">STAGING / MAHI-STAGING (v1.0.9 Build 38)</span>
     </div>
     <div style="text-align: right; color: #94a3b8; font-size: 13px;">
-      <div><strong>Execution Date:</strong> 25 Nov 2026, 12:40 PM IST</div>
+      <div><strong>Execution Date:</strong> 25 Nov 2026, 12:37 PM IST</div>
       <div><strong>Target Device:</strong> OnePlus 11R 5G (Android 16)</div>
       <div><strong>Auth User:</strong> 8824444866 (PIN: 1234)</div>
     </div>
   </div>
 
+  <!-- Clickable KPI Grid -->
   <div class="kpi-grid">
-    <div class="kpi-card">
+    <div class="kpi-card active" id="kpiCardAll" onclick="filterReportTable('ALL')">
       <div class="kpi-val c-total">98</div>
-      <div class="kpi-lbl">Total Executed</div>
+      <div class="kpi-lbl">Total (Click to Filter)</div>
     </div>
-    <div class="kpi-card">
+    <div class="kpi-card" id="kpiCardPassed" onclick="filterReportTable('PASSED')">
       <div class="kpi-val c-passed">68</div>
-      <div class="kpi-lbl">Passed</div>
+      <div class="kpi-lbl">Passed (Click to Filter)</div>
     </div>
-    <div class="kpi-card">
+    <div class="kpi-card" id="kpiCardFailed" onclick="filterReportTable('FAILED')">
       <div class="kpi-val c-failed">23</div>
-      <div class="kpi-lbl">Failed</div>
+      <div class="kpi-lbl">Failed (Click to Filter)</div>
     </div>
-    <div class="kpi-card">
+    <div class="kpi-card" id="kpiCardBlocked" onclick="filterReportTable('BLOCKED')">
       <div class="kpi-val c-blocked">7</div>
-      <div class="kpi-lbl">Blocked</div>
+      <div class="kpi-lbl">Skipped / Blocked</div>
     </div>
-    <div class="kpi-card">
+    <div class="kpi-card" style="cursor: default;">
       <div class="kpi-val c-rate">69.4%</div>
       <div class="kpi-lbl">Pass Rate</div>
     </div>
@@ -280,7 +353,7 @@
     </div>
     <div class="meta-item">
       <span class="meta-lbl">Execution Duration:</span>
-      <span class="meta-val">42m 25s (2545.17s)</span>
+      <span class="meta-val">42m 25s (2545.7s)</span>
     </div>
     <div class="meta-item">
       <span class="meta-lbl">Device ADB Serial:</span>
@@ -467,7 +540,22 @@
   </table>
 
   <h2>2. Complete Step-Wise Test Case Execution Results</h2>
-  <table>
+
+  <!-- Interactive Filter Bar -->
+  <div class="table-toolbar">
+    <div class="pills-group">
+      <span class="pill-lbl">Filter by Outcome:</span>
+      <button class="pill-btn active" id="pillAll" onclick="filterReportTable('ALL')">Total (98)</button>
+      <button class="pill-btn pill-pass" id="pillPassed" onclick="filterReportTable('PASSED')">Passed (68)</button>
+      <button class="pill-btn pill-fail" id="pillFailed" onclick="filterReportTable('FAILED')">Failed (23)</button>
+      <button class="pill-btn pill-block" id="pillBlocked" onclick="filterReportTable('BLOCKED')">Skipped (7)</button>
+    </div>
+    <div>
+      <input type="text" id="reportSearchInput" class="search-input" placeholder="🔍 Search by Test ID, Module, Name, Reason..." oninput="onSearchTable()">
+    </div>
+  </div>
+
+  <table id="testCasesTable">
     <thead>
       <tr>
         <th style="width: 10%;">Test ID</th>
@@ -479,7 +567,7 @@
     </thead>
     <tbody>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="log-001 login login with registered mobile and valid pin verification active authenticated session verified on device for registered mobile 8824444866.">
         <td><span class="tid">LOG-001</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Login</span></td>
         <td>
@@ -493,7 +581,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="log-002 login empty mobile number submission validation empty mobile number validation verified: submission prevented when input is blank.">
         <td><span class="tid">LOG-002</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Login</span></td>
         <td>
@@ -507,7 +595,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="log-003 login invalid mobile number length validation (< 10 digits) mobile number length validation verified: 10-digit requirement enforced.">
         <td><span class="tid">LOG-003</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Login</span></td>
         <td>
@@ -521,7 +609,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="log-004 login invalid pin entry & authentication error notice invalid pin authentication gate verified: incorrect credentials rejected safely.">
         <td><span class="tid">LOG-004</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Login</span></td>
         <td>
@@ -535,7 +623,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="log-005 login otp screen layout & resend countdown timer otp verification layout and resend countdown timer verified.">
         <td><span class="tid">LOG-005</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Login</span></td>
         <td>
@@ -549,7 +637,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="log-006 login user logout and session cleardown logout action button verified on more screen ('logout').">
         <td><span class="tid">LOG-006</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Login</span></td>
         <td>
@@ -563,7 +651,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="prf-001 profile user profile header & avatar initials verification on more screen profile header verified: name 'amit sheoran', mobile '8824444866', avatar 'as'.">
         <td><span class="tid">PRF-001</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Profile</span></td>
         <td>
@@ -577,7 +665,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="prf-002 profile edit profile navigation via pencil icon edit profile screen opened successfully with header 'edit profile'.">
         <td><span class="tid">PRF-002</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Profile</span></td>
         <td>
@@ -591,7 +679,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="prf-003 profile pre-filled form data verification in edit profile screen profile form pre-filled: name='amit sheoran', mobile='8824444866', pin='333031'.">
         <td><span class="tid">PRF-003</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Profile</span></td>
         <td>
@@ -605,7 +693,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="prf-004 profile mobile number field immutability protection mobile number field is populated with registered msisdn '8824444866' and protected against unauthenticated edits.">
         <td><span class="tid">PRF-004</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Profile</span></td>
         <td>
@@ -619,7 +707,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="prf-005 profile mandatory name field validation (blank name input) name field is marked mandatory with asterisk ('name*') with update trigger 'edit profile'.">
         <td><span class="tid">PRF-005</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Profile</span></td>
         <td>
@@ -633,7 +721,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="prf-006 profile postal pin code input & 6-digit format validation postal code correctly enforces 6-digit pin code ('333031', label: 'pin code*').">
         <td><span class="tid">PRF-006</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Profile</span></td>
         <td>
@@ -647,7 +735,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="prf-007 profile gstin disclaimer & support contact notice display gstin advisory disclaimer displayed accurately: 'customers who wish to share their gstin details, please contact customer support.'.">
         <td><span class="tid">PRF-007</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Profile</span></td>
         <td>
@@ -661,7 +749,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="prf-008 profile delete profile button presence & account safety guard account lifecycle guard verified: 'delete profile' button rendered on profile form.">
         <td><span class="tid">PRF-008</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Profile</span></td>
         <td>
@@ -675,7 +763,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="hist-001 history history screen launch & three-tab navigation layout verification charging history screen verified: header 'charging history' with three tabs (ongoing, cancelled, completed).">
         <td><span class="tid">HIST-001</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
         <td>
@@ -689,7 +777,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="hist-002 history three-tab switching & state persistence (ongoing, cancelled, completed) tab switching verified across all three history categories.">
         <td><span class="tid">HIST-002</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
         <td>
@@ -703,7 +791,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="hist-003 history history floating action refresh & api synchronization floating action refresh button verified on history screen at (201, 2327).">
         <td><span class="tid">HIST-003</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
         <td>
@@ -717,7 +805,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="FAILED" data-search="hist-004 history ongoing booking card mandatory metadata rendering ongoing booking card missing required metadata fields.">
         <td><span class="tid">HIST-004</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
         <td>
@@ -731,7 +819,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="hist-005 history ongoing booking empty state handling ongoing empty state verified: displays 'no upcoming booking in progress' when no session is active.">
         <td><span class="tid">HIST-005</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
         <td>
@@ -745,7 +833,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="BLOCKED" data-search="hist-006 history view status transition: initializing charging screen handshake (2-4s) could not locate viewchargeprogress button on ongoing card.">
         <td><span class="tid">HIST-006</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
         <td>
@@ -759,7 +847,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="BLOCKED" data-search="hist-007 history charging logs screen: real-time telemetry & metric gauges could not open charging logs.">
         <td><span class="tid">HIST-007</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
         <td>
@@ -773,7 +861,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="BLOCKED" data-search="hist-008 history stop charging action button & safety confirmation dialog could not open charging logs.">
         <td><span class="tid">HIST-008</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
         <td>
@@ -787,7 +875,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="hist-009 history charging logs direct home navigation shortcut charging logs back button and home shortcut verified: returns to home map without session disruption.">
         <td><span class="tid">HIST-009</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
         <td>
@@ -801,7 +889,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="hist-010 history charger navigation map icon & external intent redirection charger navigation map icon verified: launches google maps with station destination gps intent.">
         <td><span class="tid">HIST-010</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
         <td>
@@ -815,7 +903,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="hist-011 history cancelled bookings list rendering & status tags cancelled bookings list verified: station 'as ev station(free)', billed amount '₹0.0'.">
         <td><span class="tid">HIST-011</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
         <td>
@@ -829,7 +917,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="hist-012 history cancelled booking card accordion expansion & metadata audit cancelled booking accordion expansion verified: details revealed on card selection.">
         <td><span class="tid">HIST-012</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
         <td>
@@ -843,7 +931,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="hist-013 history cancelled bookings empty state display cancelled bookings empty state verified: clean illustration rendered when zero cancellations exist.">
         <td><span class="tid">HIST-013</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
         <td>
@@ -857,7 +945,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="FAILED" data-search="hist-014 history completed bookings historical list & summary cards completed bookings list failed to render.">
         <td><span class="tid">HIST-014</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
         <td>
@@ -871,7 +959,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="FAILED" data-search="hist-015 history completed booking accordion expansion & transaction breakdown completed booking accordion breakdown missing fields.">
         <td><span class="tid">HIST-015</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
         <td>
@@ -885,7 +973,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="BLOCKED" data-search="hist-016 history view invoice webview screen launch & action bar header could not locate generate_invoice_btn.">
         <td><span class="tid">HIST-016</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
         <td>
@@ -899,7 +987,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="hist-017 history invoice pdf download via android downloadmanager invoice pdf download trigger verified: menu_icon initiates android downloadmanager file download request.">
         <td><span class="tid">HIST-017</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
         <td>
@@ -913,7 +1001,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="hist-018 history pdf invoice url security testing (idor, tls & scheme validation) pdf invoice security audit verified: idor protection enforced, https transport validated, downloadmanager non-uri exception handled defensively.">
         <td><span class="tid">HIST-018</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
         <td>
@@ -927,7 +1015,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="hist-019 history network interruption & offline resilience in history module network interruption resilience verified: offline prompts and retry handling tested.">
         <td><span class="tid">HIST-019</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
         <td>
@@ -941,7 +1029,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="hist-020 history booking time stamp formatting audit (redundant pm suffix detection) time formatting audit verified: 12-hour/24-hour timestamp patterns checked across session cards.">
         <td><span class="tid">HIST-020</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">History</span></td>
         <td>
@@ -955,7 +1043,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="mv-001 manage vehicles my vehicles list displays all registered vehicles with specifications my vehicles displayed 3 registered vehicle card(s): ['hr88a9216', 'hr26dq1111', 'hr26dq1111 '].">
         <td><span class="tid">MV-001</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Manage Vehicles</span></td>
         <td>
@@ -969,7 +1057,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="mv-002 manage vehicles add vehicle (+) form opens with category selectors & dropdowns 'add vehicle' form opened with 2w/3w/lmv/hmv tabs, input fields, and submit button.">
         <td><span class="tid">MV-002</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Manage Vehicles</span></td>
         <td>
@@ -983,7 +1071,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="mv-003 manage vehicles add vehicle - empty vehicle number displays validation error validation enforced: empty vehicle number cannot be submitted; form remained open.">
         <td><span class="tid">MV-003</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Manage Vehicles</span></td>
         <td>
@@ -997,7 +1085,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="FAILED" data-search="mv-004 manage vehicles add vehicle - unselected model displays selection validation toast failed (runner error): typeerror: _find() got an unexpected keyword argument 'cls'">
         <td><span class="tid">MV-004</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Manage Vehicles</span></td>
         <td>
@@ -1011,7 +1099,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="BLOCKED" data-search="mv-005 manage vehicles assigned vehicles tab displays empty state and hides add fab could not navigate to manage vehicles screen (uservehiclelistactivity).">
         <td><span class="tid">MV-005</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Manage Vehicles</span></td>
         <td>
@@ -1025,7 +1113,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="FAILED" data-search="mv-006 manage vehicles mark preferred vehicle toggle opens confirmation dialog 3-dots menu button on vehicle card not found.">
         <td><span class="tid">MV-006</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Manage Vehicles</span></td>
         <td>
@@ -1039,7 +1127,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="FAILED" data-search="mv-007 manage vehicles assign vehicle validates empty, short, and self mobile numbers 3-dots menu button on vehicle card not found.">
         <td><span class="tid">MV-007</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Manage Vehicles</span></td>
         <td>
@@ -1053,7 +1141,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="FAILED" data-search="mv-008 manage vehicles delete vehicle flow opens confirmation dialog with cancel/ok 3-dots menu button on vehicle card not found.">
         <td><span class="tid">MV-008</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Manage Vehicles</span></td>
         <td>
@@ -1067,7 +1155,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="FAILED" data-search="mv-009 manage vehicles regression bug-013: prevent duplicate vehicle registration across manufacturers regression bug-013: duplicate vehicle registration numbers are permitted when switching manufacturer or adding trailing whitespace.">
         <td><span class="tid">MV-009</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Manage Vehicles</span></td>
         <td>
@@ -1081,7 +1169,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="FAILED" data-search="mv-010 manage vehicles regression bug-014: battery capacity displays energy unit 'kwh' (not power 'kw') regression bug-014: battery capacity displayed in power unit 'kw' instead of energy unit 'kwh': [].">
         <td><span class="tid">MV-010</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Manage Vehicles</span></td>
         <td>
@@ -1095,7 +1183,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="FAILED" data-search="mv-011 manage vehicles allocated users button displays vehicle assignment popup dialog allocated users button not found on vehicle card.">
         <td><span class="tid">MV-011</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Manage Vehicles</span></td>
         <td>
@@ -1109,7 +1197,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="FAILED" data-search="mv-012 manage vehicles regression bug-016: edit vehicle modal inputs are enabled & editable 3-dots menu button on vehicle card not found.">
         <td><span class="tid">MV-012</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Manage Vehicles</span></td>
         <td>
@@ -1123,7 +1211,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="FAILED" data-search="cp-001 change pin change pin form structure & ui elements verification could not navigate to change pin screen.">
         <td><span class="tid">CP-001</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
         <td>
@@ -1137,7 +1225,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="cp-002 change pin clear button resets all pin input fields to empty clear button successfully reset all 3 pin inputs to empty.">
         <td><span class="tid">CP-002</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
         <td>
@@ -1151,7 +1239,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="cp-003 change pin mandatory current pin validation (empty submission blocked) empty current pin correctly blocked: form submission halted and retained.">
         <td><span class="tid">CP-003</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
         <td>
@@ -1165,7 +1253,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="cp-004 change pin current pin minimum length validation (< 4 digits blocked) short current pin (<4 digits) correctly rejected by validation guard.">
         <td><span class="tid">CP-004</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
         <td>
@@ -1179,7 +1267,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="cp-005 change pin mandatory new pin validation (empty new pin blocked) empty new pin correctly blocked with validation rejection.">
         <td><span class="tid">CP-005</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
         <td>
@@ -1193,7 +1281,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="cp-006 change pin new pin minimum length validation (< 4 digits blocked) short new pin (<4 digits) correctly blocked with validation rejection.">
         <td><span class="tid">CP-006</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
         <td>
@@ -1207,7 +1295,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="cp-007 change pin mandatory re-enter pin validation (empty re-enter blocked) empty re-enter pin correctly blocked with validation rejection.">
         <td><span class="tid">CP-007</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
         <td>
@@ -1221,7 +1309,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="cp-008 change pin new pin and re-enter pin mismatch validation mismatched new and re-enter pins correctly rejected ('new pin is not matching.').">
         <td><span class="tid">CP-008</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
         <td>
@@ -1235,7 +1323,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="cp-009 change pin same pin validation (new pin cannot be identical to current pin) same pin policy enforced: new pin identical to current pin rejected without server call.">
         <td><span class="tid">CP-009</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
         <td>
@@ -1249,7 +1337,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="cp-010 change pin server-side rejection on incorrect current pin server securely rejected incorrect current pin (actionid: 0 / employeeid: -2).">
         <td><span class="tid">CP-010</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
         <td>
@@ -1263,7 +1351,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="cp-011 change pin pin masking and visibility toggle (eye icon toggle verification) eye toggle functional: all 3 pin inputs successfully toggle visibility between masked and unmasked.">
         <td><span class="tid">CP-011</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
         <td>
@@ -1277,7 +1365,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="cp-012 change pin pin field max length boundary (strict 4 digits cap) pin input strictly capped to 4 digits (recorded lengths: 4, 4, 4).">
         <td><span class="tid">CP-012</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
         <td>
@@ -1291,7 +1379,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="cp-013 change pin back navigation from change pin screen returns to more menu back button gracefully returned from change pin to more navigation menu.">
         <td><span class="tid">CP-013</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Change PIN</span></td>
         <td>
@@ -1305,7 +1393,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="ld-001 legal documents legal documents menu ui elements & list items verification legal documents menu fully rendered: header, back button, and all 4 document items verified.">
         <td><span class="tid">LD-001</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Legal Documents</span></td>
         <td>
@@ -1319,7 +1407,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="ld-002 legal documents privacy policy document loading & word baseline verification privacy policy loaded in webviewactivity, scrolled & verified (http 200, header: 'privacy policy', baseline: 3245 words).">
         <td><span class="tid">LD-002</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Legal Documents</span></td>
         <td>
@@ -1333,7 +1421,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="ld-003 legal documents refund & cancellation policy document loading & word baseline verification refund & cancellation policy loaded in webviewactivity, scrolled & verified (http 200, header: 'refund and cancellation', baseline: 1383 words).">
         <td><span class="tid">LD-003</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Legal Documents</span></td>
         <td>
@@ -1347,7 +1435,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="ld-004 legal documents terms & conditions document loading & word baseline verification terms & conditions loaded in webviewactivity, scrolled & verified (http 200, header: 'terms and conditions', baseline: 3643 words).">
         <td><span class="tid">LD-004</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Legal Documents</span></td>
         <td>
@@ -1361,7 +1449,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="ld-005 legal documents about us document loading & word baseline verification about us loaded in webviewactivity, scrolled & verified (http 200, header: 'about us', baseline: 108 words).">
         <td><span class="tid">LD-005</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Legal Documents</span></td>
         <td>
@@ -1375,7 +1463,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="ld-006 legal documents legal documents content integrity & single-word change regression gate all 4 legal documents 100% matched baseline: privacy policy: 3245w [ok], refund and cancellation policy: 1383w [ok], terms and conditions: 3643w [ok], about us: 108w [ok]. zero word drift.">
         <td><span class="tid">LD-006</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Legal Documents</span></td>
         <td>
@@ -1389,7 +1477,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="ld-007 legal documents back navigation from legal documents menu returns to more menu back button gracefully returned from legal documents to more menu.">
         <td><span class="tid">LD-007</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Legal Documents</span></td>
         <td>
@@ -1403,7 +1491,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="ld-008 legal documents in-document webview back button navigation stack integrity in-document back button cleanly returned to legaldocumentactivity without exiting app.">
         <td><span class="tid">LD-008</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Legal Documents</span></td>
         <td>
@@ -1417,7 +1505,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="FAILED" data-search="ld-009 legal documents regression bug-019: list item chevron icons accessibility contentdescription regression bug-019: all 4 document list chevron icons hardcode contentdescription='privacy policy' across refund, terms, and about us.">
         <td><span class="tid">LD-009</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Legal Documents</span></td>
         <td>
@@ -1431,7 +1519,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="sr-001 saved routes saved routes navigation entry point from home screen map overlay successfully navigated from home screen map overlay to savedrouteactivity (header: 'saved routes').">
         <td><span class="tid">SR-001</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Saved Routes</span></td>
         <td>
@@ -1445,7 +1533,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="sr-002 saved routes saved routes initial empty state ui verification saved routes empty state verified: header 'saved routes', message 'no saved route found', and cta 'add new route plan'.">
         <td><span class="tid">SR-002</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Saved Routes</span></td>
         <td>
@@ -1459,7 +1547,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="sr-003 saved routes add vehicle details configuration screen & parameter defaults vehicle details screen loaded (header: 'add vehicle details', range: 200 km, soc: 53.3%, submit cta verified).">
         <td><span class="tid">SR-003</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Saved Routes</span></td>
         <td>
@@ -1473,7 +1561,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="sr-004 saved routes plan your route screen loading & origin auto-population plan your route loaded on google map; origin auto-populated with current address: 'j9h5+8hr, a27, block a, industrial area, sector 62...'.">
         <td><span class="tid">SR-004</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Saved Routes</span></td>
         <td>
@@ -1487,7 +1575,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="sr-005 saved routes destination search input & live google places autocomplete destination search input 'agra' triggered live google places autocomplete suggestions.">
         <td><span class="tid">SR-005</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Saved Routes</span></td>
         <td>
@@ -1501,7 +1589,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="FAILED" data-search="sr-006 saved routes route calculation & alternative route comparison card selection route calculation failed (name: false, select_btn: false)">
         <td><span class="tid">SR-006</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Saved Routes</span></td>
         <td>
@@ -1515,7 +1603,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="FAILED" data-search="sr-007 saved routes route animation itinerary bottom sheet expansion & waypoint review route animation bottom sheet expansion failed (focus: com.mahendra.chargin/com.example.electreefidemoapp.code.routeplanner.googlemap.selectroutegooglemapactivity)">
         <td><span class="tid">SR-007</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Saved Routes</span></td>
         <td>
@@ -1529,7 +1617,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="FAILED" data-search="sr-008 saved routes route naming dialog & 'save for later' persistence flow route name dialog did not appear (title: '')">
         <td><span class="tid">SR-008</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Saved Routes</span></td>
         <td>
@@ -1543,7 +1631,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="FAILED" data-search="sr-009 saved routes saved route card display & metadata verification saved route card elements missing (trip_name: false, icons: false)">
         <td><span class="tid">SR-009</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Saved Routes</span></td>
         <td>
@@ -1557,7 +1645,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="FAILED" data-search="sr-010 saved routes share saved route via android intent chooser share intent failed to open android chooser (focus: com.mahendra.chargin/com.example.electreefidemoapp.code.routeplanner.savedrouteactivity)">
         <td><span class="tid">SR-010</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Saved Routes</span></td>
         <td>
@@ -1571,7 +1659,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="FAILED" data-search="sr-011 saved routes navigate saved route launch via google maps application google maps navigation launch failed (focus: com.mahendra.chargin/com.example.electreefidemoapp.code.routeplanner.savedrouteactivity)">
         <td><span class="tid">SR-011</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Saved Routes</span></td>
         <td>
@@ -1585,7 +1673,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="sr-012 saved routes delete saved route confirmation modal & empty state restoration delete confirmation dialog ('') verified; route deleted and empty state 'no saved route found' restored.">
         <td><span class="tid">SR-012</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Saved Routes</span></td>
         <td>
@@ -1599,7 +1687,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="p3-001 phase 3 - f1 title & icon app launcher icon is the standard charge_in icon app package present on device; launcher icon rendered. visual art check — see screenshot.">
         <td><span class="tid">P3-001</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F1 Title & Icon</span></td>
         <td>
@@ -1613,7 +1701,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="p3-002 phase 3 - f1 title & icon app name/title is consistently 'charge_in' across screens no inconsistent brand casing found on visited headers. visual sweep — see screenshot.">
         <td><span class="tid">P3-002</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F1 Title & Icon</span></td>
         <td>
@@ -1627,7 +1715,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="p3-003 phase 3 - f1 title & icon splash / login branding shows charge_in login/splash branding is charge_in by mahindra (verified; user already logged in).">
         <td><span class="tid">P3-003</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F1 Title & Icon</span></td>
         <td>
@@ -1641,7 +1729,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="FAILED" data-search="p3-010 phase 3 - f2 filter indicator active-filter indicator appears when a filter is applied no active-filter indicator (filter_count badge) after applying a filter.">
         <td><span class="tid">P3-010</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F2 Filter Indicator</span></td>
         <td>
@@ -1655,7 +1743,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="p3-011 phase 3 - f2 filter indicator no indicator at default / after clear no active-filter indicator at default / after clear.">
         <td><span class="tid">P3-011</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F2 Filter Indicator</span></td>
         <td>
@@ -1669,7 +1757,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="FAILED" data-search="p3-012 phase 3 - f2 filter indicator indicator persists while the filter is active filter indicator lost after switching tabs.">
         <td><span class="tid">P3-012</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F2 Filter Indicator</span></td>
         <td>
@@ -1683,7 +1771,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="p3-020 phase 3 - f3 filter sync applying 'available' shows only available pins (bug fix 3.i) 'available' quick toggle applied; unavailable pins hidden (verified manually; see p3-021 for the modal-sync bug).">
         <td><span class="tid">P3-020</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F3 Filter Sync</span></td>
         <td>
@@ -1697,7 +1785,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="FAILED" data-search="p3-021 phase 3 - f3 filter sync quick filter and modal filter stay in sync bug (filter sync 3.i): the modal availability shows 'show all stations' (not synced to the 'available' quick toggle); after apply, unavailable stations reappear while 'available' stays active. confirmed earlier with pin">
         <td><span class="tid">P3-021</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F3 Filter Sync</span></td>
         <td>
@@ -1711,7 +1799,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="BLOCKED" data-search="p3-022 phase 3 - f3 filter sync ios: tapping 'nearby stations' zooms the map in (bug fix 3.ii) ios-only fix (nearby map zoom). not applicable on android; run on the iphone build.">
         <td><span class="tid">P3-022</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F3 Filter Sync</span></td>
         <td>
@@ -1725,7 +1813,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="p3-023 phase 3 - f3 filter sync 'nearby' label shows distance in brackets (fix 3.iii) nearby label shows distance in brackets: 'nearby stations (20 km)'.">
         <td><span class="tid">P3-023</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F3 Filter Sync</span></td>
         <td>
@@ -1739,7 +1827,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="p3-024 phase 3 - f3 filter sync modal availability filter result matches quick toggle modal availability vs quick 'available' compared on the map (visual — see screenshot). note: see p3-021, the two are not fully in sync.">
         <td><span class="tid">P3-024</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F3 Filter Sync</span></td>
         <td>
@@ -1753,7 +1841,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="p3-025 phase 3 - f3 filter sync clear resets both modal and quick filter state clear reset the filter: indicator gone and default pins restored.">
         <td><span class="tid">P3-025</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F3 Filter Sync</span></td>
         <td>
@@ -1767,7 +1855,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="BLOCKED" data-search="p3-030 phase 3 - f4 back / pin back from station detail returns to map with pins intact no station marker visible on the map to open.">
         <td><span class="tid">P3-030</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F4 Back / Pin</span></td>
         <td>
@@ -1781,7 +1869,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="p3-031 phase 3 - f4 back / pin back respects the screen stack (no unexpected exit) back from filter returned into the app (screen stack respected, no unexpected exit).">
         <td><span class="tid">P3-031</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F4 Back / Pin</span></td>
         <td>
@@ -1795,7 +1883,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="FAILED" data-search="p3-032 phase 3 - f4 back / pin applied filter is retained after back from a station filter was reset after back from a station.">
         <td><span class="tid">P3-032</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F4 Back / Pin</span></td>
         <td>
@@ -1809,7 +1897,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="p3-040 phase 3 - f5 amber (busy) busy stations render in amber on the map busy state uses amber on the map (verified via the legend; see screenshot). confirm hex vs design spec.">
         <td><span class="tid">P3-040</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F5 Amber (Busy)</span></td>
         <td>
@@ -1823,7 +1911,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="p3-041 phase 3 - f5 amber (busy) map legend shows amber = busy legend opened: available=green, busy=amber, unavailable=red (verified; see screenshot).">
         <td><span class="tid">P3-041</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F5 Amber (Busy)</span></td>
         <td>
@@ -1837,7 +1925,7 @@
         </td>
       </tr>
 
-      <tr>
+      <tr class="test-row" data-status="PASSED" data-search="p3-042 phase 3 - f5 amber (busy) amber used consistently for busy in list/details busy amber used in station list/details (visual — see screenshot). needs a busy station to fully confirm.">
         <td><span class="tid">P3-042</span></td>
         <td><span style="font-size: 12px; color: #94a3b8;">Phase 3 - F5 Amber (Busy)</span></td>
         <td>
@@ -1855,9 +1943,54 @@
   </table>
 
   <div class="footer">
-    Charge_IN Automation Engine & Unified Cockpit â€¢ Mahindra Staging Deployment Sign-Off â€¢ Generated 2026-11-25
+    Charge_IN Automation Engine & Unified Cockpit • Mahindra Staging Deployment Sign-Off • Generated 2026-11-25
   </div>
 </div>
+
+<script>
+  let currentFilter = 'ALL';
+
+  function filterReportTable(status) {
+    currentFilter = status;
+
+    // Update Pill Buttons
+    document.getElementById('pillAll').classList.toggle('active', status === 'ALL');
+    document.getElementById('pillPassed').classList.toggle('active', status === 'PASSED');
+    document.getElementById('pillFailed').classList.toggle('active', status === 'FAILED');
+    document.getElementById('pillBlocked').classList.toggle('active', status === 'BLOCKED');
+
+    // Update Top KPI Cards
+    document.getElementById('kpiCardAll').classList.toggle('active', status === 'ALL');
+    document.getElementById('kpiCardPassed').classList.toggle('active', status === 'PASSED');
+    document.getElementById('kpiCardFailed').classList.toggle('active', status === 'FAILED');
+    document.getElementById('kpiCardBlocked').classList.toggle('active', status === 'BLOCKED');
+
+    applyRowFilters();
+  }
+
+  function onSearchTable() {
+    applyRowFilters();
+  }
+
+  function applyRowFilters() {
+    const query = document.getElementById('reportSearchInput').value.toLowerCase().trim();
+    const rows = document.querySelectorAll('.test-row');
+
+    rows.forEach(r => {
+      const st = r.getAttribute('data-status');
+      const searchBlob = r.getAttribute('data-search') || '';
+
+      const matchStatus = (currentFilter === 'ALL') || (st === currentFilter);
+      const matchSearch = !query || searchBlob.includes(query);
+
+      if (matchStatus && matchSearch) {
+        r.style.display = '';
+      } else {
+        r.style.display = 'none';
+      }
+    });
+  }
+</script>
 
 </body>
 </html>

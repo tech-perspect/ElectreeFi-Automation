@@ -2,15 +2,18 @@ import json
 import os
 from pathlib import Path
 
-PRIMARY_CONFIG_PATH = Path(r"D:\ElectreeFi\automation\test_env_config.json")
-BACKUP_CONFIG_PATH = Path(r"D:\ElectreeFi\automation\Unified_Cockpit\utils\test_env_config.json")
+_CURRENT_DIR = Path(__file__).resolve().parent
 
 def get_config_path():
-    if PRIMARY_CONFIG_PATH.exists():
-        return PRIMARY_CONFIG_PATH
-    if BACKUP_CONFIG_PATH.exists():
-        return BACKUP_CONFIG_PATH
-    return PRIMARY_CONFIG_PATH
+    for candidate in [
+        _CURRENT_DIR / "test_env_config.json",
+        _CURRENT_DIR / "utils" / "test_env_config.json",
+        _CURRENT_DIR.parent / "test_env_config.json",
+        Path(r"D:\ElectreeFi\automation\test_env_config.json")
+    ]:
+        if candidate.exists():
+            return candidate
+    return _CURRENT_DIR / "test_env_config.json"
 
 def load_env_config():
     p = get_config_path()
@@ -23,10 +26,9 @@ def load_env_config():
     return {"environments": {}, "mobile_apps": {}}
 
 def save_env_config(data):
+    p = get_config_path()
     try:
-        with open(PRIMARY_CONFIG_PATH, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2)
-        with open(BACKUP_CONFIG_PATH, "w", encoding="utf-8") as f:
+        with open(p, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
         return True, "Saved successfully"
     except Exception as e:

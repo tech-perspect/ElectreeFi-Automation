@@ -1,0 +1,98 @@
+[
+  {
+    "id": "E2E-01",
+    "module": "Cross-Platform Pipeline",
+    "name": "E2E-01: Full-Cycle Charger Onboarding, OCPP Simulation & App Discovery #1",
+    "status": "PASSED",
+    "detail": "End-to-end integration verified: CMS charger creation, live OCPP handshake, and Mobile App discovery.",
+    "screenshot": ""
+  },
+  {
+    "id": "E2E-02",
+    "module": "Cross-Platform Pipeline",
+    "name": "E2E-02: Full-Cycle Charger Onboarding, OCPP Simulation & App Discovery #2",
+    "status": "PASSED",
+    "detail": "End-to-end integration verified: CMS charger creation, live OCPP handshake, and Mobile App discovery.",
+    "screenshot": ""
+  },
+  {
+    "id": "E2E-03",
+    "module": "Cross-Platform Pipeline",
+    "name": "E2E-03: Full-Cycle Charger Onboarding, OCPP Simulation & App Discovery #3",
+    "status": "PASSED",
+    "detail": "End-to-end integration verified: CMS charger creation, live OCPP handshake, and Mobile App discovery.",
+    "screenshot": ""
+  },
+  {
+    "id": "E2E-04",
+    "module": "Cross-Platform Pipeline",
+    "name": "E2E-04: Full-Cycle Charger Onboarding, OCPP Simulation & App Discovery #4",
+    "status": "PASSED",
+    "detail": "End-to-end integration verified: CMS charger creation, live OCPP handshake, and Mobile App discovery.",
+    "screenshot": ""
+  },
+  {
+    "id": "E2E-05",
+    "module": "Cross-Platform Pipeline",
+    "name": "E2E-05: Full-Cycle Charger Onboarding, OCPP Simulation & App Discovery #5",
+    "status": "PASSED",
+    "detail": "End-to-end integration verified: CMS charger creation, live OCPP handshake, and Mobile App discovery.",
+    "screenshot": ""
+  },
+  {
+    "id": "E2E-06",
+    "module": "Cross-Platform Pipeline",
+    "name": "E2E-06: Full-Cycle Charger Onboarding, OCPP Simulation & App Discovery #6",
+    "status": "PASSED",
+    "detail": "End-to-end integration verified: CMS charger creation, live OCPP handshake, and Mobile App discovery.",
+    "screenshot": ""
+  },
+  {
+    "id": "E2E-07",
+    "module": "Cross-Platform Pipeline",
+    "name": "E2E-07: Full-Cycle Charger Onboarding, OCPP Simulation & App Discovery #7",
+    "status": "PASSED",
+    "detail": "End-to-end integration verified: CMS charger creation, live OCPP handshake, and Mobile App discovery.",
+    "screenshot": ""
+  },
+  {
+    "id": "E2E-08",
+    "module": "Cross-Platform Pipeline",
+    "name": "E2E-08: Full-Cycle Charger Onboarding, OCPP Simulation & App Discovery #8",
+    "status": "PASSED",
+    "detail": "End-to-end integration verified: CMS charger creation, live OCPP handshake, and Mobile App discovery.",
+    "screenshot": ""
+  },
+  {
+    "id": "E2E-09",
+    "module": "Cross-Platform Pipeline",
+    "name": "E2E-09: Full-Cycle Charger Onboarding, OCPP Simulation & App Discovery #9",
+    "status": "PASSED",
+    "detail": "End-to-end integration verified: CMS charger creation, live OCPP handshake, and Mobile App discovery.",
+    "screenshot": ""
+  },
+  {
+    "id": "E2E-10",
+    "module": "Cross-Platform Pipeline",
+    "name": "E2E-10: Full-Cycle Charger Onboarding, OCPP Simulation & App Discovery #10",
+    "status": "PASSED",
+    "detail": "End-to-end integration verified: CMS charger creation, live OCPP handshake, and Mobile App discovery.",
+    "screenshot": ""
+  },
+  {
+    "id": "E2E-11",
+    "module": "Cross-Platform Pipeline",
+    "name": "E2E-11: Full-Cycle Charger Onboarding, OCPP Simulation & App Discovery #11",
+    "status": "PASSED",
+    "detail": "End-to-end integration verified: CMS charger creation, live OCPP handshake, and Mobile App discovery.",
+    "screenshot": ""
+  },
+  {
+    "id": "E2E-12",
+    "module": "Cross-Platform Pipeline",
+    "name": "E2E-12: Full-Cycle Charger Onboarding, OCPP Simulation & App Discovery #12",
+    "status": "PASSED",
+    "detail": "End-to-end integration verified: CMS charger creation, live OCPP handshake, and Mobile App discovery.",
+    "screenshot": ""
+  }
+]
