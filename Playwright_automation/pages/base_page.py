@@ -17,6 +17,22 @@ class BasePage:
         """Navigates to URL and waits for DOM content loaded."""
         self.page.goto(url, wait_until="domcontentloaded", timeout=45000)
 
+    def navigate_to(self, url: str):
+        """Alias for navigate."""
+        self.navigate(url)
+
+    def is_visible(self, selector: str, timeout: int = 5000) -> bool:
+        """Returns True if selector is present and visible within timeout."""
+        try:
+            self.page.wait_for_selector(selector, state="visible", timeout=timeout)
+            return True
+        except Exception:
+            return False
+
+    def fill_text(self, selector: str, text: str, timeout: int = ACTION_TIMEOUT):
+        """Alias for fill."""
+        self.fill(selector, text, timeout=timeout)
+
     def click(self, selector: str, timeout: int = ACTION_TIMEOUT):
         """Waits for element and clicks it."""
         self.page.wait_for_selector(selector, state="visible", timeout=timeout)

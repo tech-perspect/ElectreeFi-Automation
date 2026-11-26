@@ -40,24 +40,46 @@
         <div class="client-details" id="clientDetails"></div>
     </section>
 
-    <!-- Control Ribbon -->
-    <section class="control-ribbon">
+    <!-- Control Ribbon (One-Line: 1. Client | 2. Env | 3. Browser | 4. Modules) -->
+    <section class="control-ribbon one-line-ribbon">
+        <!-- 1. Client Dropdown -->
         <div class="control-group">
-            <label class="control-label">Browser Visibility</label>
-            <div class="toggle-group">
-                <button type="button" class="btn-toggle active" id="btnModeHeadless" onclick="setMode(true)">Headless</button>
-                <button type="button" class="btn-toggle" id="btnModeVisible" onclick="setMode(false)">Chrome (Visible)</button>
-            </div>
-        </div>
-
-        <div class="control-group">
-            <label class="control-label">Target Environment</label>
-            <select class="form-select" id="selectEnv">
-                <option value="Staging">Staging / Dev Environment</option>
-                <option value="PreProd">Pre-Production</option>
+            <label class="control-label"><span class="step-badge">1</span> Client</label>
+            <select class="form-select ribbon-select" id="selectClientDropdown" onchange="onClientDropdownChange(this.value)">
+                <!-- Populated dynamically -->
             </select>
         </div>
 
+        <!-- 2. Environment Dropdown -->
+        <div class="control-group">
+            <label class="control-label"><span class="step-badge">2</span> Env</label>
+            <select class="form-select ribbon-select" id="selectEnv">
+                <option value="Staging">Staging / Dev</option>
+                <option value="Dev">Development</option>
+                <option value="PreProd">Pre-Production</option>
+                <option value="Production">Production</option>
+            </select>
+        </div>
+
+        <!-- 3. Browser Dropdown -->
+        <div class="control-group">
+            <label class="control-label"><span class="step-badge">3</span> Browser</label>
+            <select class="form-select ribbon-select" id="selectBrowserDropdown" onchange="onBrowserDropdownChange(this.value)">
+                <option value="visible" selected>🌐 Chrome (Visible)</option>
+                <option value="headless">🕶️ Headless Mode</option>
+            </select>
+        </div>
+
+        <!-- 4. Modules Dropdown -->
+        <div class="control-group module-group">
+            <label class="control-label"><span class="step-badge">4</span> Modules</label>
+            <select class="form-select ribbon-select module-ribbon-select" id="moduleSelectDropdown" onchange="onModuleDropdownSelect(this.value)">
+                <option value="">📂 Choose Module (Test Counts)...</option>
+                <!-- Populated dynamically -->
+            </select>
+        </div>
+
+        <!-- Action Buttons -->
         <div class="control-actions">
             <button class="btn btn-run-large" id="btnRunSelected" onclick="runSelectedTests()">
                 <span>🚀</span> Run Selected Tests (<span id="btnRunCount">0</span>)
@@ -68,7 +90,7 @@
         </div>
     </section>
 
-    <!-- Quick Filter Tags & Module Dropdown -->
+    <!-- Quick Filter Tags -->
     <div class="quick-filters-bar">
         <span class="filter-label">Quick Select:</span>
         <button class="pill-btn" onclick="quickSelect('all')">✨ All</button>
@@ -79,13 +101,6 @@
         <button class="pill-btn" onclick="quickSelect('critical')">🔥 Critical (P0/P1)</button>
         <button class="pill-btn" onclick="quickSelect('delete')">🗑️ Station Deletion</button>
         <button class="pill-btn" onclick="quickSelect('none')">❌ Clear</button>
-
-        <div class="module-dropdown-wrapper">
-            <span class="filter-label" style="margin-left: 0.75rem;">Select by Module:</span>
-            <select id="moduleSelectDropdown" class="form-select module-dropdown" onchange="onModuleDropdownSelect(this.value)">
-                <option value="">📂 Choose Module (Test Counts)...</option>
-            </select>
-        </div>
     </div>
 
     <!-- Main Content Workspace -->

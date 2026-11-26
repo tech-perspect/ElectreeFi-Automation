@@ -23,6 +23,7 @@ def pytest_addoption(parser):
     parser.addoption("--client", action="store", default=DEFAULT_CLIENT, help="Target portal client (vida, chargein, electreefi)")
     parser.addoption("--station-ids", action="store", default="", help="Comma-separated station IDs for deletion tests")
     parser.addoption("--visible", action="store_true", default=False, help="Run browser in visible (headed) mode")
+    parser.addoption("--headed", action="store_true", default=False, help="Alias for running browser in headed mode")
 
 
 @pytest.fixture(scope="session")
@@ -43,26 +44,29 @@ def station_ids(pytestconfig) -> str:
 @pytest.fixture(scope="session")
 def is_headless(pytestconfig) -> bool:
     # If pytest was invoked with --headed or --visible, headless is False
-    if pytestconfig.getoption("--visible"):
+    if pytestconfig.getoption("--visible") or pytestconfig.getoption("--headed"):
         return False
-    # Check env var or pytest-playwright built-in --headed
-    try:
-        if pytestconfig.getoption("--headed"):
-            return False
-    except ValueError:
-        pass
     env_headless = os.environ.get("HEADLESS", "true").lower()
     return env_headless in ["true", "1", "yes"]
 
 
 @pytest.fixture(scope="function")
 def browser_context(is_headless: bool):
-    """Launches Playwright Chromium browser and creates a clean context."""
+    """Launches Playwright Google Chrome browser and creates a clean context."""
+    mode_str = "Headless" if is_headless else "Visible (Headed)"
+    print(f"\n[BROWSER] Launching Google Chrome in {mode_str} mode...")
     with sync_playwright() as p:
-        browser = p.chromium.launch(
-            headless=is_headless,
-            args=CHROMIUM_ARGS
-        )
+        launch_kwargs = {
+            "headless": is_headless,
+            "args": CHROMIUM_ARGS,
+        }
+        try:
+            browser = p.chromium.launch(channel="chrome", **launch_kwargs)
+            print("[BROWSER] Official Google Chrome browser launched successfully.")
+        except Exception as e:
+            print(f"[BROWSER WARN] Google Chrome channel launch failed ({e}), falling back to bundled Chromium.")
+            browser = p.chromium.launch(**launch_kwargs)
+
         context = browser.new_context(
             viewport=VIEWPORT,
             ignore_https_errors=True,

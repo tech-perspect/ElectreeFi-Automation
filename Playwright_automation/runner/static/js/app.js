@@ -18,6 +18,26 @@ document.addEventListener('DOMContentLoaded', () => {
     initSSE();
     loadHistory();
     startStatusPolling();
+
+    // Global modal dismissal on ESC key and backdrop click
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeDeleteStationModal();
+            closeEnvConfigModal();
+        }
+    });
+
+    ['deleteStationModal', 'envConfigModal'].forEach(id => {
+        const modal = document.getElementById(id);
+        if (modal) {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    if (id === 'deleteStationModal') closeDeleteStationModal();
+                    if (id === 'envConfigModal') closeEnvConfigModal();
+                }
+            });
+        }
+    });
 });
 
 // ----------------------------------------------------------------------
@@ -48,6 +68,8 @@ function renderClientTabs() {
         </button>
     `).join('');
 
+    populateClientDropdown();
+
     const c = allClients.find(x => x.key === currentClient);
     if (c) {
         detailsContainer.innerHTML = `
@@ -58,10 +80,28 @@ function renderClientTabs() {
     }
 }
 
+function populateClientDropdown() {
+    const sel = document.getElementById('selectClientDropdown');
+    if (!sel) return;
+    sel.innerHTML = allClients.map(c => `
+        <option value="${c.key}" ${c.key === currentClient ? 'selected' : ''}>${c.name}</option>
+    `).join('');
+}
+
+function onClientDropdownChange(clientKey) {
+    selectClient(clientKey);
+}
+
+function onBrowserDropdownChange(mode) {
+    isHeadless = (mode === 'headless');
+}
+
 function selectClient(clientKey) {
     if (clientKey === currentClient) return;
     currentClient = clientKey;
     renderClientTabs();
+    const sel = document.getElementById('selectClientDropdown');
+    if (sel) sel.value = clientKey;
     loadTests();
 }
 
@@ -198,15 +238,24 @@ function quickSelect(type) {
     } else {
         all.forEach(cb => {
             const card = cb.closest('.test-item-card');
-            const name = card.getAttribute('data-name') || '';
-            const tags = card.getAttribute('data-tags') || '';
+            const name = (card.getAttribute('data-name') || '').toLowerCase();
+            const tags = (card.getAttribute('data-tags') || '').toLowerCase();
+            const testId = (cb.getAttribute('data-test-id') || '').toLowerCase();
+            const modId = (cb.getAttribute('data-mod-id') || '').toLowerCase();
             let match = false;
-            if (type === 'onboarding') match = name.includes('onboarding') || name.includes('flow') || name.includes('tc0') || name.includes('tc1');
-            else if (type === 'support') match = name.includes('support') || name.includes('ticket') || tags.includes('support');
-            else if (type === 'station') match = name.includes('station') && !name.includes('delete');
-            else if (type === 'login') match = name.includes('login') || name.includes('authentication');
-            else if (type === 'critical') match = card.querySelector('.sev-critical') !== null || card.querySelector('.sev-high') !== null || tags.includes('p0') || tags.includes('p1');
-            else if (type === 'delete') match = name.includes('delete') || tags.includes('delete');
+            if (type === 'onboarding') {
+                match = modId.includes('onboarding') || testId.includes('complete_onboarding');
+            } else if (type === 'support') {
+                match = modId.includes('support') || testId.includes('support_ticket') || tags.includes('support');
+            } else if (type === 'station') {
+                match = (modId.includes('station') || testId.includes('charging_station')) && !modId.includes('deletion') && !testId.includes('deletion');
+            } else if (type === 'login') {
+                match = modId.includes('login') || testId.includes('test_login') || name.includes('authentication');
+            } else if (type === 'critical') {
+                match = card.querySelector('.sev-critical') !== null || card.querySelector('.sev-high') !== null || tags.includes('p0') || tags.includes('p1');
+            } else if (type === 'delete') {
+                match = modId.includes('deletion') || testId.includes('station_deletion');
+            }
             cb.checked = match;
         });
     }
@@ -257,8 +306,17 @@ function isDeletionExecution(payload) {
     if (!payload) return false;
     const tests = payload.tests || [];
     const suites = payload.suites || [];
-    const hasDeleteTest = tests.some(t => t.toLowerCase().includes('delete') || t.toLowerCase().includes('tc10'));
-    const hasDeleteSuite = suites.some(s => s.toLowerCase().includes('deletion') || s.toLowerCase().includes('delete'));
+
+    // ONLY trigger the Station Deletion modal for genuine Station Deletion tests/suites
+    const isStationDeletionTarget = (str) => {
+        const s = String(str || '').toLowerCase();
+        return s.includes('test_station_deletion') || 
+               s.includes('delete_charging_stations') || 
+               s.includes('station_deletion');
+    };
+
+    const hasDeleteTest = tests.some(isStationDeletionTarget);
+    const hasDeleteSuite = suites.some(isStationDeletionTarget);
     return hasDeleteTest || hasDeleteSuite;
 }
 
@@ -329,9 +387,10 @@ async function runSingleTest(testId) {
 
 async function runModule(suitePath, event) {
     if (event) event.stopPropagation();
+    const cleanPath = String(suitePath || '').replace(/\\/g, '/');
     const payload = {
         tests: [],
-        suites: [suitePath]
+        suites: [cleanPath]
     };
 
     if (isDeletionExecution(payload) && !payload.station_ids) {
@@ -346,6 +405,8 @@ async function dispatchExecution(payload) {
     payload.client = currentClient;
     payload.headless = isHeadless;
     payload.env = document.getElementById('selectEnv').value;
+    payload.tests = (payload.tests || []).map(t => String(t).replace(/\\/g, '/'));
+    payload.suites = (payload.suites || []).map(s => String(s).replace(/\\/g, '/'));
 
     clearConsole();
     setExecutingState(true);
@@ -466,7 +527,15 @@ function startStatusPolling() {
 
             document.getElementById('metricPassed').innerText = data.passed_tests || 0;
             document.getElementById('metricFailed').innerText = data.failed_tests || 0;
-            document.getElementById('metricElapsed').innerText = `${data.duration || 0}s`;
+            
+            let elapsedSec = data.duration || 0;
+            if (data.is_running && data.start_time) {
+                const startMs = new Date(data.start_time).getTime();
+                if (!isNaN(startMs)) {
+                    elapsedSec = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
+                }
+            }
+            document.getElementById('metricElapsed').innerText = `${elapsedSec}s`;
             document.getElementById('metricExitCode').innerText = data.exit_code !== undefined ? data.exit_code : '-';
 
             const statusTag = document.getElementById('executionStatusTag');

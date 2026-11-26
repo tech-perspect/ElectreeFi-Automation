@@ -13,6 +13,7 @@ import re
 import signal
 import threading
 import subprocess
+import traceback
 from pathlib import Path
 from datetime import datetime
 from flask import Flask, request, jsonify, render_template, Response, send_file, send_from_directory
@@ -154,7 +155,7 @@ def discover_client_tests(client_key: str):
                     "id": f"{py_file.relative_to(PROJECT_ROOT).as_posix()}::{func_name}",
                     "name": docstring or func_name.replace("test_", "").replace("_", " ").title(),
                     "func_name": func_name,
-                    "file_path": str(py_file),
+                    "file_path": py_file.relative_to(PROJECT_ROOT).as_posix(),
                     "doc": docstring,
                     "severity": severity,
                     "type": test_type,
@@ -168,7 +169,7 @@ def discover_client_tests(client_key: str):
                 "module_id": module_name,
                 "module_name": clean_name,
                 "icon": icon,
-                "file_path": str(py_file),
+                "file_path": py_file.relative_to(PROJECT_ROOT).as_posix(),
                 "tests": tests,
                 "sort_order": sort_order
             })
@@ -205,133 +206,163 @@ def run_tests_worker(selected_tests, selected_suites, headless, client, station_
     execution_state["logs"].append(config_msg)
     notify_subscribers(config_msg)
 
-    # Build pytest command line
-    cmd = [
-        str(VENV_PYTEST),
-        "-v",
-        "--tb=short",
-        f"--client={client}",
-    ]
-
-    if not headless:
-        cmd.append("--visible")
-
-    if station_ids:
-        cmd.append(f"--station-ids={station_ids}")
-
-    # Generate HTML report
-    report_file = REPORTS_DIR / f"report_{run_id}.html"
-    cmd.append(f"--html={report_file}")
-    cmd.append("--self-contained-html")
-    css_file = RUNNER_DIR / "static" / "css" / "report.css"
-    if css_file.exists():
-        cmd.append(f"--css={css_file}")
-
-    # Add test filters or suite paths
-    canonical_client = CLIENT_ALIASES.get(client.lower(), client.lower())
-    client_test_dir = TESTS_DIR / canonical_client
-
-    if selected_tests:
-        for t in selected_tests:
-            # If t is in format file::func
-            if "::" in t:
-                parts = t.split("::", 1)
-                file_part = parts[0]
-                func_part = parts[1]
-                target_file = Path(file_part)
-                if not target_file.is_file():
-                    target_file = client_test_dir / file_part
-                if target_file.is_file():
-                    cmd.append(f"{target_file.relative_to(PROJECT_ROOT).as_posix()}::{func_part}")
-                else:
-                    cmd.append(str(t))
-            else:
-                cmd.extend(["-k", t])
-    elif selected_suites:
-        for s in selected_suites:
-            s_path = Path(s)
-            if not s_path.exists():
-                candidate = client_test_dir / s
-                if candidate.exists():
-                    cmd.append(str(candidate.relative_to(PROJECT_ROOT).as_posix()))
-                elif (client_test_dir / f"{s}.py").exists():
-                    cmd.append(str((client_test_dir / f"{s}.py").relative_to(PROJECT_ROOT).as_posix()))
-                else:
-                    cmd.append(str(s))
-            else:
-                cmd.append(str(s_path.relative_to(PROJECT_ROOT).as_posix()))
-    else:
-        cmd.append(str(client_test_dir.relative_to(PROJECT_ROOT).as_posix()))
-
-    exec_cmd_str = " ".join(cmd)
-    cmd_info = f"🚀 Executing: {exec_cmd_str}\n" + ("=" * 70)
-    execution_state["logs"].append(cmd_info)
-    notify_subscribers(cmd_info)
-
-    # Subprocess execution environment
-    proc_env = os.environ.copy()
-    proc_env["TARGET_CLIENT"] = client
-    proc_env["HEADLESS"] = "true" if headless else "false"
-    if station_ids:
-        proc_env["STATION_IDS"] = str(station_ids)
-
-    exit_code = 1
     try:
-        current_process = subprocess.Popen(
-            cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            bufsize=1,
-            cwd=str(PROJECT_ROOT),
-            env=proc_env
-        )
+        # Build pytest command line
+        cmd = [
+            str(VENV_PYTEST),
+            "-v",
+            "-s",
+            "--tb=short",
+            f"--client={client}",
+        ]
 
-        for line in iter(current_process.stdout.readline, ''):
-            clean_line = line.rstrip()
+        if not headless:
+            cmd.append("--visible")
+            cmd.append("--headed")
+
+        if station_ids:
+            cmd.append(f"--station-ids={station_ids}")
+
+        # Generate HTML report
+        report_file = REPORTS_DIR / f"report_{run_id}.html"
+        cmd.append(f"--html={report_file}")
+        cmd.append("--self-contained-html")
+        css_file = RUNNER_DIR / "static" / "css" / "report.css"
+        if css_file.exists():
+            cmd.append(f"--css={css_file}")
+
+        # Add test filters or suite paths
+        canonical_client = CLIENT_ALIASES.get(client.lower(), client.lower())
+        client_test_dir = TESTS_DIR / canonical_client
+
+        if selected_tests:
+            for t in selected_tests:
+                if "::" in t:
+                    parts = t.split("::", 1)
+                    file_part = parts[0].replace("\\", "/").strip()
+                    func_part = parts[1]
+                    target_file = Path(file_part)
+                    if not target_file.is_absolute():
+                        target_file = (PROJECT_ROOT / file_part).resolve()
+                    if not target_file.is_file():
+                        target_file = (client_test_dir / file_part).resolve()
+
+                    if target_file.is_file():
+                        try:
+                            rel = target_file.relative_to(PROJECT_ROOT).as_posix()
+                            cmd.append(f"{rel}::{func_part}")
+                        except ValueError:
+                            cmd.append(f"{target_file.as_posix()}::{func_part}")
+                    else:
+                        cmd.append(str(t))
+                else:
+                    cmd.extend(["-k", t])
+        elif selected_suites:
+            for s in selected_suites:
+                s_clean = str(s).replace("\\", "/").strip()
+                s_path = Path(s_clean)
+                if not s_path.is_absolute():
+                    s_path = (PROJECT_ROOT / s_clean).resolve()
+                if not s_path.exists():
+                    candidate = (client_test_dir / s_clean).resolve()
+                    if candidate.exists():
+                        s_path = candidate
+                    elif (client_test_dir / f"{s_clean}.py").resolve().exists():
+                        s_path = (client_test_dir / f"{s_clean}.py").resolve()
+                try:
+                    cmd.append(s_path.relative_to(PROJECT_ROOT).as_posix())
+                except ValueError:
+                    cmd.append(s_path.as_posix())
+        else:
+            cmd.append(str(client_test_dir.relative_to(PROJECT_ROOT).as_posix()))
+
+        exec_cmd_str = " ".join(cmd)
+        cmd_info = f"🚀 Executing: {exec_cmd_str}\n" + ("=" * 70)
+        execution_state["logs"].append(cmd_info)
+        notify_subscribers(cmd_info)
+
+        # Subprocess execution environment
+        proc_env = os.environ.copy()
+        proc_env["TARGET_CLIENT"] = client
+        proc_env["HEADLESS"] = "true" if headless else "false"
+        if station_ids:
+            proc_env["STATION_IDS"] = str(station_ids)
+
+        exit_code = 1
+        try:
+            current_process = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                bufsize=1,
+                cwd=str(PROJECT_ROOT),
+                env=proc_env
+            )
+
+            for line in iter(current_process.stdout.readline, ''):
+                clean_line = line.rstrip()
+                with state_lock:
+                    execution_state["logs"].append(clean_line)
+                    stripped = clean_line.strip()
+                    if stripped == "PASSED" or " PASSED" in clean_line or re.search(r'\bPASSED\b', clean_line):
+                        # Avoid double counting if summary line appears
+                        if not clean_line.startswith("==="):
+                            execution_state["passed_tests"] += 1
+                    elif stripped == "FAILED" or " FAILED" in clean_line or re.search(r'\bFAILED\b', clean_line):
+                        if not clean_line.startswith("==="):
+                            execution_state["failed_tests"] += 1
+                notify_subscribers(clean_line)
+
+            current_process.stdout.close()
+            exit_code = current_process.wait()
+        except Exception as e:
+            err_msg = f"❌ Execution Exception: {str(e)}"
             with state_lock:
-                execution_state["logs"].append(clean_line)
-                if " PASSED" in clean_line:
-                    execution_state["passed_tests"] += 1
-                elif " FAILED" in clean_line:
-                    execution_state["failed_tests"] += 1
-            notify_subscribers(clean_line)
+                execution_state["logs"].append(err_msg)
+            notify_subscribers(err_msg)
+            exit_code = 255
+        finally:
+            current_process = None
 
-        current_process.stdout.close()
-        exit_code = current_process.wait()
+        elapsed_sec = round(time.time() - start_ts, 2)
+        final_status = "completed" if exit_code == 0 else "failed"
+        done_msg = f"\n🏁 Execution Finished with status: {final_status.upper()} (Exit code: {exit_code}) in {elapsed_sec}s"
+        execution_state["logs"].append(done_msg)
+        notify_subscribers(done_msg)
+
+        with state_lock:
+            execution_state["is_running"] = False
+            execution_state["status"] = final_status
+            execution_state["end_time"] = datetime.now().isoformat()
+            execution_state["duration"] = elapsed_sec
+            execution_state["exit_code"] = exit_code
+
+        save_history({
+            "run_id": run_id,
+            "timestamp": datetime.now().strftime("%d-%m-%Y %I:%M %p"),
+            "status": final_status,
+            "exit_code": exit_code,
+            "duration": elapsed_sec,
+            "tests_count": len(selected_tests) if selected_tests else "All",
+            "headless": headless,
+            "client": client,
+            "report_file": report_file.name if report_file.exists() else None
+        })
     except Exception as e:
-        err_msg = f"❌ Execution Exception: {str(e)}"
+        err_msg = f"❌ Fatal Worker Error: {str(e)}\n{traceback.format_exc()}"
         with state_lock:
             execution_state["logs"].append(err_msg)
+            execution_state["is_running"] = False
+            execution_state["status"] = "failed"
+            execution_state["end_time"] = datetime.now().isoformat()
         notify_subscribers(err_msg)
-        exit_code = 255
-    finally:
-        current_process = None
-
-    elapsed_sec = round(time.time() - start_ts, 2)
-    final_status = "completed" if exit_code == 0 else "failed"
-    done_msg = f"\n🏁 Execution Finished with status: {final_status.upper()} (Exit code: {exit_code}) in {elapsed_sec}s"
-    execution_state["logs"].append(done_msg)
-    notify_subscribers(done_msg)
-
-    with state_lock:
-        execution_state["is_running"] = False
-        execution_state["status"] = final_status
-        execution_state["end_time"] = datetime.now().isoformat()
-        execution_state["duration"] = elapsed_sec
-        execution_state["exit_code"] = exit_code
-
-    save_history({
-        "run_id": run_id,
-        "timestamp": datetime.now().strftime("%d-%m-%Y %I:%M %p"),
-        "status": final_status,
-        "exit_code": exit_code,
-        "duration": elapsed_sec,
-        "tests_count": len(selected_tests) if selected_tests else "All",
-        "headless": headless,
-        "client": client,
-        "report_file": report_file.name if report_file.exists() else None
-    })
+        with state_lock:
+            execution_state["logs"].append(err_msg)
+            execution_state["is_running"] = False
+            execution_state["status"] = "failed"
+            execution_state["end_time"] = datetime.now().isoformat()
+        notify_subscribers(err_msg)
 
 
 # ----------------------------------------------------------------------
@@ -469,7 +500,14 @@ def api_stop():
 @app.route("/api/status", methods=["GET"])
 def api_status():
     with state_lock:
-        return jsonify(execution_state)
+        state_copy = dict(execution_state)
+        if state_copy.get("is_running") and state_copy.get("start_time"):
+            try:
+                st = datetime.fromisoformat(state_copy["start_time"])
+                state_copy["duration"] = round((datetime.now() - st).total_seconds(), 1)
+            except Exception:
+                pass
+        return jsonify(state_copy)
 
 
 @app.route("/api/stream")

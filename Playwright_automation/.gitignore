@@ -1,0 +1,9 @@
+venv/
+.pytest_cache/
+__pycache__/
+*.pyc
+reports/*.html
+!reports/README.md
+screenshots/*.png
+!screenshots/README.md
+.user_uploaded/

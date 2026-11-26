@@ -1,0 +1,112 @@
+[
+  {
+    "run_id": "RUN-11252026-111549",
+    "timestamp": "25-11-2026 11:15 AM",
+    "status": "completed",
+    "exit_code": 0,
+    "duration": 8.31,
+    "tests_count": 1,
+    "headless": true,
+    "client": "electreefi",
+    "report_file": "report_RUN-11252026-111549.html"
+  },
+  {
+    "run_id": "RUN-11252026-111424",
+    "timestamp": "25-11-2026 11:14 AM",
+    "status": "completed",
+    "exit_code": 0,
+    "duration": 15.6,
+    "tests_count": 2,
+    "headless": true,
+    "client": "electreefi",
+    "report_file": "report_RUN-11252026-111424.html"
+  },
+  {
+    "run_id": "RUN-11252026-111300",
+    "timestamp": "25-11-2026 11:13 AM",
+    "status": "completed",
+    "exit_code": 0,
+    "duration": 11.45,
+    "tests_count": 1,
+    "headless": false,
+    "client": "electreefi",
+    "report_file": "report_RUN-11252026-111300.html"
+  },
+  {
+    "run_id": "RUN-11252026-111235",
+    "timestamp": "25-11-2026 11:12 AM",
+    "status": "completed",
+    "exit_code": 0,
+    "duration": 11.04,
+    "tests_count": 1,
+    "headless": true,
+    "client": "electreefi",
+    "report_file": "report_RUN-11252026-111235.html"
+  },
+  {
+    "run_id": "RUN-11242026-192038",
+    "timestamp": "24-11-2026 07:20 PM",
+    "status": "completed",
+    "exit_code": 0,
+    "duration": 11.04,
+    "tests_count": 1,
+    "headless": false,
+    "client": "electreefi",
+    "report_file": "report_RUN-11242026-192038.html"
+  },
+  {
+    "run_id": "RUN-11242026-191903",
+    "timestamp": "24-11-2026 07:19 PM",
+    "status": "failed",
+    "exit_code": 1,
+    "duration": 16.53,
+    "tests_count": 1,
+    "headless": false,
+    "client": "electreefi",
+    "report_file": "report_RUN-11242026-191903.html"
+  },
+  {
+    "run_id": "RUN-11242026-191817",
+    "timestamp": "24-11-2026 07:18 PM",
+    "status": "failed",
+    "exit_code": 1,
+    "duration": 14.73,
+    "tests_count": 1,
+    "headless": false,
+    "client": "electreefi",
+    "report_file": "report_RUN-11242026-191817.html"
+  },
+  {
+    "run_id": "RUN-11202026-180219",
+    "timestamp": "20-11-2026 06:08 PM",
+    "status": "failed",
+    "exit_code": 1,
+    "duration": 360.86,
+    "tests_count": "All",
+    "headless": false,
+    "client": "vida",
+    "report_file": "report_RUN-11202026-180219.html"
+  },
+  {
+    "run_id": "RUN-11202026-175907",
+    "timestamp": "20-11-2026 05:59 PM",
+    "status": "failed",
+    "exit_code": 1,
+    "duration": 11.25,
+    "tests_count": "All",
+    "headless": true,
+    "client": "chargein",
+    "report_file": null
+  },
+  {
+    "run_id": "RUN-11202026-175026",
+    "timestamp": "20-11-2026 05:50 PM",
+    "status": "failed",
+    "exit_code": 4,
+    "duration": 1.12,
+    "tests_count": "All",
+    "headless": false,
+    "client": "vida",
+    "report_file": "report_RUN-11202026-175026.html"
+  }
+]

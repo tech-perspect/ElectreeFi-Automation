@@ -1,6 +1,6 @@
 """
-Support Requests Dashboard Page Object for Mahindra ChargeIN CMS Portal.
-Handles left navigation, metric cards filtering, table rows, and export actions.
+Support Requests Dashboard Page Object for Multi-Client CMS (Mahindra ChargeIN, VIDA, ElectreeFi).
+Handles left navigation, metric cards filtering, search, date filters, grid controls, and export actions.
 """
 import re
 from pages.base_page import BasePage
@@ -13,17 +13,27 @@ class SupportDashboardPage(BasePage):
     SUPPORT_REQUESTS_SUBMENU = "#Parent_384, a[href*='/Support/AssistanceNew']"
 
     # Action Toolbar
-    CREATE_TICKET_BUTTON = "a:has-text('+ Create'), button:has-text('+ Create')"
+    CREATE_TICKET_BUTTON = "a:has-text('+ Create'), button:has-text('+ Create'), .btn-create-ticket"
     EXPORT_BACKGROUND_BUTTON = "button.btn-danger:has-text('Export (Background)'), button:has-text('Export (Background)')"
-    DATE_RANGE_PICKER = "#reportrange, input[name='daterange']"
+    DATE_RANGE_PICKER = "#reportrange, input[name='daterange'], .daterange-picker"
+    SEARCH_INPUT = "input[type='search'], #txtSearch, .dataTables_filter input, input[placeholder*='Search']"
 
     # Table Grid
     TICKETS_TABLE = "table.table, table.k-grid-table, .dataTables_wrapper table"
+    TABLE_HEADERS = "table thead th"
     TABLE_ROWS = "table tbody tr"
     FIRST_TICKET_EDIT_LINK = "table tbody tr:first-child a:has-text('Edit'), table tbody tr:first-child a:has-text('View')"
 
+    # Pagination & Info
+    PAGINATION_CONTAINER = ".pagination, .dataTables_paginate, ul.pagination"
+    PAGINATION_INFO = ".dataTables_info, div:has-text('Showing')"
+
     # Metric Cards Container
     METRIC_CARDS = ".card, .info-box, div.col-md-3, div.col-lg-3"
+
+    # Create Ticket Modal Elements
+    CREATE_MODAL = "#createTicketModal, .modal.show, div[role='dialog']"
+    CREATE_MODAL_CLOSE = "#createTicketModal .close, button[data-dismiss='modal'], button.btn-close"
 
     def navigate_to_support_requests(self):
         """Navigates to Support Requests via left sidebar menu hierarchy."""
@@ -62,7 +72,6 @@ class SupportDashboardPage(BasePage):
                 const elements = Array.from(document.querySelectorAll('div, span, p'));
                 const target = elements.find(el => el.innerText && el.innerText.trim().toLowerCase() === status.toLowerCase());
                 if (target) {
-                    // Check previous sibling or parent container for numeric value
                     const card = target.closest('.card, .info-box, div');
                     if (card) {
                         const nums = card.innerText.match(/\\d+/);
@@ -102,12 +111,102 @@ class SupportDashboardPage(BasePage):
         self.wait_for_seconds(2.0)
         self.take_screenshot(f"filtered_card_{status_name.lower().replace(' ', '_')}.png")
 
+    def search_tickets(self, query: str):
+        """Types query string into search filter and triggers filtering."""
+        print(f"\n[SEARCH] Searching tickets for query: '{query}'...")
+        if self.is_visible(self.SEARCH_INPUT):
+            self.fill_text(self.SEARCH_INPUT, query)
+            self.page.keyboard.press("Enter")
+        else:
+            self.page.evaluate(
+                f"""(q) => {{
+                    const s = document.querySelector('input[type=\"search\"], input[placeholder*=\"Search\"], #txtSearch');
+                    if (s) {{
+                        s.value = q;
+                        s.dispatchEvent(new Event('input', {{ bubbles: true }}));
+                        s.dispatchEvent(new Event('change', {{ bubbles: true }}));
+                    }}
+                }}""",
+                query
+            )
+        self.wait_for_seconds(1.5)
+        self.take_screenshot(f"search_query_{query.replace(' ', '_')}.png")
+
+    def clear_search(self):
+        """Clears the search input field."""
+        print("\n[SEARCH] Clearing search field...")
+        if self.is_visible(self.SEARCH_INPUT):
+            self.fill_text(self.SEARCH_INPUT, "")
+            self.page.keyboard.press("Enter")
+        else:
+            self.page.evaluate(
+                """() => {
+                    const s = document.querySelector('input[type="search"], input[placeholder*="Search"], #txtSearch');
+                    if (s) {
+                        s.value = '';
+                        s.dispatchEvent(new Event('input', { bubbles: true }));
+                        s.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                }"""
+            )
+        self.wait_for_seconds(1.0)
+
+    def apply_date_filter(self, range_name: str = "Today"):
+        """Clicks Date Range picker and selects a preset range."""
+        print(f"\n[DATE FILTER] Applying date range preset: '{range_name}'...")
+        if self.is_visible(self.DATE_RANGE_PICKER):
+            self.scroll_and_click(self.DATE_RANGE_PICKER)
+            self.wait_for_seconds(1.0)
+            # Click preset range option (e.g. Today, Yesterday, Last 7 Days)
+            self.page.evaluate(
+                f"""(r) => {{
+                    const items = Array.from(document.querySelectorAll('.ranges li, .daterangepicker li'));
+                    const item = items.find(el => el.innerText.trim().toLowerCase() === r.toLowerCase());
+                    if (item) item.click();
+                }}""",
+                range_name
+            )
+            self.wait_for_seconds(2.0)
+            self.take_screenshot(f"date_filter_{range_name.lower().replace(' ', '_')}.png")
+
     def get_table_rows_count(self) -> int:
         """Returns the number of ticket rows currently displayed in the grid."""
         rows = self.page.locator(self.TABLE_ROWS)
         count = rows.count()
         print(f"[GRID ROWS] Displaying {count} ticket rows.")
         return count
+
+    def verify_grid_headers(self) -> list:
+        """Retrieves and returns list of column headers from tickets grid table."""
+        headers = self.page.locator(self.TABLE_HEADERS).all_inner_texts()
+        cleaned = [h.strip() for h in headers if h.strip()]
+        print(f"[GRID HEADERS] Discovered {len(cleaned)} columns: {cleaned}")
+        return cleaned
+
+    def verify_pagination_controls(self) -> dict:
+        """Validates presence of pagination buttons and info label."""
+        has_pagination = self.is_visible(self.PAGINATION_CONTAINER, timeout=3000)
+        has_info = self.is_visible(self.PAGINATION_INFO, timeout=3000)
+        print(f"[PAGINATION] Container: {has_pagination}, Info: {has_info}")
+        return {"has_pagination": has_pagination, "has_info": has_info}
+
+    def open_create_ticket_modal(self) -> bool:
+        """Clicks '+ Create' button and verifies creation form modal opens."""
+        print("\n[CREATE TICKET] Clicking '+ Create' button...")
+        if self.is_visible(self.CREATE_TICKET_BUTTON):
+            self.scroll_and_click(self.CREATE_TICKET_BUTTON)
+            self.wait_for_seconds(2.0)
+            self.take_screenshot("create_ticket_modal_opened.png")
+            return True
+        return False
+
+    def close_create_ticket_modal(self):
+        """Closes create ticket modal."""
+        if self.is_visible(self.CREATE_MODAL_CLOSE):
+            self.scroll_and_click(self.CREATE_MODAL_CLOSE)
+            self.wait_for_seconds(1.0)
+        else:
+            self.page.keyboard.press("Escape")
 
     def open_first_ticket_edit(self) -> str:
         """
@@ -117,18 +216,15 @@ class SupportDashboardPage(BasePage):
         first_row = self.page.locator(self.TABLE_ROWS).first
         first_row.wait_for(state="visible", timeout=ACTION_TIMEOUT)
 
-        # Extract Ticket ID text from row
         row_text = first_row.inner_text()
         ticket_match = re.search(r'\b(\d{3,6})\b', row_text)
         ticket_id = ticket_match.group(1) if ticket_match else "unknown"
         print(f"[EDIT TICKET] Opening Ticket ID: {ticket_id}...")
 
-        # Click Edit / View link
         edit_link = first_row.locator("a:has-text('Edit'), a:has-text('View')").first
         if edit_link.is_visible():
             edit_link.click()
         else:
-            # JavaScript click fallback
             self.page.evaluate("() => { const a = document.querySelector('table tbody tr:first-child a'); if(a) a.click(); }")
 
         self.wait_for_seconds(3.0)
@@ -156,7 +252,6 @@ class SupportDashboardPage(BasePage):
             str(ticket_id)
         )
         if not opened:
-            # Direct URL navigation fallback
             self.navigate_to(f"/Support/AssistanceNew/EditSupportTicket?Tab=1&TicketNo={ticket_id}")
         self.wait_for_seconds(3.0)
         self.take_screenshot(f"ticket_{ticket_id}_opened.png")
