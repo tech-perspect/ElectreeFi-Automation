@@ -478,23 +478,23 @@ def generate_html_report(metadata, modules_dict, all_tests, output_file):
 <title>ElectreeFi Automation Intelligence - Multi-Module Executive Report</title>
 <style>
 :root {{
-    --bg-primary: #0b0f19;
-    --bg-secondary: #111827;
-    --bg-card: #1f2937;
-    --bg-card-hover: #283548;
-    --border-color: #374151;
-    --text-primary: #f9fafb;
-    --text-secondary: #9ca3af;
-    --text-muted: #6b7280;
-    --accent-indigo: #6366f1;
-    --accent-emerald: #10b981;
-    --accent-rose: #f43f5e;
-    --accent-amber: #f59e0b;
-    --accent-cyan: #06b6d4;
-    --status-pass-bg: rgba(16, 185, 129, 0.12);
-    --status-pass-text: #34d399;
-    --status-fail-bg: rgba(244, 63, 94, 0.12);
-    --status-fail-text: #fb7185;
+    --bg-primary: #f8fafc;
+    --bg-secondary: #ffffff;
+    --bg-card: #ffffff;
+    --bg-card-hover: #f1f5f9;
+    --border-color: #e2e8f0;
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #64748b;
+    --accent-indigo: #0284c7;
+    --accent-emerald: #059669;
+    --accent-rose: #e11d48;
+    --accent-amber: #d97706;
+    --accent-cyan: #0284c7;
+    --status-pass-bg: #ecfdf5;
+    --status-pass-text: #065f46;
+    --status-fail-bg: #fff1f2;
+    --status-fail-text: #9f1239;
     --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }}
 
@@ -520,12 +520,12 @@ body {{
 
 /* Header Banner */
 .header {{
-    background: linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%);
-    border: 1px solid rgba(99, 102, 241, 0.25);
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
     border-radius: 16px;
     padding: 28px 32px;
     margin-bottom: 24px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -541,37 +541,37 @@ body {{
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    background: rgba(99, 102, 241, 0.2);
-    color: #a5b4fc;
-    padding: 4px 12px;
+    background: #eff6ff;
+    color: #0284c7;
+    padding: 5px 14px;
     border-radius: 9999px;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: 0.5px;
     text-transform: uppercase;
     margin-bottom: 12px;
-    border: 1px solid rgba(99, 102, 241, 0.3);
+    border: 1px solid #bae6fd;
 }}
 
 .header-title {{
     font-size: 26px;
     font-weight: 800;
     letter-spacing: -0.5px;
-    color: #ffffff;
+    color: #0f172a;
     margin-bottom: 6px;
 }}
 
 .header-subtitle {{
     font-size: 14px;
-    color: var(--text-secondary);
+    color: #64748b;
 }}
 
 .header-meta {{
     display: flex;
     gap: 16px;
-    background: rgba(17, 24, 39, 0.8);
-    border: 1px solid var(--border-color);
-    padding: 12px 20px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 14px 20px;
     border-radius: 12px;
     flex-wrap: wrap;
 }}
@@ -583,15 +583,15 @@ body {{
 
 .meta-label {{
     font-size: 11px;
-    color: var(--text-muted);
+    color: #64748b;
     text-transform: uppercase;
-    font-weight: 600;
+    font-weight: 700;
 }}
 
 .meta-value {{
     font-size: 13px;
-    font-weight: 600;
-    color: var(--text-primary);
+    font-weight: 700;
+    color: #0f172a;
 }}
 
 /* Executive KPI Dashboard */
@@ -603,19 +603,21 @@ body {{
 }}
 
 .kpi-card {{
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-color);
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
     border-radius: 14px;
     padding: 20px 24px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    transition: transform 0.2s ease, border-color 0.2s ease;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }}
 
 .kpi-card:hover {{
     transform: translateY(-2px);
-    border-color: var(--accent-indigo);
+    border-color: #0284c7;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
 }}
 
 .kpi-info {{
@@ -625,8 +627,8 @@ body {{
 
 .kpi-title {{
     font-size: 12px;
-    color: var(--text-secondary);
-    font-weight: 600;
+    color: #64748b;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.5px;
     margin-bottom: 6px;
@@ -636,12 +638,12 @@ body {{
     font-size: 32px;
     font-weight: 800;
     line-height: 1;
-    color: #ffffff;
+    color: #0f172a;
 }}
 
 .kpi-subtext {{
     font-size: 12px;
-    color: var(--text-muted);
+    color: #64748b;
     margin-top: 6px;
 }}
 
@@ -658,13 +660,13 @@ body {{
 
 .gauge-bg {{
     fill: none;
-    stroke: #374151;
+    stroke: #e2e8f0;
     stroke-width: 6;
 }}
 
 .gauge-bar {{
     fill: none;
-    stroke: var(--accent-emerald);
+    stroke: #059669;
     stroke-width: 6;
     stroke-linecap: round;
     transition: stroke-dashoffset 0.6s ease;
@@ -678,13 +680,13 @@ body {{
     justify-content: center;
     font-size: 13px;
     font-weight: 700;
-    color: #ffffff;
+    color: #0f172a;
 }}
 
 /* Module Navigation Switcher */
 .mod-nav-container {{
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-color);
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
     border-radius: 14px;
     padding: 12px 16px;
     margin-bottom: 24px;
@@ -692,16 +694,17 @@ body {{
     align-items: center;
     gap: 12px;
     overflow-x: auto;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }}
 
 .mod-nav-label {{
     font-size: 12px;
     font-weight: 700;
     text-transform: uppercase;
-    color: var(--text-muted);
+    color: #64748b;
     letter-spacing: 0.5px;
     padding-right: 8px;
-    border-right: 1px solid var(--border-color);
+    border-right: 1px solid #e2e8f0;
     white-space: nowrap;
 }}
 
@@ -712,9 +715,9 @@ body {{
 }}
 
 .mod-tab {{
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    color: var(--text-secondary);
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #475569;
     padding: 8px 16px;
     border-radius: 9999px;
     font-size: 13px;
@@ -728,24 +731,31 @@ body {{
 }}
 
 .mod-tab:hover {{
-    background: var(--bg-card-hover);
-    color: var(--text-primary);
-    border-color: var(--accent-indigo);
+    background: #f1f5f9;
+    color: #0f172a;
+    border-color: #cbd5e1;
 }}
 
 .mod-tab.active {{
-    background: linear-gradient(135deg, rgba(99, 102, 241, 0.25) 0%, rgba(99, 102, 241, 0.1) 100%);
+    background: #0284c7;
     color: #ffffff;
-    border-color: var(--accent-indigo);
-    box-shadow: 0 0 15px rgba(99, 102, 241, 0.3);
+    border-color: #0284c7;
+    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
 }}
 
 .mod-pill {{
     font-size: 11px;
     padding: 2px 8px;
     border-radius: 9999px;
-    background: rgba(0, 0, 0, 0.3);
-    border: 1px solid var(--border-color);
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #e2e8f0;
+}}
+
+.mod-tab.active .mod-pill {{
+    background: rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
 }}
 
 /* Module Overview Grid */
@@ -757,21 +767,22 @@ body {{
 }}
 
 .mod-card {{
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-color);
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
     border-radius: 14px;
     padding: 20px;
     cursor: pointer;
-    transition: transform 0.2s ease, border-color 0.2s ease;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }}
 
 .mod-card:hover {{
     transform: translateY(-3px);
-    border-color: var(--accent-indigo);
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+    border-color: #0284c7;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
 }}
 
 .mod-card-header {{
@@ -788,22 +799,22 @@ body {{
 }}
 
 .mod-card-icon {{
-    font-size: 28px;
-    background: rgba(99, 102, 241, 0.15);
+    font-size: 26px;
+    background: #eff6ff;
     padding: 8px 10px;
     border-radius: 10px;
-    border: 1px solid rgba(99, 102, 241, 0.3);
+    border: 1px solid #bfdbfe;
 }}
 
 .mod-card-title {{
     font-size: 17px;
     font-weight: 700;
-    color: #ffffff;
+    color: #0f172a;
 }}
 
 .mod-card-doc {{
     font-size: 12px;
-    color: var(--text-muted);
+    color: #64748b;
     margin-top: 2px;
 }}
 
@@ -819,10 +830,11 @@ body {{
 .mod-progress-bar {{
     width: 100%;
     height: 6px;
-    background: rgba(55, 65, 81, 0.6);
+    background: #f1f5f9;
     border-radius: 9999px;
     overflow: hidden;
     margin-bottom: 14px;
+    border: 1px solid #e2e8f0;
 }}
 
 .mod-progress-fill {{
@@ -834,7 +846,8 @@ body {{
 .mod-card-stats {{
     display: flex;
     justify-content: space-between;
-    background: var(--bg-card);
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
     padding: 10px 14px;
     border-radius: 10px;
     margin-bottom: 12px;
@@ -849,19 +862,19 @@ body {{
 .mod-stat-num {{
     font-size: 14px;
     font-weight: 700;
-    color: #ffffff;
+    color: #0f172a;
 }}
 
 .mod-stat-lbl {{
     font-size: 10px;
-    color: var(--text-muted);
+    color: #64748b;
     text-transform: uppercase;
     font-weight: 600;
 }}
 
 .mod-card-footer {{
     font-size: 12px;
-    color: var(--accent-indigo);
+    color: #0284c7;
     font-weight: 600;
     display: flex;
     align-items: center;
@@ -870,8 +883,8 @@ body {{
 
 /* Interactive Control Bar */
 .control-bar {{
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-color);
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
     border-radius: 14px;
     padding: 16px 20px;
     margin-bottom: 24px;
@@ -880,6 +893,7 @@ body {{
     align-items: center;
     flex-wrap: wrap;
     gap: 16px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }}
 
 .search-box {{
@@ -893,24 +907,25 @@ body {{
     left: 14px;
     top: 50%;
     transform: translateY(-50%);
-    color: var(--text-muted);
+    color: #64748b;
     font-size: 14px;
 }}
 
 .search-input {{
     width: 100%;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    color: var(--text-primary);
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #0f172a;
     padding: 10px 16px 10px 40px;
     border-radius: 8px;
     font-size: 14px;
     outline: none;
-    transition: border-color 0.2s;
+    transition: border-color 0.2s, background-color 0.2s;
 }}
 
 .search-input:focus {{
-    border-color: var(--accent-indigo);
+    background: #ffffff;
+    border-color: #0284c7;
 }}
 
 .filter-pills {{
@@ -921,9 +936,9 @@ body {{
 }}
 
 .filter-pill {{
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    color: var(--text-secondary);
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #475569;
     padding: 6px 14px;
     border-radius: 9999px;
     font-size: 12px;
@@ -933,19 +948,19 @@ body {{
 }}
 
 .filter-pill:hover {{
-    background: var(--bg-card-hover);
-    color: var(--text-primary);
+    background: #f1f5f9;
+    color: #0f172a;
 }}
 
 .filter-pill.active {{
-    background: var(--accent-indigo);
+    background: #0284c7;
     color: #ffffff;
-    border-color: var(--accent-indigo);
+    border-color: #0284c7;
 }}
 
 .results-counter {{
     font-size: 12px;
-    color: var(--text-muted);
+    color: #64748b;
     font-weight: 600;
 }}
 
@@ -957,15 +972,17 @@ body {{
 }}
 
 .test-card {{
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-color);
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
     border-radius: 12px;
     overflow: hidden;
-    transition: border-color 0.2s;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 }}
 
 .test-card:hover {{
-    border-color: rgba(99, 102, 241, 0.5);
+    border-color: #cbd5e1;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
 }}
 
 .test-header {{
@@ -974,7 +991,7 @@ body {{
     justify-content: space-between;
     align-items: center;
     cursor: pointer;
-    background: var(--bg-secondary);
+    background: #ffffff;
     gap: 16px;
 }}
 
@@ -989,9 +1006,9 @@ body {{
 .mod-badge-pill {{
     font-size: 11px;
     font-weight: 700;
-    color: #c7d2fe;
-    background: rgba(99, 102, 241, 0.2);
-    border: 1px solid rgba(99, 102, 241, 0.4);
+    color: #0369a1;
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
     padding: 3px 10px;
     border-radius: 9999px;
     white-space: nowrap;
@@ -1009,19 +1026,19 @@ body {{
 .status-pass {{
     background: var(--status-pass-bg);
     color: var(--status-pass-text);
-    border: 1px solid rgba(16, 185, 129, 0.3);
+    border: 1px solid #a7f3d0;
 }}
 
 .status-fail {{
     background: var(--status-fail-bg);
     color: var(--status-fail-text);
-    border: 1px solid rgba(244, 63, 94, 0.3);
+    border: 1px solid #fecdd3;
 }}
 
 .test-name {{
     font-size: 15px;
     font-weight: 600;
-    color: #ffffff;
+    color: #0f172a;
 }}
 
 .test-badges {{
@@ -1039,28 +1056,29 @@ body {{
 }}
 
 .severity-critical {{
-    background: rgba(244, 63, 94, 0.2);
-    color: #fb7185;
-    border: 1px solid rgba(244, 63, 94, 0.4);
+    background: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fca5a5;
 }}
 
 .severity-high {{
-    background: rgba(245, 158, 11, 0.2);
-    color: #fcd34d;
-    border: 1px solid rgba(245, 158, 11, 0.4);
+    background: #fef3c7;
+    color: #b45309;
+    border: 1px solid #fcd34d;
 }}
 
 .severity-medium, .severity-normal, .severity-low {{
-    background: rgba(99, 102, 241, 0.2);
-    color: #c7d2fe;
-    border: 1px solid rgba(99, 102, 241, 0.4);
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
 }}
 
 .run-time-pill {{
     font-size: 12px;
-    color: var(--text-muted);
+    color: #475569;
     font-family: monospace;
-    background: var(--bg-primary);
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
     padding: 4px 8px;
     border-radius: 6px;
     white-space: nowrap;
@@ -1077,8 +1095,8 @@ body {{
     display: flex;
     flex-direction: column;
     gap: 2px;
-    background: var(--bg-primary);
-    border: 1px solid rgba(148, 163, 184, 0.15);
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
     border-radius: 8px;
     padding: 8px 14px;
     min-width: 180px;
@@ -1089,12 +1107,13 @@ body {{
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--text-muted);
+    color: #64748b;
 }}
 
 .run-timing-value {{
     font-size: 13px;
     font-family: monospace;
+    color: #0f172a;
 }}
 
 @media (max-width: 700px) {{
@@ -1103,15 +1122,16 @@ body {{
 
 .duration-pill {{
     font-size: 12px;
-    color: var(--text-muted);
+    color: #475569;
     font-family: monospace;
-    background: var(--bg-primary);
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
     padding: 4px 8px;
     border-radius: 6px;
 }}
 
 .chevron {{
-    color: var(--text-muted);
+    color: #64748b;
     transition: transform 0.2s;
 }}
 
@@ -1123,8 +1143,8 @@ body {{
 .test-body {{
     display: none;
     padding: 20px 24px;
-    border-top: 1px solid var(--border-color);
-    background: var(--bg-primary);
+    border-top: 1px solid #e2e8f0;
+    background: #f8fafc;
 }}
 
 .test-card.open .test-body {{
@@ -1133,12 +1153,13 @@ body {{
 
 .test-doc {{
     font-size: 13px;
-    color: var(--text-secondary);
+    color: #334155;
     margin-bottom: 16px;
-    background: rgba(31, 41, 55, 0.5);
+    background: #ffffff;
     padding: 10px 14px;
     border-radius: 8px;
-    border-left: 3px solid var(--accent-indigo);
+    border: 1px solid #e2e8f0;
+    border-left: 3px solid #0284c7;
 }}
 
 .tag-list {{
@@ -1150,18 +1171,18 @@ body {{
 
 .tag-chip {{
     font-size: 11px;
-    color: var(--text-muted);
-    background: #1e293b;
+    color: #475569;
+    background: #ffffff;
     padding: 2px 8px;
     border-radius: 4px;
-    border: 1px solid #334155;
+    border: 1px solid #e2e8f0;
 }}
 
 /* Step Execution Timeline */
 .steps-title {{
     font-size: 13px;
     font-weight: 700;
-    color: var(--text-primary);
+    color: #0f172a;
     text-transform: uppercase;
     letter-spacing: 0.5px;
     margin-bottom: 10px;
@@ -1172,20 +1193,25 @@ body {{
     border-collapse: collapse;
     margin-bottom: 20px;
     font-size: 13px;
+    background: #ffffff;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
 }}
 
 .step-table th {{
     text-align: left;
-    padding: 8px 12px;
-    color: var(--text-muted);
-    border-bottom: 1px solid var(--border-color);
-    font-weight: 600;
+    padding: 10px 12px;
+    color: #475569;
+    background: #f1f5f9;
+    border-bottom: 1px solid #e2e8f0;
+    font-weight: 700;
 }}
 
 .step-table td {{
-    padding: 8px 12px;
-    border-bottom: 1px solid rgba(55, 65, 81, 0.5);
-    color: var(--text-secondary);
+    padding: 10px 12px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #334155;
 }}
 
 .step-table tr:last-child td {{
@@ -1206,7 +1232,7 @@ body {{
 .gallery-title {{
     font-size: 13px;
     font-weight: 700;
-    color: var(--text-primary);
+    color: #0f172a;
     text-transform: uppercase;
     letter-spacing: 0.5px;
     margin-bottom: 12px;
@@ -1222,17 +1248,19 @@ body {{
 }}
 
 .screenshot-card {{
-    background: #1e293b;
-    border: 1px solid #334155;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
     border-radius: 10px;
     overflow: hidden;
     cursor: pointer;
-    transition: transform 0.2s, border-color 0.2s;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
 }}
 
 .screenshot-card:hover {{
     transform: scale(1.02);
-    border-color: var(--accent-indigo);
+    border-color: #0284c7;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
 }}
 
 .screenshot-card img {{
@@ -1245,16 +1273,17 @@ body {{
 .screenshot-caption {{
     padding: 10px 12px;
     font-size: 12px;
-    color: var(--text-secondary);
+    color: #475569;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: #0f172a;
+    background: #ffffff;
+    border-top: 1px solid #f1f5f9;
 }}
 
 .zoom-hint {{
     font-size: 11px;
-    color: var(--accent-cyan);
+    color: #0284c7;
     font-weight: 600;
 }}
 
@@ -1263,8 +1292,8 @@ body {{
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.88);
-    backdrop-filter: blur(8px);
+    background: rgba(15, 23, 42, 0.75);
+    backdrop-filter: blur(6px);
     z-index: 9999;
     align-items: center;
     justify-content: center;
@@ -1288,18 +1317,19 @@ body {{
     max-width: 100%;
     max-height: 85vh;
     border-radius: 8px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9);
-    border: 1px solid #334155;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+    border: 1px solid #e2e8f0;
 }}
 
 .modal-caption {{
     margin-top: 12px;
-    color: #ffffff;
+    color: #0f172a;
     font-size: 14px;
     font-weight: 600;
-    background: rgba(17, 24, 39, 0.8);
+    background: #ffffff;
     padding: 6px 16px;
     border-radius: 6px;
+    border: 1px solid #e2e8f0;
 }}
 
 .modal-close {{
@@ -1320,8 +1350,8 @@ body {{
     text-align: center;
     padding: 20px;
     font-size: 12px;
-    color: var(--text-muted);
-    border-top: 1px solid var(--border-color);
+    color: #64748b;
+    border-top: 1px solid #e2e8f0;
 }}
 </style>
 </head>
@@ -1353,7 +1383,7 @@ body {{
             </div>
             <div class="meta-item">
                 <span class="meta-label">Active Modules</span>
-                <span class="meta-value" style="color: #a5b4fc;">{metadata['modules_count']} Modules Tested</span>
+                <span class="meta-value" style="color: var(--accent-indigo); font-weight: 700;">{metadata['modules_count']} Modules Tested</span>
             </div>
         </div>
     </header>
