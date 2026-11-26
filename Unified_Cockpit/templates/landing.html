@@ -1,999 +1,565 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TechPerspect Automation Platform | Intelligent Automation. Exceptional Quality.</title>
-    <link rel="icon" type="image/png" href="/static/img/tp_logo.png">
-    
-    <!-- Google Fonts: Inter Display & JetBrains Mono -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    
-    <style>
-        :root {
-            --bg-canvas: #060911;
-            --bg-surface: #0c1222;
-            --bg-card: rgba(15, 23, 42, 0.7);
-            --border-subtle: rgba(255, 255, 255, 0.08);
-            --border-highlight: rgba(14, 165, 233, 0.35);
-            --primary: #0ea5e9;
-            --primary-glow: rgba(14, 165, 233, 0.4);
-            --primary-gradient: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);
-            --accent-emerald: #10b981;
-            --accent-purple: #8b5cf6;
-            --accent-amber: #f59e0b;
-            --text-primary: #f8fafc;
-            --text-secondary: #94a3b8;
-            --text-dim: #64748b;
-            --font-main: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-            --font-mono: 'JetBrains Mono', monospace;
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            scroll-behavior: smooth;
-        }
-
-        body {
-            background-color: var(--bg-canvas);
-            color: var(--text-primary);
-            font-family: var(--font-main);
-            overflow-x: hidden;
-            line-height: 1.6;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        /* Ambient Glow & Grid Backdrop */
-        .ambient-bg {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: 
-                radial-gradient(circle at 50% 0%, rgba(14, 165, 233, 0.15), transparent 45%),
-                radial-gradient(circle at 85% 30%, rgba(139, 92, 246, 0.08), transparent 40%),
-                radial-gradient(circle at 15% 70%, rgba(16, 185, 129, 0.06), transparent 40%);
-            pointer-events: none;
-            z-index: 0;
-        }
-
-        .grid-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-image: 
-                linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-            background-size: 56px 56px;
-            pointer-events: none;
-            z-index: 1;
-        }
-
-        /* Container scale */
-        .container {
-            max-width: 1240px;
-            margin: 0 auto;
-            padding: 0 24px;
-            position: relative;
-            z-index: 2;
-        }
-
-        /* Navigation Bar */
-        .nav-wrapper {
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            backdrop-filter: blur(16px);
-            background: rgba(6, 9, 17, 0.82);
-            border-bottom: 1px solid var(--border-subtle);
-            transition: all 0.3s ease;
-        }
-
-        .nav-inner {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            height: 76px;
-        }
-
-        .brand-link {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            text-decoration: none;
-        }
-
-        .brand-logo-img {
-            height: 44px;
-            width: auto;
-            object-fit: contain;
-            filter: drop-shadow(0 2px 8px rgba(14, 165, 233, 0.25));
-        }
-
-        .brand-divider {
-            width: 1px;
-            height: 24px;
-            background: var(--border-subtle);
-        }
-
-        .brand-badge {
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--primary);
-            background: rgba(14, 165, 233, 0.1);
-            border: 1px solid rgba(14, 165, 233, 0.25);
-            padding: 3px 10px;
-            border-radius: 20px;
-        }
-
-        .nav-links {
-            display: flex;
-            align-items: center;
-            gap: 32px;
-            list-style: none;
-        }
-
-        .nav-link {
-            text-decoration: none;
-            color: var(--text-secondary);
-            font-size: 14px;
-            font-weight: 500;
-            transition: color 0.2s ease;
-        }
-
-        .nav-link:hover {
-            color: var(--text-primary);
-        }
-
-        .nav-actions {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-        }
-
-        .btn-nav-login {
-            background: var(--primary-gradient);
-            color: #ffffff;
-            text-decoration: none;
-            padding: 9px 20px;
-            border-radius: 8px;
-            font-size: 13.5px;
-            font-weight: 700;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            box-shadow: 0 4px 16px var(--primary-glow);
-            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        .btn-nav-login:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 6px 22px rgba(14, 165, 233, 0.6);
-        }
-
-        /* Hero Section */
-        .hero-section {
-            padding: 100px 0 80px;
-            text-align: center;
-            position: relative;
-        }
-
-        .hero-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 6px 14px;
-            border-radius: 30px;
-            background: rgba(14, 165, 233, 0.1);
-            border: 1px solid rgba(14, 165, 233, 0.25);
-            font-size: 12.5px;
-            font-weight: 600;
-            color: var(--primary);
-            margin-bottom: 24px;
-            animation: fadeInDown 0.8s ease;
-        }
-
-        .pulse-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background-color: var(--accent-emerald);
-            box-shadow: 0 0 10px var(--accent-emerald);
-            animation: pulse 2s infinite;
-        }
-
-        @keyframes pulse {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.5; transform: scale(1.2); }
-        }
-
-        .hero-headline {
-            font-size: 56px;
-            font-weight: 800;
-            line-height: 1.15;
-            letter-spacing: -0.03em;
-            max-width: 900px;
-            margin: 0 auto 20px;
-            background: linear-gradient(180deg, #ffffff 40%, #94a3b8 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .hero-subhead {
-            font-size: 18px;
-            color: var(--text-secondary);
-            max-width: 720px;
-            margin: 0 auto 36px;
-            line-height: 1.6;
-            font-weight: 400;
-        }
-
-        .hero-cta-group {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 16px;
-            margin-bottom: 60px;
-        }
-
-        .btn-hero-primary {
-            background: var(--primary-gradient);
-            color: #ffffff;
-            text-decoration: none;
-            padding: 14px 30px;
-            border-radius: 10px;
-            font-size: 15px;
-            font-weight: 700;
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            box-shadow: 0 8px 24px var(--primary-glow);
-            transition: all 0.25s ease;
-        }
-
-        .btn-hero-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 12px 32px rgba(14, 165, 233, 0.55);
-        }
-
-        .btn-hero-secondary {
-            background: rgba(15, 23, 42, 0.8);
-            border: 1px solid var(--border-subtle);
-            color: var(--text-primary);
-            text-decoration: none;
-            padding: 14px 28px;
-            border-radius: 10px;
-            font-size: 15px;
-            font-weight: 600;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            transition: all 0.25s ease;
-        }
-
-        .btn-hero-secondary:hover {
-            border-color: rgba(255, 255, 255, 0.2);
-            background: rgba(30, 41, 59, 0.9);
-            transform: translateY(-2px);
-        }
-
-        /* Hero Device Window Mockup */
-        .hero-showcase-window {
-            background: #0b1120;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 16px;
-            overflow: hidden;
-            box-shadow: 0 25px 60px -10px rgba(0, 0, 0, 0.8), 0 0 40px rgba(14, 165, 233, 0.15);
-            max-width: 1060px;
-            margin: 0 auto;
-            position: relative;
-        }
-
-        .showcase-header {
-            background: #0f172a;
-            padding: 14px 20px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            border-bottom: 1px solid var(--border-subtle);
-        }
-
-        .window-dots {
-            display: flex;
-            gap: 8px;
-        }
-
-        .window-dot {
-            width: 11px;
-            height: 11px;
-            border-radius: 50%;
-        }
-
-        .dot-red { background: #ef4444; }
-        .dot-yellow { background: #f59e0b; }
-        .dot-green { background: #10b981; }
-
-        .window-address {
-            background: rgba(2, 6, 23, 0.7);
-            border: 1px solid var(--border-subtle);
-            border-radius: 6px;
-            padding: 5px 24px;
-            font-size: 12px;
-            font-family: var(--font-mono);
-            color: var(--text-dim);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .window-body {
-            padding: 24px;
-            background: radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.6), #070b14);
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 16px;
-            text-align: left;
-        }
-
-        .mock-card {
-            background: rgba(15, 23, 42, 0.75);
-            border: 1px solid var(--border-subtle);
-            border-radius: 10px;
-            padding: 16px;
-        }
-
-        .mock-label {
-            font-size: 11px;
-            color: var(--text-dim);
-            text-transform: uppercase;
-            font-weight: 700;
-            letter-spacing: 0.05em;
-            margin-bottom: 6px;
-        }
-
-        .mock-val {
-            font-size: 22px;
-            font-weight: 800;
-            color: var(--text-primary);
-        }
-
-        .mock-val.green { color: var(--accent-emerald); }
-        .mock-val.blue { color: var(--primary); }
-        .mock-val.purple { color: var(--accent-purple); }
-
-        /* Stats Ribbon Section */
-        .stats-section {
-            padding: 60px 0;
-            border-top: 1px solid var(--border-subtle);
-            border-bottom: 1px solid var(--border-subtle);
-            background: rgba(12, 18, 34, 0.4);
-        }
-
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 30px;
-            text-align: center;
-        }
-
-        .stat-item {
-            padding: 10px;
-        }
-
-        .stat-number {
-            font-size: 40px;
-            font-weight: 800;
-            color: #ffffff;
-            letter-spacing: -0.02em;
-            margin-bottom: 6px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-        }
-
-        .stat-number span {
-            color: var(--primary);
-        }
-
-        .stat-desc {
-            font-size: 13.5px;
-            color: var(--text-secondary);
-            font-weight: 500;
-        }
-
-        /* Features Section */
-        .features-section {
-            padding: 100px 0;
-        }
-
-        .section-header {
-            text-align: center;
-            max-width: 680px;
-            margin: 0 auto 60px;
-        }
-
-        .section-tag {
-            font-size: 11.5px;
-            font-weight: 700;
-            color: var(--primary);
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            margin-bottom: 12px;
-            display: block;
-        }
-
-        .section-title {
-            font-size: 38px;
-            font-weight: 800;
-            letter-spacing: -0.02em;
-            margin-bottom: 16px;
-            color: var(--text-primary);
-        }
-
-        .section-sub {
-            font-size: 16px;
-            color: var(--text-secondary);
-            line-height: 1.6;
-        }
-
-        .features-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 24px;
-        }
-
-        .feature-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-subtle);
-            border-radius: 14px;
-            padding: 28px 24px;
-            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-            position: relative;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-
-        .feature-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 3px;
-            background: var(--primary-gradient);
-            opacity: 0;
-            transition: opacity 0.25s ease;
-        }
-
-        .feature-card:hover {
-            transform: translateY(-4px);
-            border-color: var(--border-highlight);
-            box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.6);
-        }
-
-        .feature-card:hover::before {
-            opacity: 1;
-        }
-
-        .feature-icon-wrap {
-            width: 48px;
-            height: 48px;
-            border-radius: 12px;
-            background: rgba(14, 165, 233, 0.12);
-            border: 1px solid rgba(14, 165, 233, 0.25);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 22px;
-            color: var(--primary);
-            margin-bottom: 20px;
-        }
-
-        .feature-title {
-            font-size: 17px;
-            font-weight: 700;
-            color: var(--text-primary);
-            margin-bottom: 10px;
-        }
-
-        .feature-text {
-            font-size: 13.5px;
-            color: var(--text-secondary);
-            line-height: 1.55;
-        }
-
-        /* RBAC & Governance Highlight */
-        .governance-section {
-            padding: 80px 0 100px;
-        }
-
-        .gov-banner {
-            background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(30, 41, 59, 0.6));
-            border: 1px solid var(--border-highlight);
-            border-radius: 20px;
-            padding: 48px 56px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 40px;
-            box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.7);
-        }
-
-        .gov-content {
-            max-width: 620px;
-        }
-
-        .gov-badge {
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            color: var(--accent-emerald);
-            background: rgba(16, 185, 129, 0.12);
-            border: 1px solid rgba(16, 185, 129, 0.3);
-            padding: 4px 12px;
-            border-radius: 20px;
-            display: inline-block;
-            margin-bottom: 14px;
-        }
-
-        .gov-title {
-            font-size: 30px;
-            font-weight: 800;
-            margin-bottom: 14px;
-            letter-spacing: -0.02em;
-        }
-
-        .gov-desc {
-            font-size: 15px;
-            color: var(--text-secondary);
-            line-height: 1.6;
-            margin-bottom: 24px;
-        }
-
-        .gov-checklist {
-            list-style: none;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-        }
-
-        .gov-check-item {
-            font-size: 13.5px;
-            color: var(--text-primary);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .gov-check-icon {
-            color: var(--accent-emerald);
-            font-size: 14px;
-        }
-
-        .gov-action-box {
-            text-align: center;
-            min-width: 260px;
-        }
-
-        /* Footer */
-        .footer-wrapper {
-            background: #04070e;
-            border-top: 1px solid var(--border-subtle);
-            padding: 60px 0 30px;
-        }
-
-        .footer-grid {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            flex-wrap: wrap;
-            gap: 40px;
-            margin-bottom: 40px;
-        }
-
-        .footer-brand {
-            max-width: 380px;
-        }
-
-        .footer-brand p {
-            color: var(--text-secondary);
-            font-size: 13.5px;
-            margin-top: 12px;
-            line-height: 1.6;
-        }
-
-        .footer-nav {
-            display: flex;
-            gap: 60px;
-        }
-
-        .footer-col h4 {
-            font-size: 12px;
-            text-transform: uppercase;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            color: var(--text-primary);
-            margin-bottom: 16px;
-        }
-
-        .footer-col ul {
-            list-style: none;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .footer-col a {
-            color: var(--text-dim);
-            text-decoration: none;
-            font-size: 13px;
-            transition: color 0.2s ease;
-        }
-
-        .footer-col a:hover {
-            color: var(--primary);
-        }
-
-        .footer-bottom {
-            padding-top: 30px;
-            border-top: 1px solid rgba(255, 255, 255, 0.05);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 12px;
-            color: var(--text-dim);
-            flex-wrap: wrap;
-            gap: 16px;
-        }
-
-        /* Responsive */
-        @media (max-width: 1024px) {
-            .features-grid { grid-template-columns: repeat(2, 1fr); }
-            .stats-grid { grid-template-columns: repeat(2, 1fr); }
-            .hero-headline { font-size: 42px; }
-            .window-body { grid-template-columns: repeat(2, 1fr); }
-            .gov-banner { flex-direction: column; text-align: center; }
-            .gov-checklist { grid-template-columns: 1fr; }
-        }
-
-        @media (max-width: 768px) {
-            .nav-links { display: none; }
-            .features-grid { grid-template-columns: 1fr; }
-            .stats-grid { grid-template-columns: 1fr; }
-            .hero-headline { font-size: 32px; }
-            .window-body { grid-template-columns: 1fr; }
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TechPerspect Automation Hub</title>
+  <link rel="icon" type="image/png" href="/static/img/tp_logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --border-subtle: #e2e8f0;
+      --border-focus: #0284c7;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #94a3b8;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --primary-light: #f0f9ff;
+      --accent-emerald: #10b981;
+      --accent-rose: #ef4444;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 20px;
+      --shadow-lg: 0 20px 45px -10px rgba(15, 23, 42, 0.08), 0 8px 16px -6px rgba(15, 23, 42, 0.04);
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, #f0f9ff 0%, #f8fafc 100%);
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .portal-container {
+      width: 100%;
+      max-width: 1040px;
+      height: 600px;
+      max-height: 90vh;
+      margin: 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      overflow: hidden;
+    }
+
+    /* Left Brand Showcase Section */
+    .brand-section {
+      background: linear-gradient(145deg, #f8fafc 0%, #eff6ff 100%);
+      border-right: 1px solid var(--border-subtle);
+      padding: 44px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .brand-top {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .brand-logo-img {
+      height: 72px;
+      width: auto;
+      object-fit: contain;
+      margin-bottom: 24px;
+      filter: drop-shadow(0 4px 12px rgba(2, 132, 199, 0.12));
+    }
+
+    .brand-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--primary-light);
+      border: 1px solid rgba(2, 132, 199, 0.2);
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 14px;
+    }
+
+    .brand-title {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.25;
+      letter-spacing: -0.5px;
+      margin-bottom: 10px;
+    }
+
+    .brand-desc {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 22px;
+    }
+
+    .telemetry-badges {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .telemetry-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+    }
+
+    .brand-footer {
+      font-size: 11.5px;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid rgba(226, 232, 240, 0.7);
+      padding-top: 14px;
+    }
+
+    /* Right Sign In Form Section */
+    .form-section {
+      padding: 44px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: #ffffff;
+    }
+
+    .form-header {
+      margin-bottom: 26px;
+    }
+
+    .form-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.3px;
+      margin-bottom: 6px;
+    }
+
+    .form-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .input-wrapper {
+      position: relative;
+    }
+
+    .form-input {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 13.5px;
+      color: var(--text-main);
+      font-family: inherit;
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    .form-input:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+    }
+
+    .toggle-pw {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      cursor: pointer;
+      padding: 4px;
+      font-size: 14px;
+    }
+
+    .toggle-pw:hover {
+      color: var(--text-main);
+    }
+
+    .domain-badge {
+      display: inline-block;
+      font-size: 11px;
+      color: var(--primary);
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    .btn-submit {
+      width: 100%;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 12px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .btn-submit:hover {
+      background: var(--primary-hover);
+      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .security-notice {
+      margin-top: 18px;
+      font-size: 11.5px;
+      color: var(--text-dim);
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    /* Modal for Password Rotation */
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      border-radius: var(--radius-md);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      width: 100%;
+      max-width: 420px;
+      padding: 28px;
+      animation: modalPop 0.25s ease-out;
+    }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
+
+    .modal-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+
+    /* Alert / Error Box */
+    .alert-error {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: var(--accent-rose);
+      font-size: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 16px;
+      display: none;
+    }
+  </style>
 </head>
 <body>
-    <div class="ambient-bg"></div>
-    <div class="grid-overlay"></div>
 
-    <!-- Navigation Header -->
-    <header class="nav-wrapper">
-        <div class="container nav-inner">
-            <a href="/" class="brand-link">
-                <img src="/static/img/tp_logo.png" alt="TechPerspect Logo" class="brand-logo-img">
-                <div class="brand-divider"></div>
-                <span class="brand-badge">Automation Platform</span>
-            </a>
-
-            <nav>
-                <ul class="nav-links">
-                    <li><a href="#overview" class="nav-link">Platform Overview</a></li>
-                    <li><a href="#features" class="nav-link">Enterprise Capabilities</a></li>
-                    <li><a href="#governance" class="nav-link">RBAC &amp; Security</a></li>
-                    <li><a href="#about" class="nav-link">About TechPerspect</a></li>
-                </ul>
-            </nav>
-
-            <div class="nav-actions">
-                {% if current_user %}
-                    {% if current_user.role_name == 'super_admin' %}
-                        <a href="/super-admin" class="btn-nav-login">Super Admin &rarr;</a>
-                    {% else %}
-                        <a href="/app" class="btn-nav-login">My Projects &rarr;</a>
-                    {% endif %}
-                {% else %}
-                    <a href="/login" class="btn-nav-login">
-                        <span>Sign In</span>
-                        <span>&rarr;</span>
-                    </a>
-                {% endif %}
-            </div>
+  <div class="portal-container">
+    <!-- Left: Brand Showcase -->
+    <div class="brand-section">
+      <div class="brand-top">
+        <img src="/static/img/tp_logo.png" alt="TechPerspect Logo" class="brand-logo-img">
+        <div class="brand-tag">
+          <span class="status-dot"></span>
+          Enterprise Test Automation
         </div>
-    </header>
+        <h1 class="brand-title">TechPerspect Automation Hub</h1>
+        <p class="brand-desc">Centralized execution orchestration and quality intelligence for Mobile and Web applications.</p>
 
-    <!-- Main Content -->
-    <main>
-        <!-- Hero Section -->
-        <section class="hero-section" id="overview">
-            <div class="container">
-                <div class="hero-pill">
-                    <span class="pulse-dot"></span>
-                    <span>TECHPERSPECT ENTERPRISE QUALITY ASSURANCE</span>
-                </div>
-
-                <h1 class="hero-headline">Intelligent Automation.<br>Exceptional Quality.</h1>
-                
-                <p class="hero-subhead">
-                    An enterprise-grade automation platform designed to simplify testing, accelerate execution, and deliver quality at scale across mobile, web, and IoT systems.
-                </p>
-
-                <div class="hero-cta-group">
-                    <a href="/login" class="btn-hero-primary">
-                        <span>Get Started / Sign In</span>
-                        <span>&rarr;</span>
-                    </a>
-                    <a href="#features" class="btn-hero-secondary">
-                        <span>Explore Platform Capabilities</span>
-                        <span>&darr;</span>
-                    </a>
-                </div>
-
-                <!-- Window Mockup -->
-                <div class="hero-showcase-window">
-                    <div class="showcase-header">
-                        <div class="window-dots">
-                            <span class="window-dot dot-red"></span>
-                            <span class="window-dot dot-yellow"></span>
-                            <span class="window-dot dot-green"></span>
-                        </div>
-                        <div class="window-address">
-                            <span>🔒</span>
-                            <span>https://automation.electreefi.com/orchestrator</span>
-                        </div>
-                        <div style="font-size: 11px; font-weight: 700; color: #10b981;">
-                            ● ACTIVE TELEMETRY
-                        </div>
-                    </div>
-                    <div class="window-body">
-                        <div class="mock-card">
-                            <div class="mock-label">Core Automation Engine</div>
-                            <div class="mock-val green">OPERATIONAL</div>
-                            <div style="font-size: 11.5px; color: #64748b; margin-top: 4px;">Robot Framework 7.5.1 + Appium</div>
-                        </div>
-                        <div class="mock-card">
-                            <div class="mock-label">Total Test Coverage</div>
-                            <div class="mock-val blue">1,778 Tests</div>
-                            <div style="font-size: 11.5px; color: #64748b; margin-top: 4px;">Mobile Appium, Web CMS, E2E</div>
-                        </div>
-                        <div class="mock-card">
-                            <div class="mock-label">Hardware Fleet</div>
-                            <div class="mock-val purple">OnePlus 11R 5G</div>
-                            <div style="font-size: 11.5px; color: #64748b; margin-top: 4px;">USB Debugging Active (API 36)</div>
-                        </div>
-                        <div class="mock-card">
-                            <div class="mock-label">Phase 3 Pass Rate</div>
-                            <div class="mock-val green">69.4% Rate</div>
-                            <div style="font-size: 11.5px; color: #64748b; margin-top: 4px;">68 Passed · 23 Failed · 7 Skipped</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Stats Section -->
-        <section class="stats-section">
-            <div class="container">
-                <div class="stats-grid">
-                    <div class="stat-item">
-                        <div class="stat-number">30<span>+</span></div>
-                        <div class="stat-desc">Supported Enterprise Clients</div>
-                    </div>
-                    <div class="stat-item">
-                        <div class="stat-number">100<span>%</span></div>
-                        <div class="stat-desc">Centralized Test Automation</div>
-                    </div>
-                    <div class="stat-item">
-                        <div class="stat-number">Multi<span>-Proj</span></div>
-                        <div class="stat-desc">Isolated Project Workspace Access</div>
-                    </div>
-                    <div class="stat-item">
-                        <div class="stat-number">&lt; 8<span>s</span></div>
-                        <div class="stat-desc">Average Atomic Execution Speed</div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Features Section -->
-        <section class="features-section" id="features">
-            <div class="container">
-                <div class="section-header">
-                    <span class="section-tag">ENGINEERED FOR SCALE</span>
-                    <h2 class="section-title">Built for Precision, Security, and Seamless Execution</h2>
-                    <p class="section-sub">
-                        Designed from the ground up to empower QA architects, automation engineers, and leadership with unified intelligence.
-                    </p>
-                </div>
-
-                <div class="features-grid">
-                    <!-- Feature 1 -->
-                    <div class="feature-card">
-                        <div>
-                            <div class="feature-icon-wrap">⚡</div>
-                            <h3 class="feature-title">Intelligent Test Automation</h3>
-                            <p class="feature-text">
-                                Unified execution harnessing Appium 2.x for mobile native applications alongside Robot Framework and Selenium for web administration.
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- Feature 2 -->
-                    <div class="feature-card">
-                        <div>
-                            <div class="feature-icon-wrap">📂</div>
-                            <h3 class="feature-title">Centralized Project Management</h3>
-                            <p class="feature-text">
-                                Manage independent client domains including Charge_IN, GymBit, VIDA World, and ElectreeFi under one enterprise umbrella.
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- Feature 3 -->
-                    <div class="feature-card">
-                        <div>
-                            <div class="feature-icon-wrap">🚀</div>
-                            <h3 class="feature-title">Automated Test Execution</h3>
-                            <p class="feature-text">
-                                Zero-overhead autonomous test triggering across attached Android USB physical devices and cloud Linux headless Chrome runners.
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- Feature 4 -->
-                    <div class="feature-card">
-                        <div>
-                            <div class="feature-icon-wrap">📡</div>
-                            <h3 class="feature-title">Real-Time Execution Monitoring</h3>
-                            <p class="feature-text">
-                                Server-Sent Events (SSE) stream terminal logs live to user browser sessions with sub-second latency and zero polling overhead.
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- Feature 5 -->
-                    <div class="feature-card">
-                        <div>
-                            <div class="feature-icon-wrap">📊</div>
-                            <h3 class="feature-title">Detailed Reports &amp; Analytics</h3>
-                            <p class="feature-text">
-                                Comprehensive historical audit matrix, pass/fail filter breakdowns, step-by-step timings, and downloadable standalone HTML reports.
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- Feature 6 -->
-                    <div class="feature-card">
-                        <div>
-                            <div class="feature-icon-wrap">🛡️</div>
-                            <h3 class="feature-title">Role-Based Access Management</h3>
-                            <p class="feature-text">
-                                Strict Super Admin privileges alongside granular team member permissions, ensuring engineers only access authorized projects.
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- Feature 7 -->
-                    <div class="feature-card">
-                        <div>
-                            <div class="feature-icon-wrap">🏢</div>
-                            <h3 class="feature-title">Multi-Project Management</h3>
-                            <p class="feature-text">
-                                Dynamic project assignments with URL tampering protection, preventing cross-project leakage at both UI and API layers.
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- Feature 8 -->
-                    <div class="feature-card">
-                        <div>
-                            <div class="feature-icon-wrap">📚</div>
-                            <h3 class="feature-title">Centralized Test Case Repository</h3>
-                            <p class="feature-text">
-                                Structured database catalog of modular test scenarios, locators, priority classifications, and reusable keyword libraries.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Governance & Security Section -->
-        <section class="governance-section" id="governance">
-            <div class="container">
-                <div class="gov-banner">
-                    <div class="gov-content">
-                        <span class="gov-badge">ENTERPRISE GOVERNANCE</span>
-                        <h2 class="gov-title">Strict Corporate Security &amp; Isolation</h2>
-                        <p class="gov-desc">
-                            All user registrations require verified <strong style="color: #f8fafc;">@techperspect.com</strong> corporate identity. Passwords are fortified with PBKDF2 SHA-256 cryptographic hashing, while administrative audit logs track every sensitive change.
-                        </p>
-                        <ul class="gov-checklist">
-                            <li class="gov-check-item"><span class="gov-check-icon">✓</span> TechPerspect Email Domain Whitelisting</li>
-                            <li class="gov-check-item"><span class="gov-check-icon">✓</span> PBKDF2 600,000-Iteration Key Derivation</li>
-                            <li class="gov-check-item"><span class="gov-check-icon">✓</span> Immutable System Audit Trail</li>
-                            <li class="gov-check-item"><span class="gov-check-icon">✓</span> Enforced First-Login Password Rotation</li>
-                        </ul>
-                    </div>
-                    <div class="gov-action-box">
-                        <a href="/login" class="btn-hero-primary" style="width: 100%; justify-content: center;">
-                            Access Portal &rarr;
-                        </a>
-                        <div style="font-size: 11.5px; color: var(--text-dim); margin-top: 10px;">
-                            Restricted to authorized TechPerspect personnel.
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <!-- Footer -->
-    <footer class="footer-wrapper" id="about">
-        <div class="container">
-            <div class="footer-grid">
-                <div class="footer-brand">
-                    <img src="/static/img/tp_logo.png" alt="TechPerspect" style="height: 38px; width: auto; margin-bottom: 6px;">
-                    <p>
-                        TechPerspect is a premier engineering partner delivering intelligent digital transformation, IoT integrations, and enterprise quality engineering to leading global brands.
-                    </p>
-                </div>
-
-                <div class="footer-nav">
-                    <div class="footer-col">
-                        <h4>Platform</h4>
-                        <ul>
-                            <li><a href="#overview">Overview</a></li>
-                            <li><a href="#features">Capabilities</a></li>
-                            <li><a href="/login">Portal Login</a></li>
-                            <li><a href="/super-admin">Super Admin</a></li>
-                        </ul>
-                    </div>
-
-                    <div class="footer-col">
-                        <h4>Automation Lab</h4>
-                        <ul>
-                            <li><a href="/login">Charge_IN Mobile</a></li>
-                            <li><a href="/login">GymBit Suite</a></li>
-                            <li><a href="/login">VIDA Telemetry</a></li>
-                            <li><a href="/login">ElectreeFi CMS</a></li>
-                        </ul>
-                    </div>
-
-                    <div class="footer-col">
-                        <h4>Security</h4>
-                        <ul>
-                            <li><a href="#governance">RBAC Architecture</a></li>
-                            <li><a href="#governance">Domain Policy</a></li>
-                            <li><a href="#governance">Audit Logging</a></li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-
-            <div class="footer-bottom">
-                <div>
-                    &copy; 2026 TechPerspect Software Solutions. All rights reserved.
-                </div>
-                <div>
-                    Developed by the <strong>TechPerspect Automation Team</strong>
-                </div>
-            </div>
+        <div class="telemetry-badges">
+          <div class="telemetry-row">
+            <span>Execution Cluster: Appium + Robot Framework</span>
+            <span style="color: var(--accent-emerald); font-weight: 600;">Active</span>
+          </div>
+          <div class="telemetry-row">
+            <span>Supported Projects: Charge_IN, VIDA, ElectreeFi</span>
+            <span style="color: var(--primary); font-weight: 600;">Indexed</span>
+          </div>
+          <div class="telemetry-row">
+            <span>Access Authorization: Corporate Single Sign-On</span>
+            <span style="font-family: var(--font-mono); font-size: 11px;">@techperspect.com</span>
+          </div>
         </div>
-    </footer>
+      </div>
+
+      <div class="brand-footer">
+        <span>&copy; 2026 TechPerspect</span>
+        <span>Internal Operations Hub</span>
+      </div>
+    </div>
+
+    <!-- Right: Single Sign In Form -->
+    <div class="form-section">
+      <div class="form-header">
+        <h2 class="form-title">Portal Access</h2>
+        <p class="form-subtitle">Enter your official TechPerspect credentials to continue.</p>
+      </div>
+
+      <div id="errorAlert" class="alert-error"></div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label class="form-label" for="emailInput">Corporate Email</label>
+          <input type="email" id="emailInput" class="form-input" required placeholder="username@techperspect.com" autocomplete="username">
+          <div class="domain-badge">Only official @techperspect.com accounts accepted</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="passwordInput">Password</label>
+          <div class="input-wrapper">
+            <input type="password" id="passwordInput" class="form-input" required placeholder="Enter password" autocomplete="current-password">
+            <button type="button" class="toggle-pw" onclick="togglePasswordVisibility('passwordInput', this)" title="Show / Hide">👁</button>
+          </div>
+        </div>
+
+        <button type="submit" id="btnSubmit" class="btn-submit">
+          <span>Sign In to Hub</span>
+          <span>&rarr;</span>
+        </button>
+
+        <div class="security-notice">
+          Access is restricted to authorized TechPerspect engineers.<br>
+          Session activity is recorded in the immutable audit log.
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Mandatory Password Rotation Modal -->
+  <div id="rotationModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 class="modal-title">Set New Password</h3>
+      <p class="modal-desc">This is your initial sign-in. To maintain corporate security standards, please set a new password before proceeding.</p>
+
+      <div id="modalAlert" class="alert-error"></div>
+
+      <form id="rotationForm" onsubmit="handleRotation(event)">
+        <div class="form-group">
+          <label class="form-label">New Password</label>
+          <div class="input-wrapper">
+            <input type="password" id="modalNewPassword" class="form-input" required placeholder="Minimum 8 characters">
+            <button type="button" class="toggle-pw" onclick="togglePasswordVisibility('modalNewPassword', this)">👁</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Confirm New Password</label>
+          <div class="input-wrapper">
+            <input type="password" id="modalConfirmPassword" class="form-input" required placeholder="Re-enter new password">
+            <button type="button" class="toggle-pw" onclick="togglePasswordVisibility('modalConfirmPassword', this)">👁</button>
+          </div>
+        </div>
+
+        <button type="submit" id="btnModalSubmit" class="btn-submit" style="margin-top: 14px;">
+          Update & Continue
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let tempCurrentPassword = '';
+    let pendingRedirectUrl = '/app';
+
+    function togglePasswordVisibility(fieldId, btn) {
+      const input = document.getElementById(fieldId);
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.style.color = 'var(--primary)';
+      } else {
+        input.type = 'password';
+        btn.style.color = 'var(--text-dim)';
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('emailInput').value.trim();
+      const password = document.getElementById('passwordInput').value;
+      const errorAlert = document.getElementById('errorAlert');
+      const btn = document.getElementById('btnSubmit');
+
+      errorAlert.style.display = 'none';
+
+      if (!email.toLowerCase().endsWith('@techperspect.com')) {
+        errorAlert.innerText = 'Access Denied: Only @techperspect.com email addresses are permitted.';
+        errorAlert.style.display = 'block';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = 'Verifying credentials...';
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+
+        if (!data.success) {
+          errorAlert.innerText = data.error || 'Authentication failed. Please verify your credentials.';
+          errorAlert.style.display = 'block';
+          btn.disabled = false;
+          btn.innerHTML = '<span>Sign In to Hub</span> <span>&rarr;</span>';
+          return;
+        }
+
+        pendingRedirectUrl = data.redirect_url || '/app';
+
+        if (data.must_change_password) {
+          tempCurrentPassword = password;
+          document.getElementById('rotationModal').classList.add('open');
+          btn.disabled = false;
+          btn.innerHTML = '<span>Sign In to Hub</span> <span>&rarr;</span>';
+          return;
+        }
+
+        window.location.href = pendingRedirectUrl;
+
+      } catch (err) {
+        errorAlert.innerText = 'Unable to connect to server. Please try again.';
+        errorAlert.style.display = 'block';
+        btn.disabled = false;
+        btn.innerHTML = '<span>Sign In to Hub</span> <span>&rarr;</span>';
+      }
+    }
+
+    async function handleRotation(e) {
+      e.preventDefault();
+      const newPw = document.getElementById('modalNewPassword').value;
+      const confPw = document.getElementById('modalConfirmPassword').value;
+      const alertBox = document.getElementById('modalAlert');
+      const btn = document.getElementById('btnModalSubmit');
+
+      alertBox.style.display = 'none';
+
+      if (newPw.length < 8) {
+        alertBox.innerText = 'Password must be at least 8 characters in length.';
+        alertBox.style.display = 'block';
+        return;
+      }
+
+      if (newPw !== confPw) {
+        alertBox.innerText = 'Passwords do not match.';
+        alertBox.style.display = 'block';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = 'Updating password...';
+
+      try {
+        const res = await fetch('/api/auth/change-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ old_password: tempCurrentPassword, new_password: newPw })
+        });
+        const data = await res.json();
+
+        if (!data.success) {
+          alertBox.innerText = data.error || 'Failed to update password.';
+          alertBox.style.display = 'block';
+          btn.disabled = false;
+          btn.innerText = 'Update & Continue';
+          return;
+        }
+
+        window.location.href = pendingRedirectUrl;
+
+      } catch (err) {
+        alertBox.innerText = 'Error connecting to authentication service.';
+        alertBox.style.display = 'block';
+        btn.disabled = false;
+        btn.innerText = 'Update & Continue';
+      }
+    }
+  </script>
 </body>
 </html>

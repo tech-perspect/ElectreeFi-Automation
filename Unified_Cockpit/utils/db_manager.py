@@ -203,7 +203,6 @@ def init_database():
     # Seed Default Projects
     projects_data = [
         ("chargein", "Charge_IN (Mahindra)", "Mahindra EV charging infrastructure portal and Phase 3 mobile application", "⚡", "Mahindra & Mahindra"),
-        ("gymbit", "GymBit Fitness", "Enterprise fitness and wellness gym management automation platform", "🏋️", "GymBit International"),
         ("vida", "VIDA World Hero", "Hero MotoCorp VIDA smart mobility and fleet charging operations", "🛵", "Hero MotoCorp"),
         ("electreefi", "ElectreeFi Core CMS", "ElectreeFi Central Management System and EV charging station backend", "🌐", "ElectreeFi Networks")
     ]

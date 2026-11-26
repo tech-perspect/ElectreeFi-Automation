@@ -1,730 +1,565 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sign In | TechPerspect Enterprise Automation Platform</title>
-    <link rel="icon" type="image/png" href="/static/img/tp_logo.png">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TechPerspect Sign In</title>
+  <link rel="icon" type="image/png" href="/static/img/tp_logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --border-subtle: #e2e8f0;
+      --border-focus: #0284c7;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #94a3b8;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --primary-light: #f0f9ff;
+      --accent-emerald: #10b981;
+      --accent-rose: #ef4444;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 20px;
+      --shadow-lg: 0 20px 45px -10px rgba(15, 23, 42, 0.08), 0 8px 16px -6px rgba(15, 23, 42, 0.04);
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
 
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-    <style>
-        :root {
-            --bg-canvas: #050811;
-            --bg-panel: #0b1120;
-            --bg-input: rgba(15, 23, 42, 0.85);
-            --border-subtle: rgba(255, 255, 255, 0.08);
-            --border-focus: #0ea5e9;
-            --primary: #0ea5e9;
-            --primary-gradient: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);
-            --accent-emerald: #10b981;
-            --text-primary: #f8fafc;
-            --text-secondary: #94a3b8;
-            --text-muted: #64748b;
-            --font-main: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-            --font-mono: 'JetBrains Mono', monospace;
-        }
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, #f0f9ff 0%, #f8fafc 100%);
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+    .portal-container {
+      width: 100%;
+      max-width: 1040px;
+      height: 600px;
+      max-height: 90vh;
+      margin: 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      overflow: hidden;
+    }
 
-        body {
-            background-color: var(--bg-canvas);
-            color: var(--text-primary);
-            font-family: var(--font-main);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            position: relative;
-            overflow-x: hidden;
-            -webkit-font-smoothing: antialiased;
-        }
+    /* Left Brand Showcase Section */
+    .brand-section {
+      background: linear-gradient(145deg, #f8fafc 0%, #eff6ff 100%);
+      border-right: 1px solid var(--border-subtle);
+      padding: 44px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
 
-        /* Ambient Lighting */
-        .ambient-bg {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: 
-                radial-gradient(circle at 15% 20%, rgba(14, 165, 233, 0.16), transparent 40%),
-                radial-gradient(circle at 85% 80%, rgba(139, 92, 246, 0.12), transparent 45%);
-            pointer-events: none;
-            z-index: 0;
-        }
+    .brand-top {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
 
-        .grid-lines {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-image: 
-                linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-            background-size: 48px 48px;
-            pointer-events: none;
-            z-index: 1;
-        }
+    .brand-logo-img {
+      height: 72px;
+      width: auto;
+      object-fit: contain;
+      margin-bottom: 24px;
+      filter: drop-shadow(0 4px 12px rgba(2, 132, 199, 0.12));
+    }
 
-        /* Split Authentication Container */
-        .auth-container {
-            position: relative;
-            z-index: 2;
-            width: 100%;
-            max-width: 1100px;
-            min-height: 640px;
-            margin: 24px;
-            background: rgba(11, 17, 32, 0.85);
-            backdrop-filter: blur(20px);
-            border: 1px solid var(--border-subtle);
-            border-radius: 20px;
-            box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.85), 0 0 40px rgba(14, 165, 233, 0.1);
-            display: flex;
-            overflow: hidden;
-        }
+    .brand-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--primary-light);
+      border: 1px solid rgba(2, 132, 199, 0.2);
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 14px;
+    }
 
-        /* Left Side: Brand Experience */
-        .brand-side {
-            flex: 1.1;
-            background: linear-gradient(145deg, #070c18 0%, #0d1629 100%);
-            border-right: 1px solid var(--border-subtle);
-            padding: 56px 48px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            position: relative;
-            overflow: hidden;
-        }
+    .brand-title {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.25;
+      letter-spacing: -0.5px;
+      margin-bottom: 10px;
+    }
 
-        .brand-side::after {
-            content: '';
-            position: absolute;
-            width: 320px;
-            height: 320px;
-            background: radial-gradient(circle, rgba(14, 165, 233, 0.22) 0%, transparent 70%);
-            bottom: -60px;
-            right: -60px;
-            pointer-events: none;
-        }
+    .brand-desc {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 22px;
+    }
 
-        .brand-top-row {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-        }
+    .telemetry-badges {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
 
-        .brand-logo-img {
-            height: 52px;
-            width: auto;
-            object-fit: contain;
-            filter: drop-shadow(0 4px 12px rgba(14, 165, 233, 0.3));
-        }
+    .telemetry-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
 
-        .brand-badge {
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--primary);
-            background: rgba(14, 165, 233, 0.12);
-            border: 1px solid rgba(14, 165, 233, 0.25);
-            padding: 4px 10px;
-            border-radius: 20px;
-        }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+    }
 
-        .brand-center-copy {
-            margin: 48px 0;
-        }
+    .brand-footer {
+      font-size: 11.5px;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid rgba(226, 232, 240, 0.7);
+      padding-top: 14px;
+    }
 
-        .brand-heading {
-            font-size: 38px;
-            font-weight: 800;
-            line-height: 1.2;
-            letter-spacing: -0.02em;
-            margin-bottom: 20px;
-            background: linear-gradient(180deg, #ffffff 40%, #cbd5e1 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
+    /* Right Sign In Form Section */
+    .form-section {
+      padding: 44px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: #ffffff;
+    }
 
-        .brand-subcopy {
-            font-size: 15px;
-            color: var(--text-secondary);
-            line-height: 1.6;
-            margin-bottom: 28px;
-        }
+    .form-header {
+      margin-bottom: 26px;
+    }
 
-        .brand-feature-pills {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
+    .form-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.3px;
+      margin-bottom: 6px;
+    }
 
-        .pill-item {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            font-size: 13.5px;
-            color: var(--text-primary);
-        }
+    .form-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
 
-        .pill-icon {
-            width: 28px;
-            height: 28px;
-            border-radius: 8px;
-            background: rgba(14, 165, 233, 0.15);
-            border: 1px solid rgba(14, 165, 233, 0.3);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 14px;
-            color: var(--primary);
-            flex-shrink: 0;
-        }
+    .form-group {
+      margin-bottom: 18px;
+    }
 
-        .brand-footer-text {
-            font-size: 12px;
-            color: var(--text-muted);
-            letter-spacing: 0.02em;
-        }
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
 
-        /* Right Side: Authentication Form */
-        .form-side {
-            flex: 1;
-            padding: 56px 48px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            background: #090e1c;
-        }
+    .input-wrapper {
+      position: relative;
+    }
 
-        .form-header {
-            margin-bottom: 32px;
-        }
+    .form-input {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 13.5px;
+      color: var(--text-main);
+      font-family: inherit;
+      outline: none;
+      transition: all 0.2s;
+    }
 
-        .form-title {
-            font-size: 26px;
-            font-weight: 800;
-            color: var(--text-primary);
-            letter-spacing: -0.01em;
-            margin-bottom: 8px;
-        }
+    .form-input:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+    }
 
-        .form-subtitle {
-            font-size: 14px;
-            color: var(--text-secondary);
-        }
+    .toggle-pw {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      cursor: pointer;
+      padding: 4px;
+      font-size: 14px;
+    }
 
-        .domain-notice {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            margin-top: 6px;
-            font-size: 12px;
-            color: var(--accent-emerald);
-            background: rgba(16, 185, 129, 0.1);
-            padding: 3px 8px;
-            border-radius: 6px;
-            border: 1px solid rgba(16, 185, 129, 0.25);
-        }
+    .toggle-pw:hover {
+      color: var(--text-main);
+    }
 
-        .auth-form {
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-        }
+    .domain-badge {
+      display: inline-block;
+      font-size: 11px;
+      color: var(--primary);
+      font-weight: 600;
+      margin-top: 4px;
+    }
 
-        .form-group {
-            display: flex;
-            flex-direction: column;
-            gap: 7px;
-        }
+    .btn-submit {
+      width: 100%;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 12px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
 
-        .form-label {
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--text-primary);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
+    .btn-submit:hover {
+      background: var(--primary-hover);
+      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.35);
+      transform: translateY(-1px);
+    }
 
-        .input-wrapper {
-            position: relative;
-            display: flex;
-            align-items: center;
-        }
+    .security-notice {
+      margin-top: 18px;
+      font-size: 11.5px;
+      color: var(--text-dim);
+      text-align: center;
+      line-height: 1.4;
+    }
 
-        .form-input {
-            width: 100%;
-            background: var(--bg-input);
-            border: 1px solid var(--border-subtle);
-            border-radius: 10px;
-            padding: 13px 16px;
-            font-size: 14px;
-            color: var(--text-primary);
-            font-family: var(--font-main);
-            outline: none;
-            transition: all 0.2s ease;
-        }
+    /* Modal for Password Rotation */
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
 
-        .form-input:focus {
-            border-color: var(--border-focus);
-            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.2);
-            background: rgba(15, 23, 42, 0.95);
-        }
+    .modal-backdrop.open {
+      display: flex;
+    }
 
-        .form-input.error-border {
-            border-color: #ef4444;
-        }
+    .modal-card {
+      background: #ffffff;
+      border-radius: var(--radius-md);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      width: 100%;
+      max-width: 420px;
+      padding: 28px;
+      animation: modalPop 0.25s ease-out;
+    }
 
-        .input-icon-btn {
-            position: absolute;
-            right: 14px;
-            background: none;
-            border: none;
-            color: var(--text-muted);
-            cursor: pointer;
-            font-size: 16px;
-            display: flex;
-            align-items: center;
-            transition: color 0.2s ease;
-        }
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
 
-        .input-icon-btn:hover {
-            color: var(--text-primary);
-        }
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
 
-        .form-aux-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            font-size: 13px;
-            color: var(--text-secondary);
-        }
+    .modal-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
 
-        .checkbox-label {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            cursor: pointer;
-            user-select: none;
-        }
-
-        .checkbox-label input[type="checkbox"] {
-            accent-color: var(--primary);
-            width: 15px;
-            height: 15px;
-            cursor: pointer;
-        }
-
-        .forgot-link {
-            color: var(--primary);
-            text-decoration: none;
-            font-weight: 600;
-            transition: color 0.2s ease;
-        }
-
-        .forgot-link:hover {
-            text-decoration: underline;
-        }
-
-        .btn-submit {
-            background: var(--primary-gradient);
-            color: #ffffff;
-            border: none;
-            border-radius: 10px;
-            padding: 14px;
-            font-size: 15px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.25s ease;
-            box-shadow: 0 4px 16px rgba(14, 165, 233, 0.4);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-        }
-
-        .btn-submit:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 24px rgba(14, 165, 233, 0.55);
-        }
-
-        .btn-submit:disabled {
-            opacity: 0.65;
-            cursor: not-allowed;
-        }
-
-        .alert-box {
-            padding: 12px 14px;
-            border-radius: 8px;
-            font-size: 13px;
-            display: none;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 6px;
-        }
-
-        .alert-error {
-            background: rgba(239, 68, 68, 0.12);
-            border: 1px solid rgba(239, 68, 68, 0.35);
-            color: #fca5a5;
-        }
-
-        .alert-success {
-            background: rgba(16, 185, 129, 0.12);
-            border: 1px solid rgba(16, 185, 129, 0.35);
-            color: #86efac;
-        }
-
-        .form-footer-credit {
-            margin-top: 32px;
-            text-align: center;
-            font-size: 12px;
-            color: var(--text-muted);
-            border-top: 1px solid var(--border-subtle);
-            padding-top: 18px;
-        }
-
-        .spinner {
-            width: 18px;
-            height: 18px;
-            border: 2px solid rgba(255, 255, 255, 0.3);
-            border-top-color: #ffffff;
-            border-radius: 50%;
-            animation: spin 0.7s linear infinite;
-            display: none;
-        }
-
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-
-        /* First-Login Password Change Modal */
-        .modal-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.82);
-            backdrop-filter: blur(10px);
-            display: none;
-            align-items: center;
-            justify-content: center;
-            z-index: 1000;
-        }
-
-        .modal-box {
-            background: #0f172a;
-            border: 1px solid var(--border-highlight);
-            border-radius: 16px;
-            padding: 36px;
-            width: 100%;
-            max-width: 460px;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
-        }
-
-        .modal-title {
-            font-size: 20px;
-            font-weight: 800;
-            margin-bottom: 8px;
-            color: var(--text-primary);
-        }
-
-        .modal-sub {
-            font-size: 13.5px;
-            color: var(--text-secondary);
-            margin-bottom: 22px;
-            line-height: 1.5;
-        }
-
-        /* Responsive */
-        @media (max-width: 860px) {
-            .auth-container { flex-direction: column; min-height: auto; }
-            .brand-side { padding: 40px 28px; }
-            .form-side { padding: 40px 28px; }
-            .brand-heading { font-size: 28px; }
-        }
-    </style>
+    /* Alert / Error Box */
+    .alert-error {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: var(--accent-rose);
+      font-size: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 16px;
+      display: none;
+    }
+  </style>
 </head>
 <body>
-    <div class="ambient-bg"></div>
-    <div class="grid-lines"></div>
 
-    <div class="auth-container">
-        <!-- Left Section: Brand Experience -->
-        <section class="brand-side">
-            <div>
-                <div class="brand-top-row">
-                    <img src="/static/img/tp_logo.png" alt="TechPerspect Logo" class="brand-logo-img">
-                    <span class="brand-badge">Automation Platform</span>
-                </div>
-
-                <div class="brand-center-copy">
-                    <h1 class="brand-heading">Automation That Empowers Quality</h1>
-                    <p class="brand-subcopy">
-                        Supporting 30+ Clients with Intelligent Automation Solutions. Built for Internal Testing, Quality Assurance, and Automation Management.
-                    </p>
-
-                    <div class="brand-feature-pills">
-                        <div class="pill-item">
-                            <div class="pill-icon">⚡</div>
-                            <span>Enterprise Multi-Project Robot &amp; Appium Testbed</span>
-                        </div>
-                        <div class="pill-item">
-                            <div class="pill-icon">🛡️</div>
-                            <span>Role-Based Access Control &amp; Strict Project Isolation</span>
-                        </div>
-                        <div class="pill-item">
-                            <div class="pill-icon">📊</div>
-                            <span>Sub-Second Telemetry Streaming &amp; Audit Trail</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="brand-footer-text">
-                Powered by <strong>TechPerspect</strong> &bull; Internal Platform
-            </div>
-        </section>
-
-        <!-- Right Section: Authentication -->
-        <section class="form-side">
-            <div class="form-header">
-                <h2 class="form-title">Platform Sign In</h2>
-                <p class="form-subtitle">Enter your official TechPerspect credentials to continue.</p>
-                <div class="domain-notice">
-                    <span>🔒</span>
-                    <span>Restricted to @techperspect.com accounts</span>
-                </div>
-            </div>
-
-            <div id="alertBox" class="alert-box alert-error">
-                <span id="alertIcon">⚠️</span>
-                <span id="alertMsg">Invalid credentials.</span>
-            </div>
-
-            <form class="auth-form" id="loginForm" onsubmit="handleLoginSubmit(event)">
-                <div class="form-group">
-                    <label class="form-label" for="emailInput">TechPerspect Email</label>
-                    <div class="input-wrapper">
-                        <input type="email" id="emailInput" class="form-input" placeholder="username@techperspect.com" required autocomplete="email">
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label" for="passwordInput">
-                        <span>Password</span>
-                    </label>
-                    <div class="input-wrapper">
-                        <input type="password" id="passwordInput" class="form-input" placeholder="Enter your password" required autocomplete="current-password">
-                        <button type="button" class="input-icon-btn" onclick="togglePasswordVisibility('passwordInput', this)" title="Toggle password visibility">
-                            👁️
-                        </button>
-                    </div>
-                </div>
-
-                <div class="form-aux-row">
-                    <label class="checkbox-label">
-                        <input type="checkbox" id="rememberMe">
-                        <span>Remember me</span>
-                    </label>
-                    <a href="javascript:void(0)" class="forgot-link" onclick="openForgotHint()">Forgot password?</a>
-                </div>
-
-                <button type="submit" class="btn-submit" id="submitBtn">
-                    <span id="btnText">Sign In to Dashboard</span>
-                    <div class="spinner" id="btnSpinner"></div>
-                </button>
-            </form>
-
-            <div class="form-footer-credit">
-                Developed by the <strong>TechPerspect Automation Team</strong>
-            </div>
-        </section>
-    </div>
-
-    <!-- First-Login Required Password Change Modal -->
-    <div class="modal-overlay" id="firstLoginModal">
-        <div class="modal-box">
-            <h3 class="modal-title">🔐 Security Rotation Required</h3>
-            <p class="modal-sub">
-                This is your first sign-in. In accordance with TechPerspect Security Governance, you must change your initial password before accessing your dashboard.
-            </p>
-
-            <form id="changePasswordForm" onsubmit="handleChangePasswordSubmit(event)">
-                <div class="form-group" style="margin-bottom: 14px;">
-                    <label class="form-label">Current Initial Password</label>
-                    <input type="password" id="modalOldPassword" class="form-input" required placeholder="Enter initial password">
-                </div>
-
-                <div class="form-group" style="margin-bottom: 14px;">
-                    <label class="form-label">New Secure Password</label>
-                    <input type="password" id="modalNewPassword" class="form-input" required placeholder="At least 6 characters" minlength="6">
-                </div>
-
-                <div class="form-group" style="margin-bottom: 22px;">
-                    <label class="form-label">Confirm New Password</label>
-                    <input type="password" id="modalConfirmPassword" class="form-input" required placeholder="Repeat new password">
-                </div>
-
-                <div id="modalAlert" class="alert-box alert-error" style="margin-bottom: 14px;">
-                    <span>⚠️</span>
-                    <span id="modalAlertMsg"></span>
-                </div>
-
-                <button type="submit" class="btn-submit" style="width: 100%;">
-                    <span>Update Password &amp; Continue &rarr;</span>
-                </button>
-            </form>
+  <div class="portal-container">
+    <!-- Left: Brand Showcase -->
+    <div class="brand-section">
+      <div class="brand-top">
+        <img src="/static/img/tp_logo.png" alt="TechPerspect Logo" class="brand-logo-img">
+        <div class="brand-tag">
+          <span class="status-dot"></span>
+          Enterprise Test Automation
         </div>
+        <h1 class="brand-title">TechPerspect Automation Hub</h1>
+        <p class="brand-desc">Centralized execution orchestration and quality intelligence for Mobile and Web applications.</p>
+
+        <div class="telemetry-badges">
+          <div class="telemetry-row">
+            <span>Execution Cluster: Appium + Robot Framework</span>
+            <span style="color: var(--accent-emerald); font-weight: 600;">Active</span>
+          </div>
+          <div class="telemetry-row">
+            <span>Supported Projects: Charge_IN, VIDA, ElectreeFi</span>
+            <span style="color: var(--primary); font-weight: 600;">Indexed</span>
+          </div>
+          <div class="telemetry-row">
+            <span>Access Authorization: Corporate Single Sign-On</span>
+            <span style="font-family: var(--font-mono); font-size: 11px;">@techperspect.com</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="brand-footer">
+        <span>&copy; 2026 TechPerspect</span>
+        <span>Internal Operations Hub</span>
+      </div>
     </div>
 
-    <script>
-        let cachedRedirectUrl = '/app';
+    <!-- Right: Single Sign In Form -->
+    <div class="form-section">
+      <div class="form-header">
+        <h2 class="form-title">Portal Access</h2>
+        <p class="form-subtitle">Enter your official TechPerspect credentials to continue.</p>
+      </div>
 
-        function togglePasswordVisibility(inputId, btn) {
-            const el = document.getElementById(inputId);
-            if (el.type === 'password') {
-                el.type = 'text';
-                btn.style.color = '#38bdf8';
-            } else {
-                el.type = 'password';
-                btn.style.color = 'var(--text-muted)';
-            }
+      <div id="errorAlert" class="alert-error"></div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label class="form-label" for="emailInput">Corporate Email</label>
+          <input type="email" id="emailInput" class="form-input" required placeholder="username@techperspect.com" autocomplete="username">
+          <div class="domain-badge">Only official @techperspect.com accounts accepted</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="passwordInput">Password</label>
+          <div class="input-wrapper">
+            <input type="password" id="passwordInput" class="form-input" required placeholder="Enter password" autocomplete="current-password">
+            <button type="button" class="toggle-pw" onclick="togglePasswordVisibility('passwordInput', this)" title="Show / Hide">👁</button>
+          </div>
+        </div>
+
+        <button type="submit" id="btnSubmit" class="btn-submit">
+          <span>Sign In to Hub</span>
+          <span>&rarr;</span>
+        </button>
+
+        <div class="security-notice">
+          Access is restricted to authorized TechPerspect engineers.<br>
+          Session activity is recorded in the immutable audit log.
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Mandatory Password Rotation Modal -->
+  <div id="rotationModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 class="modal-title">Set New Password</h3>
+      <p class="modal-desc">This is your initial sign-in. To maintain corporate security standards, please set a new password before proceeding.</p>
+
+      <div id="modalAlert" class="alert-error"></div>
+
+      <form id="rotationForm" onsubmit="handleRotation(event)">
+        <div class="form-group">
+          <label class="form-label">New Password</label>
+          <div class="input-wrapper">
+            <input type="password" id="modalNewPassword" class="form-input" required placeholder="Minimum 8 characters">
+            <button type="button" class="toggle-pw" onclick="togglePasswordVisibility('modalNewPassword', this)">👁</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Confirm New Password</label>
+          <div class="input-wrapper">
+            <input type="password" id="modalConfirmPassword" class="form-input" required placeholder="Re-enter new password">
+            <button type="button" class="toggle-pw" onclick="togglePasswordVisibility('modalConfirmPassword', this)">👁</button>
+          </div>
+        </div>
+
+        <button type="submit" id="btnModalSubmit" class="btn-submit" style="margin-top: 14px;">
+          Update & Continue
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let tempCurrentPassword = '';
+    let pendingRedirectUrl = '/app';
+
+    function togglePasswordVisibility(fieldId, btn) {
+      const input = document.getElementById(fieldId);
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.style.color = 'var(--primary)';
+      } else {
+        input.type = 'password';
+        btn.style.color = 'var(--text-dim)';
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('emailInput').value.trim();
+      const password = document.getElementById('passwordInput').value;
+      const errorAlert = document.getElementById('errorAlert');
+      const btn = document.getElementById('btnSubmit');
+
+      errorAlert.style.display = 'none';
+
+      if (!email.toLowerCase().endsWith('@techperspect.com')) {
+        errorAlert.innerText = 'Access Denied: Only @techperspect.com email addresses are permitted.';
+        errorAlert.style.display = 'block';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = 'Verifying credentials...';
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+
+        if (!data.success) {
+          errorAlert.innerText = data.error || 'Authentication failed. Please verify your credentials.';
+          errorAlert.style.display = 'block';
+          btn.disabled = false;
+          btn.innerHTML = '<span>Sign In to Hub</span> <span>&rarr;</span>';
+          return;
         }
 
-        function showAlert(msg, isSuccess = false) {
-            const box = document.getElementById('alertBox');
-            const txt = document.getElementById('alertMsg');
-            const icn = document.getElementById('alertIcon');
-            txt.textContent = msg;
-            box.className = isSuccess ? 'alert-box alert-success' : 'alert-box alert-error';
-            icn.textContent = isSuccess ? '✓' : '⚠️';
-            box.style.display = 'flex';
+        pendingRedirectUrl = data.redirect_url || '/app';
+
+        if (data.must_change_password) {
+          tempCurrentPassword = password;
+          document.getElementById('rotationModal').classList.add('open');
+          btn.disabled = false;
+          btn.innerHTML = '<span>Sign In to Hub</span> <span>&rarr;</span>';
+          return;
         }
 
-        function hideAlert() {
-            document.getElementById('alertBox').style.display = 'none';
+        window.location.href = pendingRedirectUrl;
+
+      } catch (err) {
+        errorAlert.innerText = 'Unable to connect to server. Please try again.';
+        errorAlert.style.display = 'block';
+        btn.disabled = false;
+        btn.innerHTML = '<span>Sign In to Hub</span> <span>&rarr;</span>';
+      }
+    }
+
+    async function handleRotation(e) {
+      e.preventDefault();
+      const newPw = document.getElementById('modalNewPassword').value;
+      const confPw = document.getElementById('modalConfirmPassword').value;
+      const alertBox = document.getElementById('modalAlert');
+      const btn = document.getElementById('btnModalSubmit');
+
+      alertBox.style.display = 'none';
+
+      if (newPw.length < 8) {
+        alertBox.innerText = 'Password must be at least 8 characters in length.';
+        alertBox.style.display = 'block';
+        return;
+      }
+
+      if (newPw !== confPw) {
+        alertBox.innerText = 'Passwords do not match.';
+        alertBox.style.display = 'block';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = 'Updating password...';
+
+      try {
+        const res = await fetch('/api/auth/change-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ old_password: tempCurrentPassword, new_password: newPw })
+        });
+        const data = await res.json();
+
+        if (!data.success) {
+          alertBox.innerText = data.error || 'Failed to update password.';
+          alertBox.style.display = 'block';
+          btn.disabled = false;
+          btn.innerText = 'Update & Continue';
+          return;
         }
 
-        function openForgotHint() {
-            alert("Password Reset Policy:\nPlease contact a Super Administrator (amit.sheoran@techperspect.com or anup.kumar@techperspect.com) to request an administrative password reset.");
-        }
+        window.location.href = pendingRedirectUrl;
 
-        async function handleLoginSubmit(event) {
-            event.preventDefault();
-            hideAlert();
-
-            const email = document.getElementById('emailInput').value.trim();
-            const password = document.getElementById('passwordInput').value;
-            const rememberMe = document.getElementById('rememberMe').checked;
-
-            if (!email.toLowerCase().endsWith('@techperspect.com')) {
-                showAlert("Access restricted: Only official @techperspect.com email addresses are permitted.");
-                document.getElementById('emailInput').classList.add('error-border');
-                return;
-            }
-
-            document.getElementById('emailInput').classList.remove('error-border');
-            const submitBtn = document.getElementById('submitBtn');
-            const btnText = document.getElementById('btnText');
-            const spinner = document.getElementById('btnSpinner');
-
-            submitBtn.disabled = true;
-            btnText.style.display = 'none';
-            spinner.style.display = 'block';
-
-            try {
-                const response = await fetch('/api/auth/login', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email, password, remember_me: rememberMe })
-                });
-
-                const data = await response.json();
-
-                if (!response.ok || !data.success) {
-                    showAlert(data.error || "Authentication failed. Please verify your credentials.");
-                    submitBtn.disabled = false;
-                    btnText.style.display = 'inline';
-                    spinner.style.display = 'none';
-                    return;
-                }
-
-                cachedRedirectUrl = data.redirect_url || '/app';
-
-                if (data.must_change_password) {
-                    // Show password rotation modal
-                    document.getElementById('modalOldPassword').value = password;
-                    document.getElementById('firstLoginModal').style.display = 'flex';
-                    submitBtn.disabled = false;
-                    btnText.style.display = 'inline';
-                    spinner.style.display = 'none';
-                } else {
-                    showAlert("Authentication successful. Redirecting...", true);
-                    setTimeout(() => {
-                        window.location.href = cachedRedirectUrl;
-                    }, 500);
-                }
-            } catch (err) {
-                showAlert("Network connection error. Please verify server connectivity.");
-                submitBtn.disabled = false;
-                btnText.style.display = 'inline';
-                spinner.style.display = 'none';
-            }
-        }
-
-        async function handleChangePasswordSubmit(event) {
-            event.preventDefault();
-            const old_password = document.getElementById('modalOldPassword').value;
-            const new_password = document.getElementById('modalNewPassword').value;
-            const confirm_password = document.getElementById('modalConfirmPassword').value;
-            const alertBox = document.getElementById('modalAlert');
-            const alertMsg = document.getElementById('modalAlertMsg');
-
-            if (new_password !== confirm_password) {
-                alertMsg.textContent = "New passwords do not match.";
-                alertBox.style.display = 'flex';
-                return;
-            }
-            if (new_password.length < 6) {
-                alertMsg.textContent = "Password must be at least 6 characters long.";
-                alertBox.style.display = 'flex';
-                return;
-            }
-
-            try {
-                const res = await fetch('/api/auth/change-password', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ old_password, new_password })
-                });
-                const data = await res.json();
-                if (!res.ok || !data.success) {
-                    alertMsg.textContent = data.error || "Failed to update password.";
-                    alertBox.style.display = 'flex';
-                    return;
-                }
-
-                alert("Password updated successfully. Proceeding to dashboard...");
-                window.location.href = cachedRedirectUrl;
-            } catch (err) {
-                alertMsg.textContent = "Server communication failure.";
-                alertBox.style.display = 'flex';
-            }
-        }
-    </script>
+      } catch (err) {
+        alertBox.innerText = 'Error connecting to authentication service.';
+        alertBox.style.display = 'block';
+        btn.disabled = false;
+        btn.innerText = 'Update & Continue';
+      }
+    }
+  </script>
 </body>
 </html>

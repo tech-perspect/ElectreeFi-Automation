@@ -88,7 +88,7 @@
     }
 
     .brand-logo {
-      height: 38px;
+      height: 52px;
       width: auto;
       object-fit: contain;
     }
@@ -835,11 +835,11 @@
 
         document.getElementById('navUserName').innerText = data.user.name;
         document.getElementById('navUserAvatar').innerText = data.user.name.charAt(0).toUpperCase();
-        document.getElementById('navUserRole').innerText = data.user.role === 'super_admin' ? 'Super Administrator' : 'Automation Engineer';
+        document.getElementById('navUserRole').innerText = data.user.role === 'super_admin' ? 'Lead Engineer' : 'Automation Engineer';
 
         if (!state.assignedProjects.length) {
           document.getElementById('bannerProjectTitle').innerText = 'No Projects Assigned';
-          document.getElementById('bannerProjectDesc').innerText = 'Please contact your Super Administrator (amit.sheoran@techperspect.com) to assign projects to your account.';
+          document.getElementById('bannerProjectDesc').innerText = 'Please contact TechPerspect Lead (amit.sheoran@techperspect.com) to assign projects to your account.';
           document.getElementById('userProjectSelect').innerHTML = '<option value="">None Assigned</option>';
           return;
         }
