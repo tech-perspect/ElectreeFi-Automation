@@ -1273,7 +1273,15 @@
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
                   Live Automation Orchestrator Output Stream
                 </div>
-                <div style="font-size: 11px; color: var(--text-dim);" id="execStatusIndicator">Idle</div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <div style="display: flex; gap: 6px; font-size: 11.5px; font-weight: 700;">
+                    <span style="background: rgba(56, 189, 248, 0.15); color: #0284c7; padding: 2px 8px; border-radius: 4px;">Total: <strong id="saLiveTotal">0</strong></span>
+                    <span style="background: rgba(34, 197, 94, 0.15); color: #16a34a; padding: 2px 8px; border-radius: 4px;">Passed: <strong id="saLivePassed">0</strong></span>
+                    <span style="background: rgba(239, 68, 68, 0.15); color: #dc2626; padding: 2px 8px; border-radius: 4px;">Failed: <strong id="saLiveFailed">0</strong></span>
+                    <span style="background: rgba(234, 179, 8, 0.15); color: #d97706; padding: 2px 8px; border-radius: 4px;">Skipped: <strong id="saLiveSkipped">0</strong></span>
+                  </div>
+                  <div style="font-size: 11px; font-weight: 700; color: var(--text-dim);" id="execStatusIndicator">Idle</div>
+                </div>
               </div>
               <div class="terminal-body" id="execTerminalOutput">Ready. Select project, modules, and click 'Trigger Test Execution' to initiate automation suite...</div>
             </div>
@@ -2286,40 +2294,70 @@
       const tags = document.getElementById('execTagsInput').value.trim();
       const terminal = document.getElementById('execTerminalOutput');
       const indicator = document.getElementById('execStatusIndicator');
+      const liveTotal = document.getElementById('saLiveTotal');
+      const livePassed = document.getElementById('saLivePassed');
+      const liveFailed = document.getElementById('saLiveFailed');
+      const liveSkipped = document.getElementById('saLiveSkipped');
 
-      terminal.innerText = `[${new Date().toLocaleTimeString()}] Initiating execution pipeline for project: ${pKey.toUpperCase()}...\n[CONFIG] Environment: ${env.toUpperCase()} | Mode: ${mode.toUpperCase()} | Tags: ${tags}\nConnecting to autonomous orchestration daemon...\n`;
+      livePassed.innerText = '0';
+      liveFailed.innerText = '0';
+      liveSkipped.innerText = '0';
+
+      terminal.innerText = `[${new Date().toLocaleTimeString()}] Initiating execution pipeline for project: ${pKey.toUpperCase()}...\n[CONFIG] Environment: ${env.toUpperCase()} | Mode: ${mode.toUpperCase()} | Tags: ${tags}\nConnecting to live orchestration streaming engine...\n`;
       indicator.innerText = 'RUNNING';
-      indicator.style.color = 'var(--accent-emerald)';
+      indicator.style.color = '#16a34a';
 
       try {
-        // Trigger run on backend
-        const res = await fetch('/api/mobile/run', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            tests: [{ suite: 'ChargeIN_TestSuite.robot', test: 'Phase 3 Suite' }],
-            tags: tags,
-            env: env,
-            headless: (mode === 'headless')
-          })
-        });
-
-        // Connect SSE Stream for logs
         if (activeEventSource) activeEventSource.close();
-        activeEventSource = new EventSource('/api/web/stream');
+        activeEventSource = new EventSource('/api/execution/stream');
         activeEventSource.onmessage = (event) => {
+          if (!event.data) return;
+          try {
+            const dataObj = JSON.parse(event.data);
+            if (dataObj.type === 'progress') {
+              if (dataObj.total !== undefined) liveTotal.innerText = dataObj.total;
+              if (dataObj.passed !== undefined) livePassed.innerText = dataObj.passed;
+              if (dataObj.failed !== undefined) liveFailed.innerText = dataObj.failed;
+              if (dataObj.skipped !== undefined) liveSkipped.innerText = dataObj.skipped;
+              return;
+            } else if (dataObj.type === 'done') {
+              if (dataObj.total !== undefined) liveTotal.innerText = dataObj.total;
+              if (dataObj.passed !== undefined) livePassed.innerText = dataObj.passed;
+              if (dataObj.failed !== undefined) liveFailed.innerText = dataObj.failed;
+              if (dataObj.skipped !== undefined) liveSkipped.innerText = dataObj.skipped;
+              indicator.innerText = dataObj.status || 'COMPLETED';
+              indicator.style.color = dataObj.status === 'COMPLETED' ? '#0284c7' : '#dc2626';
+              return;
+            }
+          } catch (pe) {
+            // normal text log line
+          }
           terminal.innerText += event.data + '\n';
           terminal.scrollTop = terminal.scrollHeight;
-          if (event.data.includes('EXECUTION COMPLETED') || event.data.includes('Pass:') || event.data.includes('FAILED')) {
-            indicator.innerText = 'COMPLETED';
-            indicator.style.color = 'var(--primary)';
-          }
         };
         activeEventSource.onerror = () => {
           activeEventSource.close();
-          indicator.innerText = 'STREAM CLOSED';
-          indicator.style.color = 'var(--text-dim)';
         };
+
+        const res = await fetch('/api/execution/run', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            project_key: pKey,
+            category: 'all',
+            mode: mode,
+            tags: tags
+          })
+        });
+
+        const resData = await res.json();
+        if (!resData.success) {
+          terminal.innerText += `\n[ERROR] ${resData.error || 'Execution dispatch failed.'}\n`;
+          indicator.innerText = 'ERROR';
+          indicator.style.color = 'var(--accent-rose)';
+          showToast(resData.error || 'Execution dispatch error.', 'error');
+          return;
+        }
 
         showToast(`Execution dispatched for ${pKey.toUpperCase()}`, 'success');
 
@@ -2333,7 +2371,7 @@
 
     async function abortTestExecution() {
       try {
-        await fetch('/api/mobile/abort', { method: 'POST' });
+        await fetch('/api/execution/abort', { method: 'POST' });
         if (activeEventSource) activeEventSource.close();
         document.getElementById('execStatusIndicator').innerText = 'ABORTED';
         document.getElementById('execStatusIndicator').style.color = 'var(--accent-rose)';
