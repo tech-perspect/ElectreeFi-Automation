@@ -21,7 +21,7 @@ import threading
 import subprocess
 from pathlib import Path
 from datetime import datetime
-from flask import Flask, request, jsonify, render_template, Response, send_from_directory, send_file, make_response, render_template_string
+from flask import Flask, request, jsonify, render_template, Response, send_from_directory, send_file, make_response, render_template_string, session, redirect, url_for
 
 # Force UTF-8 encoding on Windows
 if sys.platform == "win32":
@@ -97,6 +97,20 @@ except Exception:
 app = Flask(__name__, template_folder=str(COCKPIT_DIR / "templates"), static_folder=str(COCKPIT_DIR / "static"))
 app.config['TEMPLATES_AUTO_RELOAD'] = True
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", "techperspect-enterprise-secret-key-2026")
+
+# Register Enterprise RBAC & Admin Blueprints
+try:
+    import db_manager
+    import auth_service
+    from admin_api import auth_bp, admin_bp, user_bp
+except Exception:
+    from utils import db_manager, auth_service
+    from utils.admin_api import auth_bp, admin_bp, user_bp
+
+app.register_blueprint(auth_bp)
+app.register_blueprint(admin_bp)
+app.register_blueprint(user_bp)
 
 @app.after_request
 def add_cors_and_nocache(response):
@@ -2324,9 +2338,37 @@ def api_save_env_config():
         return jsonify({"success": False, "message": str(e)}), 500
 
 # ==============================================================================
-# 6. ROOT DASHBOARD RENDERER
+# 6. ROOT DASHBOARD RENDERER & ENTERPRISE ROUTING
 # ==============================================================================
 @app.route("/")
+def home():
+    user = auth_service.get_current_user()
+    if user:
+        if user.get("role_name") == "super_admin":
+            return redirect("/super-admin")
+        return redirect("/app")
+    return render_template("landing.html")
+
+@app.route("/login")
+def login_page():
+    user = auth_service.get_current_user()
+    if user:
+        if user.get("role_name") == "super_admin":
+            return redirect("/super-admin")
+        return redirect("/app")
+    return render_template("login.html")
+
+@app.route("/super-admin")
+@auth_service.super_admin_required
+def super_admin_page():
+    return render_template("super_admin.html")
+
+@app.route("/app")
+@auth_service.login_required
+def user_dashboard_page():
+    return render_template("user_dashboard.html")
+
+@app.route("/cockpit")
 def index():
     reg_count = 22
     reg_pending_count = 22
