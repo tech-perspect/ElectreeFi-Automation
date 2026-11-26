@@ -359,6 +359,7 @@ def api_admin_update_project(project_id):
 def api_admin_list_test_cases():
     project_id = request.args.get("project_id")
     module_id = request.args.get("module_id")
+    framework = request.args.get("framework", "").strip().lower()
     search = request.args.get("search", "").strip()
 
     conn = db_manager.get_db_connection()
@@ -378,6 +379,9 @@ def api_admin_list_test_cases():
     if module_id:
         query += " AND tc.module_id = ?"
         params.append(module_id)
+    if framework:
+        query += " AND LOWER(tc.framework) = ?"
+        params.append(framework)
     if search:
         query += " AND (tc.code LIKE ? OR tc.name LIKE ? OR tc.description LIKE ?)"
         params.extend([f"%{search}%", f"%{search}%", f"%{search}%"])
@@ -549,14 +553,21 @@ def api_user_list_project_test_cases(project_key):
         return jsonify({"success": False, "error": "Project not found."}), 404
     p_id = p_row[0]
 
-    c.execute("""
+    fw = request.args.get("framework")
+    query = """
     SELECT tc.id, tc.code, tc.name, tc.description, tc.framework, tc.target_tags,
            tm.name as module_name, tm.icon as module_icon
     FROM test_cases tc
     LEFT JOIN test_modules tm ON tc.module_id = tm.id
     WHERE tc.project_id = ? AND tc.is_active = 1
-    ORDER BY tc.id ASC
-    """, (p_id,))
+    """
+    params = [p_id]
+    if fw:
+        query += " AND LOWER(tc.framework) = LOWER(?)"
+        params.append(fw)
+    query += " ORDER BY tc.id ASC"
+
+    c.execute(query, params)
     cases = [dict(row) for row in c.fetchall()]
     conn.close()
 

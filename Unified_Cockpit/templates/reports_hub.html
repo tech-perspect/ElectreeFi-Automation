@@ -1,1034 +1,719 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Enterprise QA & Test Execution Reports Hub - ElectreeFi Unified Cockpit</title>
-    <link rel="stylesheet" href="/static/css/unified.css">
-    <style>
-        :root {
-            --bg-main: #0b1120;
-            --bg-card: #1e293b;
-            --bg-card-hover: #24344d;
-            --border-card: #334155;
-            --text-primary: #f8fafc;
-            --text-muted: #94a3b8;
-            --accent-blue: #38bdf8;
-            --accent-green: #34d399;
-            --accent-red: #f87171;
-            --accent-amber: #fbbf24;
-            --accent-purple: #a78bfa;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TechPerspect - Executive Reports Hub</title>
+  <link rel="icon" type="image/png" href="/static/img/tp_logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --border-subtle: #e2e8f0;
+      --border-focus: #0284c7;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #94a3b8;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --primary-light: #f0f9ff;
+      --accent-emerald: #10b981;
+      --accent-rose: #ef4444;
+      --accent-amber: #f59e0b;
+      --accent-purple: #8b5cf6;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
 
-        body {
-            background-color: var(--bg-main);
-            color: var(--text-primary);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            margin: 0;
-            padding: 0;
-        }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-        .rep-header-bar {
-            background: #0f172a;
-            border-bottom: 1px solid #1e293b;
-            padding: 14px 28px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            position: sticky;
-            top: 0;
-            z-index: 50;
-        }
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
 
-        .rep-brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            text-decoration: none;
-            color: #fff;
-        }
+    /* Header Bar */
+    .topbar {
+      height: 70px;
+      padding: 0 32px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
 
-        .rep-brand-badge {
-            background: linear-gradient(135deg, #0284c7, #38bdf8);
-            color: #fff;
-            padding: 4px 8px;
-            border-radius: 6px;
-            font-size: 11px;
-            font-weight: 700;
-        }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
 
-        .rep-nav-links {
-            display: flex;
-            gap: 12px;
-            align-items: center;
-        }
+    .brand-logo {
+      height: 48px;
+      width: auto;
+      object-fit: contain;
+    }
 
-        .rep-nav-btn {
-            background: rgba(51, 65, 85, 0.6);
-            color: #cbd5e1;
-            padding: 6px 14px;
-            border-radius: 6px;
-            font-size: 12.5px;
-            font-weight: 600;
-            text-decoration: none;
-            border: 1px solid #334155;
-            transition: all 0.2s;
-        }
+    .brand-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.3px;
+    }
 
-        .rep-nav-btn:hover {
-            background: #38bdf8;
-            color: #0f172a;
-            border-color: #38bdf8;
-        }
+    .brand-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--primary-light);
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      border: 1px solid rgba(2, 132, 199, 0.2);
+    }
 
-        .rep-container {
-            max-width: 1440px;
-            margin: 0 auto;
-            padding: 24px 28px 60px;
-        }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
 
-        /* Hero Banner */
-        .rep-hero {
-            background: linear-gradient(135deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.95));
-            border: 1px solid var(--border-card);
-            border-radius: 12px;
-            padding: 24px 28px;
-            margin-bottom: 24px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 16px;
-        }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s;
+      border: 1px solid transparent;
+    }
 
-        .rep-hero-title h1 {
-            margin: 0 0 6px 0;
-            font-size: 24px;
-            font-weight: 800;
-            color: var(--accent-blue);
-            letter-spacing: -0.5px;
-        }
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.2);
+    }
 
-        .rep-hero-title p {
-            margin: 0;
-            color: var(--text-muted);
-            font-size: 13.5px;
-        }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
 
-        /* KPI Strip */
-        .rep-kpi-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-            gap: 12px;
-            margin-bottom: 24px;
-        }
+    .btn-secondary {
+      background: #ffffff;
+      border-color: var(--border-subtle);
+      color: var(--text-muted);
+    }
 
-        .rep-kpi-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-card);
-            border-radius: 8px;
-            padding: 14px 18px;
-            text-align: center;
-        }
+    .btn-secondary:hover {
+      background: #f1f5f9;
+      color: var(--text-main);
+    }
 
-        .rep-kpi-val {
-            font-size: 28px;
-            font-weight: 800;
-            line-height: 1.1;
-            margin-bottom: 4px;
-        }
+    /* Main Container */
+    .main-container {
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 32px;
+      flex: 1;
+    }
 
-        .rep-kpi-lbl {
-            font-size: 11px;
-            text-transform: uppercase;
-            font-weight: 600;
-            letter-spacing: 0.5px;
-            color: var(--text-muted);
-        }
+    /* Hero Banner */
+    .hero-banner {
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 24px 28px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
 
-        /* Filter Toolbar */
-        .rep-toolbar {
-            background: var(--bg-card);
-            border: 1px solid var(--border-card);
-            border-radius: 10px;
-            padding: 16px 20px;
-            margin-bottom: 24px;
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-        }
+    .hero-title h1 {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 4px;
+      letter-spacing: -0.3px;
+    }
 
-        .rep-toolbar-top {
-            display: flex;
-            gap: 16px;
-            align-items: center;
-            flex-wrap: wrap;
-        }
+    .hero-title p {
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
 
-        .rep-search-input {
-            flex: 1 1 300px;
-            background: #0f172a;
-            border: 1px solid #334155;
-            border-radius: 8px;
-            padding: 9px 14px;
-            color: #fff;
-            font-size: 13px;
-            outline: none;
-        }
+    .env-badge-fixed {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #166534;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
 
-        .rep-search-input:focus {
-            border-color: var(--accent-blue);
-        }
+    .env-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+    }
 
-        .rep-select {
-            background: #0f172a;
-            border: 1px solid #334155;
-            border-radius: 8px;
-            padding: 9px 12px;
-            color: #fff;
-            font-size: 12.5px;
-            outline: none;
-            cursor: pointer;
-        }
+    /* KPI Cards Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
 
-        .rep-pills-row {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            align-items: center;
-        }
+    .kpi-card {
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
 
-        .rep-pill-lbl {
-            font-size: 11.5px;
-            font-weight: 600;
-            color: var(--text-muted);
-            margin-right: 4px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
+    .kpi-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--text-dim);
+      letter-spacing: 0.6px;
+      margin-bottom: 6px;
+    }
 
-        .rep-pill {
-            background: #0f172a;
-            color: #cbd5e1;
-            border: 1px solid #334155;
-            border-radius: 6px;
-            padding: 5px 12px;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
+    .kpi-val {
+      font-size: 26px;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: var(--text-main);
+    }
 
-        .rep-pill:hover {
-            border-color: var(--accent-blue);
-            color: #fff;
-        }
+    /* Filter Controls */
+    .controls-panel {
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-sm);
+    }
 
-        .rep-pill.active {
-            background: #0284c7;
-            color: #fff;
-            border-color: #38bdf8;
-            box-shadow: 0 0 10px rgba(2, 132, 199, 0.4);
-        }
+    .filter-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
 
-        /* Cards Grid */
-        .rep-cards-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
-            gap: 20px;
-        }
+    .filter-row:last-child {
+      margin-bottom: 0;
+    }
 
-        .rep-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-card);
-            border-radius: 12px;
-            padding: 20px 22px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
-            position: relative;
-        }
+    .filter-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      min-width: 90px;
+    }
 
-        .rep-card:hover {
-            border-color: var(--accent-blue);
-            transform: translateY(-2px);
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
-            background: var(--bg-card-hover);
-        }
+    .filter-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
 
-        .rep-card-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            gap: 10px;
-            margin-bottom: 12px;
-        }
+    .pill-btn {
+      background: #f1f5f9;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
 
-        .rep-card-badges {
-            display: flex;
-            gap: 6px;
-            flex-wrap: wrap;
-        }
+    .pill-btn:hover {
+      background: #e2e8f0;
+      color: var(--text-main);
+    }
 
-        .rep-badge {
-            font-size: 11px;
-            font-weight: 700;
-            padding: 3px 8px;
-            border-radius: 4px;
-            text-transform: uppercase;
-            letter-spacing: 0.3px;
-        }
+    .pill-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
 
-        .rep-badge-app {
-            background: rgba(56, 189, 248, 0.15);
-            color: #38bdf8;
-            border: 1px solid rgba(56, 189, 248, 0.3);
-        }
+    .input-search {
+      flex: 1;
+      min-width: 240px;
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 8px 14px;
+      font-size: 13px;
+      color: var(--text-main);
+      font-family: inherit;
+      outline: none;
+    }
 
-        .rep-badge-env {
-            background: rgba(148, 163, 184, 0.15);
-            color: #cbd5e1;
-            border: 1px solid rgba(148, 163, 184, 0.3);
-        }
+    .input-search:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.1);
+    }
 
-        .rep-badge-status-pass {
-            background: rgba(16, 185, 129, 0.15);
-            color: #34d399;
-            border: 1px solid #059669;
-        }
+    /* Reports Cards Grid */
+    .reports-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+      gap: 20px;
+    }
 
-        .rep-badge-status-fail {
-            background: rgba(239, 68, 68, 0.15);
-            color: #f87171;
-            border: 1px solid #dc2626;
-        }
+    .report-card {
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.2s ease;
+      position: relative;
+    }
 
-        .rep-card-title {
-            font-size: 16px;
-            font-weight: 700;
-            color: #fff;
-            margin: 0 0 6px 0;
-            line-height: 1.3;
-        }
+    .report-card:hover {
+      box-shadow: var(--shadow-md);
+      border-color: rgba(2, 132, 199, 0.4);
+      transform: translateY(-2px);
+    }
 
-        .rep-card-desc {
-            font-size: 12.5px;
-            color: var(--text-muted);
-            margin-bottom: 16px;
-            line-height: 1.45;
-        }
+    .card-top {
+      margin-bottom: 16px;
+    }
 
-        .rep-meta-list {
-            background: #0f172a;
-            border: 1px solid #223049;
-            border-radius: 8px;
-            padding: 10px 14px;
-            margin-bottom: 16px;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            font-size: 11.5px;
-        }
+    .badge-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
 
-        .rep-meta-row {
-            display: flex;
-            flex-direction: column;
-        }
+    .project-pill {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: #f0f9ff;
+      color: var(--primary);
+      border: 1px solid rgba(2, 132, 199, 0.2);
+    }
 
-        .rep-meta-lbl {
-            color: var(--text-muted);
-            font-weight: 500;
-            font-size: 10.5px;
-            text-transform: uppercase;
-        }
+    .status-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+    .status-passed { background: #f0fdf4; color: var(--accent-emerald); border: 1px solid #bbf7d0; }
+    .status-failed { background: #fef2f2; color: var(--accent-rose); border: 1px solid #fecaca; }
 
-        .rep-meta-val {
-            color: #f1f5f9;
-            font-weight: 600;
-            word-break: break-all;
-        }
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 8px;
+      line-height: 1.35;
+    }
 
-        .rep-kpi-subgrid {
-            display: grid;
-            grid-template-columns: repeat(5, 1fr);
-            gap: 6px;
-            text-align: center;
-            margin-bottom: 12px;
-        }
+    .card-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
 
-        .rep-kpi-subbox {
-            background: #0f172a;
-            border: 1px solid #283548;
-            border-radius: 6px;
-            padding: 6px 4px;
-        }
+    .meta-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 12px;
+      background: #f8fafc;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
 
-        .rep-kpi-subval {
-            font-size: 16px;
-            font-weight: 800;
-            line-height: 1.1;
-        }
+    .meta-item strong {
+      color: var(--text-main);
+    }
 
-        .rep-kpi-sublbl {
-            font-size: 9.5px;
-            font-weight: 600;
-            color: var(--text-muted);
-            text-transform: uppercase;
-        }
+    .stats-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
 
-        /* Segmented Progress Bar */
-        .rep-prog-bg {
-            background: #334155;
-            height: 6px;
-            border-radius: 999px;
-            width: 100%;
-            display: flex;
-            overflow: hidden;
-            margin-bottom: 18px;
-        }
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
 
-        .rep-prog-pass { background: #10b981; }
-        .rep-prog-fail { background: #ef4444; }
-        .rep-prog-skip { background: #f59e0b; }
+    .card-actions .btn {
+      flex: 1;
+      justify-content: center;
+    }
 
-        /* Card Action Buttons */
-        .rep-actions-row {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            padding-top: 14px;
-            border-top: 1px solid #334155;
-        }
+    /* Modal for Test Scenarios */
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
 
-        .rep-btn {
-            flex: 1 1 auto;
-            text-align: center;
-            padding: 7px 12px;
-            border-radius: 6px;
-            font-size: 12px;
-            font-weight: 600;
-            text-decoration: none;
-            cursor: pointer;
-            border: 1px solid transparent;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            transition: all 0.2s;
-        }
+    .modal-backdrop.open {
+      display: flex;
+    }
 
-        .rep-btn-primary {
-            background: #0284c7;
-            color: #fff;
-            border-color: #38bdf8;
-        }
-        .rep-btn-primary:hover {
-            background: #0369a1;
-        }
+    .modal-dialog {
+      background: #ffffff;
+      border-radius: var(--radius-md);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      width: 100%;
+      max-width: 800px;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
 
-        .rep-btn-outline {
-            background: #0f172a;
-            color: #cbd5e1;
-            border-color: #334155;
-        }
-        .rep-btn-outline:hover {
-            background: #1e293b;
-            color: #fff;
-            border-color: #64748b;
-        }
+    .modal-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
 
-        .toast {
-            position: fixed;
-            bottom: 24px;
-            right: 24px;
-            background: #10b981;
-            color: #0f172a;
-            padding: 12px 20px;
-            border-radius: 8px;
-            font-weight: 700;
-            font-size: 13px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-            display: none;
-            z-index: 1000;
-        }
-    
-        /* Interactive Clickable KPIs */
-        .rep-kpi-clickable, .rh-kpi-clickable {
-            cursor: pointer !important;
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-            user-select: none;
-            position: relative;
-        }
-        .rep-kpi-clickable:hover, .rh-kpi-clickable:hover {
-            transform: translateY(-2px) !important;
-            border-color: #38bdf8 !important;
-            background: #1e293b !important;
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5) !important;
-        }
-        .rep-kpi-clickable:active, .rh-kpi-clickable:active {
-            transform: scale(0.97) !important;
-        }
-        .rep-kpi-clickable::after, .rh-kpi-clickable::after {
-            content: "🔍 View";
-            position: absolute;
-            bottom: 2px;
-            right: 4px;
-            font-size: 8.5px;
-            color: #38bdf8;
-            opacity: 0;
-            transition: opacity 0.15s ease;
-            font-weight: 700;
-        }
-        .rep-kpi-clickable:hover::after, .rh-kpi-clickable:hover::after {
-            opacity: 1;
-        }
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
 
-        /* Test Cases Slide-over Modal Drawer */
-        .drawer-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            background: rgba(11, 17, 32, 0.88);
-            backdrop-filter: blur(8px);
-            z-index: 99999;
-            display: none;
-            justify-content: center;
-            align-items: center;
-            padding: 24px;
-            box-sizing: border-box;
-        }
-        .drawer-box {
-            background: #1e293b;
-            border: 1px solid #334155;
-            border-radius: 12px;
-            width: 100%;
-            max-width: 1280px;
-            max-height: 90vh;
-            display: flex;
-            flex-direction: column;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
-            overflow: hidden;
-            animation: drawerFadeIn 0.2s ease-out;
-        }
-        @keyframes drawerFadeIn {
-            from { opacity: 0; transform: scale(0.98); }
-            to { opacity: 1; transform: scale(1); }
-        }
-        .drawer-header {
-            padding: 16px 24px;
-            background: #0f172a;
-            border-bottom: 1px solid #334155;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 12px;
-        }
-        .drawer-title-area h3 {
-            margin: 0 0 4px 0;
-            font-size: 18px;
-            font-weight: 800;
-            color: #38bdf8;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .drawer-title-area p {
-            margin: 0;
-            color: #94a3b8;
-            font-size: 12.5px;
-        }
-        .drawer-filter-strip {
-            background: #141f32;
-            padding: 12px 24px;
-            border-bottom: 1px solid #334155;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 12px;
-        }
-        .drawer-pills {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            align-items: center;
-        }
-        .drawer-pill {
-            background: #0f172a;
-            color: #cbd5e1;
-            border: 1px solid #334155;
-            border-radius: 6px;
-            padding: 5px 12px;
-            font-size: 12px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.2s;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-        }
-        .drawer-pill:hover {
-            border-color: #38bdf8;
-            color: #fff;
-        }
-        .drawer-pill.active {
-            background: #0284c7;
-            color: #fff;
-            border-color: #38bdf8;
-            box-shadow: 0 0 10px rgba(2, 132, 199, 0.4);
-        }
-        .drawer-pill-pass.active { background: #059669; border-color: #10b981; }
-        .drawer-pill-fail.active { background: #dc2626; border-color: #ef4444; }
-        .drawer-pill-block.active { background: #d97706; border-color: #f59e0b; }
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 22px;
+      cursor: pointer;
+      color: var(--text-dim);
+    }
 
-        .drawer-search-input {
-            background: #0f172a;
-            border: 1px solid #334155;
-            border-radius: 6px;
-            padding: 7px 12px;
-            color: #fff;
-            font-size: 12.5px;
-            outline: none;
-            min-width: 280px;
-        }
-        .drawer-search-input:focus { border-color: #38bdf8; }
+    .modal-body {
+      padding: 24px;
+      overflow-y: auto;
+      flex: 1;
+    }
 
-        .drawer-body {
-            padding: 0 24px 20px;
-            overflow-y: auto;
-            flex: 1 1 auto;
-        }
-        .drawer-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 13px;
-            margin-top: 14px;
-        }
-        .drawer-table th {
-            position: sticky;
-            top: 0;
-            background: #0f172a;
-            color: #94a3b8;
-            text-align: left;
-            padding: 10px 12px;
-            font-weight: 600;
-            border-bottom: 2px solid #334155;
-            text-transform: uppercase;
-            font-size: 11px;
-            letter-spacing: 0.5px;
-            z-index: 10;
-        }
-        .drawer-table td {
-            padding: 11px 12px;
-            border-bottom: 1px solid #334155;
-            vertical-align: top;
-        }
-        .drawer-table tr:hover {
-            background: rgba(51, 65, 85, 0.35);
-        }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      text-align: left;
+    }
 
-        .drawer-close-btn {
-            background: #334155;
-            color: #fff;
-            border: none;
-            padding: 6px 14px;
-            border-radius: 6px;
-            font-size: 12px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .drawer-close-btn:hover {
-            background: #ef4444;
-        }
+    .data-table th {
+      padding: 10px 14px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      font-weight: 700;
+    }
 
-    </style>
+    .data-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--text-main);
+    }
+  </style>
 </head>
 <body>
 
-<header class="rep-header-bar">
-    <a href="/runner" class="rep-brand">
-        <span style="font-size: 20px;">⚡</span>
-        <div>
-            <div style="font-weight: 800; font-size: 15px; letter-spacing: -0.3px;">ELECTREEFI UNIFIED COCKPIT</div>
-            <div style="font-size: 11px; color: var(--text-muted);">ENTERPRISE QA &amp; TEST EXECUTION HUB</div>
-        </div>
-        <span class="rep-brand-badge">v3.0</span>
-    </a>
-
-    <div class="rep-nav-links">
-        <a href="/runner" class="rep-nav-btn">🚀 Runner Dashboard</a>
-        <a href="/runner#mobile" class="rep-nav-btn">📱 Mobile Studio</a>
-        <a href="/bugs" class="rep-nav-btn">🐞 SharePoint Bugs</a>
-    </div>
-</header>
-
-<div class="rep-container">
-    <div class="rep-hero">
-        <div class="rep-hero-title">
-            <h1>Executive Reports &amp; Audit Trail Hub</h1>
-            <p>Comprehensive historical audit archive of automated test executions across Mobile (Appium), Web CMS, and Virtual Clusters.</p>
-        </div>
-        <div style="text-align: right; color: var(--text-muted); font-size: 12px;">
-            <div>All test runs recorded on this instance</div>
-            <div style="color: #38bdf8; font-weight: 700; font-size: 14px; margin-top: 4px;">{{ total_reports }} Active Reports Indexed</div>
-        </div>
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="brand-group">
+      <img src="/static/img/tp_logo.png" alt="TechPerspect Logo" class="brand-logo">
+      <div>
+        <div class="brand-title">TechPerspect Automation</div>
+      </div>
+      <span class="brand-badge">Executive Reports Hub</span>
     </div>
 
-    <!-- Aggregate KPIs -->
-    <div class="rep-kpi-grid">
-        <div class="rep-kpi-card">
-            <div class="rep-kpi-val" style="color: #38bdf8;" id="aggTotalReports">{{ total_reports }}</div>
-            <div class="rep-kpi-lbl">Total Reports</div>
-        </div>
-        <div class="rep-kpi-card rep-kpi-clickable" onclick="openTopAggregateDrawer('ALL')" title="Click to view all test scenarios">
-            <div class="rep-kpi-val" style="color: #cbd5e1;" id="aggTotalTests">353</div>
-            <div class="rep-kpi-lbl">Total Tests Tracked</div>
-        </div>
-        <div class="rep-kpi-card rep-kpi-clickable" onclick="openTopAggregateDrawer('PASSED')" title="Click to view passed test scenarios">
-            <div class="rep-kpi-val" style="color: #34d399;" id="aggPassedTests">307</div>
-            <div class="rep-kpi-lbl">Total Passed</div>
-        </div>
-        <div class="rep-kpi-card rep-kpi-clickable" onclick="openTopAggregateDrawer('FAILED')" title="Click to view failed test scenarios">
-            <div class="rep-kpi-val" style="color: #f87171;" id="aggFailedTests">39</div>
-            <div class="rep-kpi-lbl">Total Failed</div>
-        </div>
-        <div class="rep-kpi-card rep-kpi-clickable" onclick="openTopAggregateDrawer('BLOCKED')" title="Click to view skipped test scenarios">
-            <div class="rep-kpi-val" style="color: #fbbf24;" id="aggSkippedTests">7</div>
-            <div class="rep-kpi-lbl">Skipped / Blocked</div>
-        </div>
-        <div class="rep-kpi-card">
-            <div class="rep-kpi-val" style="color: #a78bfa;" id="aggPassRate">87.0%</div>
-            <div class="rep-kpi-lbl">Aggregate Pass Rate</div>
-        </div>
+    <div class="topbar-actions">
+      <a href="/app" class="btn btn-secondary">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        Back to Workspace
+      </a>
+      <a href="/api/auth/logout" class="btn btn-secondary" style="color: var(--accent-rose);">
+        Logout
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main-container">
+    <!-- Hero Banner -->
+    <div class="hero-banner">
+      <div class="hero-title">
+        <h1>Executive Test Reports & Execution Trail</h1>
+        <p>Comprehensive historical audit archive of automated test executions for your authorized projects.</p>
+      </div>
+
+      <div class="env-badge-fixed">
+        <span class="env-dot"></span>
+        Environment: Staging (Mahi-Staging)
+      </div>
     </div>
 
-    <!-- Filter & Search Toolbar -->
-    <div class="rep-toolbar">
-        <div class="rep-toolbar-top">
-            <input type="text" id="reportSearch" class="rep-search-input" placeholder="🔍 Search reports by title, platform, app, test count, or keyword..." oninput="filterReports()">
-            <select id="reportSortSelect" class="rep-select" onchange="filterReports()">
-                <option value="date-desc">Sort by: Executed Date (Newest)</option>
-                <option value="date-asc">Sort by: Executed Date (Oldest)</option>
-                <option value="rate-desc">Sort by: Pass Rate (High to Low)</option>
-                <option value="tests-desc">Sort by: Total Tests (High to Low)</option>
-            </select>
-            <select id="reportDateSelect" class="rep-select" onchange="filterReports()">
-                <option value="all">Execution Date: All Dates</option>
-                <option value="2026-11-25">25 Nov 2026 (Today)</option>
-                <option value="2026-11-24">24 Nov 2026</option>
-                <option value="2026-11-22">22 Nov 2026</option>
-                <option value="2026-11-20">20 Nov 2026</option>
-            </select>
-        </div>
-
-        <div class="rep-pills-row">
-            <span class="rep-pill-lbl">Platform / App:</span>
-            <button class="rep-pill active" data-filter="platform" data-val="all" onclick="setFilter('platform', 'all', this)">All Platforms</button>
-            <button class="rep-pill" data-filter="platform" data-val="Charge_IN Android" onclick="setFilter('platform', 'Charge_IN Android', this)">📱 Charge_IN Android (Today's Run)</button>
-            <button class="rep-pill" data-filter="platform" data-val="VIDA CPO" onclick="setFilter('platform', 'VIDA CPO', this)">⚡ VIDA CPO &amp; Fleet</button>
-            <button class="rep-pill" data-filter="platform" data-val="ElectreeFi CMS Web" onclick="setFilter('platform', 'ElectreeFi CMS Web', this)">🌐 ElectreeFi Web CMS</button>
-        </div>
-
-        <div class="rep-pills-row">
-            <span class="rep-pill-lbl">Outcome:</span>
-            <button class="rep-pill active" data-filter="status" data-val="all" onclick="setFilter('status', 'all', this)">All Outcomes</button>
-            <button class="rep-pill" data-filter="status" data-val="100% PASSED" onclick="setFilter('status', '100% PASSED', this)">✅ 100% Passed</button>
-            <button class="rep-pill" data-filter="status" data-val="has_failures" onclick="setFilter('status', 'has_failures', this)">⚠️ Has Failures</button>
-            <button class="rep-pill" data-filter="status" data-val="has_skipped" onclick="setFilter('status', 'has_skipped', this)">⛔ Has Skipped / Blocked</button>
-        </div>
+    <!-- KPI Summary Grid -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Authorized Reports</div>
+        <div class="kpi-val" id="statTotalReports">{{ total_reports }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Tests Tracked</div>
+        <div class="kpi-val" id="statTotalTests">{{ total_tests }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Passed</div>
+        <div class="kpi-val" style="color: var(--accent-emerald);" id="statPassed">{{ total_passed }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Failed</div>
+        <div class="kpi-val" style="color: var(--accent-rose);" id="statFailed">{{ total_failed }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Overall Pass Rate</div>
+        <div class="kpi-val" style="color: var(--primary);" id="statRate">{{ pass_rate }}%</div>
+      </div>
     </div>
 
-    <!-- Cards Grid -->
-    <div class="rep-cards-grid" id="reportsGrid">
-        {% for r in reports %}
-        <div class="rep-card" 
-             data-id="{{ r.id }}"
-             data-app="{{ r.app }}"
-             data-date="{{ r.execution_date }}"
-             data-status="{{ r.status }}"
-             data-total="{{ r.total }}"
-             data-passed="{{ r.passed }}"
-             data-failed="{{ r.failed }}"
-             data-skipped="{{ r.skipped }}"
-             data-rate="{{ r.pass_rate }}"
-             data-title="{{ r.title | lower }}">
-            <div>
-                <div class="rep-card-top">
-                    <div class="rep-card-badges">
-                        <span class="rep-badge rep-badge-app">{{ r.app }}</span>
-                        <span class="rep-badge rep-badge-env">{{ r.environment }}</span>
-                    </div>
-                    <span class="rep-badge {{ 'rep-badge-status-pass' if r.failed == 0 else 'rep-badge-status-fail' }}">{{ r.status }}</span>
-                </div>
+    <!-- Filter Controls Panel -->
+    <div class="controls-panel">
+      <div class="filter-row">
+        <span class="filter-label">Search:</span>
+        <input type="text" id="searchInput" class="input-search" placeholder="Search reports by title, device, or keyword..." oninput="filterReports()">
+      </div>
 
-                <div class="rep-card-title">{{ r.title }}</div>
-                <div class="rep-card-desc">{{ r.description }}</div>
-
-                <div class="rep-meta-list">
-                    <div class="rep-meta-row">
-                        <span class="rep-meta-lbl">📅 Executed On:</span>
-                        <span class="rep-meta-val" style="color: #38bdf8;">{{ r.executed_on }}</span>
-                    </div>
-                    <div class="rep-meta-row">
-                        <span class="rep-meta-lbl">📱 Target Device / Env:</span>
-                        <span class="rep-meta-val">{{ r.device }}</span>
-                    </div>
-                    <div class="rep-meta-row">
-                        <span class="rep-meta-lbl">⏱️ Duration:</span>
-                        <span class="rep-meta-val">{{ r.duration }}</span>
-                    </div>
-                    <div class="rep-meta-row">
-                        <span class="rep-meta-lbl">👤 Auth Account:</span>
-                        <span class="rep-meta-val">{{ r.auth_user }}</span>
-                    </div>
-                </div>
-
-                <div class="rep-kpi-subgrid">
-                    <div class="rep-kpi-subbox rep-kpi-clickable" onclick="openTestCasesDrawer('{{ r.id }}', 'ALL')" title="Click to view all {{ r.total }} test cases">
-                        <div class="rep-kpi-subval" style="color: #38bdf8;">{{ r.total }}</div>
-                        <div class="rep-kpi-sublbl">Total</div>
-                    </div>
-                    <div class="rep-kpi-subbox rep-kpi-clickable" onclick="openTestCasesDrawer('{{ r.id }}', 'PASSED')" title="Click to view {{ r.passed }} passed test cases">
-                        <div class="rep-kpi-subval" style="color: #34d399;">{{ r.passed }}</div>
-                        <div class="rep-kpi-sublbl">Passed</div>
-                    </div>
-                    <div class="rep-kpi-subbox rep-kpi-clickable" onclick="openTestCasesDrawer('{{ r.id }}', 'FAILED')" title="Click to view {{ r.failed }} failed test cases">
-                        <div class="rep-kpi-subval" style="color: #f87171;">{{ r.failed }}</div>
-                        <div class="rep-kpi-sublbl">Failed</div>
-                    </div>
-                    <div class="rep-kpi-subbox rep-kpi-clickable" onclick="openTestCasesDrawer('{{ r.id }}', 'BLOCKED')" title="Click to view {{ r.skipped }} skipped test cases">
-                        <div class="rep-kpi-subval" style="color: #fbbf24;">{{ r.skipped }}</div>
-                        <div class="rep-kpi-sublbl">Skipped</div>
-                    </div>
-                    <div class="rep-kpi-subbox rep-kpi-clickable" onclick="openTestCasesDrawer('{{ r.id }}', 'ALL')" title="Overall Pass Rate: {{ r.pass_rate }}%">
-                        <div class="rep-kpi-subval" style="color: #a78bfa;">{{ r.pass_rate }}%</div>
-                        <div class="rep-kpi-sublbl">Rate</div>
-                    </div>
-                </div>
-
-                <div class="rep-prog-bg">
-                    <div class="rep-prog-pass" style="width: {{ (r.passed / r.total) * 100 }}%;"></div>
-                    <div class="rep-prog-fail" style="width: {{ (r.failed / r.total) * 100 }}%;"></div>
-                    <div class="rep-prog-skip" style="width: {{ (r.skipped / r.total) * 100 }}%;"></div>
-                </div>
-            </div>
-
-            <div class="rep-actions-row">
-                <button type="button" class="rep-btn rep-btn-primary" onclick="openTestCasesDrawer('{{ r.id }}', 'ALL')" title="Open interactive test cases breakdown modal">
-                    <span>📋</span> View Test Cases
-                </button>
-                <a href="{{ r.report_url }}" target="_blank" class="rep-btn rep-btn-outline" title="Open complete interactive report in browser">
-                    <span>↗</span> Standalone
-                </a>
-                <a href="{{ r.download_url }}" download class="rep-btn rep-btn-outline" title="Download standalone HTML report file for email attachment">
-                    <span>📥</span> Export HTML
-                </a>
-                <button type="button" class="rep-btn rep-btn-outline" onclick="copyReportEmailSummary('{{ r.id }}')" title="Copy executive summary table to clipboard ready for Outlook/Gmail">
-                    <span>📋</span> Copy Summary
-                </button>
-                <a href="mailto:?subject={{ r.title | urlencode }} - Execution Summary&body=Executive Test Execution Summary for {{ r.title | urlencode }}%0D%0AExecuted On: {{ r.executed_on | urlencode }}%0D%0ATotal: {{ r.total }} | Passed: {{ r.passed }} | Failed: {{ r.failed }} | Skipped: {{ r.skipped }} | Pass Rate: {{ r.pass_rate }}%25%0D%0A%0D%0AOpen Live Report: http://127.0.0.1:5050{{ r.report_url }}" class="rep-btn rep-btn-outline" title="Open email client with pre-filled summary">
-                    <span>✉️</span> Email
-                </a>
-            </div>
+      <div class="filter-row">
+        <span class="filter-label">Outcome:</span>
+        <div class="filter-pills">
+          <button class="pill-btn active" onclick="setOutcomeFilter('all', this)">All Outcomes</button>
+          <button class="pill-btn" onclick="setOutcomeFilter('passed', this)">100% Passed</button>
+          <button class="pill-btn" onclick="setOutcomeFilter('failed', this)">Has Failures</button>
         </div>
-        {% endfor %}
+      </div>
     </div>
-</div>
 
-<div id="toastEl" class="toast">✔ Email summary copied to clipboard! Ready to paste into Outlook or Gmail.</div>
+    <!-- Reports Cards Grid -->
+    <div class="reports-grid" id="reportsGrid">
+      {% for rep in reports %}
+      <div class="report-card" data-title="{{ rep.title | lower }}" data-app="{{ rep.app | lower }}" data-status="{{ rep.status | lower }}" data-rep-id="{{ rep.id }}">
+        <div class="card-top">
+          <div class="badge-bar">
+            <span class="project-pill">{{ rep.app }}</span>
+            <span class="status-pill {% if '100%' in rep.status or 'passed' in rep.status | lower %}status-passed{% else %}status-failed{% endif %}">
+              {{ rep.status }}
+            </span>
+          </div>
 
-<script>
-    let activeFilters = {
-        platform: 'all',
-        status: 'all',
-        date: 'all',
-        search: ''
-    };
+          <h2 class="card-title">{{ rep.title }}</h2>
+          <p class="card-desc">{{ rep.description }}</p>
 
-    const REPORTS_DATA = {{ reports | tojson }};
+          <div class="meta-list">
+            <div class="meta-item">📅 Date: <strong>{{ rep.executed_on }}</strong></div>
+            <div class="meta-item">⏱ Duration: <strong>{{ rep.duration }}</strong></div>
+            <div class="meta-item">📱 Target: <strong>{{ rep.device }}</strong></div>
+            <div class="meta-item">🌐 Env: <strong>{{ rep.environment }}</strong></div>
+          </div>
 
-    function setFilter(type, val, btn) {
-        activeFilters[type] = val;
-        btn.parentElement.querySelectorAll('.rep-pill').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        filterReports();
+          <div class="stats-row">
+            <div>Total: <strong>{{ rep.total }}</strong></div>
+            <div style="color: var(--accent-emerald);">Pass: <strong>{{ rep.passed }}</strong></div>
+            <div style="color: var(--accent-rose);">Fail: <strong>{{ rep.failed }}</strong></div>
+            <div style="color: var(--primary);">Rate: <strong>{{ rep.pass_rate }}%</strong></div>
+          </div>
+        </div>
+
+        <div class="card-actions">
+          <button class="btn btn-secondary" onclick="viewTestCases('{{ rep.id }}', '{{ rep.title }}')">
+            View Scenarios
+          </button>
+          <a href="{{ rep.report_url }}" target="_blank" class="btn btn-primary">
+            Open Report &nearr;
+          </a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </main>
+
+  <!-- Modal for Test Scenarios -->
+  <div id="scenariosModal" class="modal-backdrop">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title" id="modalReportTitle">Test Scenarios</div>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="modalLoading" style="text-align: center; color: var(--text-dim); padding: 20px;">Loading test scenarios...</div>
+        <table class="data-table" id="modalTable" style="display: none;">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Test Scenario Name</th>
+              <th>Status</th>
+              <th>Duration</th>
+            </tr>
+          </thead>
+          <tbody id="modalTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let activeOutcome = 'all';
+
+    function setOutcomeFilter(val, btn) {
+      activeOutcome = val;
+      btn.parentElement.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      filterReports();
     }
 
     function filterReports() {
-        const query = document.getElementById('reportSearch').value.toLowerCase().trim();
-        const dateVal = document.getElementById('reportDateSelect').value;
-        const sortVal = document.getElementById('reportSortSelect').value;
-        const cards = Array.from(document.querySelectorAll('.rep-card'));
+      const q = document.getElementById('searchInput').value.toLowerCase().trim();
+      const cards = document.querySelectorAll('.report-card');
 
-        let visibleCount = 0;
-        let visibleTests = 0;
-        let visiblePassed = 0;
-        let visibleFailed = 0;
-        let visibleSkipped = 0;
+      cards.forEach(card => {
+        const title = card.getAttribute('data-title');
+        const app = card.getAttribute('data-app');
+        const status = card.getAttribute('data-status');
 
-        cards.forEach(card => {
-            const app = card.getAttribute('data-app');
-            const date = card.getAttribute('data-date');
-            const status = card.getAttribute('data-status');
-            const title = card.getAttribute('data-title');
-            const total = parseInt(card.getAttribute('data-total') || '0');
-            const passed = parseInt(card.getAttribute('data-passed') || '0');
-            const failed = parseInt(card.getAttribute('data-failed') || '0');
-            const skipped = parseInt(card.getAttribute('data-skipped') || '0');
-
-            let matchPlatform = (activeFilters.platform === 'all') || (app.includes(activeFilters.platform));
-            let matchDate = (dateVal === 'all') || (date === dateVal);
-            let matchStatus = true;
-            if (activeFilters.status === '100% PASSED') {
-                matchStatus = (failed === 0);
-            } else if (activeFilters.status === 'has_failures') {
-                matchStatus = (failed > 0);
-            } else if (activeFilters.status === 'has_skipped') {
-                matchStatus = (skipped > 0);
-            }
-
-            let matchSearch = !query || title.includes(query) || app.toLowerCase().includes(query) || card.innerText.toLowerCase().includes(query);
-
-            if (matchPlatform && matchDate && matchStatus && matchSearch) {
-                card.style.display = 'flex';
-                visibleCount++;
-                visibleTests += total;
-                visiblePassed += passed;
-                visibleFailed += failed;
-                visibleSkipped += skipped;
-            } else {
-                card.style.display = 'none';
-            }
-        });
-
-        // Update Aggregate KPIs
-        document.getElementById('aggTotalReports').innerText = visibleCount;
-        document.getElementById('aggTotalTests').innerText = visibleTests;
-        document.getElementById('aggPassedTests').innerText = visiblePassed;
-        document.getElementById('aggFailedTests').innerText = visibleFailed;
-        document.getElementById('aggSkippedTests').innerText = visibleSkipped;
-        const overallRate = visibleTests > 0 ? ((visiblePassed / visibleTests) * 100).toFixed(1) + '%' : '0.0%';
-        document.getElementById('aggPassRate').innerText = overallRate;
-
-        // Sorting
-        const grid = document.getElementById('reportsGrid');
-        cards.sort((a, b) => {
-            if (sortVal === 'date-desc') return (b.getAttribute('data-date') || '').localeCompare(a.getAttribute('data-date') || '');
-            if (sortVal === 'date-asc') return (a.getAttribute('data-date') || '').localeCompare(b.getAttribute('data-date') || '');
-            if (sortVal === 'rate-desc') return parseFloat(b.getAttribute('data-rate')) - parseFloat(a.getAttribute('data-rate'));
-            if (sortVal === 'tests-desc') return parseInt(b.getAttribute('data-total')) - parseInt(a.getAttribute('data-total'));
-            return 0;
-        });
-        cards.forEach(c => grid.appendChild(c));
-    }
-
-    function copyReportEmailSummary(reportId) {
-        const rep = REPORTS_DATA.find(r => r.id === reportId);
-        if (!rep) return;
-
-        const summaryText = `EXECUTIVE TEST EXECUTION REPORT\n` +
-            `==================================================\n` +
-            `Target: ${rep.title}\n` +
-            `Application: ${rep.app} (${rep.build_version || ''})\n` +
-            `Environment: ${rep.environment}\n` +
-            `Test Case Executed on: ${rep.executed_on}\n` +
-            `Device / Environment: ${rep.device}\n` +
-            `Duration: ${rep.duration}\n` +
-            `Authenticated Account: ${rep.auth_user}\n` +
-            `--------------------------------------------------\n` +
-            `Total Test Cases:    ${rep.total}\n` +
-            `Passed:              ${rep.passed} (${rep.pass_rate}%)\n` +
-            `Failed:              ${rep.failed}\n` +
-            `Skipped / Blocked:   ${rep.skipped}\n` +
-            `Overall Status:      ${rep.status}\n` +
-            `==================================================\n` +
-            `Live Report Link: http://127.0.0.1:5050${rep.report_url}\n`;
-
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(summaryText).then(() => {
-                showToast();
-            }).catch(() => {
-                fallbackCopy(summaryText);
-            });
-        } else {
-            fallbackCopy(summaryText);
+        const matchesQ = !q || title.includes(q) || app.includes(q);
+        let matchesOutcome = true;
+        if (activeOutcome === 'passed') {
+          matchesOutcome = status.includes('100%') || status.includes('passed');
+        } else if (activeOutcome === 'failed') {
+          matchesOutcome = !status.includes('100%') && !status.includes('passed');
         }
+
+        if (matchesQ && matchesOutcome) {
+          card.style.display = 'flex';
+        } else {
+          card.style.display = 'none';
+        }
+      });
     }
 
-    function fallbackCopy(text) {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        showToast();
+    async function viewTestCases(repId, title) {
+      document.getElementById('modalReportTitle').innerText = title;
+      document.getElementById('scenariosModal').classList.add('open');
+      document.getElementById('modalLoading').style.display = 'block';
+      document.getElementById('modalTable').style.display = 'none';
+
+      try {
+        const res = await fetch(`/api/reports/${repId}/tests`);
+        const tests = await res.json();
+
+        const tbody = document.getElementById('modalTbody');
+        if (!tests.length) {
+          tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-dim); padding: 20px;">No individual scenario records indexed for this suite.</td></tr>';
+        } else {
+          tbody.innerHTML = tests.map(t => `
+            <tr>
+              <td style="font-family: var(--font-mono); font-size: 11px; color: var(--text-dim);">${t.id || t.code || '-'}</td>
+              <td style="font-weight: 600;">${t.name || t.test_name}</td>
+              <td><span style="font-weight: 700; color: ${t.status === 'PASS' || t.status === 'Passed' ? 'var(--accent-emerald)' : 'var(--accent-rose)'};">${t.status}</span></td>
+              <td style="font-family: var(--font-mono); font-size: 11px;">${t.duration || '0.5s'}</td>
+            </tr>
+          `).join('');
+        }
+
+        document.getElementById('modalLoading').style.display = 'none';
+        document.getElementById('modalTable').style.display = 'table';
+
+      } catch (e) {
+        document.getElementById('modalLoading').innerText = 'Failed to load scenarios.';
+      }
     }
 
-    function showToast() {
-        const t = document.getElementById('toastEl');
-        t.style.display = 'block';
-        setTimeout(() => { t.style.display = 'none'; }, 3500);
+    function closeModal() {
+      document.getElementById('scenariosModal').classList.remove('open');
     }
-</script>
-
-
-<!-- Interactive Test Cases Breakdown Drawer -->
-<div id="testCasesDrawerOverlay" class="drawer-overlay" onclick="onDrawerOverlayClick(event)">
-    <div class="drawer-box">
-        <div class="drawer-header">
-            <div class="drawer-title-area">
-                <h3 id="drawerReportTitle">📋 Test Scenarios Breakdown</h3>
-                <p id="drawerReportSubtitle">Detailed audit of all executed test scenarios</p>
-            </div>
-            <div style="display: flex; gap: 8px; align-items: center;">
-                <button type="button" class="rep-btn rep-btn-outline" onclick="exportDrawerCSV()" style="padding: 5px 12px; font-size: 11.5px;">
-                    📥 Export CSV
-                </button>
-                <a id="drawerOpenFullReportBtn" href="#" target="_blank" class="rep-btn rep-btn-primary" style="padding: 5px 12px; font-size: 11.5px; text-decoration: none;">
-                    ↗ Open Standalone Report
-                </a>
-                <button type="button" class="drawer-close-btn" onclick="closeTestCasesDrawer()">✕ Close</button>
-            </div>
-        </div>
-
-        <div class="drawer-filter-strip">
-            <div class="drawer-pills">
-                <span style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; margin-right: 4px;">Click Filter:</span>
-                <button class="drawer-pill active" id="dpAll" onclick="setDrawerFilter('ALL')">Total (<span id="dpCountAll">0</span>)</button>
-                <button class="drawer-pill drawer-pill-pass" id="dpPass" onclick="setDrawerFilter('PASSED')">Passed (<span id="dpCountPass">0</span>)</button>
-                <button class="drawer-pill drawer-pill-fail" id="dpFail" onclick="setDrawerFilter('FAILED')">Failed (<span id="dpCountFail">0</span>)</button>
-                <button class="drawer-pill drawer-pill-block" id="dpBlock" onclick="setDrawerFilter('BLOCKED')">Skipped (<span id="dpCountBlock">0</span>)</button>
-            </div>
-            <input type="text" id="drawerSearchInput" class="drawer-search-input" placeholder="🔍 Search by Test ID, module, scenario, or reason..." oninput="onDrawerSearchInput()">
-        </div>
-
-        <div class="drawer-body">
-            <table class="drawer-table">
-                <thead>
-                    <tr>
-                        <th style="width: 11%;">Test ID</th>
-                        <th style="width: 15%;">Module</th>
-                        <th style="width: 25%;">Test Scenario</th>
-                        <th style="width: 11%; text-align: center;">Status</th>
-                        <th style="width: 38%;">Execution Observation / Root Cause</th>
-                    </tr>
-                </thead>
-                <tbody id="drawerTableBody">
-                    <!-- Populated dynamically via JavaScript -->
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
-
+  </script>
 </body>
 </html>

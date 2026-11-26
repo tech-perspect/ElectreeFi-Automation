@@ -2047,14 +2047,47 @@ def load_reports_registry():
             pass
     return []
 
+def get_user_filtered_reports():
+    user = auth_service.get_current_user()
+    all_reports = load_reports_registry()
+    if not user:
+        return []
+    if user.get("role_name") == "super_admin":
+        return all_reports
+    
+    assigned_projects = db_manager.get_user_assigned_projects(user["id"])
+    assigned_keys = {p["key"].lower() for p in assigned_projects}
+    filtered = []
+    for rep in all_reports:
+        p_key = (rep.get("project_key") or "").lower()
+        if p_key in assigned_keys:
+            filtered.append(rep)
+    return filtered
+
 @app.route("/reports")
 def view_reports_hub():
-    reports = load_reports_registry()
-    return render_template("reports_hub.html", reports=reports, total_reports=len(reports))
+    user = auth_service.get_current_user()
+    if not user:
+        return redirect(url_for("login_page", next=request.url))
+    reports = get_user_filtered_reports()
+    total_tests = sum(r.get("total", 0) for r in reports)
+    total_passed = sum(r.get("passed", 0) for r in reports)
+    total_failed = sum(r.get("failed", 0) for r in reports)
+    pass_rate = round((total_passed / total_tests * 100), 1) if total_tests > 0 else 0.0
+    return render_template(
+        "reports_hub.html",
+        reports=reports,
+        total_reports=len(reports),
+        total_tests=total_tests,
+        total_passed=total_passed,
+        total_failed=total_failed,
+        pass_rate=pass_rate,
+        user=user
+    )
 
 @app.route("/api/reports")
 def api_get_reports():
-    return jsonify(load_reports_registry())
+    return jsonify(get_user_filtered_reports())
 
 COCKPIT_DATA_DIR = Path(__file__).resolve().parent / "data"
 
