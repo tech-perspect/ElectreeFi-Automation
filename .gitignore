@@ -21,6 +21,8 @@ results/
 */results/
 Reports/
 */reports/
+EOD_Reports/
+*/EOD_Reports/
 *.log
 *.xml
 
