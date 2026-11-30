@@ -342,24 +342,28 @@ def execute_scheduled_job(job_id, trigger_type="scheduled"):
 
         # Email notification handling
         if job_dict.get("notification_enabled") and job_dict.get("notification_recipients"):
-            try:
-                send_cron_notification(job_dict, {
-                    "history_id": history_id,
-                    "job_name": job_name,
-                    "project_name": project_name,
-                    "module_name": module_name,
-                    "start_time": start_time_iso,
-                    "end_time": end_time_iso,
-                    "duration_seconds": duration_sec,
-                    "total_tests": total_tests,
-                    "passed_tests": passed_tests,
-                    "failed_tests": failed_tests,
-                    "skipped_tests": skipped_tests,
-                    "status": final_status,
-                    "report_url": report_url
-                })
-            except Exception as e_mail:
-                print(f"[CRON NOTIFICATION ERROR] Failed to send email: {e_mail}")
+            has_morning_dispatch = "10 AM Morning Dispatch" in job_name or "10:00 AM Morning Dispatch" in job_name
+            if trigger_type == "scheduled" and has_morning_dispatch:
+                print(f"[CRON] Nightly execution completed at {end_time_iso}. Executive report email queued for 10:00 AM IST morning delivery.")
+            else:
+                try:
+                    send_cron_notification(job_dict, {
+                        "history_id": history_id,
+                        "job_name": job_name,
+                        "project_name": project_name,
+                        "module_name": module_name,
+                        "start_time": start_time_iso,
+                        "end_time": end_time_iso,
+                        "duration_seconds": duration_sec,
+                        "total_tests": total_tests,
+                        "passed_tests": passed_tests,
+                        "failed_tests": failed_tests,
+                        "skipped_tests": skipped_tests,
+                        "status": final_status,
+                        "report_url": report_url
+                    })
+                except Exception as e_mail:
+                    print(f"[CRON NOTIFICATION ERROR] Failed to send email: {e_mail}")
 
     except Exception as e:
         print(f"[CRON ERROR] Job {job_id} failed with error: {e}")
@@ -672,6 +676,45 @@ def test_smtp_connection(target_recipient=None):
         "error": error_msg
     }
 
+def dispatch_morning_cron_email(job_id):
+    """
+    Morning email dispatcher scheduled at 10:00 AM IST.
+    Pulls the latest test execution history (e.g. from 3:00 AM run) and delivers
+    the executive HTML report to configured recipients.
+    """
+    conn = db_manager.get_db_connection()
+    c = conn.cursor()
+    c.execute("SELECT * FROM cron_jobs WHERE id = ?", (job_id,))
+    job_row = c.fetchone()
+    if not job_row:
+        conn.close()
+        return
+    job_dict = dict(job_row)
+    if not job_dict.get("notification_enabled") or not job_dict.get("notification_recipients"):
+        conn.close()
+        return
+    if job_dict.get("status") != "active":
+        conn.close()
+        return
+
+    c.execute("""
+        SELECT * FROM cron_execution_history
+        WHERE cron_job_id = ?
+        ORDER BY id DESC LIMIT 1
+    """, (job_id,))
+    hist_row = c.fetchone()
+    conn.close()
+
+    if not hist_row:
+        print(f"[CRON MORNING EMAIL] No execution history found for job {job_id}")
+        return
+
+    run_summary = dict(hist_row)
+    run_summary["job_name"] = job_dict.get("job_name")
+    run_summary["project_id"] = job_dict.get("project_id")
+    print(f"[CRON MORNING EMAIL] Dispatching 10:00 AM morning executive report for job {job_id} ({job_dict.get('job_name')}) to {job_dict.get('notification_recipients')}")
+    send_cron_notification(job_dict, run_summary)
+
 def schedule_cron_job(job_id):
     """
     Registers a single cron job into the running APScheduler instance.
@@ -740,6 +783,27 @@ def schedule_cron_job(job_id):
                         misfire_grace_time=3600
                     )
 
+        # Register secondary morning email dispatcher if configured for this job
+        morning_email_job_id = f"cron_morning_email_{job_id}"
+        try:
+            scheduler.remove_job(morning_email_job_id)
+        except Exception:
+            pass
+
+        if "10 AM Morning Dispatch" in job_data.get("job_name", "") or "10:00 AM Morning Dispatch" in job_data.get("job_name", ""):
+            try:
+                scheduler.add_job(
+                    dispatch_morning_cron_email,
+                    CronTrigger(hour=10, minute=0, timezone=IST),
+                    id=morning_email_job_id,
+                    args=[job_id],
+                    replace_existing=True,
+                    misfire_grace_time=3600
+                )
+                print(f"[CRON] Successfully registered morning email schedule {morning_email_job_id} at 10:00 AM IST")
+            except Exception as e_m:
+                print(f"[CRON] Failed to register morning email schedule {morning_email_job_id}: {e_m}")
+
         # Update next execution in DB
         next_run = calculate_next_run(job_data)
         conn = db_manager.get_db_connection()
@@ -760,9 +824,13 @@ def remove_cron_job(job_id):
     try:
         scheduler.remove_job(scheduler_job_id)
         print(f"[CRON] Removed {scheduler_job_id} from scheduler")
-        return True
     except Exception:
-        return False
+        pass
+    try:
+        scheduler.remove_job(f"cron_morning_email_{job_id}")
+    except Exception:
+        pass
+    return True
 
 def trigger_run_now(job_id):
     """Triggers an immediate asynchronous execution of a cron job."""
