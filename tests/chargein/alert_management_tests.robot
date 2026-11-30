@@ -9,7 +9,7 @@ Test Teardown    Close Application Browser
 *** Test Cases ***
 TC01: Navigate To Alert Configuration Page and Verify UI Elements
     [Documentation]    Logs into the portal, navigates to Alert Configuration, and verifies header, status cards, and Create Alert form.
-    [Tags]             alert_management    alert_configuration    ui_verification    p1    severity_high
+    [Tags]             Smoke    Critical    Regression    alert_management    alert_configuration    ui_verification    p1    severity_high
     Set Selenium Speed                   0.2s
 
     # Step 1: Login
@@ -29,7 +29,7 @@ TC01: Navigate To Alert Configuration Page and Verify UI Elements
 
 TC02: Verify Alert Rules / Configurations Grid Loaded
     [Documentation]    Logs into the portal, loads Alert Configuration grid, verifies rules data, and tests status card filtering.
-    [Tags]             alert_management    alert_configuration    grid_verification    p1    severity_critical
+    [Tags]             Smoke    Critical    Regression    alert_management    alert_configuration    grid_verification    p1    severity_critical
     Set Selenium Speed                   0.2s
 
     # Step 1: Login
@@ -53,7 +53,7 @@ TC02: Verify Alert Rules / Configurations Grid Loaded
 
 TC03: Navigate To My Alerts Page and Verify Alerts Feed
     [Documentation]    Logs into the portal, navigates to My Alerts (SentAlert), and verifies active alerts feed, counters, and table rows.
-    [Tags]             alert_management    my_alerts    alerts_feed    p1    severity_high
+    [Tags]             Smoke    Regression    alert_management    my_alerts    alerts_feed    p1    severity_high
     Set Selenium Speed                   0.2s
 
     # Step 1: Login
@@ -69,7 +69,7 @@ TC03: Navigate To My Alerts Page and Verify Alerts Feed
 
 TC04: Filter My Alerts By Date / Search Criteria
     [Documentation]    Logs into the portal, navigates to My Alerts, applies severity column filter and status card filters.
-    [Tags]             alert_management    my_alerts    filter_alerts    p1    severity_high
+    [Tags]             Regression    alert_management    my_alerts    filter_alerts    p1    severity_high
     Set Selenium Speed                   0.2s
 
     # Step 1: Login
@@ -97,7 +97,7 @@ TC04: Filter My Alerts By Date / Search Criteria
 
 TC05: Verify Sidebar Submenu Navigation For Alert Management
     [Documentation]    Logs into the portal, verifies SuperParent_408 accordion expansion, and navigates to both sub-modules via sidebar.
-    [Tags]             alert_management    sidebar_navigation    menu_verification    p2    severity_medium
+    [Tags]             Regression    alert_management    sidebar_navigation    menu_verification    p2    severity_medium
     Set Selenium Speed                   0.2s
 
     # Step 1: Login

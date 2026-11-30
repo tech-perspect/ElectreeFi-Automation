@@ -35,6 +35,7 @@ ${TARGET_CITY}                      ${EMPTY}
 *** Test Cases ***
 TC01: Master End-to-End Onboarding - Complete 11 Steps Sequential Flow (Positive Chained)
     [Documentation]    Step 1 of the Cross-Platform E2E Pipeline:
+    [Tags]             Smoke    Critical    Regression
     ...                Executes the entire 11-step onboarding lifecycle for a newly created station in Gurgaon/India:
     ...                1. Station Creation (LT, Community, Valid dynamic address & coordinates)
     ...                2. Chargers (EXICOM Model, Booking config, OCPP 1.6)
@@ -48,7 +49,7 @@ TC01: Master End-to-End Onboarding - Complete 11 Steps Sequential Flow (Positive
     ...                9. Site Layout tab verification
     ...                10. Additional Details tab verification
     ...                11. Audit History tab verification
-    [Tags]             e2e    master    onboarding    complete    chained    p1    severity_critical
+    [Tags]             Smoke    Critical    Regression    e2e    master    onboarding    complete    chained    p1    severity_critical
     Set Selenium Speed                   0.2s
 
     ${profile}=                          Evaluate    __import__('sys').path.append(r'D:/ElectreeFi/automation/resources') or __import__('indian_cities_data').get_random_station_profile('''${TARGET_CITY}''')

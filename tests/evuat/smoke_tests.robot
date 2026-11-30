@@ -9,7 +9,7 @@ Resource         ../../resources/common_keywords.robot
 *** Test Cases ***
 TC01: Verify Robot Framework Core Capabilities
     [Documentation]    Validates Robot Framework built-in string and math evaluations.
-    [Tags]             smoke    unit    evuat
+    [Tags]             Smoke    Critical    Regression    unit    evuat
     ${message}=        Set Variable    Robot Framework is ready for EV_UAT
     Should Be Equal    ${message}      Robot Framework is ready for EV_UAT
     ${sum}=            Evaluate        50 + 50
@@ -18,7 +18,7 @@ TC01: Verify Robot Framework Core Capabilities
 
 TC02: Verify EV_UAT Staging Client Configuration
     [Documentation]    Validates that client variables are correctly resolved from clients.py.
-    [Tags]             smoke    config    evuat
+    [Tags]             Smoke    Critical    Regression    config    evuat
     Should Be Equal    ${CLIENT}              evuat
     ${valid_url}=      Evaluate               'electreefi.com' in '''${LOGIN_URL}'''
     Should Be True     ${valid_url}           Invalid login URL configured: ${LOGIN_URL}

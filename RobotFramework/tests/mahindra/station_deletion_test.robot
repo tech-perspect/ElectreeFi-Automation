@@ -17,8 +17,9 @@ ${STATION_IDS}    ${EMPTY}
 *** Test Cases ***
 TC01: Delete Charging Station(s) By Station ID(s) (Dynamic Data Deletion)
     [Documentation]    Deletes specified station(s) by ID from the Station Configurator grid with mandatory confirmation comments.
+    [Tags]             Smoke    Critical    Regression
     ...                Accepts single ID or comma-separated multiple IDs via variable ${STATION_IDS} (e.g. 300, 304, 399).
-    [Tags]             delete    cleanup    station_deletion    p1    severity_high
+    [Tags]             Smoke    Critical    Regression    delete    cleanup    station_deletion    p1    severity_high
     Set Selenium Speed                   0.2s
     ${ids_to_delete}=                    Get Variable Value    ${STATION_IDS}    ${EMPTY}
     IF    '''${ids_to_delete}''' == '${EMPTY}'

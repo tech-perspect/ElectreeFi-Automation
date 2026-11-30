@@ -10,7 +10,7 @@ Test Teardown    Close Application Browser
 *** Test Cases ***
 TC01: Navigate To POS Device Inventory and Verify Data Grid
     [Documentation]    Navigates to POS Device Inventory and validates the Kendo data grid headers, columns, and records.
-    [Tags]             pos_management    device_inventory    p1    severity_critical
+    [Tags]             Smoke    Critical    Regression    pos_management    device_inventory    p1    severity_critical
     Login To Portal
     Navigate To POS Device Inventory Page Via URL
     Verify POS Device Inventory Page Loaded
@@ -24,7 +24,7 @@ TC01: Navigate To POS Device Inventory and Verify Data Grid
 
 TC02: Search Device in Inventory with Search Query
     [Documentation]    Performs column search in Device Inventory grid, verifies filtered data, and validates Add Device modal form.
-    [Tags]             pos_management    search_filter    p1    severity_high
+    [Tags]             Smoke    Regression    pos_management    search_filter    p1    severity_high
     Login To Portal
     Navigate To POS Device Inventory Page Via URL
     Verify POS Device Inventory Page Loaded
@@ -41,7 +41,7 @@ TC02: Search Device in Inventory with Search Query
 
 TC03: Navigate To POS Device Models Page and Verify Model Catalog
     [Documentation]    Navigates to POS Device Models page and verifies the model catalog table columns and records.
-    [Tags]             pos_management    device_models    p1    severity_high
+    [Tags]             Smoke    Regression    pos_management    device_models    p1    severity_high
     Login To Portal
     Navigate To POS Device Models Page Via URL
     Verify POS Device Models Page Loaded
@@ -55,7 +55,7 @@ TC03: Navigate To POS Device Models Page and Verify Model Catalog
 
 TC04: Verify POS Device Models Elements and Action Buttons
     [Documentation]    Verifies POS Device Models action buttons (Edit, View) and column filter functionality.
-    [Tags]             pos_management    device_models_actions    p2    severity_medium
+    [Tags]             Regression    pos_management    device_models_actions    p2    severity_medium
     Login To Portal
     Navigate To POS Device Models Page Via URL
     Verify POS Device Models Page Loaded
@@ -69,7 +69,7 @@ TC04: Verify POS Device Models Elements and Action Buttons
 
 TC05: Verify Sidebar Submenu Navigation For POS Management
     [Documentation]    Verifies expanding the POS Management master menu from sidebar and navigating to Device Inventory and Device Models submodules.
-    [Tags]             pos_management    sidebar_navigation    p2    severity_medium
+    [Tags]             Regression    pos_management    sidebar_navigation    p2    severity_medium
     Login To Portal
     Navigate To POS Device Inventory Page Via Sidebar
     Verify POS Device Inventory Page Loaded

@@ -12,8 +12,9 @@ Test Teardown    Close Application Browser
 *** Test Cases ***
 TC01: Navigate To Charger Load Report and Verify Page Elements
     [Documentation]    Verify navigation to Charger Load report and ensure all key elements,
+    [Tags]             Smoke    Critical    Regression
     ...                dropdown filters, date picker, sub-tabs, and chart containers are rendered.
-    [Tags]             energy_management    charger_load    p1    severity_high    smoke
+    [Tags]             Smoke    Critical    Regression    energy_management    charger_load    p1    severity_high
     Navigate To Charger Load Page    via_sidebar=${False}
     Verify Charger Load Page Loaded
     Element Should Be Visible           ${EM_CPO_DROPDOWN}
@@ -27,7 +28,7 @@ TC01: Navigate To Charger Load Report and Verify Page Elements
 
 TC02: Filter Charger Load Report With Valid Criteria
     [Documentation]    Verify filtering the Charger Load report using valid CPO and date range criteria.
-    [Tags]             energy_management    charger_load    filter    p1    severity_high
+    [Tags]             Smoke    Critical    Regression    energy_management    charger_load    filter    p1    severity_high
     Navigate To Charger Load Page    via_sidebar=${False}
     Filter Charger Load Report          cpo=ElectreeFi
     ${selected_cpo}=                    Get Selected List Label    ${EM_CPO_DROPDOWN}
@@ -41,8 +42,9 @@ TC02: Filter Charger Load Report With Valid Criteria
 
 TC03: Navigate To Energy Consumption Report and Verify Grid
     [Documentation]    Verify navigation to Energy Consumption report, confirm sub-tabs,
+    [Tags]             Smoke    Regression
     ...                toggle between Chart View and Grid View, and verify export option.
-    [Tags]             energy_management    energy_consumption    grid    p1    severity_high
+    [Tags]             Smoke    Regression    energy_management    energy_consumption    grid    p1    severity_high
     Navigate To Energy Consumption Page    via_sidebar=${False}
     Verify Energy Consumption Page Loaded
     Page Should Contain Element         ${METER_LOAD_ENERGY_LOSS_TAB}
@@ -59,8 +61,9 @@ TC03: Navigate To Energy Consumption Report and Verify Grid
 
 TC04: Energy Consumption Date Range Validation
     [Documentation]    Verify Date Range Picker behavior by validating that cancelling a date selection
+    [Tags]             Regression
     ...                preserves active dates, and custom range inputs are properly structured.
-    [Tags]             energy_management    energy_consumption    negative    validation    p2    severity_medium
+    [Tags]             Regression    energy_management    energy_consumption    negative    validation    p2    severity_medium
     Navigate To Energy Consumption Page    via_sidebar=${False}
     ${initial_date_range}=              Get Current Date Range Displayed
     Should Not Be Empty                 ${initial_date_range}
@@ -82,8 +85,9 @@ TC04: Energy Consumption Date Range Validation
 
 TC05: Verify Sidebar Accordion Expand and Submenu Navigation for Energy Management
     [Documentation]    Verify expanding the 'Energy Management' accordion in the sidebar menu
+    [Tags]             Regression
     ...                and navigating successfully to both 'Charger Load' and 'Energy Consumption' submodules.
-    [Tags]             energy_management    sidebar    navigation    accordion    p1    severity_high
+    [Tags]             Regression    energy_management    sidebar    navigation    accordion    p1    severity_high
     Wait Until Page Contains Element    ${SIDEBAR_ENERGY_MANAGEMENT_MENU}    timeout=${DEFAULT_TIMEOUT}
     Expand Energy Management Menu
     Navigate To Charger Load Page Via Sidebar

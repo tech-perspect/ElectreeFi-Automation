@@ -23,7 +23,7 @@ ${STATION_IDS}                      ${EMPTY}
 *** Test Cases ***
 TC01: Complete Chained Flow - Create Station And Add Charger (Positive)
     [Documentation]    Step 1 & Step 2: Creates a new station, extracts its dynamic ID from redirect, opens Chargers tab, and creates an operational charger.
-    [Tags]             onboarding    station    charger    chained    p1    severity_critical
+    [Tags]             Smoke    Critical    Regression    onboarding    station    charger    chained    p1    severity_critical
     Set Selenium Speed                   0.2s
 
     ${timestamp}=                        Get Current Date    result_format=%H%M%S
@@ -98,7 +98,7 @@ TC01: Complete Chained Flow - Create Station And Add Charger (Positive)
 
 TC02: Complete Chained Flow - Configure Station Settings And Load Management (Positive)
     [Documentation]    Step 4 & Step 5: Opens station edit form, configures station settings, and sets load management limits.
-    [Tags]             onboarding    station_settings    load_management    chained    p1    severity_high
+    [Tags]             Regression    onboarding    station_settings    load_management    chained    p1    severity_high
     Set Selenium Speed                   0.2s
 
     ${timestamp}=                        Get Current Date    result_format=%H%M%S
@@ -149,7 +149,7 @@ TC02: Complete Chained Flow - Configure Station Settings And Load Management (Po
 
 TC03: Create Charger On Existing Station 552 (Positive - Standalone)
     [Documentation]    Step 2 Standalone: Direct charger creation on existing Station 552 without recreating station.
-    [Tags]             charger    standalone    p2    severity_medium
+    [Tags]             Regression    charger    standalone    p2    severity_medium
     Set Selenium Speed                   0.2s
 
     ${timestamp}=                        Get Current Date    result_format=%H%M%S
@@ -189,6 +189,7 @@ TC03: Create Charger On Existing Station 552 (Positive - Standalone)
 
 TC04: Master End-to-End Onboarding - Complete 11 Steps Sequential Flow (Positive Chained)
     [Documentation]    Executes the entire 11-step onboarding lifecycle for a newly created station:
+    [Tags]             Smoke    Critical    Regression
     ...                1. Station Creation (LT, Community, Valid address & coordinates)
     ...                2. Chargers (EXICOM Model, Booking config, OCPP 1.6)
     ...                2B. Connectors (CABLE, Type-2 AC, AC 3-Phase, 16A, 11kW)
@@ -201,7 +202,7 @@ TC04: Master End-to-End Onboarding - Complete 11 Steps Sequential Flow (Positive
     ...                9. Site Layout tab verification
     ...                10. Additional Details tab verification
     ...                11. Audit History tab verification
-    [Tags]             master    onboarding    complete    chained    p1    severity_critical
+    [Tags]             Smoke    Critical    Regression    master    onboarding    complete    chained    p1    severity_critical
     Set Selenium Speed                   0.2s
 
     ${timestamp}=                        Get Current Date    result_format=%H%M%S
@@ -325,8 +326,9 @@ TC04: Master End-to-End Onboarding - Complete 11 Steps Sequential Flow (Positive
 
 TC05: Delete Charging Station(s) By Station ID(s) (Dynamic Data Deletion)
     [Documentation]    Deletes specified station(s) by ID from the Station Configurator grid with mandatory confirmation comments.
+    [Tags]             Smoke    Critical    Regression
     ...                Accepts single ID or comma-separated multiple IDs via variable ${STATION_IDS} (e.g. 300, 304, 399).
-    [Tags]             delete    cleanup    station_deletion    p1    severity_high
+    [Tags]             Smoke    Critical    Regression    delete    cleanup    station_deletion    p1    severity_high
     Set Selenium Speed                   0.2s
     ${ids_to_delete}=                    Get Variable Value    ${STATION_IDS}    ${EMPTY}
     IF    '''${ids_to_delete}''' == '${EMPTY}'

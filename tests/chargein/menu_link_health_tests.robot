@@ -35,462 +35,462 @@ Test Tags        link_check    menu_links    p1    severity_high
 *** Test Cases ***
 TC001: Energy Management - Charger Load Page Opens
     [Documentation]    Verify the 'Energy Management > Charger Load' menu page opens without a 404 or error page.
-    [Tags]             menu_energy_management
+    [Tags]             Smoke    Critical    Regression    menu_energy_management
     Check Sidebar Menu Page    Parent_403
 
 TC002: Energy Management - Energy Consumption Page Opens
     [Documentation]    Verify the 'Energy Management > Energy Consumption' menu page opens without a 404 or error page.
-    [Tags]             menu_energy_management
+    [Tags]             Regression    menu_energy_management
     Check Sidebar Menu Page    Parent_404
 
 TC003: Alert Management - Alert Configuration Page Opens
     [Documentation]    Verify the 'Alert Management > Alert Configuration' menu page opens without a 404 or error page.
-    [Tags]             menu_alert_management
+    [Tags]             Smoke    Regression    menu_alert_management
     Check Sidebar Menu Page    Parent_410
 
 TC004: Alert Management - My Alerts Page Opens
     [Documentation]    Verify the 'Alert Management > My Alerts' menu page opens without a 404 or error page.
-    [Tags]             menu_alert_management
+    [Tags]             Regression    menu_alert_management
     Check Sidebar Menu Page    Parent_411
 
 TC005: POS Management - Device Inventory Page Opens
     [Documentation]    Verify the 'POS Management > Device Inventory' menu page opens without a 404 or error page.
-    [Tags]             menu_pos_management
+    [Tags]             Smoke    Critical    Regression    menu_pos_management
     Check Sidebar Menu Page    Parent_421
 
 TC006: POS Management - Device Models Page Opens
     [Documentation]    Verify the 'POS Management > Device Models' menu page opens without a 404 or error page.
-    [Tags]             menu_pos_management
+    [Tags]             Regression    menu_pos_management
     Check Sidebar Menu Page    Parent_434
 
 TC007: Commissioning - Commissioning Requests Page Opens
     [Documentation]    Verify the 'Commissioning > Commissioning Requests' menu page opens without a 404 or error page.
-    [Tags]             menu_commissioning
+    [Tags]             Smoke    Regression    menu_commissioning
     Check Sidebar Menu Page    Parent_431
 
 TC008: Commissioning - Commissioning Logs Page Opens
     [Documentation]    Verify the 'Commissioning > Commissioning Logs' menu page opens without a 404 or error page.
-    [Tags]             menu_commissioning
+    [Tags]             Regression    menu_commissioning
     Check Sidebar Menu Page    Parent_438
 
 TC009: Inventory Management - Inventory Management Page Opens
     [Documentation]    Verify the 'Inventory Management > Inventory Management' menu page opens without a 404 or error page.
-    [Tags]             menu_inventory_management
+    [Tags]             Regression    menu_inventory_management
     Check Sidebar Menu Page    SuperParent_437
 
 TC010: Task Management - User Task Page Opens
     [Documentation]    Verify the 'Task Management > User Task' menu page opens without a 404 or error page.
-    [Tags]             menu_task_management
+    [Tags]             Smoke    Regression    menu_task_management
     Check Sidebar Menu Page    Parent_441
 
 TC011: Survey Management - Survey Master Page Opens
     [Documentation]    Verify the 'Survey Management > Survey Master' menu page opens without a 404 or error page.
-    [Tags]             menu_survey_management
+    [Tags]             Regression    menu_survey_management
     Check Sidebar Menu Page    Parent_444
 
 TC012: Survey Management - Surveys Page Opens
     [Documentation]    Verify the 'Survey Management > Surveys' menu page opens without a 404 or error page.
-    [Tags]             menu_survey_management
+    [Tags]             Regression    menu_survey_management
     Check Sidebar Menu Page    Parent_445
 
 TC013: Survey Management - Vendor Master Page Opens
     [Documentation]    Verify the 'Survey Management > Vendor Master' menu page opens without a 404 or error page.
-    [Tags]             menu_survey_management
+    [Tags]             Regression    menu_survey_management
     Check Sidebar Menu Page    Parent_446
 
 TC014: Survey Management - Approvers Page Opens
     [Documentation]    Verify the 'Survey Management > Approvers' menu page opens without a 404 or error page.
-    [Tags]             menu_survey_management
+    [Tags]             Regression    menu_survey_management
     Check Sidebar Menu Page    Parent_447
 
 TC015: Organization Management - Organization Management Page Opens
     [Documentation]    Verify the 'Organization Management > Organization Management' menu page opens without a 404 or error page.
-    [Tags]             menu_organization_management
+    [Tags]             Smoke    Regression    menu_organization_management
     Check Sidebar Menu Page    SuperParent_12
 
 TC016: Dashboard - Charging Stations Analysis Page Opens
     [Documentation]    Verify the 'Dashboard > Charging Stations Analysis' menu page opens without a 404 or error page.
-    [Tags]             menu_dashboard
+    [Tags]             Regression    menu_dashboard
     Check Sidebar Menu Page    Parent_43
 
 TC017: Dashboard - Reviews Report Page Opens
     [Documentation]    Verify the 'Dashboard > Reviews Report' menu page opens without a 404 or error page.
-    [Tags]             menu_dashboard
+    [Tags]             Regression    menu_dashboard
     Check Sidebar Menu Page    Parent_289
 
 TC018: Dashboard - Payment Transaction Report Page Opens
     [Documentation]    Verify the 'Dashboard > Payment Transaction Report' menu page opens without a 404 or error page.
-    [Tags]             menu_dashboard
+    [Tags]             Regression    menu_dashboard
     Check Sidebar Menu Page    Parent_108
 
 TC019: Dashboard - Payment Refund Report Page Opens
     [Documentation]    Verify the 'Dashboard > Payment Refund Report' menu page opens without a 404 or error page.
-    [Tags]             menu_dashboard
+    [Tags]             Regression    menu_dashboard
     Check Sidebar Menu Page    Parent_290
 
 TC020: Dashboard - Charging Transaction Report Page Opens
     [Documentation]    Verify the 'Dashboard > Charging Transaction Report' menu page opens without a 404 or error page.
-    [Tags]             menu_dashboard
+    [Tags]             Smoke    Critical    Regression    menu_dashboard
     Check Sidebar Menu Page    Parent_293
 
 TC021: Dashboard - Wallet Report Page Opens
     [Documentation]    Verify the 'Dashboard > Wallet Report' menu page opens without a 404 or error page.
-    [Tags]             menu_dashboard
+    [Tags]             Regression    menu_dashboard
     Check Sidebar Menu Page    Parent_199
 
 TC022: Dashboard - Wallet Balance Report Page Opens
     [Documentation]    Verify the 'Dashboard > Wallet Balance Report' menu page opens without a 404 or error page.
-    [Tags]             menu_dashboard
+    [Tags]             Regression    menu_dashboard
     Check Sidebar Menu Page    Parent_374
 
 TC023: Dashboard - Corporate Analysis Page Opens
     [Documentation]    Verify the 'Dashboard > Corporate Analysis' menu page opens without a 404 or error page.
-    [Tags]             menu_dashboard
+    [Tags]             Regression    menu_dashboard
     Check Sidebar Menu Page    Parent_224
 
 TC024: Dashboard - Charging Taxes Report Page Opens
     [Documentation]    Verify the 'Dashboard > Charging Taxes Report' menu page opens without a 404 or error page.
-    [Tags]             menu_dashboard
+    [Tags]             Regression    menu_dashboard
     Check Sidebar Menu Page    Parent_282
 
 TC025: Dashboard - RFID Assignment Page Opens
     [Documentation]    Verify the 'Dashboard > RFID Assignment' menu page opens without a 404 or error page.
-    [Tags]             menu_dashboard
+    [Tags]             Regression    menu_dashboard
     Check Sidebar Menu Page    Parent_306
 
 TC026: Dashboard - Organization Dashboard Page Opens
     [Documentation]    Verify the 'Dashboard > Organization Dashboard' menu page opens without a 404 or error page.
-    [Tags]             menu_dashboard
+    [Tags]             Regression    menu_dashboard
     Check Sidebar Menu Page    Parent_308
 
 TC027: Dashboard - Charging Point Statistics Page Opens
     [Documentation]    Verify the 'Dashboard > Charging Point Statistics' menu page opens without a 404 or error page.
-    [Tags]             menu_dashboard
+    [Tags]             Regression    menu_dashboard
     Check Sidebar Menu Page    Parent_414
 
 TC028: Dashboard - Find Home Charger Page Opens
     [Documentation]    Verify the 'Dashboard > Find Home Charger' menu page opens without a 404 or error page.
-    [Tags]             menu_dashboard
+    [Tags]             Regression    menu_dashboard
     Check Sidebar Menu Page    Parent_433
 
 TC029: Dashboard - Charger Outage Summary Page Opens
     [Documentation]    Verify the 'Dashboard > Charger Outage Summary' menu page opens without a 404 or error page.
-    [Tags]             menu_dashboard
+    [Tags]             Regression    menu_dashboard
     Check Sidebar Menu Page    Parent_439
 
 TC030: Charging Details And Invoice - Invoice Details Page Opens
     [Documentation]    Verify the 'Charging Details / Invoice > Invoice Details' menu page opens without a 404 or error page.
-    [Tags]             menu_charging_details_invoice
+    [Tags]             Regression    menu_charging_details_invoice
     Check Sidebar Menu Page    Parent_82
 
 TC031: Charging Details And Invoice - Charging Details Page Opens
     [Documentation]    Verify the 'Charging Details / Invoice > Charging Details' menu page opens without a 404 or error page.
-    [Tags]             menu_charging_details_invoice
+    [Tags]             Regression    menu_charging_details_invoice
     Check Sidebar Menu Page    Parent_106
 
 TC032: Charging Details And Invoice - Settle Bookings Page Opens
     [Documentation]    Verify the 'Charging Details / Invoice > Settle Bookings' menu page opens without a 404 or error page.
-    [Tags]             menu_charging_details_invoice
+    [Tags]             Regression    menu_charging_details_invoice
     Check Sidebar Menu Page    Parent_400
 
 TC033: Charging Details And Invoice - Journey Logs Page Opens
     [Documentation]    Verify the 'Charging Details / Invoice > Journey Logs' menu page opens without a 404 or error page.
-    [Tags]             menu_charging_details_invoice
+    [Tags]             Regression    menu_charging_details_invoice
     Check Sidebar Menu Page    Parent_427
 
 TC034: User And Role Management - Manage Rules Page Opens
     [Documentation]    Verify the 'User & Role Management > Manage Rules' menu page opens without a 404 or error page.
-    [Tags]             menu_user_role_management
+    [Tags]             Regression    menu_user_role_management
     Check Sidebar Menu Page    Parent_449
 
 TC035: User And Role Management - Manage Rule Groups Page Opens
     [Documentation]    Verify the 'User & Role Management > Manage Rule Groups' menu page opens without a 404 or error page.
-    [Tags]             menu_user_role_management
+    [Tags]             Smoke    Critical    Regression    menu_user_role_management
     Check Sidebar Menu Page    Parent_450
 
 TC036: User And Role Management - Manage Roles Page Opens
     [Documentation]    Verify the 'User & Role Management > Manage Roles' menu page opens without a 404 or error page.
-    [Tags]             menu_user_role_management
+    [Tags]             Regression    menu_user_role_management
     Check Sidebar Menu Page    Parent_13
 
 TC037: User And Role Management - Assign Roles Page Opens
     [Documentation]    Verify the 'User & Role Management > Assign Roles' menu page opens without a 404 or error page.
-    [Tags]             menu_user_role_management
+    [Tags]             Regression    menu_user_role_management
     Check Sidebar Menu Page    Parent_14
 
 TC038: User And Role Management - Role Permissions Page Opens
     [Documentation]    Verify the 'User & Role Management > Role Permissions' menu page opens without a 404 or error page.
-    [Tags]             menu_user_role_management
+    [Tags]             Regression    menu_user_role_management
     Check Sidebar Menu Page    Parent_15
 
 TC039: User And Role Management - Mobile Role Permissions Page Opens
     [Documentation]    Verify the 'User & Role Management > Mobile Role Permissions' menu page opens without a 404 or error page.
-    [Tags]             menu_user_role_management
+    [Tags]             Regression    menu_user_role_management
     Check Sidebar Menu Page    Parent_220
 
 TC040: User And Role Management - Manage Employee Page Opens
     [Documentation]    Verify the 'User & Role Management > Manage Employee' menu page opens without a 404 or error page.
-    [Tags]             menu_user_role_management
+    [Tags]             Smoke    Regression    menu_user_role_management
     Check Sidebar Menu Page    Parent_16
 
 TC041: Charging Stations - Manage Stations Page Opens
     [Documentation]    Verify the 'Charging Stations > Manage Stations' menu page opens without a 404 or error page.
-    [Tags]             menu_charging_stations
+    [Tags]             Regression    menu_charging_stations
     Check Sidebar Menu Page    Parent_24
 
 TC042: Charging Stations - Bulk Upload Page Opens
     [Documentation]    Verify the 'Charging Stations > Bulk Upload' menu page opens without a 404 or error page.
-    [Tags]             menu_charging_stations
+    [Tags]             Regression    menu_charging_stations
     Check Sidebar Menu Page    Parent_409
 
 TC043: Charging Stations - Self Onboarding Page Opens
     [Documentation]    Verify the 'Charging Stations > Self Onboarding' menu page opens without a 404 or error page.
-    [Tags]             menu_charging_stations
+    [Tags]             Regression    menu_charging_stations
     Check Sidebar Menu Page    Parent_451
 
 TC044: Master Management - Manage Cities Page Opens
     [Documentation]    Verify the 'Master Management > Manage Cities' menu page opens without a 404 or error page.
-    [Tags]             menu_master_management
+    [Tags]             Regression    menu_master_management
     Check Sidebar Menu Page    Parent_5
 
 TC045: Master Management - Manage Countries Page Opens
     [Documentation]    Verify the 'Master Management > Manage Countries' menu page opens without a 404 or error page.
-    [Tags]             menu_master_management
+    [Tags]             Regression    menu_master_management
     Check Sidebar Menu Page    Parent_3
 
 TC046: Master Management - Manage States Page Opens
     [Documentation]    Verify the 'Master Management > Manage States' menu page opens without a 404 or error page.
-    [Tags]             menu_master_management
+    [Tags]             Regression    menu_master_management
     Check Sidebar Menu Page    Parent_4
 
 TC047: Master Management - Manage GST And Taxes Page Opens
     [Documentation]    Verify the 'Master Management > Manage GST & Taxes' menu page opens without a 404 or error page.
-    [Tags]             menu_master_management
+    [Tags]             Regression    menu_master_management
     Check Sidebar Menu Page    Parent_281
 
 TC048: Master Management - Manage Manufacturers Page Opens
     [Documentation]    Verify the 'Master Management > Manage Manufacturers' menu page opens without a 404 or error page.
-    [Tags]             menu_master_management
+    [Tags]             Regression    menu_master_management
     Check Sidebar Menu Page    Parent_7
 
 TC049: Master Management - Manage Vehicle Models Page Opens
     [Documentation]    Verify the 'Master Management > Manage Vehicle Models' menu page opens without a 404 or error page.
-    [Tags]             menu_master_management
+    [Tags]             Regression    menu_master_management
     Check Sidebar Menu Page    Parent_8
 
 TC050: Master Management - Manage Charger Models Page Opens
     [Documentation]    Verify the 'Master Management > Manage Charger Models' menu page opens without a 404 or error page.
-    [Tags]             menu_master_management
+    [Tags]             Smoke    Critical    Regression    menu_master_management
     Check Sidebar Menu Page    Parent_207
 
 TC051: Master Management - Manage Connector Type Page Opens
     [Documentation]    Verify the 'Master Management > Manage Connector Type' menu page opens without a 404 or error page.
-    [Tags]             menu_master_management
+    [Tags]             Regression    menu_master_management
     Check Sidebar Menu Page    Parent_62
 
 TC052: Master Management - Manage Charger Capacity Page Opens
     [Documentation]    Verify the 'Master Management > Manage Charger Capacity' menu page opens without a 404 or error page.
-    [Tags]             menu_master_management
+    [Tags]             Regression    menu_master_management
     Check Sidebar Menu Page    Parent_235
 
 TC053: Master Management - Subscription Duration Page Opens
     [Documentation]    Verify the 'Master Management > Subscription Duration' menu page opens without a 404 or error page.
-    [Tags]             menu_master_management
+    [Tags]             Regression    menu_master_management
     Check Sidebar Menu Page    Parent_362
 
 TC054: Master Management - Manage External Vendors Page Opens
     [Documentation]    Verify the 'Master Management > Manage External Vendors' menu page opens without a 404 or error page.
-    [Tags]             menu_master_management
+    [Tags]             Regression    menu_master_management
     Check Sidebar Menu Page    Parent_383
 
 TC055: Settings - Push Notifications Page Opens
     [Documentation]    Verify the 'Settings > Push Notifications' menu page opens without a 404 or error page.
-    [Tags]             menu_settings
+    [Tags]             Regression    menu_settings
     Check Sidebar Menu Page    Parent_40
 
 TC056: Settings - Manage Subscription Page Opens
     [Documentation]    Verify the 'Settings > Manage Subscription' menu page opens without a 404 or error page.
-    [Tags]             menu_settings
+    [Tags]             Regression    menu_settings
     Check Sidebar Menu Page    Parent_363
 
 TC057: Settings - Promocodes Page Opens
     [Documentation]    Verify the 'Settings > Promocodes' menu page opens without a 404 or error page.
-    [Tags]             menu_settings
+    [Tags]             Regression    menu_settings
     Check Sidebar Menu Page    Parent_110
 
 TC058: OCPP - Transactions Page Opens
     [Documentation]    Verify the 'OCPP > Transactions' menu page opens without a 404 or error page.
-    [Tags]             menu_ocpp
+    [Tags]             Regression    menu_ocpp
     Check Sidebar Menu Page    Parent_51
 
 TC059: OCPP - Charger Status Page Opens
     [Documentation]    Verify the 'OCPP > Charger Status' menu page opens without a 404 or error page.
-    [Tags]             menu_ocpp
+    [Tags]             Regression    menu_ocpp
     Check Sidebar Menu Page    Parent_71
 
 TC060: OCPP - Charging Points Status Page Opens
     [Documentation]    Verify the 'OCPP > Charging Points Status' menu page opens without a 404 or error page.
-    [Tags]             menu_ocpp
+    [Tags]             Regression    menu_ocpp
     Check Sidebar Menu Page    Parent_205
 
 TC061: OCPP - Logs Page Opens
     [Documentation]    Verify the 'OCPP > Logs' menu page opens without a 404 or error page.
-    [Tags]             menu_ocpp
+    [Tags]             Regression    menu_ocpp
     Check Sidebar Menu Page    Parent_54
 
 TC062: OCPP - Charging Profiles Page Opens
     [Documentation]    Verify the 'OCPP > Charging Profiles' menu page opens without a 404 or error page.
-    [Tags]             menu_ocpp
+    [Tags]             Regression    menu_ocpp
     Check Sidebar Menu Page    Parent_72
 
 TC063: OCPP - Charger Meter Value Report Page Opens
     [Documentation]    Verify the 'OCPP > Charger Meter Value Report' menu page opens without a 404 or error page.
-    [Tags]             menu_ocpp
+    [Tags]             Regression    menu_ocpp
     Check Sidebar Menu Page    Parent_429
 
 TC064: Roaming - Charging Stations Analysis Page Opens
     [Documentation]    Verify the 'Roaming > Charging Stations Analysis' menu page opens without a 404 or error page.
-    [Tags]             menu_roaming
+    [Tags]             Regression    menu_roaming
     Check Sidebar Menu Page    Parent_334
 
 TC065: Roaming - Locations Page Opens
     [Documentation]    Verify the 'Roaming > Locations' menu page opens without a 404 or error page.
-    [Tags]             menu_roaming
+    [Tags]             Regression    menu_roaming
     Check Sidebar Menu Page    Parent_369
 
 TC066: Roaming - Charging Details Page Opens
     [Documentation]    Verify the 'Roaming > Charging Details' menu page opens without a 404 or error page.
-    [Tags]             menu_roaming
+    [Tags]             Regression    menu_roaming
     Check Sidebar Menu Page    Parent_331
 
 TC067: Roaming - Sessions Page Opens
     [Documentation]    Verify the 'Roaming > Sessions' menu page opens without a 404 or error page.
-    [Tags]             menu_roaming
+    [Tags]             Regression    menu_roaming
     Check Sidebar Menu Page    Parent_370
 
 TC068: Roaming - Cdrs Page Opens
     [Documentation]    Verify the 'Roaming > Cdrs' menu page opens without a 404 or error page.
-    [Tags]             menu_roaming
+    [Tags]             Regression    menu_roaming
     Check Sidebar Menu Page    Parent_371
 
 TC069: Roaming - Reservations Page Opens
     [Documentation]    Verify the 'Roaming > Reservations' menu page opens without a 404 or error page.
-    [Tags]             menu_roaming
+    [Tags]             Regression    menu_roaming
     Check Sidebar Menu Page    Parent_372
 
 TC070: Roaming - Tariffs Page Opens
     [Documentation]    Verify the 'Roaming > Tariffs' menu page opens without a 404 or error page.
-    [Tags]             menu_roaming
+    [Tags]             Regression    menu_roaming
     Check Sidebar Menu Page    Parent_381
 
 TC071: Vehicle Management - Manage Vehicles Page Opens
     [Documentation]    Verify the 'Vehicle Management > Manage Vehicles' menu page opens without a 404 or error page.
-    [Tags]             menu_vehicle_management
+    [Tags]             Regression    menu_vehicle_management
     Check Sidebar Menu Page    Parent_22
 
 TC072: Fleet Hub Management - Manage Fleet Hubs Page Opens
     [Documentation]    Verify the 'Fleet Hub Management > Manage Fleet Hubs' menu page opens without a 404 or error page.
-    [Tags]             menu_fleet_hub_management
+    [Tags]             Regression    menu_fleet_hub_management
     Check Sidebar Menu Page    Parent_68
 
 TC073: Fleet Hub Management - Manage Corporate Users Page Opens
     [Documentation]    Verify the 'Fleet Hub Management > Manage Corporate Users' menu page opens without a 404 or error page.
-    [Tags]             menu_fleet_hub_management
+    [Tags]             Regression    menu_fleet_hub_management
     Check Sidebar Menu Page    Parent_339
 
 TC074: Fleet Hub Management - Manage Fleet Users Page Opens
     [Documentation]    Verify the 'Fleet Hub Management > Manage Fleet Users' menu page opens without a 404 or error page.
-    [Tags]             menu_fleet_hub_management
+    [Tags]             Regression    menu_fleet_hub_management
     Check Sidebar Menu Page    Parent_69
 
 TC075: Fleet Hub Management - Manage Vehicles Page Opens
     [Documentation]    Verify the 'Fleet Hub Management > Manage Vehicles' menu page opens without a 404 or error page.
-    [Tags]             menu_fleet_hub_management
+    [Tags]             Regression    menu_fleet_hub_management
     Check Sidebar Menu Page    Parent_156
 
 TC076: Fleet Hub Management - Vehicle Assignment Page Opens
     [Documentation]    Verify the 'Fleet Hub Management > Vehicle Assignment' menu page opens without a 404 or error page.
-    [Tags]             menu_fleet_hub_management
+    [Tags]             Regression    menu_fleet_hub_management
     Check Sidebar Menu Page    Parent_305
 
 TC077: Fleet Hub Management - Pending Assignments Page Opens
     [Documentation]    Verify the 'Fleet Hub Management > Pending Assignments' menu page opens without a 404 or error page.
-    [Tags]             menu_fleet_hub_management
+    [Tags]             Regression    menu_fleet_hub_management
     Check Sidebar Menu Page    Parent_279
 
 TC078: Fleet Hub Management - Dashboard Page Opens
     [Documentation]    Verify the 'Fleet Hub Management > Dashboard' menu page opens without a 404 or error page.
-    [Tags]             menu_fleet_hub_management
+    [Tags]             Regression    menu_fleet_hub_management
     Check Sidebar Menu Page    Parent_307
 
 TC079: Fleet Hub Management - Reports Page Opens
     [Documentation]    Verify the 'Fleet Hub Management > Reports' menu page opens without a 404 or error page.
-    [Tags]             menu_fleet_hub_management
+    [Tags]             Regression    menu_fleet_hub_management
     Check Sidebar Menu Page    Parent_386
 
 TC080: Fleet Hub Management - Hub View Page Opens
     [Documentation]    Verify the 'Fleet Hub Management > Hub View' menu page opens without a 404 or error page.
-    [Tags]             menu_fleet_hub_management
+    [Tags]             Regression    menu_fleet_hub_management
     Check Sidebar Menu Page    Parent_388
 
 TC081: Fleet Hub Management - Grid View Page Opens
     [Documentation]    Verify the 'Fleet Hub Management > Grid View' menu page opens without a 404 or error page.
-    [Tags]             menu_fleet_hub_management
+    [Tags]             Regression    menu_fleet_hub_management
     Check Sidebar Menu Page    Parent_405
 
 TC082: Manage CPO - CPO Page Opens
     [Documentation]    Verify the 'Manage CPO > CPO' menu page opens without a 404 or error page.
-    [Tags]             menu_manage_cpo
+    [Tags]             Regression    menu_manage_cpo
     Check Sidebar Menu Page    Parent_203
 
 TC083: Manage CPO - Manage Users Page Opens
     [Documentation]    Verify the 'Manage CPO > Manage Users' menu page opens without a 404 or error page.
-    [Tags]             menu_manage_cpo
+    [Tags]             Regression    menu_manage_cpo
     Check Sidebar Menu Page    Parent_204
 
 TC084: Support - Support Dashboard Page Opens
     [Documentation]    Verify the 'Support > Support Dashboard' menu page opens without a 404 or error page.
-    [Tags]             menu_support
+    [Tags]             Regression    menu_support
     Check Sidebar Menu Page    Parent_448
 
 TC085: Support - Support Requests Page Opens
     [Documentation]    Verify the 'Support > Support Requests' menu page opens without a 404 or error page.
-    [Tags]             menu_support
+    [Tags]             Regression    menu_support
     Check Sidebar Menu Page    Parent_357
 
 TC086: Support - Proactive Calling Page Opens
     [Documentation]    Verify the 'Support > Proactive Calling' menu page opens without a 404 or error page.
-    [Tags]             menu_support
+    [Tags]             Regression    menu_support
     Check Sidebar Menu Page    Parent_442
 
 TC087: Support - Complaints Page Opens
     [Documentation]    Verify the 'Support > Complaints' menu page opens without a 404 or error page.
-    [Tags]             menu_support
+    [Tags]             Regression    menu_support
     Check Sidebar Menu Page    Parent_344
 
 TC088: Support - Search User Page Opens
     [Documentation]    Verify the 'Support > Search User' menu page opens without a 404 or error page.
-    [Tags]             menu_support
+    [Tags]             Regression    menu_support
     Check Sidebar Menu Page    Parent_382
 
 TC089: Load Management - Manage DT Meters Page Opens
     [Documentation]    Verify the 'Load Management > Manage DT Meters' menu page opens without a 404 or error page.
-    [Tags]             menu_load_management
+    [Tags]             Regression    menu_load_management
     Check Sidebar Menu Page    Parent_301
 
 TC090: Load Management - Load Management Report Page Opens
     [Documentation]    Verify the 'Load Management > Load Management Report' menu page opens without a 404 or error page.
-    [Tags]             menu_load_management
+    [Tags]             Regression    menu_load_management
     Check Sidebar Menu Page    Parent_302
 
 TC091: Load Management - DT Meter Values Page Opens
     [Documentation]    Verify the 'Load Management > DT Meter Values' menu page opens without a 404 or error page.
-    [Tags]             menu_load_management
+    [Tags]             Regression    menu_load_management
     Check Sidebar Menu Page    Parent_303
 
 TC092: Pages Added To The Menu Later Open Without Error
     [Documentation]    Verify that menu pages added after this suite was generated also open without a 404 or error page.
-    [Tags]             -p1    -severity_high    p2    severity_medium
+    [Tags]             Regression    -p1    -severity_high    p2    severity_medium
     Check Sidebar Menu Page    @{KNOWN_MENU_PAGES}    others=${True}
 
 *** Keywords ***

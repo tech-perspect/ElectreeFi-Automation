@@ -12,7 +12,7 @@ Test Teardown    Close Application Browser
 *** Test Cases ***
 TC01: Create Charging Station - Fill All Valid Form Fields (Positive)
     [Documentation]    Verify creating a new charging station with all valid fields, assert success modal popup, and verify redirection to edit page.
-    [Tags]             charging_station    crud    positive    p1    severity_critical
+    [Tags]             Smoke    Critical    Regression    charging_station    crud    positive    p1    severity_critical
     Set Selenium Speed                   0.2s
 
     ${timestamp}=                        Get Current Date    result_format=%H%M%S
@@ -77,7 +77,7 @@ TC01: Create Charging Station - Fill All Valid Form Fields (Positive)
 
 TC02: Create Charging Station With 24x7 Hours Enabled (Positive)
     [Documentation]    Verify station creation with 24*7 operational toggle enabled.
-    [Tags]             charging_station    crud    positive    p1    severity_high
+    [Tags]             Smoke    Critical    Regression    charging_station    crud    positive    p1    severity_high
     Set Selenium Speed                   0.2s
 
     ${timestamp}=                        Get Current Date    result_format=%H%M%S
@@ -130,7 +130,7 @@ TC02: Create Charging Station With 24x7 Hours Enabled (Positive)
 
 TC03: Coordinates Insufficient Decimal Places Validation (Negative)
     [Documentation]    Verify that entering coordinates with fewer than 5 decimal places triggers validation alert.
-    [Tags]             charging_station    validation    negative    p1    severity_critical
+    [Tags]             Regression    charging_station    validation    negative    p1    severity_critical
     Set Selenium Speed                   0.2s
 
     Login To Portal
@@ -149,7 +149,7 @@ TC03: Coordinates Insufficient Decimal Places Validation (Negative)
 
 TC04: Identical Open And Close Operating Timings Validation (Negative)
     [Documentation]    Verify that setting Open At and Close At to identical times triggers business validation alert.
-    [Tags]             charging_station    validation    negative    p1    severity_high
+    [Tags]             Regression    charging_station    validation    negative    p1    severity_high
     Set Selenium Speed                   0.2s
 
     Login To Portal
@@ -189,7 +189,7 @@ TC04: Identical Open And Close Operating Timings Validation (Negative)
 
 TC05: Duplicate Station Name Rejection (Negative)
     [Documentation]    Verify that attempting to create a station with an existing name triggers duplicate rejection alert.
-    [Tags]             charging_station    validation    negative    p1    severity_critical
+    [Tags]             Critical    Regression    charging_station    validation    negative    p1    severity_critical
     Set Selenium Speed                   0.2s
 
     Login To Portal
@@ -229,7 +229,7 @@ TC05: Duplicate Station Name Rejection (Negative)
 
 TC06: Cancel Charging Station Creation (Cancel / Navigation)
     [Documentation]    Verify that clicking Cancel returns user to the Station Management listing without saving.
-    [Tags]             charging_station    crud    cancel    p2    severity_medium
+    [Tags]             Regression    charging_station    crud    cancel    p2    severity_medium
     Set Selenium Speed                   0.2s
 
     Login To Portal
@@ -247,7 +247,7 @@ TC06: Cancel Charging Station Creation (Cancel / Navigation)
 
 TC07: View Existing Charging Station From List (CRUD - Read)
     [Documentation]    Verify clicking View link on an existing station in the data grid opens station details.
-    [Tags]             charging_station    crud    read    p1    severity_high
+    [Tags]             Smoke    Regression    charging_station    crud    read    p1    severity_high
     Set Selenium Speed                   0.2s
 
     Login To Portal
@@ -259,7 +259,7 @@ TC07: View Existing Charging Station From List (CRUD - Read)
 
 TC08: Load Charging Station Edit Form And Verify Configuration Tabs (CRUD - Update)
     [Documentation]    Verify opening edit form on an existing station loads all 12 configuration tabs (Chargers, Price, Settings, etc.).
-    [Tags]             charging_station    crud    update    p1    severity_high
+    [Tags]             Regression    charging_station    crud    update    p1    severity_high
     Set Selenium Speed                   0.2s
 
     Login To Portal

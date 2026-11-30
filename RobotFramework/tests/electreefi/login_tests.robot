@@ -10,7 +10,7 @@ Test Teardown    Close Application Browser
 *** Test Cases ***
 TC01: Valid User Authentication (Positive)
     [Documentation]    Verify that a user with valid credentials successfully logs into the system.
-    [Tags]             p1    severity_critical    positive    smoke
+    [Tags]             Smoke    Critical    Regression    p1    severity_critical    positive
     Enter Username                     ${LOGIN_USERNAME}
     Enter Password                     ${LOGIN_PASSWORD}
     Wait For Manual Captcha And Sign In
@@ -21,7 +21,7 @@ TC01: Valid User Authentication (Positive)
 
 TC02: Login With Blank Username And Blank Password (Negative)
     [Documentation]    Verify that submitting empty fields triggers mandatory validation errors.
-    [Tags]             p1    severity_high    negative    validation
+    [Tags]             Regression    p1    severity_high    negative    validation
     Click Sign In Button
     Verify Both Mandatory Errors Shown
     Verify User Remains On Login Page
@@ -30,7 +30,7 @@ TC02: Login With Blank Username And Blank Password (Negative)
 
 TC03: Login With Valid Username And Blank Password (Negative)
     [Documentation]    Verify that submitting with missing password triggers password validation error.
-    [Tags]             p1    severity_high    negative    validation
+    [Tags]             Regression    p1    severity_high    negative    validation
     Enter Username                     ${LOGIN_USERNAME}
     Click Sign In Button
     Verify Password Mandatory Error Shown
@@ -40,7 +40,7 @@ TC03: Login With Valid Username And Blank Password (Negative)
 
 TC04: Login With Blank Username And Valid Password (Negative)
     [Documentation]    Verify that submitting with missing username triggers username validation error.
-    [Tags]             p1    severity_high    negative    validation
+    [Tags]             Regression    p1    severity_high    negative    validation
     Enter Password                     ${LOGIN_PASSWORD}
     Click Sign In Button
     Verify Username Mandatory Error Shown
@@ -50,7 +50,7 @@ TC04: Login With Blank Username And Valid Password (Negative)
 
 TC05: Login With Valid Username And Incorrect Password (Negative)
     [Documentation]    Verify that entering an incorrect password displays security alert popup.
-    [Tags]             p1    severity_critical    negative    security
+    [Tags]             Regression    p1    severity_critical    negative    security
     Enter Username                     ${LOGIN_USERNAME}
     Enter Password                     WrongPassword@999
     Click Sign In Button
@@ -62,7 +62,7 @@ TC05: Login With Valid Username And Incorrect Password (Negative)
 
 TC06: Login With Unregistered Username (Negative)
     [Documentation]    Verify that entering an unregistered username displays security alert popup.
-    [Tags]             p1    severity_critical    negative    security
+    [Tags]             Regression    p1    severity_critical    negative    security
     Enter Username                     UnregisteredUser999
     Enter Password                     ${LOGIN_PASSWORD}
     Click Sign In Button
@@ -74,7 +74,7 @@ TC06: Login With Unregistered Username (Negative)
 
 TC07: Login With Whitespace Only In Fields (Negative)
     [Documentation]    Verify that entering whitespace-only inputs is rejected by whitespace validation.
-    [Tags]             p2    severity_medium    negative    validation
+    [Tags]             Regression    p2    severity_medium    negative    validation
     Enter Username                     ${SPACE}${SPACE}${SPACE}
     Enter Password                     ${SPACE}${SPACE}${SPACE}
     Click Sign In Button
@@ -85,7 +85,7 @@ TC07: Login With Whitespace Only In Fields (Negative)
 
 TC08: Password Masking And Visibility Toggle (Functional)
     [Documentation]    Verify that the password visibility eye icon toggles masking.
-    [Tags]             p2    severity_low    functional    ui
+    [Tags]             Smoke    Regression    p2    severity_low    functional    ui
     Enter Password                     ${LOGIN_PASSWORD}
     ${initial_type}=                   Get Element Attribute    ${LOGIN_PASSWORD_INPUT}    type
     Toggle Password Visibility

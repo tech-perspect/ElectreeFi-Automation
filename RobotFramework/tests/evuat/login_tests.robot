@@ -10,7 +10,7 @@ Test Teardown    Close Application Browser
 *** Test Cases ***
 TC01: Valid User Authentication (Positive)
     [Documentation]    Verify that user successfully logs into the staging portal.
-    [Tags]             p1    severity_critical    positive    smoke    evuat
+    [Tags]             Smoke    Critical    Regression    p1    severity_critical    positive    evuat
     Enter Username                     ${LOGIN_USERNAME}
     Enter Password                     ${LOGIN_PASSWORD}
     Handle Captcha If Present
@@ -22,7 +22,7 @@ TC01: Valid User Authentication (Positive)
 
 TC02: Login With Blank Username And Blank Password (Negative)
     [Documentation]    Verify that submitting empty fields triggers mandatory validation errors.
-    [Tags]             p1    severity_high    negative    validation    evuat
+    [Tags]             Regression    p1    severity_high    negative    validation    evuat
     Click Sign In Button
     Verify Both Mandatory Errors Shown
     Verify User Remains On Login Page
@@ -31,7 +31,7 @@ TC02: Login With Blank Username And Blank Password (Negative)
 
 TC03: Login With Valid Username And Blank Password (Negative)
     [Documentation]    Verify that submitting with missing password triggers password validation error.
-    [Tags]             p1    severity_high    negative    validation    evuat
+    [Tags]             Regression    p1    severity_high    negative    validation    evuat
     Enter Username                     ${LOGIN_USERNAME}
     Click Sign In Button
     Verify Password Mandatory Error Shown
@@ -41,7 +41,7 @@ TC03: Login With Valid Username And Blank Password (Negative)
 
 TC04: Login With Blank Username And Valid Password (Negative)
     [Documentation]    Verify that submitting with missing username triggers username validation error.
-    [Tags]             p1    severity_high    negative    validation    evuat
+    [Tags]             Regression    p1    severity_high    negative    validation    evuat
     Enter Password                     ${LOGIN_PASSWORD}
     Click Sign In Button
     Verify Username Mandatory Error Shown
@@ -51,7 +51,7 @@ TC04: Login With Blank Username And Valid Password (Negative)
 
 TC05: Login With Valid Username And Incorrect Password (Negative)
     [Documentation]    Verify that entering an incorrect password displays security alert popup.
-    [Tags]             p1    severity_critical    negative    security    evuat
+    [Tags]             Regression    p1    severity_critical    negative    security    evuat
     Enter Username                     ${LOGIN_USERNAME}
     Enter Password                     WrongPassword@999
     Click Sign In Button
