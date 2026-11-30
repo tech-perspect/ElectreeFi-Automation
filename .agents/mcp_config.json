@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "electreefi-qa-bridge": {
+      "command": "D:/ElectreeFi/automation/venv/Scripts/python.exe",
+      "args": [
+        "D:/ElectreeFi/automation/scripts/mcp_azure_bridge.py"
+      ],
+      "env": {
+        "AZURE_DEVOPS_ORG_URL": "https://dev.azure.com/electreefi",
+        "AZURE_DEVOPS_PROJECT": "EVSP"
+      }
+    }
+  }
+}

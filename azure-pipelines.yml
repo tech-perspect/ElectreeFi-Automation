@@ -1,0 +1,141 @@
+name: $(Date:yyyyMMdd)$(Rev:.r)-QA-$(Build.SourceBranchName)
+
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    exclude:
+      - README.md
+      - docs/**
+      - .gitignore
+
+pr:
+  branches:
+    include:
+      - main
+
+schedules:
+  - cron: "30 20 * * *"
+    displayName: "Nightly Automated Regression Run (02:00 AM IST)"
+    branches:
+      include:
+        - main
+    always: true
+
+parameters:
+  - name: client
+    displayName: "Target Automation Client"
+    type: string
+    default: "electreefi"
+    values:
+      - "electreefi"
+      - "chargein"
+      - "vida"
+
+  - name: test_scope
+    displayName: "Execution Suite Scope"
+    type: string
+    default: "smoke_and_critical"
+    values:
+      - "smoke_and_critical"
+      - "all_12_functional_suites"
+      - "onboarding_and_lifecycle"
+      - "menu_link_health"
+
+  - name: target_environment
+    displayName: "Target Execution Cluster"
+    type: string
+    default: "Mahi-Staging"
+    values:
+      - "Mahi-Staging"
+      - "Production-Read-Only"
+
+variables:
+  PYTHON_VERSION: '3.12'
+  RESULTS_DIR: '$(Build.ArtifactStagingDirectory)/results'
+  REPORT_DIR: '$(Build.ArtifactStagingDirectory)/reports'
+  AGENT_POOL_NAME: 'Default'
+
+pool:
+  name: $(AGENT_POOL_NAME)
+
+jobs:
+  - job: Automated_QA_Execution
+    displayName: 'ElectreeFi Multi-Platform QA Automation Suite'
+    timeoutInMinutes: 90
+    steps:
+      - checkout: self
+        displayName: 'Checkout Repository Source'
+        clean: true
+
+      - task: UsePythonVersion@0
+        inputs:
+          versionSpec: '$(PYTHON_VERSION)'
+        displayName: 'Set Up Python Runtime'
+        condition: and(succeeded(), eq(variables['Agent.OS'], 'Windows_NT'))
+
+      - script: |
+          python -m pip install --upgrade pip
+          pip install robotframework selenium robotframework-seleniumlibrary requests
+        displayName: 'Verify and Install Core Test Dependencies'
+
+      - script: |
+          echo "=========================================================="
+          echo "Starting Automation Run: ${{ parameters.client }} on ${{ parameters.target_environment }}"
+          echo "Test Scope Selected: ${{ parameters.test_scope }}"
+          echo "=========================================================="
+        displayName: 'Log Execution Parameters'
+
+      - script: |
+          python -c "
+          import os, subprocess, sys
+          results = r'$(RESULTS_DIR)'
+          os.makedirs(results, exist_ok=True)
+          client = '${{ parameters.client }}'
+          scope = '${{ parameters.test_scope }}'
+          
+          if scope == 'smoke_and_critical':
+              test_target = rf'RobotFramework/tests/{client}/smoke_tests.robot'
+          elif scope == 'onboarding_and_lifecycle':
+              test_target = rf'RobotFramework/tests/{client}/complete_onboarding_test.robot'
+          elif scope == 'menu_link_health':
+              test_target = rf'RobotFramework/tests/{client}/menu_link_health_tests.robot'
+          else:
+              test_target = rf'RobotFramework/tests/{client}/'
+          
+          cmd = [
+              sys.executable, '-m', 'robot',
+              '--variable', f'CLIENT:{client}',
+              '--variable', 'HEADLESS:true',
+              '--outputdir', results,
+              test_target
+          ]
+          print('Executing command:', ' '.join(cmd))
+          rc = subprocess.call(cmd)
+          print('Execution finished with return code:', rc)
+          sys.exit(rc if rc in [0, 1] else 1)
+          "
+        displayName: 'Run Robot Framework Automated Suites (Headless)'
+
+      - script: |
+          python generate_report.py --results-dir $(RESULTS_DIR) --output-dir $(REPORT_DIR) || echo "Report generator finished"
+        displayName: 'Generate Executive HTML Delivery Report'
+        condition: always()
+
+      - task: PublishTestResults@2
+        inputs:
+          testResultsFormat: 'Robot'
+          testResultsFiles: '$(RESULTS_DIR)/output.xml'
+          testRunTitle: 'ElectreeFi QA Automation: ${{ parameters.client }} (${{ parameters.target_environment }})'
+          failTaskOnFailedTests: false
+        displayName: 'Publish Quality Engineering Test Results to Azure Dashboard'
+        condition: always()
+
+      - task: PublishBuildArtifacts@1
+        inputs:
+          PathtoPublish: '$(RESULTS_DIR)'
+          ArtifactName: 'Automation-Execution-Results'
+          publishLocation: 'Container'
+        displayName: 'Publish Execution Artifacts and Screenshots'
+        condition: always()
