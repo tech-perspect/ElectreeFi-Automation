@@ -1,0 +1,759 @@
+"""
+TechPerspect Automation Platform Database Manager
+Handles SQLite schema creation, migrations, seeding, and ORM-like data operations.
+"""
+
+import os
+import sqlite3
+import time
+from datetime import datetime
+from pathlib import Path
+from werkzeug.security import generate_password_hash, check_password_hash
+
+# Determine dynamic database path
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = BASE_DIR / "data"
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+DB_PATH = DATA_DIR / "automation_platform.db"
+
+def get_db_connection():
+    """Returns a SQLite connection with Row factory and foreign keys enabled."""
+    conn = sqlite3.connect(str(DB_PATH), timeout=20.0)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA journal_mode = WAL")
+    return conn
+
+from email_template_builder import EXECUTIVE_EMAIL_HTML_TEMPLATE
+
+DEFAULT_EMAIL_TEMPLATES = {
+    "chargein": {
+        "template_name": "Charge_IN (Mahindra) - Execution Delivery Report",
+        "client_name": "Mahindra",
+        "project_id": 1,
+        "subject_template": "[Mahindra Charge_IN] Automated Test Report: {test_type} ({status})",
+        "available_tokens": "{project_name}, {client_name}, {test_type}, {start_time}, {trigger_type}, {status}, {status_pill}, {app_environment}, {browser_info}, {total_tests}, {passed_tests}, {failed_tests}, {skipped_tests}, {passed_pct}, {failed_pct}, {skipped_pct}, {pass_rate}, {rate_trend}, {duration_formatted}, {perf_label}, {perf_color}, {avg_test_time}, {risk_box_html}, {failed_table_html}, {report_url}",
+        "html_body": EXECUTIVE_EMAIL_HTML_TEMPLATE,
+        "text_body": "Charge_IN (Mahindra) Test Execution Report: {status} (Pass Rate: {pass_rate}%). Total: {total_tests}, Passed: {passed_tests}, Failed: {failed_tests}, Skipped: {skipped_tests}."
+    },
+    "vida": {
+        "template_name": "Hero VIDA - Smart Mobility Execution Report",
+        "client_name": "Hero MotoCorp (VIDA)",
+        "project_id": 3,
+        "subject_template": "[Hero VIDA World] Smart Mobility Execution Report: {test_type} ({status})",
+        "available_tokens": "{project_name}, {client_name}, {test_type}, {start_time}, {trigger_type}, {status}, {status_pill}, {app_environment}, {browser_info}, {total_tests}, {passed_tests}, {failed_tests}, {skipped_tests}, {passed_pct}, {failed_pct}, {skipped_pct}, {pass_rate}, {rate_trend}, {duration_formatted}, {perf_label}, {perf_color}, {avg_test_time}, {risk_box_html}, {failed_table_html}, {report_url}",
+        "html_body": EXECUTIVE_EMAIL_HTML_TEMPLATE,
+        "text_body": "Hero VIDA World Test Execution Report: {status} (Pass Rate: {pass_rate}%). Total: {total_tests}, Passed: {passed_tests}, Failed: {failed_tests}, Skipped: {skipped_tests}."
+    },
+    "electreefi": {
+        "template_name": "ElectreeFi Core CMS - Platform Test Report",
+        "client_name": "ElectreeFi",
+        "project_id": 2,
+        "subject_template": "[ElectreeFi CMS] Network Platform Execution Report: {test_type} ({status})",
+        "available_tokens": "{project_name}, {client_name}, {test_type}, {start_time}, {trigger_type}, {status}, {status_pill}, {app_environment}, {browser_info}, {total_tests}, {passed_tests}, {failed_tests}, {skipped_tests}, {passed_pct}, {failed_pct}, {skipped_pct}, {pass_rate}, {rate_trend}, {duration_formatted}, {perf_label}, {perf_color}, {avg_test_time}, {risk_box_html}, {failed_table_html}, {report_url}",
+        "html_body": EXECUTIVE_EMAIL_HTML_TEMPLATE,
+        "text_body": "ElectreeFi Core CMS Test Execution Report: {status} (Pass Rate: {pass_rate}%). Total: {total_tests}, Passed: {passed_tests}, Failed: {failed_tests}, Skipped: {skipped_tests}."
+    },
+    "motoron": {
+        "template_name": "Motoron Fleet - Platform Test Report",
+        "client_name": "Havells (Motoron)",
+        "project_id": 4,
+        "subject_template": "[Motoron Havells] Fleet Platform Execution Report: {test_type} ({status})",
+        "available_tokens": "{project_name}, {client_name}, {test_type}, {start_time}, {trigger_type}, {status}, {status_pill}, {app_environment}, {browser_info}, {total_tests}, {passed_tests}, {failed_tests}, {skipped_tests}, {passed_pct}, {failed_pct}, {skipped_pct}, {pass_rate}, {rate_trend}, {duration_formatted}, {perf_label}, {perf_color}, {avg_test_time}, {risk_box_html}, {failed_table_html}, {report_url}",
+        "html_body": EXECUTIVE_EMAIL_HTML_TEMPLATE,
+        "text_body": "Motoron Fleet Platform Test Execution Report: {status} (Pass Rate: {pass_rate}%). Total: {total_tests}, Passed: {passed_tests}, Failed: {failed_tests}, Skipped: {skipped_tests}."
+    },
+    "default": {
+        "template_name": "Global Automation Execution Report (Default)",
+        "client_name": "Enterprise Client",
+        "project_id": None,
+        "subject_template": "[TechPerspect Automation] Test Execution Report: {project_name} - {test_type} ({status})",
+        "available_tokens": "{project_name}, {client_name}, {test_type}, {start_time}, {trigger_type}, {status}, {status_pill}, {app_environment}, {browser_info}, {total_tests}, {passed_tests}, {failed_tests}, {skipped_tests}, {passed_pct}, {failed_pct}, {skipped_pct}, {pass_rate}, {rate_trend}, {duration_formatted}, {perf_label}, {perf_color}, {avg_test_time}, {risk_box_html}, {failed_table_html}, {report_url}",
+        "html_body": EXECUTIVE_EMAIL_HTML_TEMPLATE,
+        "text_body": "TechPerspect Test Execution Report: {status} (Pass Rate: {pass_rate}%). Total: {total_tests}, Passed: {passed_tests}, Failed: {failed_tests}, Skipped: {skipped_tests}."
+    },
+    "smtp_test": {
+        "template_name": "SMTP Gateway Verification Test",
+        "client_name": "System Gateway",
+        "project_id": None,
+        "subject_template": "[TechPerspect Automation] SMTP Gateway Verification Test",
+        "available_tokens": "{project_name}, {client_name}, {test_type}, {start_time}, {trigger_type}, {status}, {status_pill}, {app_environment}, {browser_info}, {total_tests}, {passed_tests}, {failed_tests}, {skipped_tests}, {passed_pct}, {failed_pct}, {skipped_pct}, {pass_rate}, {rate_trend}, {duration_formatted}, {perf_label}, {perf_color}, {avg_test_time}, {risk_box_html}, {failed_table_html}, {report_url}",
+        "html_body": EXECUTIVE_EMAIL_HTML_TEMPLATE,
+        "text_body": "TechPerspect SMTP Gateway Connectivity Verification Test successfully delivered."
+    }
+}
+
+def init_database():
+    """Initializes tables and seeds default roles, projects, and super admin accounts."""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    # 1. Roles table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS roles (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT UNIQUE NOT NULL,
+        description TEXT,
+        created_at TEXT NOT NULL
+    )
+    """)
+
+    # 2. Users table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        email TEXT UNIQUE NOT NULL,
+        password_hash TEXT NOT NULL,
+        role_id INTEGER NOT NULL,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        must_change_password INTEGER NOT NULL DEFAULT 0,
+        department TEXT DEFAULT 'Quality Assurance',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        last_login_at TEXT,
+        FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE RESTRICT
+    )
+    """)
+
+    # 3. Projects table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS projects (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        key TEXT UNIQUE NOT NULL,
+        name TEXT NOT NULL,
+        description TEXT,
+        icon TEXT DEFAULT '🚀',
+        client_name TEXT,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    )
+    """)
+
+    # 4. User Project Assignments table (Many-to-Many)
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS user_project_assignments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        project_id INTEGER NOT NULL,
+        assigned_at TEXT NOT NULL,
+        assigned_by TEXT,
+        UNIQUE(user_id, project_id),
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    )
+    """)
+
+    # 5. Test Modules table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS test_modules (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        project_id INTEGER NOT NULL,
+        code TEXT NOT NULL,
+        name TEXT NOT NULL,
+        icon TEXT DEFAULT '📁',
+        description TEXT,
+        created_at TEXT NOT NULL,
+        UNIQUE(project_id, code),
+        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    )
+    """)
+
+    # 6. Test Cases table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS test_cases (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        project_id INTEGER NOT NULL,
+        module_id INTEGER,
+        code TEXT NOT NULL,
+        name TEXT NOT NULL,
+        description TEXT,
+        framework TEXT NOT NULL DEFAULT 'robot',
+        suite_file TEXT,
+        target_tags TEXT,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        UNIQUE(project_id, code),
+        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
+        FOREIGN KEY (module_id) REFERENCES test_modules(id) ON DELETE SET NULL
+    )
+    """)
+
+    # 7. Test Execution History table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS test_execution_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        project_id INTEGER NOT NULL,
+        executed_by_user_id INTEGER,
+        executed_by_name TEXT,
+        environment TEXT DEFAULT 'Staging',
+        browser TEXT DEFAULT 'chrome',
+        headless INTEGER DEFAULT 1,
+        test_count INTEGER NOT NULL DEFAULT 0,
+        passed_count INTEGER NOT NULL DEFAULT 0,
+        failed_count INTEGER NOT NULL DEFAULT 0,
+        skipped_count INTEGER NOT NULL DEFAULT 0,
+        duration_seconds REAL DEFAULT 0,
+        status TEXT NOT NULL,
+        output_dir TEXT,
+        report_url TEXT,
+        log_url TEXT,
+        execution_logs TEXT,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
+        FOREIGN KEY (executed_by_user_id) REFERENCES users(id) ON DELETE SET NULL
+    )
+    """)
+
+    # 8. Execution Reports table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS execution_reports (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        report_id TEXT UNIQUE NOT NULL,
+        project_id INTEGER NOT NULL,
+        title TEXT NOT NULL,
+        report_type TEXT DEFAULT 'html',
+        file_path TEXT NOT NULL,
+        total_tests INTEGER NOT NULL DEFAULT 0,
+        passed INTEGER NOT NULL DEFAULT 0,
+        failed INTEGER NOT NULL DEFAULT 0,
+        skipped INTEGER NOT NULL DEFAULT 0,
+        pass_rate REAL NOT NULL DEFAULT 0,
+        execution_date TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    )
+    """)
+
+    # 9. Audit Logs table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS audit_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER,
+        user_name TEXT,
+        user_email TEXT,
+        action TEXT NOT NULL,
+        entity_type TEXT,
+        entity_id TEXT,
+        project_name TEXT,
+        details TEXT,
+        ip_address TEXT,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+    )
+    """)
+
+    # 10. Cron Jobs table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS cron_jobs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        job_name TEXT NOT NULL,
+        project_id INTEGER NOT NULL,
+        module_id INTEGER,
+        execution_time TEXT NOT NULL,
+        frequency TEXT NOT NULL DEFAULT 'daily',
+        execution_days TEXT,
+        start_date TEXT NOT NULL,
+        end_date TEXT,
+        timezone TEXT NOT NULL DEFAULT 'Asia/Kolkata',
+        notification_enabled INTEGER NOT NULL DEFAULT 1,
+        notification_recipients TEXT,
+        retry_enabled INTEGER NOT NULL DEFAULT 0,
+        retry_count INTEGER NOT NULL DEFAULT 1,
+        status TEXT NOT NULL DEFAULT 'active',
+        next_execution_at TEXT,
+        last_execution_at TEXT,
+        last_result TEXT DEFAULT 'none',
+        created_by TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
+        FOREIGN KEY (module_id) REFERENCES test_modules(id) ON DELETE SET NULL
+    )
+    """)
+
+    # 11. Cron Execution History table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS cron_execution_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        cron_job_id INTEGER NOT NULL,
+        job_name TEXT NOT NULL,
+        project_name TEXT NOT NULL,
+        module_name TEXT NOT NULL,
+        trigger_type TEXT NOT NULL DEFAULT 'scheduled',
+        scheduled_time TEXT,
+        start_time TEXT NOT NULL,
+        end_time TEXT,
+        duration_seconds REAL DEFAULT 0,
+        total_tests INTEGER DEFAULT 0,
+        passed_tests INTEGER DEFAULT 0,
+        failed_tests INTEGER DEFAULT 0,
+        skipped_tests INTEGER DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'running',
+        report_url TEXT,
+        execution_logs TEXT,
+        error_details TEXT,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (cron_job_id) REFERENCES cron_jobs(id) ON DELETE CASCADE
+    )
+    """)
+
+    # 12. Cron Notification Logs table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS cron_notification_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        cron_job_id INTEGER NOT NULL,
+        history_id INTEGER,
+        recipient_email TEXT NOT NULL,
+        subject TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'sent',
+        error_message TEXT,
+        sent_at TEXT NOT NULL,
+        FOREIGN KEY (cron_job_id) REFERENCES cron_jobs(id) ON DELETE CASCADE,
+        FOREIGN KEY (history_id) REFERENCES cron_execution_history(id) ON DELETE SET NULL
+    )
+    """)
+
+    # 13. SMTP Gateway Settings table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS smtp_settings (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        smtp_host TEXT NOT NULL DEFAULT 'smtp.gmail.com',
+        smtp_port INTEGER NOT NULL DEFAULT 587,
+        authentication_required INTEGER NOT NULL DEFAULT 1,
+        security_type TEXT NOT NULL DEFAULT 'TLS',
+        username TEXT NOT NULL DEFAULT 'techperspect.noida@gmail.com',
+        password TEXT NOT NULL DEFAULT 'dcft rglc lkkq cmri',
+        from_email TEXT NOT NULL DEFAULT 'techperspect.noida@gmail.com',
+        from_name TEXT NOT NULL DEFAULT 'TechPerspect Quality Engineering',
+        default_subject TEXT NOT NULL DEFAULT '[TechPerspect Automation] Scheduled Test Execution Report',
+        default_to_emails TEXT NOT NULL DEFAULT 'amit.sheoran@techperspect.com, anup.kumar@techperspect.com',
+        is_active INTEGER NOT NULL DEFAULT 1,
+        last_tested_at TEXT,
+        last_test_status TEXT,
+        last_test_error TEXT,
+        updated_at TEXT,
+        updated_by TEXT
+    )
+    """)
+
+    # Seed default SMTP settings if table is empty
+    cursor.execute("SELECT id FROM smtp_settings WHERE id = 1")
+    if not cursor.fetchone():
+        cursor.execute("""
+        INSERT INTO smtp_settings (
+            id, smtp_host, smtp_port, authentication_required, security_type,
+            username, password, from_email, from_name, default_subject,
+            default_to_emails, is_active, updated_at, updated_by
+        ) VALUES (
+            1, 'smtp.gmail.com', 587, 1, 'TLS',
+            'techperspect.noida@gmail.com', 'dcft rglc lkkq cmri', 'techperspect.noida@gmail.com',
+            'TechPerspect Quality Engineering', '[TechPerspect Automation] Scheduled Test Execution Report',
+            'amit.sheoran@techperspect.com, anup.kumar@techperspect.com', 1, ?, 'system_seed'
+        )
+        """, (datetime.now().isoformat(),))
+
+    
+    # 14. Email Templates table (Client-wise and System)
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS email_templates (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        template_key TEXT NOT NULL UNIQUE,
+        template_name TEXT NOT NULL,
+        client_name TEXT NOT NULL,
+        project_id INTEGER,
+        subject_template TEXT NOT NULL,
+        html_body TEXT NOT NULL,
+        text_body TEXT,
+        available_tokens TEXT NOT NULL,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        updated_by TEXT
+    )
+    """)
+
+    # Seed default client-wise and system templates if missing
+    for t_key, t_data in DEFAULT_EMAIL_TEMPLATES.items():
+        cursor.execute("SELECT id FROM email_templates WHERE template_key = ?", (t_key,))
+        if not cursor.fetchone():
+            now_iso = datetime.now().isoformat()
+            cursor.execute("""
+            INSERT INTO email_templates (
+                template_key, template_name, client_name, project_id,
+                subject_template, html_body, text_body, available_tokens,
+                is_active, created_at, updated_at, updated_by
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, 'system_seed')
+            """, (
+                t_key, t_data["template_name"], t_data["client_name"], t_data["project_id"],
+                t_data["subject_template"], t_data["html_body"], t_data.get("text_body", ""),
+                t_data.get("available_tokens", ""), now_iso, now_iso
+            ))
+
+    conn.commit()
+
+    # Seed Default Roles
+    now_str = datetime.now().isoformat()
+    roles_data = [
+        ("super_admin", "Super Administrator with full platform, user, and project access"),
+        ("team_member", "Normal Team Member with read and execution access to assigned projects")
+    ]
+    for r_name, r_desc in roles_data:
+        cursor.execute("SELECT id FROM roles WHERE name = ?", (r_name,))
+        if not cursor.fetchone():
+            cursor.execute("INSERT INTO roles (name, description, created_at) VALUES (?, ?, ?)",
+                           (r_name, r_desc, now_str))
+
+    # Seed Default Projects
+    projects_data = [
+        ("chargein", "Charge_IN (Mahindra)", "Mahindra EV charging infrastructure portal and Phase 3 mobile application", "⚡", "Mahindra & Mahindra"),
+        ("vida", "VIDA World Hero", "Hero MotoCorp VIDA smart mobility and fleet charging operations", "🛵", "Hero MotoCorp"),
+        ("electreefi", "ElectreeFi Core CMS", "ElectreeFi Central Management System and EV charging station backend", "🌐", "ElectreeFi Networks")
+    ]
+    for p_key, p_name, p_desc, p_icon, p_client in projects_data:
+        cursor.execute("SELECT id FROM projects WHERE key = ?", (p_key,))
+        if not cursor.fetchone():
+            cursor.execute("""
+            INSERT INTO projects (key, name, description, icon, client_name, is_active, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, 1, ?, ?)
+            """, (p_key, p_name, p_desc, p_icon, p_client, now_str, now_str))
+
+    # Seed Initial Super Admins
+    super_admin_role_id = cursor.execute("SELECT id FROM roles WHERE name = 'super_admin'").fetchone()[0]
+
+    super_admins = [
+        {
+            "name": "Amit Sheoran",
+            "email": "amit.sheoran@techperspect.com",
+            "initial_password": "Amit@0221",
+            "department": "Quality Assurance Leadership"
+        },
+        {
+            "name": "Anup Kumar",
+            "email": "anup.kumar@techperspect.com",
+            "initial_password": "Anup@123",
+            "department": "Automation Architecture"
+        }
+    ]
+
+    for sa in super_admins:
+        cursor.execute("SELECT id FROM users WHERE email = ?", (sa["email"],))
+        existing = cursor.fetchone()
+        if not existing:
+            hashed_pw = generate_password_hash(sa["initial_password"], method="pbkdf2:sha256:600000")
+            cursor.execute("""
+            INSERT INTO users (name, email, password_hash, role_id, is_active, must_change_password, department, created_at, updated_at)
+            VALUES (?, ?, ?, ?, 1, 1, ?, ?, ?)
+            """, (sa["name"], sa["email"], hashed_pw, super_admin_role_id, sa["department"], now_str, now_str))
+            user_id = cursor.lastrowid
+            
+            # Super admin gets all project assignments by default
+            cursor.execute("SELECT id FROM projects")
+            all_projs = cursor.fetchall()
+            for p in all_projs:
+                cursor.execute("""
+                INSERT OR IGNORE INTO user_project_assignments (user_id, project_id, assigned_at, assigned_by)
+                VALUES (?, ?, ?, 'System Bootstrap')
+                """, (user_id, p["id"], now_str))
+
+    conn.commit()
+    conn.close()
+    print("[DB INIT] Database successfully initialized and seeded with Super Admins and Projects.")
+
+# Helper queries for auth & RBAC
+def get_user_by_email(email):
+    """Fetches user record along with role name by email."""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+    SELECT u.*, r.name as role_name
+    FROM users u
+    JOIN roles r ON u.role_id = r.id
+    WHERE LOWER(u.email) = LOWER(?)
+    """, (email.strip(),))
+    user = cursor.fetchone()
+    conn.close()
+    return dict(user) if user else None
+
+def get_user_by_id(user_id):
+    """Fetches user record along with role name by user_id."""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+    SELECT u.*, r.name as role_name
+    FROM users u
+    JOIN roles r ON u.role_id = r.id
+    WHERE u.id = ?
+    """, (user_id,))
+    user = cursor.fetchone()
+    conn.close()
+    return dict(user) if user else None
+
+def get_user_assigned_projects(user_id):
+    """Returns list of project dictionaries assigned to user. If super_admin, returns all active projects."""
+    user = get_user_by_id(user_id)
+    if not user:
+        return []
+    
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    if user["role_name"] == "super_admin":
+        cursor.execute("SELECT * FROM projects WHERE is_active = 1 ORDER BY name ASC")
+    else:
+        cursor.execute("""
+        SELECT p.*
+        FROM projects p
+        JOIN user_project_assignments upa ON p.id = upa.project_id
+        WHERE upa.user_id = ? AND p.is_active = 1
+        ORDER BY p.name ASC
+        """, (user_id,))
+    projects = [dict(row) for row in cursor.fetchall()]
+    conn.close()
+    return projects
+
+def is_user_assigned_to_project(user_id, project_key):
+    """Checks whether user has access to a project key. Super admins always have access."""
+    user = get_user_by_id(user_id)
+    if not user:
+        return False
+    if user["role_name"] == "super_admin":
+        return True
+    
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+    SELECT 1
+    FROM projects p
+    JOIN user_project_assignments upa ON p.id = upa.project_id
+    WHERE upa.user_id = ? AND LOWER(p.key) = LOWER(?) AND p.is_active = 1
+    """, (user_id, project_key.strip()))
+    result = cursor.fetchone()
+    conn.close()
+    return bool(result)
+
+def log_audit(action, user=None, project_name=None, entity_type=None, entity_id=None, details=None, ip_address=None):
+    """Records an audit event in the database."""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    now_str = datetime.now().isoformat()
+    u_id = user["id"] if user else None
+    u_name = user["name"] if user else "Anonymous / System"
+    u_email = user["email"] if user else "system"
+    cursor.execute("""
+    INSERT INTO audit_logs (user_id, user_name, user_email, action, entity_type, entity_id, project_name, details, ip_address, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (u_id, u_name, u_email, action, entity_type, str(entity_id) if entity_id else None, project_name, details, ip_address, now_str))
+    conn.commit()
+    conn.close()
+
+def get_smtp_settings():
+    """Retrieves current SMTP configuration settings as a dict."""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM smtp_settings WHERE id = 1")
+    row = cursor.fetchone()
+    conn.close()
+    if row:
+        return dict(row)
+    return {
+        "id": 1,
+        "smtp_host": "smtp.gmail.com",
+        "smtp_port": 587,
+        "authentication_required": 1,
+        "security_type": "TLS",
+        "username": "techperspect.noida@gmail.com",
+        "password": "dcft rglc lkkq cmri",
+        "from_email": "techperspect.noida@gmail.com",
+        "from_name": "TechPerspect Quality Engineering",
+        "default_subject": "[TechPerspect Automation] Scheduled Test Execution Report",
+        "default_to_emails": "amit.sheoran@techperspect.com, anup.kumar@techperspect.com",
+        "is_active": 1,
+        "last_tested_at": None,
+        "last_test_status": None,
+        "last_test_error": None,
+        "updated_at": None,
+        "updated_by": None
+    }
+
+def update_smtp_settings(settings, updated_by="system"):
+    """Updates the SMTP gateway configuration."""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    now_str = datetime.now().isoformat()
+    cursor.execute("""
+    UPDATE smtp_settings
+    SET smtp_host = ?,
+        smtp_port = ?,
+        authentication_required = ?,
+        security_type = ?,
+        username = ?,
+        password = ?,
+        from_email = ?,
+        from_name = ?,
+        default_subject = ?,
+        default_to_emails = ?,
+        is_active = ?,
+        updated_at = ?,
+        updated_by = ?
+    WHERE id = 1
+    """, (
+        settings.get("smtp_host", "smtp.gmail.com").strip(),
+        int(settings.get("smtp_port", 587)),
+        1 if settings.get("authentication_required") in [1, True, "1", "true"] else 0,
+        settings.get("security_type", "TLS").strip(),
+        settings.get("username", "").strip(),
+        settings.get("password", ""),
+        settings.get("from_email", "").strip(),
+        settings.get("from_name", "TechPerspect Quality Engineering").strip(),
+        settings.get("default_subject", "[TechPerspect Automation] Scheduled Test Execution Report").strip(),
+        settings.get("default_to_emails", "").strip(),
+        1 if settings.get("is_active", 1) in [1, True, "1", "true"] else 0,
+        now_str,
+        updated_by
+    ))
+    conn.commit()
+    conn.close()
+    return True
+
+def update_smtp_test_status(status, error_message=None):
+    """Records the outcome of an SMTP test connection."""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    now_str = datetime.now().isoformat()
+    cursor.execute("""
+    UPDATE smtp_settings
+    SET last_tested_at = ?,
+        last_test_status = ?,
+        last_test_error = ?
+    WHERE id = 1
+    """, (now_str, status, error_message))
+    conn.commit()
+    conn.close()
+
+
+
+def get_default_email_templates():
+    """Returns factory default templates."""
+    return DEFAULT_EMAIL_TEMPLATES
+
+def get_all_email_templates():
+    """Retrieves all registered email templates."""
+    conn = get_db_connection()
+    c = conn.cursor()
+    c.execute("""
+        SELECT et.*, p.name as project_name, p.key as project_key
+        FROM email_templates et
+        LEFT JOIN projects p ON et.project_id = p.id
+        ORDER BY et.id ASC
+    """)
+    rows = [dict(r) for r in c.fetchall()]
+    conn.close()
+    return rows
+
+def get_email_template_by_id(template_id):
+    """Retrieves a single email template by its database ID."""
+    conn = get_db_connection()
+    c = conn.cursor()
+    c.execute("""
+        SELECT et.*, p.name as project_name, p.key as project_key
+        FROM email_templates et
+        LEFT JOIN projects p ON et.project_id = p.id
+        WHERE et.id = ?
+    """, (template_id,))
+    row = c.fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+def get_email_template_by_key(template_key):
+    """Retrieves a single email template by its unique key."""
+    conn = get_db_connection()
+    c = conn.cursor()
+    c.execute("""
+        SELECT et.*, p.name as project_name, p.key as project_key
+        FROM email_templates et
+        LEFT JOIN projects p ON et.project_id = p.id
+        WHERE et.template_key = ?
+    """, (template_key,))
+    row = c.fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+def get_email_template_for_project(project_id=None, project_key=None):
+    """
+    Finds the best matching client-wise email template for a given project.
+    Falls back to 'default' template if no project-specific template exists.
+    """
+    conn = get_db_connection()
+    c = conn.cursor()
+    row = None
+    if project_id:
+        c.execute("SELECT * FROM email_templates WHERE project_id = ? AND is_active = 1", (project_id,))
+        row = c.fetchone()
+    if not row and project_key:
+        c.execute("SELECT * FROM email_templates WHERE template_key = ? AND is_active = 1", (str(project_key).lower().strip(),))
+        row = c.fetchone()
+    if not row:
+        c.execute("SELECT * FROM email_templates WHERE template_key = 'default' AND is_active = 1")
+        row = c.fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+def update_email_template(template_id, subject_template, html_body, text_body=None, updated_by="admin"):
+    """Updates the subject and body of an email template."""
+    conn = get_db_connection()
+    c = conn.cursor()
+    now_str = datetime.now().isoformat()
+    c.execute("""
+        UPDATE email_templates
+        SET subject_template = ?,
+            html_body = ?,
+            text_body = ?,
+            updated_at = ?,
+            updated_by = ?
+        WHERE id = ?
+    """, (subject_template.strip(), html_body.strip(), (text_body or "").strip(), now_str, updated_by, template_id))
+    conn.commit()
+    conn.close()
+    return True
+
+def reset_email_template(template_id, updated_by="admin"):
+    """Resets an email template back to its factory default content."""
+    conn = get_db_connection()
+    c = conn.cursor()
+    c.execute("SELECT template_key FROM email_templates WHERE id = ?", (template_id,))
+    row = c.fetchone()
+    if not row:
+        conn.close()
+        return False, "Template not found"
+    
+    t_key = row["template_key"]
+    if t_key not in DEFAULT_EMAIL_TEMPLATES:
+        conn.close()
+        return False, "No factory default defined for this template key"
+    
+    def_data = DEFAULT_EMAIL_TEMPLATES[t_key]
+    now_str = datetime.now().isoformat()
+    c.execute("""
+        UPDATE email_templates
+        SET subject_template = ?,
+            html_body = ?,
+            text_body = ?,
+            updated_at = ?,
+            updated_by = ?
+        WHERE id = ?
+    """, (
+        def_data["subject_template"],
+        def_data["html_body"],
+        def_data.get("text_body", ""),
+        now_str,
+        f"{updated_by}_reset",
+        template_id
+    ))
+    conn.commit()
+    conn.close()
+    return True, None
+
+if __name__ == "__main__":
+    init_database()

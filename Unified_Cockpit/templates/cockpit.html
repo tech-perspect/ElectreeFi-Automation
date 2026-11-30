@@ -1,0 +1,2665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElectreeFi Unified Automation Cockpit v3.0</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/unified.css?v={{ cache_bust }}">
+</head>
+<body>
+<div class="cockpit-app">
+    <!-- Top Global Header -->
+    <header class="cockpit-header">
+        <div class="header-brand">
+            <div class="brand-gem">
+                <span>⚡</span>
+            </div>
+            <div class="brand-text-wrap">
+                <div class="brand-title">ELECTREEFI <span class="brand-accent">COCKPIT</span></div>
+                <div class="brand-pill-badge">v3.0 ENTERPRISE</div>
+            </div>
+        </div>
+
+        <!-- Master Navigation Capsule -->
+        <nav class="cockpit-nav" role="tablist">
+            <button class="nav-tab active" data-tab="dashboard" onclick="switchTab('dashboard')">
+                <span class="tab-icon">⚡</span>
+                <span class="tab-title">Command Center</span>
+                <span class="tab-badge" style="background: linear-gradient(135deg, #0ea5e9, #6366f1);">LIVE</span>
+            </button>
+            <button class="nav-tab" data-tab="web" onclick="switchTab('web')">
+                <span class="tab-icon">🌐</span>
+                <span class="tab-title">Web Automation</span>
+                <span class="tab-count" id="webCountBadge">{{ total_web_tests }}</span>
+            </button>
+            <button class="nav-tab" data-tab="mobile" onclick="switchTab('mobile')">
+                <span class="tab-icon">📱</span>
+                <span class="tab-title">Mobile Automation</span>
+                <span class="tab-count" id="mobileCountBadge">{{ total_mobile_tests }}</span>
+            </button>
+            <button class="nav-tab highlight-tab" data-tab="e2e" onclick="switchTab('e2e')">
+                <span class="tab-icon">🔄</span>
+                <span class="tab-title">E2E Workflows</span>
+                <span class="tab-badge" style="background: #a855f7;">PIPELINE</span>
+            </button>
+            <button class="nav-tab" data-tab="bugs" onclick="switchTab('bugs')">
+                <span class="tab-icon">🐞</span>
+                <span class="tab-title">SharePoint Bugs</span>
+                <span class="tab-count" id="bugsCountBadge">{{ sp_logged_count }}</span>
+            </button>
+            <button class="nav-tab highlight-tab" data-tab="regression" onclick="switchTab('regression')" style="border-color: rgba(56, 189, 248, 0.35);">
+                <span class="tab-icon">🔁</span>
+                <span class="tab-title">Regression</span>
+                <span class="tab-count" id="regressionCountBadge" style="background: rgba(56, 189, 248, 0.2); color: #38bdf8;">{{ total_regression }}</span>
+            </button>
+            <button class="nav-tab" data-tab="reports" onclick="switchTab('reports')">
+                <span class="tab-icon">📊</span>
+                <span class="tab-title">Reports</span>
+            </button>
+        </nav>
+
+        <!-- Right Header Status Strip -->
+        <div class="header-status-strip">
+            <button class="env-config-pill-btn" id="globalEnvConfigBtn" onclick="openEnvConfigModal()" title="Configure Test URLs, Credentials, 2FA and Mobile PINs">
+                <span class="cfg-icon">⚙️</span>
+                <span>Test Credentials</span>
+            </button>
+            <a href="https://automation.electreefi.com/" target="_blank" class="network-access-pill" title="Production & Staging Automation URL (HTTPS Secured)">
+                <span class="pulse-dot green"></span>
+                <span style="font-weight: 700; color: #38bdf8;">LIVE:</span>
+                <span>automation.electreefi.com</span>
+            </a>
+            <div class="device-pill" id="globalDevicePill">
+                <span class="device-icon">📱</span>
+                <span id="globalDeviceName">OnePlus 11R 5G (USB)</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ======================================================================= -->
+    <!-- TAB 1: 🌐 WEB AUTOMATION (ROBOT FRAMEWORK / CMS)                        -->
+    <!-- ======================================================================= -->
+        <!-- ======================================================================= -->
+    <!-- TAB 0: ⚡ COMMAND CENTER (MODERN OVERVIEW DASHBOARD)                    -->
+    <!-- ======================================================================= -->
+    <main class="tab-content active" id="tabContent-dashboard">
+        <div class="dashboard-container">
+            <!-- 1. Executive Hero Header -->
+            <section class="dash-hero-banner">
+                <div class="dash-hero-left">
+                    <div class="dash-hero-tag">
+                        <span class="pulse-dot green"></span>
+                        <span>ENTERPRISE QA AUTOMATION COCKPIT</span>
+                    </div>
+                    <h1 class="dash-hero-title">Continuous Testing &amp; Quality Intelligence</h1>
+                    <p class="dash-hero-desc">
+                        Unified test execution matrix covering Mobile Appium (OnePlus 11R), Robot Framework Web CMS, and End-to-End IoT Pipelines.
+                    </p>
+                </div>
+                <div class="dash-hero-actions">
+                    <button class="btn-hero-primary" onclick="switchTab('reports')">
+                        <span>📊</span> View Reports Hub
+                    </button>
+                    <button class="btn-hero-secondary" onclick="openEnvConfigModal()">
+                        <span>⚙️</span> Credentials &amp; URLs
+                    </button>
+                </div>
+            </section>
+
+            <!-- 2. High-Impact KPI Telemetry Grid -->
+            <section class="dash-kpi-ribbon">
+                <div class="dash-kpi-card" style="--card-accent: #0ea5e9;">
+                    <div class="dash-kpi-top">
+                        <span class="dash-kpi-lbl">Total Automated Tests</span>
+                        <div class="dash-kpi-icon">⚡</div>
+                    </div>
+                    <div class="dash-kpi-val">{{ total_web_tests + total_mobile_tests }}</div>
+                    <div class="dash-kpi-sub">
+                        <span class="dash-badge blue">Multi-Platform</span>
+                        <span>Web CMS + Mobile Appium</span>
+                    </div>
+                </div>
+
+                <div class="dash-kpi-card" style="--card-accent: #10b981;">
+                    <div class="dash-kpi-top">
+                        <span class="dash-kpi-lbl">Phase 3 Staging Pass Rate</span>
+                        <div class="dash-kpi-icon" style="color: #10b981;">📈</div>
+                    </div>
+                    <div class="dash-kpi-val" style="color: #10b981;">69.4%</div>
+                    <div class="dash-kpi-sub">
+                        <span class="dash-badge green">68 Passed</span>
+                        <span>23 Failed · 7 Skipped</span>
+                    </div>
+                </div>
+
+                <div class="dash-kpi-card" style="--card-accent: #8b5cf6;">
+                    <div class="dash-kpi-top">
+                        <span class="dash-kpi-lbl">Connected Test Fleet</span>
+                        <div class="dash-kpi-icon" style="color: #a78bfa;">📱</div>
+                    </div>
+                    <div class="dash-kpi-val" style="color: #a78bfa;">Active Lab</div>
+                    <div class="dash-kpi-sub">
+                        <span class="dash-badge" style="background: rgba(139, 92, 246, 0.15); color: #c084fc; border: 1px solid rgba(139, 92, 246, 0.3);">OnePlus 11R 5G</span>
+                        <span>+ Linux Build Server</span>
+                    </div>
+                </div>
+
+                <div class="dash-kpi-card" style="--card-accent: #f43f5e;">
+                    <div class="dash-kpi-top">
+                        <span class="dash-kpi-lbl">Verified Defect Tracker</span>
+                        <div class="dash-kpi-icon" style="color: #fb7185;">🐞</div>
+                    </div>
+                    <div class="dash-kpi-val" style="color: #fb7185;">{{ sp_logged_count }} Verified</div>
+                    <div class="dash-kpi-sub">
+                        <span class="dash-badge" style="background: rgba(244, 63, 94, 0.15); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.3);">SharePoint Synced</span>
+                        <span>With Screenshot Evidence</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. Primary Execution Launchpad (Clean 4 Cards) -->
+            <section class="dash-section">
+                <div class="dash-section-header">
+                    <div>
+                        <h2 class="dash-section-title">🚀 Autonomous Execution Launchpad</h2>
+                        <p class="dash-section-sub">Trigger targeted suites directly with verified production and staging configurations.</p>
+                    </div>
+                    <span class="dash-badge blue">Instant Triggers</span>
+                </div>
+
+                <div class="dash-action-grid">
+                    <div class="dash-action-card" onclick="switchTab('mobile'); setTimeout(runSelectedMobileTests, 200);">
+                        <div class="dash-action-header">
+                            <div class="dash-action-icon" style="background: rgba(16, 185, 129, 0.15); color: #10b981;">📱</div>
+                            <span class="dash-badge green">Mobile Appium</span>
+                        </div>
+                        <h3 class="dash-action-title">Run Charge_IN Mobile Suite</h3>
+                        <p class="dash-action-desc">Executes all Phase 3 automated test cases (TC01 to TC98) on connected OnePlus 11R device.</p>
+                        <div class="dash-action-footer">
+                            <span class="dash-action-link">Open Mobile Studio &rarr;</span>
+                        </div>
+                    </div>
+
+                    <div class="dash-action-card" onclick="switchTab('web'); setTimeout(runWebTests, 200);">
+                        <div class="dash-action-header">
+                            <div class="dash-action-icon" style="background: rgba(14, 165, 233, 0.15); color: #38bdf8;">🌐</div>
+                            <span class="dash-badge blue">Robot Web CMS</span>
+                        </div>
+                        <h3 class="dash-action-title">Run Web CMS Robot Suite</h3>
+                        <p class="dash-action-desc">Executes automated test modules against Mahindra / ElectreeFi CMS in headless Chrome.</p>
+                        <div class="dash-action-footer">
+                            <span class="dash-action-link">Open Web Automation &rarr;</span>
+                        </div>
+                    </div>
+
+                    <div class="dash-action-card" onclick="switchTab('e2e'); setTimeout(launchE2EWorkflow, 200);">
+                        <div class="dash-action-header">
+                            <div class="dash-action-icon" style="background: rgba(168, 85, 247, 0.15); color: #c084fc;">🔄</div>
+                            <span class="dash-badge" style="background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3);">E2E Pipeline</span>
+                        </div>
+                        <h3 class="dash-action-title">Run End-to-End Pipeline</h3>
+                        <p class="dash-action-desc">Orchestrates Web Charger Onboarding, Virtual OCPP 1.6-J handshake, and Mobile discovery verification.</p>
+                        <div class="dash-action-footer">
+                            <span class="dash-action-link">Open E2E Pipelines &rarr;</span>
+                        </div>
+                    </div>
+
+                    <div class="dash-action-card" onclick="switchTab('reports')">
+                        <div class="dash-action-header">
+                            <div class="dash-action-icon" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24;">📊</div>
+                            <span class="dash-badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3);">Audit Reports</span>
+                        </div>
+                        <h3 class="dash-action-title">Executive Reports &amp; Audit Trail</h3>
+                        <p class="dash-action-desc">Interactive dashboard with Pass/Fail/Skipped filtering, search breakdown, and HTML report export.</p>
+                        <div class="dash-action-footer">
+                            <span class="dash-action-link">Open Reports Hub &rarr;</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. Environment & Infrastructure Matrix -->
+            <section class="dash-dual-grid">
+                <!-- Target Portals & Environments -->
+                <div class="dash-card">
+                    <div class="dash-card-header">
+                        <div class="dash-card-title">
+                            <span>🎯</span> Target Test Portals &amp; Deployments
+                        </div>
+                        <span class="dash-badge blue">Staging Matrix</span>
+                    </div>
+                    <div class="dash-env-list">
+                        <div class="dash-env-item">
+                            <div class="dash-env-meta">
+                                <div class="dash-env-name">Mahindra (Charge_IN) Staging</div>
+                                <div class="dash-env-url">https://web-chargein.m-devsecops.com/</div>
+                            </div>
+                            <span class="dash-status-tag active">ReCAPTCHA Active</span>
+                        </div>
+                        <div class="dash-env-item">
+                            <div class="dash-env-meta">
+                                <div class="dash-env-name">Charge_IN Android Application</div>
+                                <div class="dash-env-url">Package: com.incharz · Staging APK</div>
+                            </div>
+                            <span class="dash-status-tag active">Phase 3 Staging</span>
+                        </div>
+                        <div class="dash-env-item">
+                            <div class="dash-env-meta">
+                                <div class="dash-env-name">ElectreeFi Web CMS</div>
+                                <div class="dash-env-url">https://ev.electreefi.com/</div>
+                            </div>
+                            <span class="dash-status-tag ready">Direct Auth Ready</span>
+                        </div>
+                        <div class="dash-env-item">
+                            <div class="dash-env-meta">
+                                <div class="dash-env-name">Live Runner Endpoint</div>
+                                <div class="dash-env-url">https://automation.electreefi.com/</div>
+                            </div>
+                            <span class="dash-status-tag secure">HTTPS Wildcard SSL</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Test Engines & Infrastructure Telemetry -->
+                <div class="dash-card">
+                    <div class="dash-card-header">
+                        <div class="dash-card-title">
+                            <span>⚙️</span> Automation Engine &amp; Hardware Telemetry
+                        </div>
+                        <span class="dash-badge green">Operational</span>
+                    </div>
+                    <div class="dash-telemetry-list">
+                        <div class="dash-spec-row">
+                            <span class="dash-spec-lbl">Headless Chrome</span>
+                            <span class="dash-spec-val">158.0.8127.88 (Linux Native)</span>
+                        </div>
+                        <div class="dash-spec-row">
+                            <span class="dash-spec-lbl">Robot Framework</span>
+                            <span class="dash-spec-val">v7.5.1 + SeleniumLibrary 6.9.0</span>
+                        </div>
+                        <div class="dash-spec-row">
+                            <span class="dash-spec-lbl">Mobile Appium Engine</span>
+                            <span class="dash-spec-val">Appium 2.11 + UiAutomator2</span>
+                        </div>
+                        <div class="dash-spec-row">
+                            <span class="dash-spec-lbl">Primary Physical Device</span>
+                            <span class="dash-spec-val">OnePlus 11R 5G (Android 16 API 36)</span>
+                        </div>
+                        <div class="dash-spec-row">
+                            <span class="dash-spec-lbl">Build Server Host</span>
+                            <span class="dash-spec-val mono">192.168.1.20 (Ubuntu 24.04 LTS)</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. Quick Workspace Switcher -->
+            <section class="dash-card" style="margin-top: 20px;">
+                <div class="dash-card-header">
+                    <div class="dash-card-title">
+                        <span>🛠️</span> Interactive Workspace Switcher
+                    </div>
+                    <span class="dash-badge blue">Quick Access</span>
+                </div>
+                <div class="dash-studio-jump-grid">
+                    <div class="dash-studio-jump-card" onclick="switchTab('web')">
+                        <span class="dash-jump-icon">🌐</span>
+                        <div>
+                            <div class="dash-jump-title">Web Automation Studio</div>
+                            <div class="dash-jump-desc">Robot Framework test suites and live execution logs</div>
+                        </div>
+                    </div>
+
+                    <div class="dash-studio-jump-card" onclick="switchTab('mobile')">
+                        <span class="dash-jump-icon">📱</span>
+                        <div>
+                            <div class="dash-jump-title">Mobile Appium Studio</div>
+                            <div class="dash-jump-desc">Charge_IN and ElectreeFi automated mobile test cards</div>
+                        </div>
+                    </div>
+
+                    <div class="dash-studio-jump-card" onclick="switchTab('e2e')">
+                        <span class="dash-jump-icon">🔄</span>
+                        <div>
+                            <div class="dash-jump-title">E2E Pipeline Orchestrator</div>
+                            <div class="dash-jump-desc">Cross-platform step verification with OCPP simulator</div>
+                        </div>
+                    </div>
+
+                    <div class="dash-studio-jump-card" onclick="switchTab('bugs')">
+                        <span class="dash-jump-icon">🐞</span>
+                        <div>
+                            <div class="dash-jump-title">SharePoint Bug Management</div>
+                            <div class="dash-jump-desc">Verified defect tracker synced with SharePoint list</div>
+                        </div>
+                    </div>
+
+                    <div class="dash-studio-jump-card" onclick="switchTab('regression')">
+                        <span class="dash-jump-icon">🔁</span>
+                        <div>
+                            <div class="dash-jump-title">Regression Re-verification</div>
+                            <div class="dash-jump-desc">Automated defect validation and patch verification</div>
+                        </div>
+                    </div>
+
+                    <div class="dash-studio-jump-card" onclick="switchTab('reports')">
+                        <span class="dash-jump-icon">📊</span>
+                        <div>
+                            <div class="dash-jump-title">Executive Reports Hub</div>
+                            <div class="dash-jump-desc">Historical execution audit logs and HTML exports</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Interactive Test Cases Breakdown Drawer -->
+<div id="testCasesDrawerOverlay" class="drawer-overlay" onclick="onDrawerOverlayClick(event)">
+    <div class="drawer-box">
+        <div class="drawer-header">
+            <div class="drawer-title-area">
+                <h3 id="drawerReportTitle">📋 Test Scenarios Breakdown</h3>
+                <p id="drawerReportSubtitle">Detailed audit of all executed test scenarios</p>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <button type="button" class="rep-btn rep-btn-outline" onclick="exportDrawerCSV()" style="padding: 5px 12px; font-size: 11.5px;">
+                    📥 Export CSV
+                </button>
+                <a id="drawerOpenFullReportBtn" href="#" target="_blank" class="rep-btn rep-btn-primary" style="padding: 5px 12px; font-size: 11.5px; text-decoration: none;">
+                    ↗ Open Standalone Report
+                </a>
+                <button type="button" class="drawer-close-btn" onclick="closeTestCasesDrawer()">✕ Close</button>
+            </div>
+        </div>
+
+        <div class="drawer-filter-strip">
+            <div class="drawer-pills">
+                <span style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; margin-right: 4px;">Click Filter:</span>
+                <button class="drawer-pill active" id="dpAll" onclick="setDrawerFilter('ALL')">Total (<span id="dpCountAll">0</span>)</button>
+                <button class="drawer-pill drawer-pill-pass" id="dpPass" onclick="setDrawerFilter('PASSED')">Passed (<span id="dpCountPass">0</span>)</button>
+                <button class="drawer-pill drawer-pill-fail" id="dpFail" onclick="setDrawerFilter('FAILED')">Failed (<span id="dpCountFail">0</span>)</button>
+                <button class="drawer-pill drawer-pill-block" id="dpBlock" onclick="setDrawerFilter('BLOCKED')">Skipped (<span id="dpCountBlock">0</span>)</button>
+            </div>
+            <input type="text" id="drawerSearchInput" class="drawer-search-input" placeholder="🔍 Search by Test ID, module, scenario, or reason..." oninput="onDrawerSearchInput()">
+        </div>
+
+        <div class="drawer-body">
+            <table class="drawer-table">
+                <thead>
+                    <tr>
+                        <th style="width: 11%;">Test ID</th>
+                        <th style="width: 15%;">Module</th>
+                        <th style="width: 25%;">Test Scenario</th>
+                        <th style="width: 11%; text-align: center;">Status</th>
+                        <th style="width: 38%;">Execution Observation / Root Cause</th>
+                    </tr>
+                </thead>
+                <tbody id="drawerTableBody">
+                    <!-- Populated dynamically via JavaScript -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+    </main>
+
+<main class="tab-content" id="tabContent-web">
+        <!-- Client & Env Selector Bar -->
+        <section class="toolbar-strip">
+            <!-- 1. Env. (Dropdown with data) -->
+            <div class="strip-group">
+                <label class="strip-lbl" for="webEnvSelect">Env.</label>
+                <select id="webEnvSelect" class="cockpit-select custom-cockpit-select" style="min-width: 140px">
+                    <option value="Staging" selected>Staging</option>
+                    <option value="Production">Production</option>
+                    <option value="Dev">Development (QA)</option>
+                </select>
+            </div>
+
+            <div class="strip-divider"></div>
+
+            <!-- 2. Client Portal (Dropdown with data) -->
+            <div class="strip-group">
+                <label class="strip-lbl" for="webClientSelect">Client Portal</label>
+                <select id="webClientSelect" class="cockpit-select custom-cockpit-select" onchange="selectWebClient(this.value)" style="min-width: 250px">
+                    <option value="electreefi">ElectreeFi</option>
+                    <option value="chargein" selected>Mahindra(Charge_IN)</option>
+                    <option value="vida">VIDA</option>
+                    <option value="eks_staging">EKS Staging (emonitoring)</option>
+                </select>
+            </div>
+
+            <div class="strip-divider"></div>
+
+            <!-- 3. Browser (Dropdown for Headless and Chrome) -->
+            <div class="strip-group">
+                <label class="strip-lbl" for="webBrowserSelect">Browser</label>
+                <select id="webBrowserSelect" class="cockpit-select custom-cockpit-select" onchange="onWebBrowserChange(this.value)" style="min-width: 160px">
+                    <option value="headless">Headless</option>
+                    <option value="chrome" selected>Chrome</option>
+                </select>
+            </div>
+
+            <div class="strip-divider"></div>
+
+            <!-- Test Environment & Credentials Configuration (Dedicated Toolbar Action) -->
+            <div class="strip-group">
+                <label class="strip-lbl" style="visibility: hidden;">Credentials</label>
+                <button type="button" class="btn-ribbon-edit-cfg btn-web-env-config" onclick="openContextualWebEnvModal()" title="Configure runtime credentials and URLs for the selected client">
+                    <span style="font-size: 13px;">⚙️</span>
+                    <span>Test Environment &amp; Credentials Configuration</span>
+                </button>
+            </div>
+
+            <div class="strip-divider"></div>
+
+            <!-- 4. Module Filter (Dropdown with data) -->
+            <div class="strip-group">
+                <label class="strip-lbl" for="webModuleSelect">Module Filter</label>
+                <div class="module-select-wrap">
+                    <select id="webModuleSelect" class="form-select custom-cockpit-select" onchange="filterWebCategory(this.value)">
+                        <option value="all" selected>📋 All Modules ({{ total_web_tests }})</option>
+                        <option value="login">🔐 Login & Auth (34)</option>
+                        <option value="station">⚡ Stations & Chargers (39)</option>
+                        <option value="alert">🔔 Alerts & Alarms (20)</option>
+                        <option value="energy">🔋 Energy & Metering (20)</option>
+                        <option value="pos">💳 POS & RFID (20)</option>
+                        <option value="corporate">🏢 Corporate & CMS (51)</option>
+                        <option value="menu">🌐 Menu & Navigation (368)</option>
+                        <option value="smoke">🔥 Smoke Suite (8)</option>
+                    </select>
+                    <span id="webModuleCountBadge" class="module-count-badge">
+                        {{ total_web_tests }} Tests
+                    </span>
+                </div>
+            </div>
+
+            <div class="strip-actions">
+                <button class="btn-run-master" id="btnRunWeb" onclick="runWebTests()">
+                    <span>🚀</span> Run Selected Web Tests
+                </button>
+                <button class="btn-stop-master" id="btnStopWeb" onclick="stopWebTests()" disabled>
+                    <span>⏹</span> Stop
+                </button>
+                <button class="btn-secondary" onclick="openWebReport()">
+                    <span>📊</span> Web Report
+                </button>
+            </div>
+        </section>
+
+        <!-- Main Web Workspace Grid -->
+        <div class="cockpit-grid">
+            <!-- Left: Web Tests Explorer -->
+            <section class="grid-card explorer-card">
+                <div class="card-top-bar">
+                    <div class="search-wrap">
+                        <span class="icon">🔍</span>
+                        <input type="text" id="webSearchInput" placeholder="Search web CMS test cases..." oninput="filterWebCards()">
+                    </div>
+                    <label class="chk-wrap master-select-all-wrap" title="Click to select or unselect all test cases">
+                        <input type="checkbox" id="masterWebSelectAll" class="web-chk" checked onchange="selectAllWebTests(this.checked)">
+                        <span class="checkmark"></span>
+                        <span id="masterWebSelectAllLabel">Select All</span>
+                    </label>
+                    <button class="btn-sm" onclick="toggleAllWebCoverage(true)" title="Expand all test case details">👁️ Expand All</button>
+                    <button class="btn-sm" onclick="toggleAllWebCoverage(false)" title="Collapse all test case details">Collapse</button>
+                </div>
+
+                <div class="mobile-tests-list web-tests-list" id="webTestsContainer">
+                    {% for t in web_tests %}
+                    <div class="mobile-test-item web-test-item" data-id="{{ t.id }}" data-module="{{ t.module | lower }}">
+                        <div class="mobile-test-item-main">
+                            <label class="chk-wrap">
+                                <input type="checkbox" class="web-chk web-test-chk" value="{{ t.id }}" checked>
+                                <span class="checkmark"></span>
+                            </label>
+                            <div class="test-meta" onclick="toggleWebCoverage('{{ t.id }}')" style="cursor: pointer;" title="Click to view test coverage and steps">
+                                <div class="test-top">
+                                    <span class="test-id">{{ t.id }}</span>
+                                    <span class="test-mod">{{ t.module }}</span>
+                                    <span class="test-sev sev-{{ (t.priority or 'P1')|lower }}">{{ t.priority or 'P1' }}</span>
+                                    <span class="test-type-badge">{{ t.type or 'CMS Web' }}</span>
+                                </div>
+                                <div class="test-title">{{ t.name }}</div>
+                            </div>
+                            <div class="test-actions">
+                                <button class="btn-inspect-coverage" onclick="event.stopPropagation(); toggleWebCoverage('{{ t.id }}')" title="View test coverage and steps without running">
+                                    <span>🔍</span> Coverage
+                                </button>
+                                <button class="btn-single-run" onclick="event.stopPropagation(); runSingleWebTest('{{ t.id }}')" title="Run only this web test">▶</button>
+                            </div>
+                        </div>
+
+                        <!-- Test Coverage and Specification Drawer -->
+                        <div class="mobile-test-coverage" id="webcov-{{ t.id }}" style="display: none;">
+                            <div class="cov-item">
+                                <span class="cov-lbl">🎯 Objective / What It Covers</span>
+                                <div class="cov-val">{{ t.description or t.name }}</div>
+                            </div>
+                            {% if t.prerequisites %}
+                            <div class="cov-item">
+                                <span class="cov-lbl">📋 Preconditions</span>
+                                <ul class="cov-list">
+                                    {% for p in t.prerequisites %}<li>{{ p }}</li>{% endfor %}
+                                </ul>
+                            </div>
+                            {% endif %}
+                            {% if t.steps %}
+                            <div class="cov-item">
+                                <span class="cov-lbl">👣 Verification Steps</span>
+                                <ol class="cov-list-num">
+                                    {% for s in t.steps %}<li>{{ s }}</li>{% endfor %}
+                                </ol>
+                            </div>
+                            {% endif %}
+                            {% if t.expected_result %}
+                            <div class="cov-item expected-box">
+                                <span class="cov-lbl" style="color: #10b981;">✓ Expected Result</span>
+                                <div class="cov-val">{{ t.expected_result }}</div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- Right: Terminal & Status -->
+            <section class="grid-card terminal-card">
+                <div class="cockpit-status-banner" id="webStatusBanner">
+                    <div class="status-summary">
+                        <div class="status-indicator-badge idle" id="webStatusBadge">IDLE</div>
+                        <div>
+                            <div class="banner-title" id="webStatusTitle">Robot Framework Engine Idle</div>
+                            <div class="banner-sub" id="webStatusSub">Select test cases and click 'Run Selected Web Tests'</div>
+                        </div>
+                    </div>
+                    <div class="metrics-row">
+                        <div class="metric"><span class="val" id="webMetricQueued">0</span><span class="lbl">Queued</span></div>
+                        <div class="metric"><span class="val" id="webMetricDuration">0.0s</span><span class="lbl">Duration</span></div>
+                        <div class="metric"><span class="val" id="webMetricExit">-</span><span class="lbl">Exit Code</span></div>
+                    </div>
+                </div>
+
+                <!-- Terminal Header -->
+                <div class="terminal-bar">
+                    <div class="term-dots"><span></span><span></span><span></span></div>
+                    <div class="term-title">Web Console Output Stream</div>
+                    <div class="term-actions">
+                        <button class="term-btn" onclick="clearWebLogs()">Clear</button>
+                        <button class="term-btn term-btn-copy" id="btnCopyWebLogs" onclick="copyWebLogs(this)" title="Copy all console output to clipboard">📋 Copy Logs</button>
+                    </div>
+                </div>
+
+                <!-- Terminal Body -->
+                <div class="terminal-body" id="webTerminalBody">
+                    <div class="term-line dim">⚡ ElectreeFi Web Test Engine Initialized. Ready for Robot Framework execution.</div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- ======================================================================= -->
+    <!-- TAB 2: 📱 MOBILE AUTOMATION (APPIUM / CHARGE_IN)                        -->
+    <!-- ======================================================================= -->
+    <main class="tab-content" id="tabContent-mobile">
+        <section class="toolbar-strip">
+            <div class="strip-group">
+                <label class="strip-lbl" for="mobileClientSelect">Mobile Automation Client</label>
+                <div class="client-select-wrap" style="display: flex; align-items: center; gap: 10px;">
+                    <select id="mobileClientSelect" class="form-select custom-cockpit-select" onchange="onMobileClientChanged(this.value)">
+                        <option value="chargein_android" selected>📱 Charge_IN Android (98 Tests)</option>
+                        <option value="chargein_ios">🍏 Charge_IN iOS (18 Tests)</option>
+                        <option value="electreefi_android">⚡ ElectreeFi Android (674 Tests)</option>
+                        <option value="electreefi_ios">🍏 ElectreeFi iOS (18 Tests)</option>
+                        <option value="all">🌐 All Mobile Apps (808 Tests)</option>
+                    </select>
+                    <span id="mobileClientPlatformBadge" class="step-badge running">
+                        Android ADB
+                    </span>
+                    <span id="mobileClientCountBadge" class="module-count-badge">
+                        98 Automated
+                    </span>
+                    <button type="button" class="btn-ribbon-edit-cfg" onclick="openEnvConfigModal('mobile')" title="Configure Mobile Phone Number and PIN">
+                        ⚙️ Mobile Credentials
+                    </button>
+                </div>
+            </div>
+
+            <div class="strip-divider"></div>
+
+            <div class="strip-group">
+                <label class="strip-lbl" for="mobileModuleSelect">Module Filter</label>
+                <div class="module-select-wrap">
+                    <select id="mobileModuleSelect" class="form-select custom-cockpit-select" onchange="filterMobileCategory(this.value)">
+                        <!-- Options dynamically injected by renderMobileModuleSelect() -->
+                    </select>
+                    <span id="mobileModuleCountBadge" class="module-count-badge">
+                        98 Tests
+                    </span>
+                </div>
+            </div>
+
+            <div class="strip-actions">
+                <button class="btn-run-master" id="btnRunMobile" onclick="runSelectedMobileTests()">
+                    <span>🚀</span> Run Selected Mobile Tests
+                </button>
+                <button class="btn-stop-master" id="btnStopMobile" onclick="abortMobileTests()" disabled>
+                    <span>⏹</span> Abort
+                </button>
+                <a href="/reports/ChargeIN_Phase3_Staging_Test_Report.html" target="_blank" class="btn-secondary" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px; background:#0284c7; color:#fff; font-weight:600; padding:6px 12px; border-radius:6px;">
+                    <span>📊</span> View Phase 3 Report (98 Tests) ↗
+                </a>
+            </div>
+        </section>
+
+        <div class="cockpit-grid">
+            <!-- Left: Mobile Tests Explorer -->
+            <section class="grid-card explorer-card">
+                <div class="card-top-bar">
+                    <div class="search-wrap">
+                        <span class="icon">🔍</span>
+                        <input type="text" id="mobileSearchInput" placeholder="Search mobile test cases..." oninput="filterMobileCards()">
+                    </div>
+                    <button class="btn-sm" onclick="selectAllMobileTests(true)">Select All</button>
+                    <button class="btn-sm" onclick="selectAllMobileTests(false)">Clear</button>
+                    <button class="btn-sm" onclick="toggleAllMobileCoverage(true)" title="Expand all test coverage details">👁️ Expand All</button>
+                    <button class="btn-sm" onclick="toggleAllMobileCoverage(false)" title="Collapse all test coverage details">Collapse</button>
+                </div>
+
+                <div class="mobile-tests-list" id="mobileTestsContainer">
+                    {% for t in mobile_tests %}
+                    <div class="mobile-test-item" data-id="{{ t.id }}" data-client="{{ t.client }}" data-platform="{{ t.platform }}" data-module="{{ t.module | lower }}">
+                        <div class="mobile-test-item-main">
+                            <label class="chk-wrap">
+                                <input type="checkbox" class="mobile-chk" value="{{ t.id }}" checked>
+                                <span class="checkmark"></span>
+                            </label>
+                            <div class="test-meta" onclick="toggleTestCoverage('{{ t.id }}')" style="cursor: pointer;" title="Click to view test coverage and steps without running">
+                                <div class="test-top">
+                                    <span class="test-id">{{ t.id }}</span>
+                                    <span class="test-mod">{{ t.module }}</span>
+                                    <span class="test-sev sev-{{ (t.priority or t.severity or 'P1')|lower }}">{{ t.priority or t.severity or 'P1' }}</span>
+                                    <span class="test-type-badge" style="background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.25);">{{ t.client_label or 'Mobile' }}</span>
+                                    <span class="test-type-badge">{{ t.type or 'Functional' }}</span>
+                                </div>
+                                <div class="test-title">{{ t.name or t.title }}</div>
+                            </div>
+                            <div class="test-actions">
+                                <button class="btn-inspect-coverage" onclick="event.stopPropagation(); toggleTestCoverage('{{ t.id }}')" title="View test coverage and steps without running">
+                                    <span>🔍</span> Coverage
+                                </button>
+                                <button class="btn-single-run" onclick="event.stopPropagation(); runSingleMobileTest('{{ t.id }}')" title="Run only this test">▶</button>
+                            </div>
+                        </div>
+
+                        <!-- Test Coverage and Specification Drawer -->
+                        <div class="mobile-test-coverage" id="cov-{{ t.id }}" style="display: none;">
+                            <div class="cov-item">
+                                <span class="cov-lbl">🎯 Objective / What It Covers</span>
+                                <div class="cov-val">{{ t.description or t.name }}</div>
+                            </div>
+                            {% if t.prerequisites %}
+                            <div class="cov-item">
+                                <span class="cov-lbl">📋 Preconditions</span>
+                                <ul class="cov-list">
+                                    {% for p in t.prerequisites %}<li>{{ p }}</li>{% endfor %}
+                                </ul>
+                            </div>
+                            {% endif %}
+                            {% if t.steps %}
+                            <div class="cov-item">
+                                <span class="cov-lbl">👣 Verification Steps</span>
+                                <ol class="cov-list-num">
+                                    {% for s in t.steps %}<li>{{ s }}</li>{% endfor %}
+                                </ol>
+                            </div>
+                            {% endif %}
+                            {% if t.expected_result %}
+                            <div class="cov-item expected-box">
+                                <span class="cov-lbl" style="color: #10b981;">✓ Expected Result</span>
+                                <div class="cov-val">{{ t.expected_result }}</div>
+                            </div>
+                            {% endif %}
+                            <div class="cov-tags">
+                                {% if t.locators %}<span class="cov-tag">🎯 Locators: {{ t.locators }}</span>{% endif %}
+                                {% if t.associated_api %}<span class="cov-tag">🔗 Screen/API: {{ t.associated_api }}</span>{% endif %}
+                                {% if t.type %}<span class="cov-tag">🏷️ Type: {{ t.type }}</span>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- Right: Mobile Cockpit & Log Terminal -->
+            <section class="grid-card terminal-card">
+                <div class="cockpit-status-banner" id="mobileStatusBanner">
+                    <div class="status-summary">
+                        <div class="status-indicator-badge idle" id="mobileStatusBadge">IDLE</div>
+                        <div>
+                            <div class="banner-title" id="mobileStatusTitle">Appium Mobile Engine Idle</div>
+                            <div class="banner-sub" id="mobileStatusSub">Connected to OnePlus 11R 5G (Android 16 API 36)</div>
+                        </div>
+                    </div>
+                    <div class="metrics-row">
+                        <div class="metric"><span class="val" id="mobileMetricCompleted">0 / {{ total_mobile_tests }}</span><span class="lbl">Completed</span></div>
+                        <div class="metric"><span class="val text-success" id="mobileMetricPassed">0</span><span class="lbl">Passed</span></div>
+                        <div class="metric"><span class="val text-danger" id="mobileMetricFailed">0</span><span class="lbl">Failed</span></div>
+                        <div class="metric"><span class="val" id="mobileMetricDuration">0.0s</span><span class="lbl">Duration</span></div>
+                    </div>
+                </div>
+
+                <div class="terminal-bar">
+                    <div class="term-dots"><span></span><span></span><span></span></div>
+                    <div class="term-title">Appium Console Stream & ADB Telemetry</div>
+                    <div class="term-actions">
+                        <a href="/reports/ChargeIN_Phase3_Staging_Test_Report.html" target="_blank" class="term-btn" style="background:#0284c7; color:#fff; text-decoration:none; padding:3px 10px; border-radius:4px; font-weight:700;">📊 Full Report ↗</a>
+                        <button class="term-btn" onclick="clearMobileLogs()">Clear</button>
+                        <button class="term-btn" onclick="copyMobileLogs()">Copy</button>
+                    </div>
+                </div>
+
+                <div class="terminal-body" id="mobileTerminalBody">
+                    <div class="term-line dim">📱 Appium Test Harness ready. Ready to execute Charge_IN Android test scenarios.</div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- ======================================================================= -->
+    <!-- TAB 3: 🔄 E2E WORKFLOWS (CROSS-PLATFORM PIPELINE ORCHESTRATOR)          -->
+    <!-- ======================================================================= -->
+    <main class="tab-content" id="tabContent-e2e">
+        <!-- Master E2E Toolbar -->
+        <section class="toolbar-strip e2e-toolbar">
+            <div class="strip-group">
+                <label class="strip-lbl">Workflow Flow</label>
+                <select id="e2eWorkflowSelect" class="cockpit-select" onchange="onWorkflowChange()">
+                    <option value="WF-01" selected>WF-01: Full-Cycle Charger Onboarding, OCPP Handshake & Mobile Verification</option>
+                    <option value="WF-02" disabled>WF-02: Remote In-App RFID & Mobile Charging Session (Coming Soon)</option>
+                    <option value="WF-03" disabled>WF-03: Dynamic Tariff Update & Mobile App Price Sync (Coming Soon)</option>
+                </select>
+            </div>
+
+            <div class="strip-divider"></div>
+
+            <div class="strip-group">
+                <label class="strip-lbl">Target City (8 Decimals)</label>
+                <select id="e2eCitySelect" class="cockpit-select">
+                    <option value="Gurgaon" selected>Gurgaon, HR (DLF Cyber City - 122002)</option>
+                    <option value="Noida">Noida, UP (Sector 62 - 201309)</option>
+                    <option value="New Delhi">New Delhi (Connaught Place - 110001)</option>
+                    <option value="Bengaluru">Bengaluru, KA (Whitefield - 560066)</option>
+                    <option value="Pune">Pune, MH (Hinjawadi - 411057)</option>
+                    <option value="Mumbai">Mumbai, MH (BKC - 400051)</option>
+                    <option value="Hyderabad">Hyderabad, TS (HITEC City - 500081)</option>
+                    <option value="Jaipur">Jaipur, RJ (Malviya Nagar - 302017)</option>
+                    <option value="Chandigarh">Chandigarh (Sector 17 - 160017)</option>
+                    <option value="Faridabad">Faridabad, HR (Mathura Rd - 121007)</option>
+                    <option value="">🎲 Dynamic Random City</option>
+                </select>
+            </div>
+
+            <div class="strip-group">
+                <label class="strip-lbl">Browser Mode</label>
+                <div class="toggle-pill-group">
+                    <button class="pill-btn active" id="btnE2EVisible" onclick="setE2EHeadless(false)" title="Interactive Chrome Window (for reCAPTCHA & visual inspection)">🖥️ Visible</button>
+                    <button class="pill-btn" id="btnE2EHeadless" onclick="setE2EHeadless(true)" title="Headless Chrome (Background automation)">👻 Headless</button>
+                </div>
+            </div>
+
+            <div class="strip-group">
+                <label class="strip-lbl">Target Mobile Device</label>
+                <div class="device-select-wrapper">
+                    <select id="e2eDeviceSelect" class="cockpit-select">
+                        <option value="OnePlus 11R 5G" selected>📱 OnePlus 11R 5G (Android 14)</option>
+                        <option value="iOS Device">🍎 iPhone / iPad (iOS 17)</option>
+                        <option value="Auto ADB">🤖 Auto-Detect ADB Device</option>
+                    </select>
+                    <button class="btn-icon" id="btnRefreshE2EDevices" onclick="refreshMobileDevices()" title="Refresh Attached Devices">🔄</button>
+                </div>
+            </div>
+
+            <div class="strip-actions">
+                <button class="btn-run-master" id="btnLaunchE2E" onclick="launchE2EWorkflow()">
+                    <span class="icon">🚀</span> Run Workflow
+                </button>
+                <button class="btn-abort" id="btnStopE2E" onclick="stopE2EWorkflow()" disabled>
+                    <span>⏹</span> Abort
+                </button>
+                <button class="btn-secondary" id="btnViewE2EReport" onclick="openE2EReport()">
+                    <span>📊</span> HTML Report
+                </button>
+            </div>
+        </section>
+
+        <!-- Granular Step Execution & Verification Report Table -->
+        <section class="grid-card e2e-steps-card">
+            <div class="e2e-card-header">
+                <div class="header-left">
+                    <h3 class="section-heading">📋 Sequential Execution Steps & Verification Report</h3>
+                    <span class="workflow-subtitle" id="e2eWorkflowSubtitle">WF-01: End-to-End Charger Onboarding, OCPP 1.6-J Handshake & Appium Verification</span>
+                </div>
+                <div class="header-status-summary" id="e2eStepsSummary">
+                    <span class="summary-pill total"><strong id="e2eTotalCount">10</strong> Steps</span>
+                    <span class="summary-pill passed"><strong id="e2ePassedCount">0</strong> Passed</span>
+                    <span class="summary-pill running" id="e2eRunningPill" style="display:none;"><strong id="e2eRunningCount">0</strong> Running</span>
+                    <span class="summary-pill pending"><strong id="e2ePendingCount">10</strong> Pending</span>
+                </div>
+            </div>
+            <!-- Dynamic E2E Progress Track -->
+            <div class="e2e-progress-bar-wrap" style="width: calc(100% - 40px); margin: 0 auto 12px auto; background: rgba(0,0,0,0.3); border-radius: 999px; height: 7px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08);">
+                <div id="e2eWorkflowProgressBar" style="height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #10b981); transition: width 0.4s ease; box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);"></div>
+            </div>
+            <div class="table-responsive">
+                <table class="cockpit-table e2e-steps-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 48px;">#</th>
+                            <th style="width: 180px;">Phase & Platform</th>
+                            <th>Verification Step & Details</th>
+                            <th style="width: 130px;">Status</th>
+                            <th style="width: 170px;">Evidence / Proof</th>
+                            <th style="width: 110px; text-align: right;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="e2eStepsTableBody">
+                        <!-- Dynamically populated by unified.js -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Dynamic Context Data Bus & Master Orchestrator Terminal -->
+        <div class="cockpit-grid e2e-grid">
+            <!-- Left: Dynamic Shared Context Bus Cards -->
+            <section class="grid-card">
+                <div class="section-header-row">
+                    <h3 class="section-heading">📡 Dynamic Shared Context Bus</h3>
+                    <span class="badge live-badge">LIVE BUS</span>
+                </div>
+                
+                <div class="context-grid">
+                    <div class="ctx-cell">
+                        <span class="ctx-lbl">Station Name</span>
+                        <span class="ctx-val highlight" id="ctxStationName">--</span>
+                    </div>
+                    <div class="ctx-cell">
+                        <span class="ctx-lbl">Station ID</span>
+                        <span class="ctx-val" id="ctxStationId">--</span>
+                    </div>
+                    <div class="ctx-cell">
+                        <span class="ctx-lbl">Charger Code (EVSE ID)</span>
+                        <span class="ctx-val accent" id="ctxChargerCode">--</span>
+                    </div>
+                    <div class="ctx-cell">
+                        <span class="ctx-lbl">City / Region</span>
+                        <span class="ctx-val" id="ctxCity">--</span>
+                    </div>
+                    <div class="ctx-cell full-width">
+                        <span class="ctx-lbl">Coordinates (8 Decimals)</span>
+                        <span class="ctx-val mono" id="ctxCoordinates">--</span>
+                    </div>
+                    <div class="ctx-cell">
+                        <span class="ctx-lbl">Price / Tariff</span>
+                        <span class="ctx-val" id="ctxPrice">₹15.00/kWh (Published)</span>
+                    </div>
+                    <div class="ctx-cell">
+                        <span class="ctx-lbl">OCPP 1.6-J Status</span>
+                        <span class="ctx-val" id="ctxOcppStatus"><span class="status-indicator"></span> STANDBY</span>
+                    </div>
+                    <div class="ctx-cell">
+                        <span class="ctx-lbl">CMS Map Toggle</span>
+                        <span class="ctx-val" id="ctxMapStatus">DISABLED</span>
+                    </div>
+                    <div class="ctx-cell">
+                        <span class="ctx-lbl">Mobile Verification</span>
+                        <span class="ctx-val" id="ctxMobileStatus">Awaiting Device</span>
+                    </div>
+                </div>
+
+                <details class="json-details">
+                    <summary>View Raw Shared Context JSON</summary>
+                    <pre class="json-inspector" id="e2eDataBusJson">{}</pre>
+                </details>
+            </section>
+
+            <!-- Right: Real-time Orchestrator Terminal -->
+            <section class="grid-card terminal-card">
+                <div class="terminal-bar">
+                    <div class="term-dots"><span></span><span></span><span></span></div>
+                    <div class="term-title">Master Orchestrator Pipeline Terminal</div>
+                    <div class="term-actions">
+                        <button class="term-btn" onclick="clearE2ELogs()">Clear</button>
+                    </div>
+                </div>
+                <div class="terminal-body" id="e2eTerminalBody">
+                    <div class="term-line dim">🔄 Master Pipeline Orchestrator initialized. Ready to execute cross-platform steps.</div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- ======================================================================= -->
+    
+
+    <!-- TAB 4: 🐞 DEFECT COCKPIT (SHAREPOINT BUG MANAGEMENT)                   -->
+    <!-- ======================================================================= -->
+    <main class="tab-content" id="tabContent-bugs">
+        <section class="toolbar-strip">
+            <div class="strip-group">
+                <div class="bug-stats-strip">
+                    <div class="b-stat"><span class="b-val" id="bugTotalCount">{{ total_bugs }}</span><span class="b-lbl">Total Bugs</span></div>
+                    <div class="b-stat local"><span class="b-val" id="bugLocalCount">{{ local_drafts_count }}</span><span class="b-lbl">Local Drafts</span></div>
+                    <div class="b-stat sp"><span class="b-val" id="bugSpCount">{{ sp_logged_count }}</span><span class="b-lbl">SharePoint Synced</span></div>
+                    <div class="b-stat fixed" style="border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.08);"><span class="b-val" id="bugFixedCount" style="color: #10b981;">{{ fixed_count }}</span><span class="b-lbl">Verified Fixed</span></div>
+                </div>
+            </div>
+            <div class="strip-actions">
+                <a href="/bugs" target="_blank" class="btn-secondary btn-bugs-highlight" style="border-color: rgba(244, 63, 94, 0.45); color: #f8fafc; background: rgba(244, 63, 94, 0.14); font-weight: 600;">
+                    <span>🐞</span> Open Full Bugs View ↗
+                </a>
+                <button class="btn-secondary" onclick="loadBugsTable()">
+                    <span>🔄</span> Refresh Bugs
+                </button>
+            </div>
+        </section>
+
+        <section class="grid-card bugs-table-card">
+            <!-- Filter Bar inside the bugs-table card (same filter as /bugs) -->
+            <div class="bugs-table-toolbar" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--border-color); background: rgba(12, 19, 34, 0.75);">
+                <div class="filter-tabs" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                    <button class="cockpit-filter-pill active" id="pillBugAll" onclick="setCockpitBugFilter('all')">
+                        <span>📋</span> All <span class="pill-count" id="cockpitCountAll">{{ total_bugs }}</span>
+                    </button>
+                    <button class="cockpit-filter-pill pill-sp" id="pillBugLogged" onclick="setCockpitBugFilter('logged')">
+                        <span>🔒</span> SharePoint Locked <span class="pill-count" id="cockpitCountLogged">{{ sp_logged_count }}</span>
+                    </button>
+                    <button class="cockpit-filter-pill pill-fixed" id="pillBugFixed" onclick="setCockpitBugFilter('fixed')">
+                        <span>✅</span> Fixed <span class="pill-count" id="cockpitCountFixed">{{ fixed_count }}</span>
+                    </button>
+                    <button class="cockpit-filter-pill pill-draft" id="pillBugDraft" onclick="setCockpitBugFilter('draft')">
+                        <span>📤</span> Log to SharePoint <span class="pill-count" id="cockpitCountDraft">{{ local_drafts_count }}</span>
+                    </button>
+                    <button class="cockpit-filter-pill pill-discarded" id="pillBugDiscarded" onclick="setCockpitBugFilter('discarded')">
+                        <span>🗑️</span> Discarded <span class="pill-count" id="cockpitCountDiscarded">{{ discarded_count }}</span>
+                    </button>
+                </div>
+                <div style="display: flex; gap: 10px; align-items: center; flex: 0 1 320px;">
+                    <div style="position: relative; width: 100%;">
+                        <input type="text" id="cockpitBugSearchInput" placeholder="Filter Bug ID, title, module..." oninput="onCockpitBugSearch()" style="background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; padding: 7px 28px 7px 12px; font-size: 12px; color: #f8fafc; outline: none; width: 100%;">
+                        <button id="cockpitBugSearchClear" onclick="clearCockpitBugSearch()" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #94a3b8; font-size: 11px; cursor: pointer; display: none;">✕</button>
+                    </div>
+                </div>
+            </div>
+
+            <table class="bugs-table">
+                <thead>
+                    <tr>
+                        <th class="sortable-th active-sort desc" id="thBugId" onclick="sortCockpitBugs('bug_id')" style="width: 115px; cursor: pointer; user-select: none;" title="Click to sort by Bug ID (asc/desc)">
+                            Bug ID <span class="sort-icon" id="sortIconBugId">▼</span>
+                        </th>
+                        <th style="width: 160px;">
+                            Status
+                            <select id="thStatusFilter" onchange="setCockpitBugFilter(this.value)" style="background: #0f172a; color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 4px; padding: 2px 4px; font-size: 11px; margin-left: 6px; cursor: pointer;">
+                                <option value="all">All</option>
+                                <option value="logged">SharePoint Locked</option>
+                                <option value="fixed">Verified Fixed</option>
+                                <option value="draft">Log to SharePoint</option>
+                                <option value="discarded">Discarded</option>
+                            </select>
+                        </th>
+                        <th class="sortable-th" id="thTitle" onclick="sortCockpitBugs('title')" style="cursor: pointer; user-select: none;" title="Click to sort by Title">
+                            Title <span class="sort-icon" id="sortIconTitle">↕</span>
+                        </th>
+                        <th class="sortable-th" id="thModule" onclick="sortCockpitBugs('module')" style="cursor: pointer; user-select: none;" title="Click to sort by Module">
+                            Module <span class="sort-icon" id="sortIconModule">↕</span>
+                        </th>
+                        <th class="sortable-th" id="thPriority" onclick="sortCockpitBugs('priority')" style="width: 110px; cursor: pointer; user-select: none;" title="Click to sort by Priority (Critical, High, Medium, Low)">
+                            Priority <span class="sort-icon" id="sortIconPriority">↕</span>
+                        </th>
+                        <th class="sortable-th" id="thSpId" onclick="sortCockpitBugs('sharepoint_id')" style="width: 135px; cursor: pointer; user-select: none;" title="Click to sort by SharePoint ID">
+                            SharePoint ID <span class="sort-icon" id="sortIconSpId">↕</span>
+                        </th>
+                        <th class="sortable-th" id="thActions" onclick="sortCockpitBugs('actions')" style="width: 140px; cursor: pointer; user-select: none;" title="Click to sort by Actions / Status">
+                            Actions <span class="sort-icon" id="sortIconActions">↕</span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody id="bugsTableBody">
+                    {% for b in bugs_list %}
+                    {% set is_sp = b.sharepoint_item_id or b.status == 'logged' %}
+                    {% set is_discarded = b.status == 'discarded' %}
+                    <tr style="cursor: pointer; transition: background 0.15s ease; {% if is_discarded %}opacity: 0.65;{% endif %}" onmouseover="this.style.background='rgba(56, 189, 248, 0.06)'" onmouseout="this.style.background=''" onclick="if (!event.target.closest('button, a')) window.open('/bugs/{{ b.bug_id }}', '_blank')">
+                        <td style="font-family: var(--font-mono); font-weight: 700;"><a href="/bugs/{{ b.bug_id }}" target="_blank" style="color: #38bdf8; text-decoration: none;" title="View details for {{ b.bug_id }}">{{ b.bug_id }} ↗</a></td>
+                        <td><span class="step-badge {% if is_sp %}passed{% elif is_discarded %}failed{% else %}running{% endif %}">{{ (b.status or 'DRAFT')|upper }}</span></td>
+                        <td style="font-weight: 600;"><a href="/bugs/{{ b.bug_id }}" target="_blank" style="color: #f1f5f9; text-decoration: none;" onmouseover="this.style.color='#38bdf8'" onmouseout="this.style.color='#f1f5f9'" title="View details for {{ b.bug_id }}">{{ b.title }}</a></td>
+                        <td style="color: var(--text-muted);">{{ b.module or '--' }}</td>
+                        <td><span class="test-sev sev-{{ (b.priority or 'medium')|lower }}">{{ b.priority or 'Medium' }}</span></td>
+                        <td>
+                            {% if is_sp %}
+                            <a href="https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID={{ b.sharepoint_item_id }}" target="_blank" class="sp-id-link">#{{ b.sharepoint_item_id }}</a>
+                            {% elif is_discarded %}
+                            <span style="color: var(--accent-rose); opacity: 0.85; font-size: 12px;">Discarded</span>
+                            {% else %}
+                            <span style="color: var(--text-dim);">Local Only</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if is_sp %}
+                            <span style="color: var(--accent-green); font-weight:700;">✓ Synced</span>
+                            {% elif is_discarded %}
+                            <div style="display: flex; gap: 6px; align-items: center;">
+                                <span style="color: var(--accent-rose); font-weight: 700; font-size: 11.5px;">Discarded</span>
+                                <button class="btn-restore-bug" onclick="event.stopPropagation(); restoreBug('{{ b.bug_id }}')" style="background: rgba(56,189,248,0.12); color: #38bdf8; border: 1px solid rgba(56,189,248,0.35); padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; font-weight: 600;" title="Restore back to draft">↩ Restore</button>
+                            </div>
+                            {% else %}
+                            <div style="display: flex; gap: 6px; align-items: center;">
+                                <button class="btn-sp-sync" onclick="event.stopPropagation(); openDryRunModal('{{ b.bug_id }}')" title="Validate and log to SharePoint">Log to SharePoint</button>
+                                <button class="btn-discard-bug" onclick="event.stopPropagation(); discardBug('{{ b.bug_id }}')" style="background: rgba(244,63,94,0.14); color: #f43f5e; border: 1px solid rgba(244,63,94,0.45); padding: 5px 9px; border-radius: 6px; font-size: 11.5px; cursor: pointer; font-weight: 700; white-space: nowrap; transition: all 0.15s ease;" onmouseover="this.style.background='rgba(244,63,94,0.28)'" onmouseout="this.style.background='rgba(244,63,94,0.14)'" title="Discard this bug if not real">🗑️ Discard</button>
+                            </div>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    </main>
+
+    <!-- ======================================================================= -->
+    <!-- TAB 5: 📊 EXECUTIVE REPORTS & AUDIT TRAIL                              -->
+    <!-- ======================================================================= -->
+    <!-- ======================================================================= -->
+    <!-- TAB 4b: 🔁 REGRESSION TEST CASES & RE-VERIFICATION                      -->
+    <!-- ======================================================================= -->
+    <main class="tab-content" id="tabContent-regression">
+        <section class="toolbar-strip">
+            <div class="strip-group">
+                <div class="bug-stats-strip">
+                    <div class="b-stat"><span class="b-val" id="regTotalCount">{{ total_regression }}</span><span class="b-lbl">Regression Cases</span></div>
+                    <div class="b-stat local" style="border-color: rgba(245, 158, 11, 0.4);"><span class="b-val" id="regPendingCount" style="color: #f59e0b;">{{ reg_pending_count or 22 }}</span><span class="b-lbl">Pending Dev Fix</span></div>
+                    <div class="b-stat sp" style="border-color: rgba(16, 185, 129, 0.4);"><span class="b-val" id="regPassedCount" style="color: #10b981;">{{ reg_fixed_count or 0 }}</span><span class="b-lbl">Verified Fixed</span></div>
+                </div>
+            </div>
+
+            <div class="filter-tabs" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                <button class="cockpit-filter-pill active" id="pillRegAll" onclick="setRegressionFilter('all')">
+                    <span>📋</span> All <span class="pill-count" id="regPillCountAll">{{ total_regression }}</span>
+                </button>
+                <button class="cockpit-filter-pill pill-draft" id="pillRegPending" onclick="setRegressionFilter('pending')">
+                    <span>⚠️</span> Pending Fix <span class="pill-count" id="regPillCountPending">{{ reg_pending_count or 22 }}</span>
+                </button>
+                <button class="cockpit-filter-pill pill-fixed" id="pillRegFixed" onclick="setRegressionFilter('fixed')">
+                    <span>✅</span> Verified Fixed <span class="pill-count" id="regPillCountFixed">{{ reg_fixed_count or 0 }}</span>
+                </button>
+            </div>
+
+            <div style="flex: 1 1 240px; max-width: 300px; position: relative;">
+                <input type="text" id="regressionSearchInput" placeholder="Filter regression cases, ID, module..." oninput="onRegressionSearch()" style="background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; padding: 7px 12px; font-size: 12px; color: #f8fafc; outline: none; width: 100%;">
+            </div>
+
+            <div class="strip-actions">
+                <button class="btn-run-master" id="btnRunRegressionAll" onclick="runAllRegressionTests()" style="background: linear-gradient(135deg, #0284c7, #0369a1);">
+                    <span>⚡</span> Run Automated Re-verification
+                </button>
+                <button class="btn-secondary" onclick="loadRegressionTests()">
+                    <span>🔄</span> Refresh
+                </button>
+            </div>
+        </section>
+
+        <div class="cockpit-grid">
+            <!-- Left: Regression Test Case Details Card -->
+            <section class="grid-card" style="padding: 20px;">
+                <div id="regressionCardsContainer">
+                    <div class="loading-shimmer">Loading regression test cases...</div>
+                </div>
+            </section>
+
+            <!-- Right: Real-time Re-verification Terminal -->
+            <section class="grid-card terminal-card">
+                <div class="terminal-bar">
+                    <div class="term-dots"><span></span><span></span><span></span></div>
+                    <div class="term-title">Re-verification Execution Terminal (ADB Device)</div>
+                    <div class="term-actions">
+                        <button class="term-btn" onclick="clearRegressionLogs()">Clear</button>
+                    </div>
+                </div>
+                <div class="terminal-body" id="regressionTerminalBody">
+                    <div class="term-line dim">🔁 Regression Re-verification Suite initialized. Click 'Run Automated Re-verification' to execute live verification on connected device.</div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <main class="tab-content" id="tabContent-reports">
+        <!-- Reports Hub Embedded Container -->
+        <style>
+            .rh-container {
+                padding: 10px 0 40px;
+                display: flex;
+                flex-direction: column;
+                gap: 20px;
+            }
+            .rh-hero {
+                background: linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95));
+                border: 1px solid rgba(56, 189, 248, 0.25);
+                border-radius: 12px;
+                padding: 22px 28px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 16px;
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+            }
+            .rh-hero h2 {
+                margin: 0 0 6px 0;
+                font-size: 22px;
+                font-weight: 800;
+                color: #38bdf8;
+                letter-spacing: -0.3px;
+                border: none;
+                padding: 0;
+            }
+            .rh-hero p {
+                margin: 0;
+                color: #94a3b8;
+                font-size: 13px;
+            }
+            .rh-kpi-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+                gap: 12px;
+            }
+            .rh-kpi-card {
+                background: #0f172a;
+                border: 1px solid #334155;
+                border-radius: 8px;
+                padding: 14px 16px;
+                text-align: center;
+            }
+            .rh-kpi-val {
+                font-size: 26px;
+                font-weight: 800;
+                line-height: 1.1;
+                margin-bottom: 4px;
+            }
+            .rh-kpi-lbl {
+                font-size: 11px;
+                text-transform: uppercase;
+                font-weight: 600;
+                letter-spacing: 0.5px;
+                color: #94a3b8;
+            }
+            .rh-toolbar {
+                background: #1e293b;
+                border: 1px solid #334155;
+                border-radius: 10px;
+                padding: 16px 20px;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+            }
+            .rh-toolbar-row {
+                display: flex;
+                gap: 12px;
+                align-items: center;
+                flex-wrap: wrap;
+            }
+            .rh-search {
+                flex: 1 1 280px;
+                background: #0f172a;
+                border: 1px solid #334155;
+                border-radius: 8px;
+                padding: 8px 14px;
+                color: #fff;
+                font-size: 13px;
+                outline: none;
+            }
+            .rh-search:focus { border-color: #38bdf8; }
+            .rh-select {
+                background: #0f172a;
+                border: 1px solid #334155;
+                border-radius: 8px;
+                padding: 8px 12px;
+                color: #fff;
+                font-size: 12.5px;
+                outline: none;
+                cursor: pointer;
+            }
+            .rh-pill-group {
+                display: flex;
+                gap: 8px;
+                flex-wrap: wrap;
+                align-items: center;
+            }
+            .rh-pill-label {
+                font-size: 11px;
+                font-weight: 700;
+                color: #94a3b8;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+                margin-right: 4px;
+            }
+            .rh-pill {
+                background: #0f172a;
+                color: #cbd5e1;
+                border: 1px solid #334155;
+                border-radius: 6px;
+                padding: 5px 12px;
+                font-size: 12px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.2s;
+            }
+            .rh-pill:hover { border-color: #38bdf8; color: #fff; }
+            .rh-pill.active {
+                background: #0284c7;
+                color: #fff;
+                border-color: #38bdf8;
+                box-shadow: 0 0 10px rgba(2, 132, 199, 0.4);
+            }
+            .rh-cards-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+                gap: 20px;
+            }
+            .rh-card {
+                background: #1e293b;
+                border: 1px solid #334155;
+                border-radius: 12px;
+                padding: 20px 22px;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+                transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+            }
+            .rh-card:hover {
+                border-color: #38bdf8;
+                transform: translateY(-2px);
+                box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+                background: #24344d;
+            }
+            .rh-card-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-start;
+                gap: 10px;
+                margin-bottom: 12px;
+            }
+            .rh-card-badges {
+                display: flex;
+                gap: 6px;
+                flex-wrap: wrap;
+            }
+            .rh-badge {
+                font-size: 11px;
+                font-weight: 700;
+                padding: 3px 8px;
+                border-radius: 4px;
+                text-transform: uppercase;
+                letter-spacing: 0.3px;
+            }
+            .rh-badge-app {
+                background: rgba(56, 189, 248, 0.15);
+                color: #38bdf8;
+                border: 1px solid rgba(56, 189, 248, 0.3);
+            }
+            .rh-badge-env {
+                background: rgba(148, 163, 184, 0.15);
+                color: #cbd5e1;
+                border: 1px solid rgba(148, 163, 184, 0.3);
+            }
+            .rh-badge-pass {
+                background: rgba(16, 185, 129, 0.15);
+                color: #34d399;
+                border: 1px solid #059669;
+            }
+            .rh-badge-fail {
+                background: rgba(239, 68, 68, 0.15);
+                color: #f87171;
+                border: 1px solid #dc2626;
+            }
+            .rh-card-title {
+                font-size: 16px;
+                font-weight: 700;
+                color: #fff;
+                margin: 0 0 6px 0;
+                line-height: 1.3;
+            }
+            .rh-card-desc {
+                font-size: 12.5px;
+                color: #94a3b8;
+                margin-bottom: 14px;
+                line-height: 1.45;
+            }
+            .rh-meta-box {
+                background: #0f172a;
+                border: 1px solid #223049;
+                border-radius: 8px;
+                padding: 10px 14px;
+                margin-bottom: 14px;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+                font-size: 11.5px;
+            }
+            .rh-meta-item {
+                display: flex;
+                flex-direction: column;
+            }
+            .rh-meta-k {
+                color: #94a3b8;
+                font-weight: 500;
+                font-size: 10.5px;
+                text-transform: uppercase;
+            }
+            .rh-meta-v {
+                color: #f1f5f9;
+                font-weight: 600;
+            }
+            .rh-kpi-subrow {
+                display: grid;
+                grid-template-columns: repeat(5, 1fr);
+                gap: 6px;
+                text-align: center;
+                margin-bottom: 10px;
+            }
+            .rh-kpi-subcard {
+                background: #0f172a;
+                border: 1px solid #283548;
+                border-radius: 6px;
+                padding: 6px 4px;
+            }
+            .rh-kpi-subcard-val {
+                font-size: 16px;
+                font-weight: 800;
+                line-height: 1.1;
+            }
+            .rh-kpi-subcard-lbl {
+                font-size: 9.5px;
+                font-weight: 600;
+                color: #94a3b8;
+                text-transform: uppercase;
+            }
+            .rh-prog-bar {
+                background: #334155;
+                height: 6px;
+                border-radius: 999px;
+                width: 100%;
+                display: flex;
+                overflow: hidden;
+                margin-bottom: 16px;
+            }
+            .rh-prog-p { background: #10b981; }
+            .rh-prog-f { background: #ef4444; }
+            .rh-prog-s { background: #f59e0b; }
+            .rh-card-actions {
+                display: flex;
+                gap: 8px;
+                flex-wrap: wrap;
+                padding-top: 14px;
+                border-top: 1px solid #334155;
+            }
+            .rh-btn {
+                flex: 1 1 auto;
+                text-align: center;
+                padding: 7px 12px;
+                border-radius: 6px;
+                font-size: 12px;
+                font-weight: 600;
+                text-decoration: none;
+                cursor: pointer;
+                border: 1px solid transparent;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                transition: all 0.2s;
+            }
+            .rh-btn-primary {
+                background: #0284c7;
+                color: #fff;
+                border-color: #38bdf8;
+            }
+            .rh-btn-primary:hover { background: #0369a1; }
+            .rh-btn-outline {
+                background: #0f172a;
+                color: #cbd5e1;
+                border-color: #334155;
+            }
+            .rh-btn-outline:hover {
+                background: #1e293b;
+                color: #fff;
+                border-color: #64748b;
+            }
+            .rh-toast {
+                position: fixed;
+                bottom: 24px;
+                right: 24px;
+                background: #10b981;
+                color: #0f172a;
+                padding: 12px 20px;
+                border-radius: 8px;
+                font-weight: 700;
+                font-size: 13px;
+                box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+                display: none;
+                z-index: 1000;
+            }
+        
+        /* Interactive Clickable KPIs */
+        .rep-kpi-clickable, .rh-kpi-clickable {
+            cursor: pointer !important;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+            user-select: none;
+            position: relative;
+        }
+        .rep-kpi-clickable:hover, .rh-kpi-clickable:hover {
+            transform: translateY(-2px) !important;
+            border-color: #38bdf8 !important;
+            background: #1e293b !important;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5) !important;
+        }
+        .rep-kpi-clickable:active, .rh-kpi-clickable:active {
+            transform: scale(0.97) !important;
+        }
+        .rep-kpi-clickable::after, .rh-kpi-clickable::after {
+            content: "🔍 View";
+            position: absolute;
+            bottom: 2px;
+            right: 4px;
+            font-size: 8.5px;
+            color: #38bdf8;
+            opacity: 0;
+            transition: opacity 0.15s ease;
+            font-weight: 700;
+        }
+        .rep-kpi-clickable:hover::after, .rh-kpi-clickable:hover::after {
+            opacity: 1;
+        }
+
+        /* Test Cases Slide-over Modal Drawer */
+        .drawer-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(11, 17, 32, 0.88);
+            backdrop-filter: blur(8px);
+            z-index: 99999;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            box-sizing: border-box;
+        }
+        .drawer-box {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 1280px;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+            overflow: hidden;
+            animation: drawerFadeIn 0.2s ease-out;
+        }
+        @keyframes drawerFadeIn {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .drawer-header {
+            padding: 16px 24px;
+            background: #0f172a;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .drawer-title-area h3 {
+            margin: 0 0 4px 0;
+            font-size: 18px;
+            font-weight: 800;
+            color: #38bdf8;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .drawer-title-area p {
+            margin: 0;
+            color: #94a3b8;
+            font-size: 12.5px;
+        }
+        .drawer-filter-strip {
+            background: #141f32;
+            padding: 12px 24px;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .drawer-pills {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .drawer-pill {
+            background: #0f172a;
+            color: #cbd5e1;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            padding: 5px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .drawer-pill:hover {
+            border-color: #38bdf8;
+            color: #fff;
+        }
+        .drawer-pill.active {
+            background: #0284c7;
+            color: #fff;
+            border-color: #38bdf8;
+            box-shadow: 0 0 10px rgba(2, 132, 199, 0.4);
+        }
+        .drawer-pill-pass.active { background: #059669; border-color: #10b981; }
+        .drawer-pill-fail.active { background: #dc2626; border-color: #ef4444; }
+        .drawer-pill-block.active { background: #d97706; border-color: #f59e0b; }
+
+        .drawer-search-input {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            padding: 7px 12px;
+            color: #fff;
+            font-size: 12.5px;
+            outline: none;
+            min-width: 280px;
+        }
+        .drawer-search-input:focus { border-color: #38bdf8; }
+
+        .drawer-body {
+            padding: 0 24px 20px;
+            overflow-y: auto;
+            flex: 1 1 auto;
+        }
+        .drawer-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            margin-top: 14px;
+        }
+        .drawer-table th {
+            position: sticky;
+            top: 0;
+            background: #0f172a;
+            color: #94a3b8;
+            text-align: left;
+            padding: 10px 12px;
+            font-weight: 600;
+            border-bottom: 2px solid #334155;
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+            z-index: 10;
+        }
+        .drawer-table td {
+            padding: 11px 12px;
+            border-bottom: 1px solid #334155;
+            vertical-align: top;
+        }
+        .drawer-table tr:hover {
+            background: rgba(51, 65, 85, 0.35);
+        }
+
+        .drawer-close-btn {
+            background: #334155;
+            color: #fff;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .drawer-close-btn:hover {
+            background: #ef4444;
+        }
+
+
+
+/* ==========================================================================
+   Awesome Design Skills: Clean, Modern, High-Contrast Dashboard Styles
+   ========================================================================== */
+.dash-hero-banner {
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.75) 100%);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    border-radius: 14px;
+    padding: 24px 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-bottom: 22px;
+    box-shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.4);
+}
+.dash-hero-left {
+    max-width: 680px;
+}
+.dash-hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #38bdf8;
+    background: rgba(14, 165, 233, 0.12);
+    border: 1px solid rgba(14, 165, 233, 0.3);
+    padding: 4px 10px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+}
+.dash-hero-title {
+    margin: 0 0 8px 0;
+    font-size: 24px;
+    font-weight: 800;
+    color: #f8fafc;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+}
+.dash-hero-desc {
+    margin: 0;
+    color: #94a3b8;
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+.dash-hero-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.btn-hero-primary {
+    background: linear-gradient(135deg, #0284c7, #38bdf8);
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+    transition: all 0.2s ease;
+}
+.btn-hero-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(14, 165, 233, 0.5);
+}
+.btn-hero-secondary {
+    background: rgba(15, 23, 42, 0.85);
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+}
+.btn-hero-secondary:hover {
+    background: rgba(30, 41, 59, 0.95);
+    border-color: rgba(56, 189, 248, 0.4);
+    transform: translateY(-2px);
+}
+.dash-kpi-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+.dash-section {
+    margin-top: 24px;
+}
+.dash-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 14px;
+}
+.dash-section-title {
+    margin: 0 0 4px 0;
+    font-size: 17px;
+    font-weight: 800;
+    color: #f8fafc;
+    letter-spacing: -0.01em;
+}
+.dash-section-sub {
+    margin: 0;
+    font-size: 12.5px;
+    color: #94a3b8;
+}
+.dash-action-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+}
+.dash-action-card {
+    background: #0f172a;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 20px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+    overflow: hidden;
+}
+.dash-action-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #38bdf8, transparent);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+.dash-action-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(56, 189, 248, 0.4);
+    box-shadow: 0 10px 24px -4px rgba(0, 0, 0, 0.5);
+}
+.dash-action-card:hover::before {
+    opacity: 1;
+}
+.dash-action-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+.dash-action-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+}
+.dash-action-title {
+    margin: 0 0 8px 0;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #f8fafc;
+    line-height: 1.3;
+}
+.dash-action-desc {
+    margin: 0 0 16px 0;
+    font-size: 12.5px;
+    color: #94a3b8;
+    line-height: 1.45;
+}
+.dash-action-footer {
+    display: flex;
+    align-items: center;
+}
+.dash-action-link {
+    font-size: 12px;
+    font-weight: 700;
+    color: #38bdf8;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.dash-dual-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+    gap: 18px;
+    margin-top: 22px;
+}
+.dash-env-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.dash-env-item {
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 8px;
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+.dash-env-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f8fafc;
+    margin-bottom: 2px;
+}
+.dash-env-url {
+    font-size: 11px;
+    color: #64748b;
+    font-family: var(--font-mono);
+}
+.dash-status-tag {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+.dash-status-tag.active {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+}
+.dash-status-tag.ready {
+    background: rgba(14, 165, 233, 0.15);
+    color: #38bdf8;
+    border: 1px solid rgba(14, 165, 233, 0.3);
+}
+.dash-status-tag.secure {
+    background: rgba(168, 85, 247, 0.15);
+    color: #c084fc;
+    border: 1px solid rgba(168, 85, 247, 0.3);
+}
+.dash-telemetry-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+</style>
+
+        <div class="rh-container">
+            <div class="rh-hero">
+                <div>
+                    <h2>📊 Executive Reports &amp; Audit Trail Hub</h2>
+                    <p>Comprehensive historical audit archive of automated test executions across Mobile (Appium), Web CMS, and Virtual Clusters.</p>
+                </div>
+                <div style="text-align: right;">
+                    <a href="/reports" target="_blank" class="rh-btn rh-btn-primary" style="padding: 8px 16px;">
+                        <span>🌐</span> Open Dedicated Full-Screen Reports Hub ↗
+                    </a>
+                </div>
+            </div>
+
+            <!-- Aggregate KPIs -->
+            <div class="rh-kpi-grid">
+                <div class="rh-kpi-card">
+                    <div class="rh-kpi-val" style="color: #38bdf8;" id="cockpitAggReports">{{ total_reports }}</div>
+                    <div class="rh-kpi-lbl">Total Reports</div>
+                </div>
+                <div class="rh-kpi-card rh-kpi-clickable" onclick="openTopAggregateDrawer('ALL')" title="Click to view all test scenarios">
+                    <div class="rh-kpi-val" style="color: #cbd5e1;" id="cockpitAggTests">353</div>
+                    <div class="rh-kpi-lbl">Total Tests Tracked</div>
+                </div>
+                <div class="rh-kpi-card rh-kpi-clickable" onclick="openTopAggregateDrawer('PASSED')" title="Click to view passed test scenarios">
+                    <div class="rh-kpi-val" style="color: #34d399;" id="cockpitAggPassed">307</div>
+                    <div class="rh-kpi-lbl">Passed</div>
+                </div>
+                <div class="rh-kpi-card rh-kpi-clickable" onclick="openTopAggregateDrawer('FAILED')" title="Click to view failed test scenarios">
+                    <div class="rh-kpi-val" style="color: #f87171;" id="cockpitAggFailed">39</div>
+                    <div class="rh-kpi-lbl">Failed</div>
+                </div>
+                <div class="rh-kpi-card rh-kpi-clickable" onclick="openTopAggregateDrawer('BLOCKED')" title="Click to view skipped test scenarios">
+                    <div class="rh-kpi-val" style="color: #fbbf24;" id="cockpitAggSkipped">7</div>
+                    <div class="rh-kpi-lbl">Skipped / Blocked</div>
+                </div>
+                <div class="rh-kpi-card">
+                    <div class="rh-kpi-val" style="color: #a78bfa;" id="cockpitAggRate">87.0%</div>
+                    <div class="rh-kpi-lbl">Pass Rate</div>
+                </div>
+            </div>
+
+            <!-- Filter Toolbar -->
+            <div class="rh-toolbar">
+                <div class="rh-toolbar-row">
+                    <input type="text" id="cockpitReportSearch" class="rh-search" placeholder="🔍 Search reports by title, platform, app, test count, or keyword..." oninput="onCockpitReportFilter()">
+                    <select id="cockpitReportSort" class="rh-select" onchange="onCockpitReportFilter()">
+                        <option value="date-desc">Sort by: Executed Date (Newest)</option>
+                        <option value="date-asc">Sort by: Executed Date (Oldest)</option>
+                        <option value="rate-desc">Sort by: Pass Rate (High to Low)</option>
+                        <option value="tests-desc">Sort by: Total Tests (High to Low)</option>
+                    </select>
+                    <select id="cockpitReportDate" class="rh-select" onchange="onCockpitReportFilter()">
+                        <option value="all">Execution Date: All Dates</option>
+                        <option value="2026-11-25">25 Nov 2026 (Today)</option>
+                        <option value="2026-11-24">24 Nov 2026</option>
+                        <option value="2026-11-22">22 Nov 2026</option>
+                        <option value="2026-11-20">20 Nov 2026</option>
+                    </select>
+                </div>
+
+                <div class="rh-pill-group">
+                    <span class="rh-pill-label">Platform / App:</span>
+                    <button class="rh-pill active" data-filter="platform" data-val="all" onclick="setCockpitFilter('platform', 'all', this)">All Platforms</button>
+                    <button class="rh-pill" data-filter="platform" data-val="Charge_IN Android" onclick="setCockpitFilter('platform', 'Charge_IN Android', this)">📱 Charge_IN Android (Today's Run)</button>
+                    <button class="rh-pill" data-filter="platform" data-val="VIDA CPO" onclick="setCockpitFilter('platform', 'VIDA CPO', this)">⚡ VIDA CPO &amp; Fleet</button>
+                    <button class="rh-pill" data-filter="platform" data-val="ElectreeFi CMS Web" onclick="setCockpitFilter('platform', 'ElectreeFi CMS Web', this)">🌐 ElectreeFi Web CMS</button>
+                    </div>
+
+                <div class="rh-pill-group">
+                    <span class="rh-pill-label">Outcome:</span>
+                    <button class="rh-pill active" data-filter="status" data-val="all" onclick="setCockpitFilter('status', 'all', this)">All Outcomes</button>
+                    <button class="rh-pill" data-filter="status" data-val="100% PASSED" onclick="setCockpitFilter('status', '100% PASSED', this)">✅ 100% Passed</button>
+                    <button class="rh-pill" data-filter="status" data-val="has_failures" onclick="setCockpitFilter('status', 'has_failures', this)">⚠️ Has Failures</button>
+                    <button class="rh-pill" data-filter="status" data-val="has_skipped" onclick="setCockpitFilter('status', 'has_skipped', this)">⛔ Has Skipped / Blocked</button>
+                </div>
+            </div>
+
+            <!-- Cards Grid -->
+            <div class="rh-cards-grid" id="cockpitReportsGrid">
+                {% for r in reports_list %}
+                <div class="rh-card"
+                     data-id="{{ r.id }}"
+                     data-app="{{ r.app }}"
+                     data-date="{{ r.execution_date }}"
+                     data-status="{{ r.status }}"
+                     data-total="{{ r.total }}"
+                     data-passed="{{ r.passed }}"
+                     data-failed="{{ r.failed }}"
+                     data-skipped="{{ r.skipped }}"
+                     data-rate="{{ r.pass_rate }}"
+                     data-title="{{ r.title | lower }}">
+                    <div>
+                        <div class="rh-card-header">
+                            <div class="rh-card-badges">
+                                <span class="rh-badge rh-badge-app">{{ r.app }}</span>
+                                <span class="rh-badge rh-badge-env">{{ r.environment }}</span>
+                            </div>
+                            <span class="rh-badge {{ 'rh-badge-pass' if r.failed == 0 else 'rh-badge-fail' }}">{{ r.status }}</span>
+                        </div>
+
+                        <div class="rh-card-title">{{ r.title }}</div>
+                        <div class="rh-card-desc">{{ r.description }}</div>
+
+                        <div class="rh-meta-box">
+                            <div class="rh-meta-item">
+                                <span class="rh-meta-k">📅 Test Case Executed On:</span>
+                                <span class="rh-meta-v" style="color: #38bdf8;">{{ r.executed_on }}</span>
+                            </div>
+                            <div class="rh-meta-item">
+                                <span class="rh-meta-k">📱 Target Device / Env:</span>
+                                <span class="rh-meta-v">{{ r.device }}</span>
+                            </div>
+                            <div class="rh-meta-item">
+                                <span class="rh-meta-k">⏱️ Execution Duration:</span>
+                                <span class="rh-meta-v">{{ r.duration }}</span>
+                            </div>
+                            <div class="rh-meta-item">
+                                <span class="rh-meta-k">👤 Auth Account:</span>
+                                <span class="rh-meta-v">{{ r.auth_user }}</span>
+                            </div>
+                        </div>
+
+                        <div class="rh-kpi-subrow">
+                            <div class="rh-kpi-subcard rh-kpi-clickable" onclick="openTestCasesDrawer('{{ r.id }}', 'ALL')" title="Click to view all {{ r.total }} test cases">
+                                <div class="rh-kpi-subcard-val" style="color: #38bdf8;">{{ r.total }}</div>
+                                <div class="rh-kpi-subcard-lbl">Total</div>
+                            </div>
+                            <div class="rh-kpi-subcard rh-kpi-clickable" onclick="openTestCasesDrawer('{{ r.id }}', 'PASSED')" title="Click to view {{ r.passed }} passed test cases">
+                                <div class="rh-kpi-subcard-val" style="color: #34d399;">{{ r.passed }}</div>
+                                <div class="rh-kpi-subcard-lbl">Passed</div>
+                            </div>
+                            <div class="rh-kpi-subcard rh-kpi-clickable" onclick="openTestCasesDrawer('{{ r.id }}', 'FAILED')" title="Click to view {{ r.failed }} failed test cases">
+                                <div class="rh-kpi-subcard-val" style="color: #f87171;">{{ r.failed }}</div>
+                                <div class="rh-kpi-subcard-lbl">Failed</div>
+                            </div>
+                            <div class="rh-kpi-subcard rh-kpi-clickable" onclick="openTestCasesDrawer('{{ r.id }}', 'BLOCKED')" title="Click to view {{ r.skipped }} skipped test cases">
+                                <div class="rh-kpi-subcard-val" style="color: #fbbf24;">{{ r.skipped }}</div>
+                                <div class="rh-kpi-subcard-lbl">Skipped</div>
+                            </div>
+                            <div class="rh-kpi-subcard rh-kpi-clickable" onclick="openTestCasesDrawer('{{ r.id }}', 'ALL')" title="Pass Rate: {{ r.pass_rate }}%">
+                                <div class="rh-kpi-subcard-val" style="color: #a78bfa;">{{ r.pass_rate }}%</div>
+                                <div class="rh-kpi-subcard-lbl">Rate</div>
+                            </div>
+                        </div>
+
+                        <div class="rh-prog-bar">
+                            <div class="rh-prog-p" style="width: {{ (r.passed / r.total) * 100 }}%;"></div>
+                            <div class="rh-prog-f" style="width: {{ (r.failed / r.total) * 100 }}%;"></div>
+                            <div class="rh-prog-s" style="width: {{ (r.skipped / r.total) * 100 }}%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="rh-card-actions">
+                        <button type="button" class="rh-btn rh-btn-primary" onclick="openTestCasesDrawer('{{ r.id }}', 'ALL')" title="Open interactive test cases breakdown modal">
+                            <span>📋</span> View Test Cases
+                        </button>
+                        <a href="{{ r.report_url }}" target="_blank" class="rh-btn rh-btn-outline" title="Open complete interactive report in browser">
+                            <span>↗</span> Standalone
+                        </a>
+                        <a href="{{ r.download_url }}" download class="rh-btn rh-btn-outline" title="Download standalone HTML report file for email attachment">
+                            <span>📥</span> Export HTML
+                        </a>
+                        <button type="button" class="rh-btn rh-btn-outline" onclick="copyCockpitEmailSummary('{{ r.id }}')" title="Copy executive summary table to clipboard ready for Outlook/Gmail">
+                            <span>📋</span> Copy Summary
+                        </button>
+                        <a href="mailto:?subject={{ r.title | urlencode }} - Execution Summary&body=Executive Test Execution Summary for {{ r.title | urlencode }}%0D%0ATest Case Executed On: {{ r.executed_on | urlencode }}%0D%0ATotal: {{ r.total }} | Passed: {{ r.passed }} | Failed: {{ r.failed }} | Skipped: {{ r.skipped }} | Pass Rate: {{ r.pass_rate }}%25%0D%0A%0D%0AOpen Live Report: http://127.0.0.1:5050{{ r.report_url }}" class="rh-btn rh-btn-outline" title="Open email client with pre-filled summary">
+                            <span>✉️</span> Email
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div id="cockpitToastEl" class="rh-toast">✔ Email summary copied to clipboard! Ready to paste into Outlook or Gmail.</div>
+
+        <script>
+            let cockpitReportFilters = {
+                platform: 'all',
+                status: 'all'
+            };
+
+            const COCKPIT_REPORTS_DATA = {{ reports_list | tojson }};
+
+            function setCockpitFilter(type, val, btn) {
+                cockpitReportFilters[type] = val;
+                btn.parentElement.querySelectorAll('.rh-pill').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                onCockpitReportFilter();
+            }
+
+            function onCockpitReportFilter() {
+                const query = document.getElementById('cockpitReportSearch').value.toLowerCase().trim();
+                const dateVal = document.getElementById('cockpitReportDate').value;
+                const sortVal = document.getElementById('cockpitReportSort').value;
+                const cards = Array.from(document.querySelectorAll('#cockpitReportsGrid .rh-card'));
+
+                let visibleCount = 0;
+                let visibleTests = 0;
+                let visiblePassed = 0;
+                let visibleFailed = 0;
+                let visibleSkipped = 0;
+
+                cards.forEach(card => {
+                    const app = card.getAttribute('data-app');
+                    const date = card.getAttribute('data-date');
+                    const status = card.getAttribute('data-status');
+                    const title = card.getAttribute('data-title');
+                    const total = parseInt(card.getAttribute('data-total') || '0');
+                    const passed = parseInt(card.getAttribute('data-passed') || '0');
+                    const failed = parseInt(card.getAttribute('data-failed') || '0');
+                    const skipped = parseInt(card.getAttribute('data-skipped') || '0');
+
+                    let matchPlatform = (cockpitReportFilters.platform === 'all') || (app.includes(cockpitReportFilters.platform));
+                    let matchDate = (dateVal === 'all') || (date === dateVal);
+                    let matchStatus = true;
+                    if (cockpitReportFilters.status === '100% PASSED') {
+                        matchStatus = (failed === 0);
+                    } else if (cockpitReportFilters.status === 'has_failures') {
+                        matchStatus = (failed > 0);
+                    } else if (cockpitReportFilters.status === 'has_skipped') {
+                        matchStatus = (skipped > 0);
+                    }
+
+                    let matchSearch = !query || title.includes(query) || app.toLowerCase().includes(query) || card.innerText.toLowerCase().includes(query);
+
+                    if (matchPlatform && matchDate && matchStatus && matchSearch) {
+                        card.style.display = 'flex';
+                        visibleCount++;
+                        visibleTests += total;
+                        visiblePassed += passed;
+                        visibleFailed += failed;
+                        visibleSkipped += skipped;
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+
+                document.getElementById('cockpitAggReports').innerText = visibleCount;
+                document.getElementById('cockpitAggTests').innerText = visibleTests;
+                document.getElementById('cockpitAggPassed').innerText = visiblePassed;
+                document.getElementById('cockpitAggFailed').innerText = visibleFailed;
+                document.getElementById('cockpitAggSkipped').innerText = visibleSkipped;
+                const overallRate = visibleTests > 0 ? ((visiblePassed / visibleTests) * 100).toFixed(1) + '%' : '0.0%';
+                document.getElementById('cockpitAggRate').innerText = overallRate;
+
+                const grid = document.getElementById('cockpitReportsGrid');
+                cards.sort((a, b) => {
+                    if (sortVal === 'date-desc') return (b.getAttribute('data-date') || '').localeCompare(a.getAttribute('data-date') || '');
+                    if (sortVal === 'date-asc') return (a.getAttribute('data-date') || '').localeCompare(b.getAttribute('data-date') || '');
+                    if (sortVal === 'rate-desc') return parseFloat(b.getAttribute('data-rate')) - parseFloat(a.getAttribute('data-rate'));
+                    if (sortVal === 'tests-desc') return parseInt(b.getAttribute('data-total')) - parseInt(a.getAttribute('data-total'));
+                    return 0;
+                });
+                cards.forEach(c => grid.appendChild(c));
+            }
+
+            function copyCockpitEmailSummary(reportId) {
+                const rep = COCKPIT_REPORTS_DATA.find(r => r.id === reportId);
+                if (!rep) return;
+
+                const summaryText = `EXECUTIVE TEST EXECUTION REPORT\n` +
+                    `==================================================\n` +
+                    `Target: ${rep.title}\n` +
+                    `Application: ${rep.app} (${rep.build_version || ''})\n` +
+                    `Environment: ${rep.environment}\n` +
+                    `Test Case Executed on: ${rep.executed_on}\n` +
+                    `Device / Environment: ${rep.device}\n` +
+                    `Duration: ${rep.duration}\n` +
+                    `Authenticated Account: ${rep.auth_user}\n` +
+                    `--------------------------------------------------\n` +
+                    `Total Test Cases:    ${rep.total}\n` +
+                    `Passed:              ${rep.passed} (${rep.pass_rate}%)\n` +
+                    `Failed:              ${rep.failed}\n` +
+                    `Skipped / Blocked:   ${rep.skipped}\n` +
+                    `Overall Status:      ${rep.status}\n` +
+                    `==================================================\n` +
+                    `Live Report Link: http://127.0.0.1:5050${rep.report_url}\n`;
+
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(summaryText).then(() => {
+                        showCockpitToast();
+                    }).catch(() => {
+                        fallbackCockpitCopy(summaryText);
+                    });
+                } else {
+                    fallbackCockpitCopy(summaryText);
+                }
+            }
+
+            function fallbackCockpitCopy(text) {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showCockpitToast();
+            }
+
+            function showCockpitToast() {
+                const t = document.getElementById('cockpitToastEl');
+                if (t) {
+                    t.style.display = 'block';
+                    setTimeout(() => { t.style.display = 'none'; }, 3500);
+                }
+            }
+        </script>
+    </main>
+
+    
+
+<!-- Modal for Dry Run & SharePoint Logging Confirmation -->
+<div class="modal-overlay" id="spModalOverlay" style="display: none;">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 class="modal-title">SharePoint Dry-Run Validation</h3>
+            <button class="modal-close" onclick="closeSpModal()">✕</button>
+        </div>
+        <div class="modal-body" id="spModalBody">
+            <div class="spinner"></div> Validating bug schema with SharePoint...
+        </div>
+        <div class="modal-footer" id="spModalFooter">
+            <button class="btn-secondary" onclick="closeSpModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for Evidence Screenshot Lightbox -->
+<div class="modal-overlay" id="evidenceModalOverlay" style="display: none;" onclick="closeEvidenceModal(event)">
+    <div class="modal-card evidence-modal-card" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <h3 class="modal-title" id="evidenceModalTitle">Step Verification Evidence</h3>
+            <button class="modal-close" onclick="closeEvidenceModal()">✕</button>
+        </div>
+        <div class="modal-body evidence-modal-body">
+            <img id="evidenceModalImg" src="" alt="Verification Evidence Screenshot" style="max-width: 100%; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); display: block; margin: 0 auto;">
+            <div class="evidence-caption" id="evidenceModalCaption" style="margin-top: 12px; color: var(--text-muted); font-size: 12px; font-family: var(--font-mono); text-align: center;"></div>
+        </div>
+        <div class="modal-footer">
+            <a id="evidenceModalOpenLink" href="#" target="_blank" class="btn-secondary" style="margin-right: auto; text-decoration: none;">↗ Open Original Image</a>
+            <button class="btn-secondary" onclick="closeEvidenceModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for Device Offline Alert & Troubleshooting -->
+<div class="modal-overlay" id="modalDeviceOffline" style="display: none;" onclick="closeDeviceOfflineModal(event)">
+    <div class="modal-card device-offline-modal" onclick="event.stopPropagation()" style="max-width: 580px; border-color: rgba(244, 63, 94, 0.45); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8), 0 0 24px rgba(244, 63, 94, 0.25);">
+        <div class="modal-header" style="background: rgba(244, 63, 94, 0.12); border-bottom: 1px solid rgba(244, 63, 94, 0.3);">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 26px;">📱⚠️</span>
+                <div>
+                    <h3 class="modal-title" style="color: #fca5a5; font-size: 17px; margin: 0; font-weight: 800;">Android / iOS Device Not Connected</h3>
+                    <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Mobile test execution requires a connected physical Android or iOS device</div>
+                </div>
+            </div>
+            <button class="modal-close" onclick="closeDeviceOfflineModal()">✕</button>
+        </div>
+        <div class="modal-body" style="padding: 20px;">
+            <div style="background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 14px 16px; margin-bottom: 16px;">
+                <div style="font-weight: 700; color: #f8fafc; font-size: 13.5px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
+                    <span>🔧</span> Troubleshooting Checklist:
+                </div>
+                <ul style="margin: 0; padding-left: 20px; font-size: 12.5px; color: #cbd5e1; line-height: 1.7;">
+                    <li><strong style="color: #38bdf8;">USB Debugging:</strong> Verify <em>Settings &gt; Developer Options &gt; USB Debugging</em> is switched <strong>ON</strong> on your Android phone.</li>
+                    <li><strong style="color: #38bdf8;">USB Mode:</strong> Ensure cable is securely plugged into this PC and phone USB mode is set to <em>File Transfer (MTP)</em>, not 'Charge Only'.</li>
+                    <li><strong style="color: #38bdf8;">Authorize Host:</strong> Unlock phone screen and tap <em>"Always allow from this computer"</em> if prompted.</li>
+                    <li><strong style="color: #fb7185;">iOS Automation:</strong> Physical iPhone requires macOS host with Xcode &amp; signed WebDriverAgent runner.</li>
+                </ul>
+            </div>
+            <div id="deviceScanFeedback" style="display: none; padding: 10px 14px; border-radius: 8px; font-size: 12.5px; font-family: var(--font-mono); margin-bottom: 12px;"></div>
+        </div>
+        <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; background: rgba(10, 15, 29, 0.6); border-top: 1px solid var(--border-color);">
+            <button class="btn-run-master" id="btnRescanDevices" onclick="rescanAttachedDevices()" style="background: linear-gradient(135deg, #0284c7, #0369a1); font-size: 13px; padding: 8px 18px;">
+                <span>🔄</span> Re-scan Attached Devices
+            </button>
+            <button class="btn-secondary" onclick="closeDeviceOfflineModal()" style="font-size: 13px; padding: 8px 18px;">
+                Close
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for Test Environment & Credentials Configuration -->
+<div class="modal-overlay" id="envConfigModalOverlay" style="display: none;" onclick="closeEnvConfigModal(event)">
+    <div class="modal-card env-config-modal-card" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <div style="display: flex; align-items: center; gap: 14px;">
+                <span style="font-size: 30px;">⚙️</span>
+                <div>
+                    <h3 class="env-cfg-title">
+                        Test Environment &amp; Credentials Configuration
+                    </h3>
+                    <div class="env-cfg-subtitle">
+                        Configure runtime URLs, user credentials, 2FA, and mobile test data dynamically without hardcoding
+                    </div>
+                </div>
+            </div>
+            <button class="modal-close" onclick="closeEnvConfigModal()">✕</button>
+        </div>
+
+        <!-- Category Navigation Tabs -->
+        <div class="modal-category-tabs">
+            <button type="button" class="modal-cat-tab active" id="modalTabBtnWeb" onclick="switchEnvModalTab('web')">
+                <span>🌐 Web &amp; EKS Portals</span>
+            </button>
+            <button type="button" class="modal-cat-tab" id="modalTabBtnMobile" onclick="switchEnvModalTab('mobile')">
+                <span>📱 Mobile Apps (Android &amp; iOS)</span>
+            </button>
+            <button type="button" class="modal-cat-tab" id="modalTabBtnJson" onclick="switchEnvModalTab('json')">
+                <span>📄 Raw Config Document</span>
+            </button>
+        </div>
+
+        <div class="modal-body env-cfg-modal-body">
+            <!-- PANE 1: Web & EKS Portals -->
+            <div id="modalPaneWeb" class="modal-cfg-pane active">
+                <div class="form-row-group">
+                    <label class="cfg-label">Select Target Environment / Portal</label>
+                    <select id="modalEnvSelector" class="env-cfg-select" onchange="onModalEnvChanged(this.value)">
+                        <option value="eks_staging">EKS Staging (emonitoring.electreefi.com)</option>
+                        <option value="electreefi_cms">ElectreeFi CMS Staging (ev.electreefi.com)</option>
+                        <option value="chargein_web">Mahindra Charge_IN (web-chargein.m-devsecops.com)</option>
+                        <option value="vida_prod">VIDA CPO Portal (charging.vidaworld.com)</option>
+                    </select>
+                </div>
+
+                <div class="cfg-fields-grid">
+                    <div class="form-group-field">
+                        <label class="cfg-field-label">
+                            <span>Target Portal URL</span>
+                            <span class="required-asterisk">*</span>
+                        </label>
+                        <input type="text" id="cfgWebUrl" class="env-cfg-input" placeholder="https://emonitoring.electreefi.com/">
+                        <div class="field-hint">Base or login URL for test automation suite navigation</div>
+                    </div>
+
+                    <div class="form-group-field">
+                        <label class="cfg-field-label">
+                            <span>User ID / Username</span>
+                            <span class="required-asterisk">*</span>
+                        </label>
+                        <input type="text" id="cfgWebUserId" class="env-cfg-input" placeholder="AnupAdmin" autocomplete="off" data-lpignore="true" data-form-type="other">
+                        <div class="field-hint">Portal login username or staff ID</div>
+                    </div>
+
+                    <div class="form-group-field">
+                        <label class="cfg-field-label">
+                            <span>Password</span>
+                            <span class="required-asterisk">*</span>
+                        </label>
+                        <div class="password-input-wrap">
+                            <input type="text" id="cfgWebPassword" class="env-cfg-input" placeholder="Enter password" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" style="-webkit-text-security: disc;">
+                            <button type="button" class="btn-pwd-toggle" onclick="togglePasswordVisibility('cfgWebPassword', this)">👁️</button>
+                        </div>
+                        <div class="field-hint">Account password for portal authentication</div>
+                    </div>
+
+                    <div class="form-group-field">
+                        <label class="cfg-field-label">
+                            <span>2FA (Two-Factor Authentication / OTP)</span>
+                            <span class="required-asterisk">*</span>
+                        </label>
+                        <select id="cfgWeb2FA" class="env-cfg-select">
+                            <option value="Yes">Yes (OTP Required on Login)</option>
+                            <option value="No">No (Direct Password Login)</option>
+                        </select>
+                        <div class="field-hint">When Yes, automation will pause and wait for OTP verification</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANE 2: Mobile Apps (Android & iOS) -->
+            <div id="modalPaneMobile" class="modal-cfg-pane" style="display: none;">
+                <div class="form-row-group">
+                    <label class="cfg-label">Select Mobile Platform</label>
+                    <select id="modalMobilePlatformSelector" class="env-cfg-select" onchange="onModalMobilePlatformChanged(this.value)">
+                        <option value="android">🤖 Android App (Charge_IN / ElectreeFi)</option>
+                        <option value="ios">🍏 iOS App (Charge_IN / ElectreeFi)</option>
+                    </select>
+                </div>
+
+                <div class="cfg-fields-grid">
+                    <div class="form-group-field">
+                        <label class="cfg-field-label">
+                            <span>Login Mobile Number</span>
+                            <span class="required-asterisk">*</span>
+                        </label>
+                        <input type="text" id="cfgMobLoginNumber" class="env-cfg-input" placeholder="e.g. 8824444866" autocomplete="off" data-lpignore="true" data-form-type="other">
+                        <div class="field-hint">Registered phone number for mobile app sign-in</div>
+                    </div>
+
+                    <div class="form-group-field">
+                        <label class="cfg-field-label">
+                            <span>Login PIN</span>
+                            <span class="required-asterisk">*</span>
+                        </label>
+                        <div class="password-input-wrap">
+                            <input type="text" id="cfgMobLoginPin" class="env-cfg-input" placeholder="e.g. 1234 or 2233" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" style="-webkit-text-security: disc;">
+                            <button type="button" class="btn-pwd-toggle" onclick="togglePasswordVisibility('cfgMobLoginPin', this)">👁️</button>
+                        </div>
+                        <div class="field-hint">4 or 6 digit authorization PIN for mobile app</div>
+                    </div>
+
+                    <div class="form-group-field">
+                        <label class="cfg-field-label">
+                            <span>2FA / OTP Enforced</span>
+                        </label>
+                        <select id="cfgMob2FA" class="env-cfg-select">
+                            <option value="No">No (Standard PIN Auth)</option>
+                            <option value="Yes">Yes (SMS OTP Prompt)</option>
+                        </select>
+                        <div class="field-hint">Indicates whether SMS OTP verification is active</div>
+                    </div>
+
+                    <div class="form-group-field">
+                        <label class="cfg-field-label">
+                            <span>App Package / Bundle Identifier</span>
+                        </label>
+                        <input type="text" id="cfgMobPackage" class="env-cfg-input" placeholder="com.mahendra.chargin" readonly style="opacity: 0.7;">
+                        <div class="field-hint">Target application package or iOS bundle ID</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANE 3: Raw Config JSON Document -->
+            <div id="modalPaneJson" class="modal-cfg-pane" style="display: none;">
+                <div class="form-row-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <label class="cfg-label" style="margin: 0;">Configuration File: <code style="color: #38bdf8;">test_env_config.json</code></label>
+                        <button type="button" class="btn-copy-json" onclick="copyConfigJson()">📋 Copy JSON</button>
+                    </div>
+                    <textarea id="cfgRawJsonText" class="env-cfg-json-textarea" rows="16"></textarea>
+                    <div class="field-hint" style="margin-top: 8px;">You can view and directly edit the raw JSON text document if preferred.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="env-cfg-modal-footer">
+            <div class="env-cfg-file-badge">
+                <span>💾 File:</span>
+                <span style="color: #38bdf8;">D:\ElectreeFi\automation\test_env_config.json</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 14px;">
+                <button type="button" class="env-cfg-btn-cancel" onclick="closeEnvConfigModal()">Cancel</button>
+                <button type="button" class="btn-save-cfg" id="btnSaveEnvConfig" onclick="saveEnvConfiguration()">
+                    💾 Save Test Data
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for User Profile / Success Alert Popup (As Requested: Record saved successfully with Ok button) -->
+<div class="modal-overlay" id="successAlertModalOverlay" style="display: none;" onclick="closeSuccessAlertModal(event)">
+    <div class="modal-card success-popup-card" onclick="event.stopPropagation()">
+        <div class="success-popup-accent-bar"></div>
+        <div class="success-popup-body">
+            <h4 class="success-popup-title" id="successPopupTitle">Test Configuration</h4>
+            <p class="success-popup-msg" id="successPopupMsg">Record saved successfully.</p>
+            <div class="success-popup-divider"></div>
+            <button type="button" class="btn-success-popup-ok" id="btnSuccessPopupOk" onclick="closeSuccessAlertModal()">
+                Ok
+            </button>
+        </div>
+    </div>
+</div>
+
+<script id="initialBugsData" type="application/json">{{ bugs_list|tojson }}</script>
+<script src="/static/js/unified.js?v={{ cache_bust }}">
+    const COCKPIT_REPORTS_DATA = {{ reports_list | tojson }};
+
+    let currentDrawerReportId = null;
+    let currentDrawerFilter = 'ALL';
+    let currentDrawerTests = [];
+
+    function openTestCasesDrawer(reportId, initialFilter) {
+        currentDrawerReportId = reportId;
+        currentDrawerFilter = initialFilter || 'ALL';
+
+        let reps = [];
+        if (typeof REPORTS_DATA !== 'undefined' && Array.isArray(REPORTS_DATA)) {
+            reps = REPORTS_DATA;
+        } else if (typeof COCKPIT_REPORTS_DATA !== 'undefined' && Array.isArray(COCKPIT_REPORTS_DATA)) {
+            reps = COCKPIT_REPORTS_DATA;
+        }
+
+        const rep = reps.find(r => r.id === reportId);
+        if (rep) {
+            document.getElementById('drawerReportTitle').innerHTML = `📋 ${rep.title}`;
+            document.getElementById('drawerReportSubtitle').innerText = `${rep.app} • Executed: ${rep.executed_on} • Target: ${rep.device} • ${rep.total} Total Scenarios`;
+            document.getElementById('drawerOpenFullReportBtn').href = rep.report_url;
+            document.getElementById('drawerOpenFullReportBtn').style.display = 'inline-flex';
+        } else {
+            document.getElementById('drawerReportTitle').innerHTML = `📋 Test Scenarios Breakdown: ${reportId}`;
+            document.getElementById('drawerReportSubtitle').innerText = 'Detailed audit of all executed test scenarios';
+            document.getElementById('drawerOpenFullReportBtn').style.display = 'none';
+        }
+
+        document.getElementById('drawerSearchInput').value = '';
+        document.getElementById('testCasesDrawerOverlay').style.display = 'flex';
+        document.getElementById('drawerTableBody').innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 36px; color: #38bdf8;">Loading test scenarios from archive...</td></tr>';
+
+        fetch(`/api/reports/${reportId}/tests`)
+            .then(res => {
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return res.json();
+            })
+            .then(tests => {
+                currentDrawerTests = tests || [];
+                updateDrawerPillCounts();
+                setDrawerFilter(currentDrawerFilter);
+            })
+            .catch(err => {
+                console.error("Failed to load test cases:", err);
+                document.getElementById('drawerTableBody').innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 32px; color: #f87171;">Failed to load test scenarios: ${err.message}</td></tr>`;
+            });
+    }
+
+    function openTopAggregateDrawer(initialFilter) {
+        // Default to REP-001 (Charge_IN Phase 3 Production Sign-Off)
+        openTestCasesDrawer('REP-001', initialFilter);
+    }
+
+    function updateDrawerPillCounts() {
+        const total = currentDrawerTests.length;
+        const passed = currentDrawerTests.filter(t => t.status === 'PASSED').length;
+        const failed = currentDrawerTests.filter(t => t.status === 'FAILED').length;
+        const blocked = currentDrawerTests.filter(t => t.status === 'BLOCKED' || t.status === 'SKIPPED').length;
+
+        document.getElementById('dpCountAll').innerText = total;
+        document.getElementById('dpCountPass').innerText = passed;
+        document.getElementById('dpCountFail').innerText = failed;
+        document.getElementById('dpCountBlock').innerText = blocked;
+    }
+
+    function setDrawerFilter(filterVal) {
+        currentDrawerFilter = filterVal;
+
+        document.getElementById('dpAll').classList.toggle('active', filterVal === 'ALL');
+        document.getElementById('dpPass').classList.toggle('active', filterVal === 'PASSED');
+        document.getElementById('dpFail').classList.toggle('active', filterVal === 'FAILED');
+        document.getElementById('dpBlock').classList.toggle('active', filterVal === 'BLOCKED');
+
+        renderDrawerTable();
+    }
+
+    function onDrawerSearchInput() {
+        renderDrawerTable();
+    }
+
+    function renderDrawerTable() {
+        const query = document.getElementById('drawerSearchInput').value.toLowerCase().trim();
+        const tbody = document.getElementById('drawerTableBody');
+        tbody.innerHTML = '';
+
+        let rendered = 0;
+        currentDrawerTests.forEach(t => {
+            const st = (t.status || 'UNKNOWN').toUpperCase();
+            const tid = t.id || '';
+            const mod = t.module || '';
+            const name = t.name || '';
+            const detail = t.detail || '';
+            const ss = t.screenshot || '';
+
+            let matchFilter = true;
+            if (currentDrawerFilter === 'PASSED') matchFilter = (st === 'PASSED');
+            else if (currentDrawerFilter === 'FAILED') matchFilter = (st === 'FAILED');
+            else if (currentDrawerFilter === 'BLOCKED') matchFilter = (st === 'BLOCKED' || st === 'SKIPPED');
+
+            const searchBlob = `${tid.toLowerCase()} ${mod.toLowerCase()} ${name.toLowerCase()} ${detail.toLowerCase()}`;
+            const matchQuery = !query || searchBlob.includes(query);
+
+            if (matchFilter && matchQuery) {
+                rendered++;
+                const tr = document.createElement('tr');
+
+                let badgeHtml = '';
+                if (st === 'PASSED') {
+                    badgeHtml = '<span class="rep-badge rep-badge-status-pass" style="background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid #059669;">PASSED</span>';
+                } else if (st === 'FAILED') {
+                    badgeHtml = '<span class="rep-badge rep-badge-status-fail" style="background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid #dc2626;">FAILED</span>';
+                } else {
+                    badgeHtml = '<span class="rep-badge rep-badge-env" style="background: rgba(245,158,11,0.2); color: #fbbf24; border: 1px solid #d97706;">SKIPPED</span>';
+                }
+
+                let detailColor = '#cbd5e1';
+                if (st === 'PASSED') detailColor = '#a7f3d0';
+                else if (st === 'FAILED') detailColor = '#fca5a5';
+                else if (st === 'BLOCKED' || st === 'SKIPPED') detailColor = '#fde68a';
+
+                let ssLink = '';
+                if (ss && ss !== 'None') {
+                    ssLink = `<div style="margin-top: 4px;"><a href="${ss}" target="_blank" style="color: #38bdf8; font-size: 11px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;"><span>📸</span> View Failure Screenshot</a></div>`;
+                }
+
+                tr.innerHTML = `
+                    <td><strong style="color: #38bdf8; font-family: monospace; font-size: 13px;">${tid}</strong></td>
+                    <td><span style="font-size: 12px; color: #94a3b8; font-weight: 600;">${mod}</span></td>
+                    <td><div style="font-weight: 600; color: #f8fafc; font-size: 13px; line-height: 1.35;">${name}</div></td>
+                    <td style="text-align: center;">${badgeHtml}</td>
+                    <td>
+                        <div style="color: ${detailColor}; font-size: 12px; line-height: 1.45;">${detail}</div>
+                        ${ssLink}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            }
+        });
+
+        if (rendered === 0) {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td colspan="5" style="text-align: center; padding: 36px; color: #94a3b8; font-size: 13px;">No test cases match filter "${currentDrawerFilter}" and search query "${query}".</td>`;
+            tbody.appendChild(tr);
+        }
+    }
+
+    function closeTestCasesDrawer() {
+        document.getElementById('testCasesDrawerOverlay').style.display = 'none';
+    }
+
+    function onDrawerOverlayClick(e) {
+        if (e.target.id === 'testCasesDrawerOverlay') {
+            closeTestCasesDrawer();
+        }
+    }
+
+    function exportDrawerCSV() {
+        if (!currentDrawerTests || currentDrawerTests.length === 0) return;
+        let csv = 'Test ID,Module,Test Scenario,Status,Observation
+';
+        currentDrawerTests.forEach(t => {
+            const id = (t.id || '').replace(/"/g, '""');
+            const mod = (t.module || '').replace(/"/g, '""');
+            const name = (t.name || '').replace(/"/g, '""');
+            const st = (t.status || '').replace(/"/g, '""');
+            const det = (t.detail || '').replace(/"/g, '""');
+            csv += `"${id}","${mod}","${name}","${st}","${det}"
+`;
+        });
+
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${currentDrawerReportId || 'report'}_test_cases.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    }
+
+
+</script>
+</body>
+</html>

@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Playwright Automation Cockpit (Port 8080)</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220%22><text y=%2222%22 font-size=%2220%22>⚡</text></svg>">
+</head>
+<body>
+    <!-- Top Header -->
+    <header class="app-header">
+        <div class="header-left">
+            <div class="logo-box">⚡</div>
+            <div class="header-title">
+                <h1>Playwright Automation Cockpit</h1>
+                <p>Pure Python + Playwright Test Orchestrator · Multi-Client CMS Automation</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="status-pill active" id="serverStatusPill">
+                <span class="pulse-dot"></span>
+                <span>Runner Engine Online · Local Port 8080</span>
+            </div>
+            <button class="btn btn-secondary" onclick="openEnvConfigModal()">⚙️ Env Config</button>
+            <button class="btn btn-outline" onclick="refreshTests()">🔄 Refresh Tests</button>
+            <button class="btn btn-primary" onclick="openLatestReport()">📊 Test Report</button>
+        </div>
+    </header>
+
+    <!-- Client Switcher Bar -->
+    <section class="client-bar">
+        <div class="client-bar-label">
+            <span class="config-label">Client Portal</span>
+            <span class="client-bar-hint">Select portal to run tests against:</span>
+        </div>
+        <div class="client-tabs" id="clientTabs">
+            <!-- Rendered dynamically -->
+        </div>
+        <div class="client-details" id="clientDetails"></div>
+    </section>
+
+    <!-- Control Ribbon (One-Line: 1. Client | 2. Env | 3. Browser | 4. Modules) -->
+    <section class="control-ribbon one-line-ribbon">
+        <!-- 1. Client Dropdown -->
+        <div class="control-group">
+            <label class="control-label"><span class="step-badge">1</span> Client</label>
+            <select class="form-select ribbon-select" id="selectClientDropdown" onchange="onClientDropdownChange(this.value)">
+                <!-- Populated dynamically -->
+            </select>
+        </div>
+
+        <!-- 2. Environment Dropdown -->
+        <div class="control-group">
+            <label class="control-label"><span class="step-badge">2</span> Env</label>
+            <select class="form-select ribbon-select" id="selectEnv">
+                <option value="Staging">Staging / Dev</option>
+                <option value="Dev">Development</option>
+                <option value="PreProd">Pre-Production</option>
+                <option value="Production">Production</option>
+            </select>
+        </div>
+
+        <!-- 3. Browser Dropdown -->
+        <div class="control-group">
+            <label class="control-label"><span class="step-badge">3</span> Browser</label>
+            <select class="form-select ribbon-select" id="selectBrowserDropdown" onchange="onBrowserDropdownChange(this.value)">
+                <option value="visible" selected>🌐 Chrome (Visible)</option>
+                <option value="headless">🕶️ Headless Mode</option>
+            </select>
+        </div>
+
+        <!-- 4. Modules Dropdown -->
+        <div class="control-group module-group">
+            <label class="control-label"><span class="step-badge">4</span> Modules</label>
+            <select class="form-select ribbon-select module-ribbon-select" id="moduleSelectDropdown" onchange="onModuleDropdownSelect(this.value)">
+                <option value="">📂 Choose Module (Test Counts)...</option>
+                <!-- Populated dynamically -->
+            </select>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="control-actions">
+            <button class="btn btn-run-large" id="btnRunSelected" onclick="runSelectedTests()">
+                <span>🚀</span> Run Selected Tests (<span id="btnRunCount">0</span>)
+            </button>
+            <button class="btn btn-stop" id="btnStopRun" onclick="stopExecution()" disabled>
+                <span>⏹</span> Stop Run
+            </button>
+        </div>
+    </section>
+
+    <!-- Quick Filter Tags -->
+    <div class="quick-filters-bar">
+        <span class="filter-label">Quick Select:</span>
+        <button class="pill-btn" onclick="quickSelect('all')">✨ All</button>
+        <button class="pill-btn" onclick="quickSelect('onboarding')">⚡ 11-Step Onboarding</button>
+        <button class="pill-btn" onclick="quickSelect('support')">🎫 Support Tickets</button>
+        <button class="pill-btn" onclick="quickSelect('station')">🔌 Stations</button>
+        <button class="pill-btn" onclick="quickSelect('login')">🔑 Login</button>
+        <button class="pill-btn" onclick="quickSelect('critical')">🔥 Critical (P0/P1)</button>
+        <button class="pill-btn" onclick="quickSelect('delete')">🗑️ Station Deletion</button>
+        <button class="pill-btn" onclick="quickSelect('none')">❌ Clear</button>
+    </div>
+
+    <!-- Main Content Workspace -->
+    <main class="main-workspace">
+        <!-- Left Pane: Tests Hierarchy -->
+        <section class="left-pane">
+            <div class="pane-header">
+                <div class="search-box">
+                    <span>🔍</span>
+                    <input type="text" id="searchTestsInput" placeholder="Search tests, steps, tags (e.g. onboarding, deletion)..." oninput="filterTestCards()">
+                </div>
+                <div class="pane-header-actions">
+                    <span class="selection-badge" id="selectionCountBadge">0 of 0 selected</span>
+                    <button class="btn-link" id="btnExpandAll" onclick="toggleExpandAll()">Collapse all</button>
+                </div>
+            </div>
+
+            <div class="modules-container" id="modulesContainer">
+                <div class="loading-state">
+                    <div class="spinner"></div>
+                    <p>Loading Playwright test suites...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Pane: Status & Terminal Logs -->
+        <section class="right-pane">
+            <!-- Execution Metrics Card -->
+            <div class="metrics-card">
+                <div class="metric-item">
+                    <span class="metric-label">Execution Status</span>
+                    <span class="status-tag status-idle" id="executionStatusTag">IDLE</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">Tests Passed</span>
+                    <span class="metric-val text-green" id="metricPassed">0</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">Tests Failed</span>
+                    <span class="metric-val text-red" id="metricFailed">0</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">Elapsed Time</span>
+                    <span class="metric-val" id="metricElapsed">0.0s</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">Exit Code</span>
+                    <span class="metric-val" id="metricExitCode">-</span>
+                </div>
+            </div>
+
+            <!-- Live Terminal Output -->
+            <div class="terminal-card">
+                <div class="terminal-header">
+                    <div class="terminal-title">
+                        <span class="terminal-dot red"></span>
+                        <span class="terminal-dot yellow"></span>
+                        <span class="terminal-dot green"></span>
+                        <span>Console Output Stream (Playwright / Pytest)</span>
+                    </div>
+                    <div class="terminal-actions">
+                        <label class="auto-scroll-label">
+                            <input type="checkbox" id="chkAutoScroll" checked> Auto-Scroll
+                        </label>
+                        <button class="btn-mini" onclick="copyConsole()">Copy</button>
+                        <button class="btn-mini" onclick="clearConsole()">Clear</button>
+                    </div>
+                </div>
+                <div class="terminal-body" id="terminalBody">
+                    <div class="terminal-placeholder">
+                        Ready. Select tests on the left and click "Run Selected Tests" to begin execution.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Execution History -->
+            <div class="history-card">
+                <div class="history-header">
+                    <h3>Recent Executions History</h3>
+                    <button class="btn-mini" onclick="loadHistory()">Refresh</button>
+                </div>
+                <div class="history-table-container">
+                    <table class="history-table">
+                        <thead>
+                            <tr>
+                                <th>Run ID</th>
+                                <th>Client</th>
+                                <th>Timestamp</th>
+                                <th>Duration</th>
+                                <th>Status</th>
+                                <th>Report</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody">
+                            <tr><td colspan="6" class="text-center">No runs recorded yet.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Environment & Client Configuration Manager Modal -->
+    <div class="modal-overlay" id="envConfigModal" style="display: none;">
+        <div class="modal-card modal-env-card">
+            <div class="modal-header">
+                <h3>⚙️ Environment & Client Configuration Manager</h3>
+                <button class="btn-close" onclick="closeEnvConfigModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-hint" style="margin-bottom: 1rem;">
+                    Configure portal host URLs, credentials, and reCAPTCHA settings client-wise and environment-wise.
+                    Changes are saved persistently and applied directly to automated test executions.
+                </p>
+
+                <div class="env-form-grid">
+                    <div class="form-group">
+                        <label class="control-label">Client Portal</label>
+                        <select class="form-select" id="envModalClientSelect" onchange="onEnvModalClientChange(this.value)">
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="control-label">Target Environment</label>
+                        <select class="form-select" id="envModalEnvSelect">
+                            <option value="Dev">Dev / Development</option>
+                            <option value="Staging">Staging</option>
+                            <option value="PreProd">Pre-Production</option>
+                            <option value="Production">Production</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label class="control-label">Client Display Name</label>
+                        <input type="text" class="form-input" id="envModalName" placeholder="e.g. Mahindra (Charge_IN)">
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label class="control-label">Host Base URL</label>
+                        <input type="url" class="form-input" id="envModalHost" placeholder="https://web-chargein.m-devsecops.com">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="control-label">Login Username / Email</label>
+                        <input type="text" class="form-input" id="envModalUsername" placeholder="e.g. AmitSheoran">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="control-label">Login Password</label>
+                        <div class="password-wrapper">
+                            <input type="password" class="form-input" id="envModalPassword" placeholder="••••••••">
+                            <button type="button" class="btn-eye" onclick="togglePasswordVisibility()">👁️</button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="control-label">CPO / Tenant Name</label>
+                        <input type="text" class="form-input" id="envModalCpo" placeholder="e.g. ARYAN TESTING CPO">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="control-label">Default Station ID (Optional)</label>
+                        <input type="text" class="form-input" id="envModalStationId" placeholder="e.g. 552">
+                    </div>
+
+                    <div class="form-group full-width" style="margin-top: 0.25rem;">
+                        <label class="auto-scroll-label" style="font-size: 0.85rem;">
+                            <input type="checkbox" id="envModalCaptcha"> Google reCAPTCHA integrated on portal login page
+                        </label>
+                    </div>
+                </div>
+
+                <div id="envSaveFeedback" class="save-feedback" style="display: none;"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeEnvConfigModal()">Cancel</button>
+                <button class="btn btn-primary" id="btnSaveEnvConfig" onclick="saveEnvConfig()">💾 Save Configuration</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Station Deletion Interactive Modal -->
+    <div class="modal-overlay" id="deleteStationModal" style="display: none;">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>🗑️ Delete Charging Station(s)</h3>
+                <button class="btn-close" onclick="closeDeleteStationModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <p>Enter the <strong>Station ID(s)</strong> you wish to delete from the Station Configurator.</p>
+                <p class="modal-hint">Supports single ID (e.g. <code>552</code>) or multiple comma-separated IDs (e.g. <code>300, 304, 399</code>):</p>
+                <div class="form-group">
+                    <input type="text" id="stationIdsInput" class="form-input modal-input" placeholder="e.g. 552 or 300, 304, 399" autofocus>
+                </div>
+                <div class="alert-box-warning">
+                    ⚠️ <strong>Strict Deletion Assertion:</strong> If any station has active chargers ("Can not delete charging station, some chargers are in active state"), the test will immediately fail!
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeDeleteStationModal()">Cancel</button>
+                <button class="btn btn-danger" onclick="confirmStationDelete()">Confirm & Run Deletion</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "station_id": "95",
+  "station_name": "ChargeIN New Delhi Hub 172507",
+  "station_code": "CIN172507",
+  "charger_code": "PCS172507",
+  "serial_number": "SNM172507",
+  "city": "New Delhi",
+  "address": "Connaught Place, Barakhamba Road, Inner Circle, New Delhi",
+  "postal_code": "110001",
+  "latitude": "28.63152410",
+  "longitude": "77.21672150",
+  "created_at": "172507",
+  "step1_status": "PASSED",
+  "step2_status": "PASSED",
+  "ocpp_status": "ONLINE",
+  "step3_status": "FAILED"
+}

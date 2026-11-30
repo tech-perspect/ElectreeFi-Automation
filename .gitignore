@@ -1,0 +1,50 @@
+# Python virtual environments
+venv/
+*/venv/
+env/
+*/env/
+.venv/
+*/.venv/
+mitm-venv/
+*/mitm-venv/
+
+# Byte-compiled / cache files
+__pycache__/
+*/__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*/.pytest_cache/
+
+# Test reports, execution logs, and output XMLs
+results/
+*/results/
+Reports/
+*/reports/
+*.log
+*.xml
+
+# Application binaries
+*.apk
+*.aab
+*.ipa
+apps/*.apk
+builds/*.apk
+
+# Screenshots and captured media
+*.png
+*.jpg
+*.jpeg
+*.mp4
+!docs/**/*.png
+!docs/**/*.jpg
+
+# OS and IDE files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+*.env

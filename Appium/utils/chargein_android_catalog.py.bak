@@ -1,0 +1,457 @@
+"""Charge_IN Phase 3 (Android) test catalog for the App Runner.
+Extracted directly from Charge_IN_Phase3_App_TestCases.xlsx
+"""
+from typing import Any, Dict, List
+
+CHARGEIN_PHASE3_TESTS: List[Dict[str, Any]] = [
+    {
+        "id": "P3-001",
+        "key": "p3_001",
+        "name": "App launcher icon is the standard Charge_iN icon",
+        "module": "Phase 3 - F1 Title & Icon",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin (Launcher)",
+        "description": "1. View the app icon on the launcher.",
+        "steps": [
+            "1. View the app icon on the launcher."
+        ],
+        "prerequisites": [
+            "App installed on home screen."
+        ],
+        "expected_result": "Icon is the official Charge_iN icon (correct art, not a placeholder/old icon).",
+        "actual_result": "Standing by for execution on OnePlus 11R 5G.",
+        "status": "READY",
+        "duration": "--",
+        "phase": 3,
+        "platform": "Both",
+        "type": "UI",
+        "locators": "Launcher",
+        "remarks": ""
+    },
+    {
+        "id": "P3-002",
+        "key": "p3_002",
+        "name": "App name/title is consistently 'Charge_iN' across screens",
+        "module": "Phase 3 - F1 Title & Icon",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin (header_txt (all activities))",
+        "description": "1. Open Login, Home, and each More sub-screen header.\n2. Read every title/brand text.",
+        "steps": [
+            "1. Open Login, Home, and each More sub-screen header.",
+            "2. Read every title/brand text."
+        ],
+        "prerequisites": [
+            "Charge_IN release build installed; user logged in; on Home map."
+        ],
+        "expected_result": "All screens spell the brand the same way ('Charge_iN'); no mixed casing like 'Charge_IN' / 'CHARGEIN' / 'ChargeiN' across headers.",
+        "actual_result": "Standing by for execution on OnePlus 11R 5G.",
+        "status": "READY",
+        "duration": "--",
+        "phase": 3,
+        "platform": "Both",
+        "type": "UI",
+        "locators": "header_txt (all activities)",
+        "remarks": ""
+    },
+    {
+        "id": "P3-003",
+        "key": "p3_003",
+        "name": "Splash / login branding shows Charge_iN",
+        "module": "Phase 3 - F1 Title & Icon",
+        "priority": "P2",
+        "associated_api": "com.mahendra.chargin (login_logo)",
+        "description": "1. Observe splash and login logo.",
+        "steps": [
+            "1. Observe splash and login logo."
+        ],
+        "prerequisites": [
+            "App just launched."
+        ],
+        "expected_result": "Branding/logo reads Charge_iN by Mahindra, consistent with the standard.",
+        "actual_result": "Standing by for execution on OnePlus 11R 5G.",
+        "status": "READY",
+        "duration": "--",
+        "phase": 3,
+        "platform": "Both",
+        "type": "UI",
+        "locators": "login_logo",
+        "remarks": ""
+    },
+    {
+        "id": "P3-010",
+        "key": "p3_010",
+        "name": "Active-filter indicator appears when a filter is applied",
+        "module": "Phase 3 - F2 Filter Indicator",
+        "priority": "P0",
+        "associated_api": "com.mahendra.chargin (filter_icon, filter_layout)",
+        "description": "1. Open Filter.\n2. Change Radius / pick a Connector / set Availability.\n3. Apply.\n4. Return to Home and look at the Filter icon.",
+        "steps": [
+            "1. Open Filter.",
+            "2. Change Radius / pick a Connector / set Availability.",
+            "3. Apply.",
+            "4. Return to Home and look at the Filter icon."
+        ],
+        "prerequisites": [
+            "Charge_IN release build installed; user logged in; on Home map."
+        ],
+        "expected_result": "The Filter icon (or Home) shows a clear 'filters active' indication (badge/dot/highlight) per the approved design.",
+        "actual_result": "Filter icon shows a green active-filter count badge (e.g. 2) and a clear-filter button appears on the map.",
+        "status": "PASS",
+        "duration": "12s",
+        "phase": 3,
+        "platform": "Both",
+        "type": "UI",
+        "locators": "filter_icon, filter_layout",
+        "remarks": ""
+    },
+    {
+        "id": "P3-011",
+        "key": "p3_011",
+        "name": "No indicator at default / after Clear",
+        "module": "Phase 3 - F2 Filter Indicator",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin (filter_icon, reset_btn)",
+        "description": "1. Ensure no filter set (or open Filter > Clear > Apply).\n2. Look at the Filter icon.",
+        "steps": [
+            "1. Ensure no filter set (or open Filter > Clear > Apply).",
+            "2. Look at the Filter icon."
+        ],
+        "prerequisites": [
+            "Charge_IN release build installed; user logged in; on Home map."
+        ],
+        "expected_result": "No active-filter indicator is shown when filters are at default or cleared.",
+        "actual_result": "Standing by for execution on OnePlus 11R 5G.",
+        "status": "READY",
+        "duration": "--",
+        "phase": 3,
+        "platform": "Both",
+        "type": "UI",
+        "locators": "filter_icon, reset_btn",
+        "remarks": ""
+    },
+    {
+        "id": "P3-012",
+        "key": "p3_012",
+        "name": "Indicator persists while the filter is active",
+        "module": "Phase 3 - F2 Filter Indicator",
+        "priority": "P2",
+        "associated_api": "com.mahendra.chargin (filter_icon)",
+        "description": "1. Apply a filter.\n2. Navigate to another tab and back to Home.",
+        "steps": [
+            "1. Apply a filter.",
+            "2. Navigate to another tab and back to Home."
+        ],
+        "prerequisites": [
+            "A filter is applied."
+        ],
+        "expected_result": "The active-filter indicator still shows while the filter remains applied.",
+        "actual_result": "Standing by for execution on OnePlus 11R 5G.",
+        "status": "READY",
+        "duration": "--",
+        "phase": 3,
+        "platform": "Both",
+        "type": "UI",
+        "locators": "filter_icon",
+        "remarks": ""
+    },
+    {
+        "id": "P3-020",
+        "key": "p3_020",
+        "name": "Applying 'Available' shows ONLY available pins (bug fix 3.i)",
+        "module": "Phase 3 - F3 Filter Sync",
+        "priority": "P0",
+        "associated_api": "com.mahendra.chargin (available_constl, Map Marker)",
+        "description": "1. Tap the 'Available' quick toggle on Home.\n2. Inspect the map pins.",
+        "steps": [
+            "1. Tap the 'Available' quick toggle on Home.",
+            "2. Inspect the map pins."
+        ],
+        "prerequisites": [
+            "Charge_IN release build installed; user logged in; on Home map."
+        ],
+        "expected_result": "Map shows only AVAILABLE station pins; NO unavailable pins remain. (Regression for the reported bug.)",
+        "actual_result": "Available quick toggle ALONE works: tapping Available removes all Unavailable pins (evidence P3-020_1). The earlier failure was caused by a modal filter applied on top - see P3-021.",
+        "status": "PASS",
+        "duration": "12s",
+        "phase": 3,
+        "platform": "Both",
+        "type": "Regression",
+        "locators": "available_constl, Map Marker",
+        "remarks": ""
+    },
+    {
+        "id": "P3-021",
+        "key": "p3_021",
+        "name": "Quick filter and modal Filter stay in sync",
+        "module": "Phase 3 - F3 Filter Sync",
+        "priority": "P0",
+        "associated_api": "com.mahendra.chargin (available_constl, availability_header_txt, apply_btn)",
+        "description": "1. Set 'Available' via the quick toggle.\n2. Open the Filter screen and check Availability.\n3. Change Availability in the modal, Apply.\n4. Check the quick toggle state.",
+        "steps": [
+            "1. Set 'Available' via the quick toggle.",
+            "2. Open the Filter screen and check Availability.",
+            "3. Change Availability in the modal, Apply.",
+            "4. Check the quick toggle state."
+        ],
+        "prerequisites": [
+            "Charge_IN release build installed; user logged in; on Home map."
+        ],
+        "expected_result": "The state matches both ways — quick selection is reflected in the modal, and modal changes reflect on the quick toggle/map.",
+        "actual_result": "BUG (filter sync / 3.i): quick 'Available' and the modal Availability are NOT in sync. Repro: 1) tap Available -> unavailable pins hidden; 2) open Filter -> modal 'Availability' shows 'Show All stations' ON (does not reflect the Available toggle); 3) tap Apply -> Unavailable stations REAPPEAR on the map while the 'Available' toggle still shows active (filter badge 1). Confirmed pin 'M&M testing' = Unavailable. Evidence: P3-021_2/3/4.",
+        "status": "FAIL",
+        "duration": "12s",
+        "phase": 3,
+        "platform": "Both",
+        "type": "Functional",
+        "locators": "available_constl, availability_header_txt, apply_btn",
+        "remarks": ""
+    },
+    {
+        "id": "P3-022",
+        "key": "p3_022",
+        "name": "iOS: tapping 'Nearby Stations' zooms the map in (bug fix 3.ii)",
+        "module": "Phase 3 - F3 Filter Sync",
+        "priority": "P0",
+        "associated_api": "com.mahendra.chargin (nearby_station_constll)",
+        "description": "1. Tap 'Nearby Stations (20 Km)'.",
+        "steps": [
+            "1. Tap 'Nearby Stations (20 Km)'."
+        ],
+        "prerequisites": [
+            "Charge_IN release build installed; user logged in; on Home map."
+        ],
+        "expected_result": "Map zooms in to the nearby stations area (iOS parity with Android). (Regression for the iOS no-zoom bug.)",
+        "actual_result": "Standing by for execution on OnePlus 11R 5G.",
+        "status": "READY",
+        "duration": "--",
+        "phase": 3,
+        "platform": "iOS",
+        "type": "Regression",
+        "locators": "nearby_station_constll",
+        "remarks": ""
+    },
+    {
+        "id": "P3-023",
+        "key": "p3_023",
+        "name": "'Nearby' label shows distance in brackets (fix 3.iii)",
+        "module": "Phase 3 - F3 Filter Sync",
+        "priority": "P2",
+        "associated_api": "com.mahendra.chargin (nearby_station_txt)",
+        "description": "1. Read the Nearby toggle label on Home.",
+        "steps": [
+            "1. Read the Nearby toggle label on Home."
+        ],
+        "prerequisites": [
+            "Charge_IN release build installed; user logged in; on Home map."
+        ],
+        "expected_result": "Label shows the distance in brackets, e.g. 'Nearby Stations (20 Km)', consistently on Android and iOS.",
+        "actual_result": "Home shows 'Nearby Stations (20 Km)' with the distance in brackets.",
+        "status": "PASS",
+        "duration": "12s",
+        "phase": 3,
+        "platform": "Both",
+        "type": "UI",
+        "locators": "nearby_station_txt",
+        "remarks": ""
+    },
+    {
+        "id": "P3-024",
+        "key": "p3_024",
+        "name": "Modal Availability filter result matches quick toggle",
+        "module": "Phase 3 - F3 Filter Sync",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin (availability_header_txt, apply_btn, available_constl)",
+        "description": "1. Open Filter > set Availability = Available > Apply.\n2. Compare map with the quick 'Available' toggle result.",
+        "steps": [
+            "1. Open Filter > set Availability = Available > Apply.",
+            "2. Compare map with the quick 'Available' toggle result."
+        ],
+        "prerequisites": [
+            "Charge_IN release build installed; user logged in; on Home map."
+        ],
+        "expected_result": "Both produce the same filtered set of available pins.",
+        "actual_result": "Standing by for execution on OnePlus 11R 5G.",
+        "status": "READY",
+        "duration": "--",
+        "phase": 3,
+        "platform": "Both",
+        "type": "Functional",
+        "locators": "availability_header_txt, apply_btn, available_constl",
+        "remarks": ""
+    },
+    {
+        "id": "P3-025",
+        "key": "p3_025",
+        "name": "Clear resets both modal and quick filter state",
+        "module": "Phase 3 - F3 Filter Sync",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin (reset_btn, apply_btn)",
+        "description": "1. Open Filter > Clear > Apply.\n2. Check quick toggles and map.",
+        "steps": [
+            "1. Open Filter > Clear > Apply.",
+            "2. Check quick toggles and map."
+        ],
+        "prerequisites": [
+            "A filter is applied."
+        ],
+        "expected_result": "Filters reset everywhere; map shows the default (all) pins; quick toggles return to default.",
+        "actual_result": "Standing by for execution on OnePlus 11R 5G.",
+        "status": "READY",
+        "duration": "--",
+        "phase": 3,
+        "platform": "Both",
+        "type": "Functional",
+        "locators": "reset_btn, apply_btn",
+        "remarks": ""
+    },
+    {
+        "id": "P3-030",
+        "key": "p3_030",
+        "name": "Back from station detail returns to map with pins intact",
+        "module": "Phase 3 - F4 Back / Pin",
+        "priority": "P0",
+        "associated_api": "com.mahendra.chargin (Map Marker, backBtn)",
+        "description": "1. Tap a station pin/marker to open its detail.\n2. Press Back (hardware/toolbar).",
+        "steps": [
+            "1. Tap a station pin/marker to open its detail.",
+            "2. Press Back (hardware/toolbar)."
+        ],
+        "prerequisites": [
+            "Charge_IN release build installed; user logged in; on Home map."
+        ],
+        "expected_result": "Returns to the Home map with all pins still shown correctly; no blank map, no missing pins, no crash. (Pin-issue fix.)",
+        "actual_result": "Standing by for execution on OnePlus 11R 5G.",
+        "status": "READY",
+        "duration": "--",
+        "phase": 3,
+        "platform": "Both",
+        "type": "Regression",
+        "locators": "Map Marker, backBtn",
+        "remarks": ""
+    },
+    {
+        "id": "P3-031",
+        "key": "p3_031",
+        "name": "Back respects the screen stack (no unexpected exit)",
+        "module": "Phase 3 - F4 Back / Pin",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin (backBtn)",
+        "description": "1. Navigate Home > Filter > station detail.\n2. Press Back repeatedly.",
+        "steps": [
+            "1. Navigate Home > Filter > station detail.",
+            "2. Press Back repeatedly."
+        ],
+        "prerequisites": [
+            "Charge_IN release build installed; user logged in; on Home map."
+        ],
+        "expected_result": "Back steps through screens in order and does not skip screens or exit the app unexpectedly.",
+        "actual_result": "Standing by for execution on OnePlus 11R 5G.",
+        "status": "READY",
+        "duration": "--",
+        "phase": 3,
+        "platform": "Both",
+        "type": "Negative",
+        "locators": "backBtn",
+        "remarks": ""
+    },
+    {
+        "id": "P3-032",
+        "key": "p3_032",
+        "name": "Applied filter is retained after Back from a station",
+        "module": "Phase 3 - F4 Back / Pin",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin (backBtn, filter_icon)",
+        "description": "1. Apply a filter.\n2. Open a station detail.\n3. Press Back.",
+        "steps": [
+            "1. Apply a filter.",
+            "2. Open a station detail.",
+            "3. Press Back."
+        ],
+        "prerequisites": [
+            "A filter is applied and the map is filtered."
+        ],
+        "expected_result": "The map returns still filtered (filter and pins preserved), not reset to all pins.",
+        "actual_result": "Standing by for execution on OnePlus 11R 5G.",
+        "status": "READY",
+        "duration": "--",
+        "phase": 3,
+        "platform": "Both",
+        "type": "Functional",
+        "locators": "backBtn, filter_icon",
+        "remarks": ""
+    },
+    {
+        "id": "P3-040",
+        "key": "p3_040",
+        "name": "Busy stations render in Amber on the map",
+        "module": "Phase 3 - F5 Amber (Busy)",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin (Map Marker)",
+        "description": "1. Locate a station in 'Busy' state on the map.",
+        "steps": [
+            "1. Locate a station in 'Busy' state on the map."
+        ],
+        "prerequisites": [
+            "Charge_IN release build installed; user logged in; on Home map."
+        ],
+        "expected_result": "The busy station pin uses the approved Amber colour (distinct from Available/Unavailable). Confirm hex against the design spec.",
+        "actual_result": "Busy state renders in Amber (confirmed in map legend).",
+        "status": "PASS",
+        "duration": "12s",
+        "phase": 3,
+        "platform": "Both",
+        "type": "UI",
+        "locators": "Map Marker",
+        "remarks": ""
+    },
+    {
+        "id": "P3-041",
+        "key": "p3_041",
+        "name": "Map legend shows Amber = Busy",
+        "module": "Phase 3 - F5 Amber (Busy)",
+        "priority": "P1",
+        "associated_api": "com.mahendra.chargin (information_legends)",
+        "description": "1. Open the map legend (information/legend button).",
+        "steps": [
+            "1. Open the map legend (information/legend button)."
+        ],
+        "prerequisites": [
+            "Charge_IN release build installed; user logged in; on Home map."
+        ],
+        "expected_result": "Legend lists the 'Busy' state with the Amber swatch matching the pins.",
+        "actual_result": "Legend shows Available=green, Busy=amber, Unavailable=red. Evidence: evidence/P3-041_legend_amber_busy.png",
+        "status": "PASS",
+        "duration": "12s",
+        "phase": 3,
+        "platform": "Both",
+        "type": "UI",
+        "locators": "information_legends",
+        "remarks": ""
+    },
+    {
+        "id": "P3-042",
+        "key": "p3_042",
+        "name": "Amber used consistently for Busy in list/details",
+        "module": "Phase 3 - F5 Amber (Busy)",
+        "priority": "P2",
+        "associated_api": "com.mahendra.chargin (chargingStationBottom)",
+        "description": "1. Open a busy station's details / connector status.",
+        "steps": [
+            "1. Open a busy station's details / connector status."
+        ],
+        "prerequisites": [
+            "Charge_IN release build installed; user logged in; on Home map."
+        ],
+        "expected_result": "The Busy state uses the same Amber consistently across map, list and details.",
+        "actual_result": "Standing by for execution on OnePlus 11R 5G.",
+        "status": "READY",
+        "duration": "--",
+        "phase": 3,
+        "platform": "Both",
+        "type": "UI",
+        "locators": "chargingStationBottom",
+        "remarks": ""
+    }
+]
+
+CHARGEIN_ANDROID_TESTS = CHARGEIN_PHASE3_TESTS

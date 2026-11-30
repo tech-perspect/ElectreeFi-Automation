@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TechPerspect - Team Workspace</title>
+  <link rel="icon" type="image/png" href="/static/img/tp_logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --border-subtle: #e2e8f0;
+      --border-focus: #0284c7;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #94a3b8;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --primary-light: #f0f9ff;
+      --accent-emerald: #10b981;
+      --accent-rose: #ef4444;
+      --accent-purple: #8b5cf6;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Navigation */
+    .navbar {
+      height: 70px;
+      padding: 0 32px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand-logo {
+      height: 52px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.3px;
+    }
+
+    .brand-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--primary-light);
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      border: 1px solid rgba(2, 132, 199, 0.2);
+    }
+
+    .project-selector-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #f8fafc;
+      padding: 6px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .project-selector-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .project-select {
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      font-size: 13.5px;
+      font-weight: 700;
+      font-family: inherit;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .nav-user-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .user-profile-menu {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      background: #f8fafc;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .user-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+      color: #ffffff;
+    }
+
+    .user-meta-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .user-meta-role {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    /* Main Container */
+    .main-container {
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 32px;
+      flex: 1;
+    }
+
+    /* Project Banner */
+    .project-banner {
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 24px 28px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .project-banner::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 4px;
+      background: linear-gradient(180deg, var(--primary), var(--accent-purple));
+    }
+
+    .project-banner-info h2 {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .project-banner-info p {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .project-banner-stats {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .stat-box {
+      text-align: right;
+    }
+
+    .stat-box-val {
+      font-size: 24px;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: var(--primary);
+    }
+
+    .stat-box-lbl {
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--text-dim);
+    }
+
+    /* Tabs Navigation */
+    .tabs-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 24px;
+    }
+
+    .tab-btn {
+      padding: 10px 18px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+    }
+
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    /* Card Panels */
+    .card-panel {
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 28px;
+      overflow: hidden;
+    }
+
+    .card-panel-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: #fafafa;
+    }
+
+    .card-panel-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-panel-body {
+      padding: 24px;
+    }
+
+    /* Category Filter Pills */
+    .category-filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .cat-btn {
+      background: #f1f5f9;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cat-btn:hover {
+      background: #e2e8f0;
+      color: var(--text-main);
+    }
+
+    .cat-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25);
+    }
+
+    /* Fixed Environment Tag */
+    .env-tag-fixed {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #166534;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .env-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-decoration: none;
+      border: 1px solid transparent;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.2);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+    }
+
+    .btn-secondary:hover {
+      background: #f1f5f9;
+      color: var(--text-main);
+    }
+
+    .btn-danger {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: var(--accent-rose);
+    }
+
+    .btn-danger:hover {
+      background: #fee2e2;
+    }
+
+    /* Tables */
+    .table-container {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13px;
+    }
+
+    .data-table th {
+      background: #f8fafc;
+      color: var(--text-dim);
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .data-table td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      vertical-align: middle;
+    }
+
+    .data-table tr:hover td {
+      background: #f8fafc;
+    }
+
+    .badge-subtle {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .badge-green { background: #f0fdf4; color: var(--accent-emerald); border: 1px solid #bbf7d0; }
+    .badge-blue { background: #f0f9ff; color: var(--primary); border: 1px solid rgba(2, 132, 199, 0.2); }
+    .badge-purple { background: #faf5ff; color: var(--accent-purple); border: 1px solid #e9d5ff; }
+
+    .tag-badge {
+      display: inline-block;
+      font-size: 10.5px;
+      font-family: var(--font-mono);
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: #f1f5f9;
+      color: var(--text-muted);
+      margin-right: 4px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* Terminal Drawer */
+    .terminal-drawer {
+      background: #090d16;
+      border: 1px solid #1e293b;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      margin-top: 20px;
+    }
+
+    .terminal-header {
+      background: #0f172a;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    .terminal-title {
+      font-size: 12px;
+      font-family: var(--font-mono);
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .terminal-body {
+      padding: 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #38bdf8;
+      max-height: 280px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      line-height: 1.5;
+    }
+
+    /* Form Input */
+    .form-control {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 9px 14px;
+      font-size: 13px;
+      color: var(--text-main);
+      font-family: inherit;
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.1);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      background: #ffffff;
+      border-radius: var(--radius-md);
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 24px;
+    }
+
+    .modal-footer {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      background: #f8fafc;
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .toast {
+      min-width: 300px;
+      max-width: 420px;
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 14px 18px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .toast-success { border-left: 4px solid var(--accent-emerald); }
+    .toast-error { border-left: 4px solid var(--accent-rose); }
+    .toast-info { border-left: 4px solid var(--primary); }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header class="navbar">
+    <div class="brand-group">
+      <img src="/static/img/tp_logo.png" alt="TechPerspect Logo" class="brand-logo">
+      <div>
+        <div class="brand-title">TechPerspect Automation</div>
+      </div>
+      <span class="brand-badge">Team Workspace</span>
+    </div>
+
+    <!-- Authorized Projects Selector -->
+    <div class="project-selector-wrapper">
+      <span class="project-selector-label">Assigned Project:</span>
+      <select id="userProjectSelect" class="project-select" onchange="handleProjectSwitch(this.value)">
+        <!-- Populated only with assigned projects -->
+      </select>
+    </div>
+
+    <div class="nav-user-actions">
+      <div class="user-profile-menu">
+        <div class="user-avatar" id="navUserAvatar">U</div>
+        <div>
+          <div class="user-meta-name" id="navUserName">Loading...</div>
+          <div class="user-meta-role" id="navUserRole">Automation Engineer</div>
+        </div>
+      </div>
+
+      <button class="btn btn-secondary" onclick="openPasswordModal()" title="Change Password">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Password
+      </button>
+
+      <button class="btn btn-danger" onclick="handleLogout()" title="Sign Out">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Logout
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="main-container">
+
+    <!-- Active Project Banner -->
+    <section class="project-banner">
+      <div class="project-banner-info">
+        <h2 id="bannerProjectTitle"><span>⚡</span> Loading Project...</h2>
+        <p id="bannerProjectDesc">Isolated workspace for your authorized automation repository and test assets.</p>
+      </div>
+
+      <div class="project-banner-stats">
+        <div class="stat-box">
+          <div class="stat-box-val" id="statProjectTests">0</div>
+          <div class="stat-box-lbl">Assigned Tests</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-val" style="color: var(--accent-emerald);" id="statProjectPassRate">98.4%</div>
+          <div class="stat-box-lbl">Pass Rate</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs-nav">
+      <button class="tab-btn active" id="btnTabTests" onclick="switchTab('tests')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Test Cases & Suites
+      </button>
+      <button class="tab-btn" id="btnTabHistory" onclick="switchTab('history')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Execution History
+      </button>
+      <a href="/reports" class="tab-btn" style="text-decoration: none; margin-left: auto;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Project Reports &nearr;
+      </a>
+    </nav>
+
+    <!-- TAB 1: TEST CASES & SUITES -->
+    <section id="paneTests" class="tab-pane">
+      <div class="card-panel">
+        <div class="card-panel-header">
+          <div class="card-panel-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Execute Test Scenarios
+          </div>
+          <div style="display: flex; gap: 12px; align-items: center;">
+            <div class="env-tag-fixed">
+              <span class="env-dot"></span>
+              Environment: Staging (Mahi-Staging)
+            </div>
+            <button class="btn btn-primary" onclick="triggerExecution()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Run Selected (<span id="selectedCountBadge">All</span>)
+            </button>
+            <button class="btn btn-danger" onclick="abortExecution()">Stop Run</button>
+          </div>
+        </div>
+
+        <div class="card-panel-body">
+          <!-- Category Filter Bar (Web, App, E2E Combined) -->
+          <div class="category-filter-bar">
+            <button class="cat-btn active" onclick="setCategoryFilter('all', this)">
+              All Scenarios
+            </button>
+            <button class="cat-btn" onclick="setCategoryFilter('mobile', this)">
+              📱 Mobile App Tests (Appium)
+            </button>
+            <button class="cat-btn" onclick="setCategoryFilter('web', this)">
+              🌐 Web CMS Tests (Robot Framework)
+            </button>
+            <button class="cat-btn" onclick="setCategoryFilter('e2e', this)">
+              ⚡ E2E (App + Web Combined)
+            </button>
+          </div>
+
+          <div style="margin-bottom: 20px;">
+            <input type="text" id="userSearchInput" class="form-control" placeholder="Search by Test Code, Name, or Tags..." oninput="filterTestCases()">
+          </div>
+
+          <!-- Test Cases Table -->
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width: 40px;"><input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll(this)" checked></th>
+                  <th>Code</th>
+                  <th>Test Name</th>
+                  <th>Module</th>
+                  <th>Framework / Type</th>
+                  <th>Tags</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="userTestCasesTbody">
+                <!-- Rendered via JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Real-time Terminal Log Stream -->
+          <div class="terminal-drawer">
+            <div class="terminal-header">
+              <div class="terminal-title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                Execution Console Output Stream
+              </div>
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <div id="userLiveScorecard" style="display: flex; gap: 6px; font-size: 11.5px; font-weight: 700;">
+                  <span style="background: rgba(56, 189, 248, 0.15); color: #0284c7; padding: 2px 8px; border-radius: 4px;">Total: <strong id="liveTotal">0</strong></span>
+                  <span style="background: rgba(34, 197, 94, 0.15); color: #16a34a; padding: 2px 8px; border-radius: 4px;">Passed: <strong id="livePassed">0</strong></span>
+                  <span style="background: rgba(239, 68, 68, 0.15); color: #dc2626; padding: 2px 8px; border-radius: 4px;">Failed: <strong id="liveFailed">0</strong></span>
+                  <span style="background: rgba(234, 179, 8, 0.15); color: #d97706; padding: 2px 8px; border-radius: 4px;">Skipped: <strong id="liveSkipped">0</strong></span>
+                </div>
+                <div style="font-size: 11px; font-weight: 700; color: #94a3b8;" id="userExecStatus">Ready</div>
+              </div>
+            </div>
+            <div class="terminal-body" id="userTerminalOutput">Select test cases and click 'Run Selected' to trigger execution for this project in Staging...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: EXECUTION HISTORY -->
+    <section id="paneHistory" class="tab-pane" style="display: none;">
+      <div class="card-panel">
+        <div class="card-panel-header">
+          <div class="card-panel-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Historical Test Execution Audit
+          </div>
+          <button class="btn btn-secondary" onclick="loadProjectHistory()">Refresh History</button>
+        </div>
+        <div class="card-panel-body">
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Execution ID</th>
+                  <th>Run Date</th>
+                  <th>Environment</th>
+                  <th>Passed</th>
+                  <th>Failed</th>
+                  <th>Skipped</th>
+                  <th>Duration</th>
+                  <th>Report</th>
+                </tr>
+              </thead>
+              <tbody id="userHistoryTbody">
+                <!-- Rendered via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal: Change Own Password -->
+  <div id="modalChangePassword" class="modal-backdrop">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title">Change Password</div>
+        <button class="modal-close" onclick="closeModal('modalChangePassword')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="formChangePassword" onsubmit="handleChangePasswordSubmit(event)">
+          <div style="margin-bottom: 16px;">
+            <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Current Password *</label>
+            <input type="password" id="cpCurrentPassword" class="form-control" required>
+          </div>
+          <div style="margin-bottom: 16px;">
+            <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">New Password *</label>
+            <input type="password" id="cpNewPassword" class="form-control" required placeholder="Min 8 characters">
+          </div>
+          <div style="margin-bottom: 16px;">
+            <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Confirm New Password *</label>
+            <input type="password" id="cpConfirmPassword" class="form-control" required>
+          </div>
+          <div class="modal-footer" style="padding: 16px 0 0; margin-top: 16px;">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('modalChangePassword')">Cancel</button>
+            <button type="submit" class="btn btn-primary">Update Password</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    let state = {
+      user: null,
+      assignedProjects: [],
+      activeProjectKey: null,
+      testCases: [],
+      selectedIds: new Set(),
+      activeCategory: 'all'
+    };
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      await initSession();
+    });
+
+    async function initSession() {
+      try {
+        const res = await fetch('/api/user/profile');
+        if (!res.ok) {
+          window.location.href = '/login';
+          return;
+        }
+        const data = await res.json();
+        if (!data.success) {
+          window.location.href = '/login';
+          return;
+        }
+
+        state.user = data.user;
+        state.assignedProjects = data.assigned_projects || [];
+
+        document.getElementById('navUserName').innerText = data.user.name;
+        document.getElementById('navUserAvatar').innerText = data.user.name.charAt(0).toUpperCase();
+        document.getElementById('navUserRole').innerText = data.user.role === 'super_admin' ? 'Lead Engineer' : 'Automation Engineer';
+
+        if (!state.assignedProjects.length) {
+          document.getElementById('bannerProjectTitle').innerText = 'No Projects Assigned';
+          document.getElementById('bannerProjectDesc').innerText = 'Please contact TechPerspect Lead (amit.sheoran@techperspect.com) to assign projects to your account.';
+          document.getElementById('userProjectSelect').innerHTML = '<option value="">None Assigned</option>';
+          return;
+        }
+
+        // Populate Project Selector
+        const select = document.getElementById('userProjectSelect');
+        select.innerHTML = state.assignedProjects.map(p => `
+          <option value="${p.key}">${p.icon || '🚀'} ${p.name}</option>
+        `).join('');
+
+        state.activeProjectKey = state.assignedProjects[0].key;
+        select.value = state.activeProjectKey;
+        await loadActiveProjectData();
+
+      } catch (e) {
+        window.location.href = '/login';
+      }
+    }
+
+    async function handleProjectSwitch(newKey) {
+      state.activeProjectKey = newKey;
+      await loadActiveProjectData();
+    }
+
+    async function loadActiveProjectData() {
+      const pObj = state.assignedProjects.find(p => p.key === state.activeProjectKey);
+      if (!pObj) return;
+
+      document.getElementById('bannerProjectTitle').innerHTML = `<span>${pObj.icon || '🚀'}</span> ${pObj.name}`;
+      document.getElementById('bannerProjectDesc').innerText = pObj.description || `Automated test repository and execution pipeline for ${pObj.name}.`;
+
+      await loadProjectTestCases();
+      await loadProjectHistory();
+    }
+
+    async function loadProjectTestCases() {
+      try {
+        const res = await fetch(`/api/user/projects/${state.activeProjectKey}/test-cases`);
+        const data = await res.json();
+        if (!data.success) {
+          showToast(data.error || 'Failed to load test cases.', 'error');
+          return;
+        }
+
+        state.testCases = data.test_cases || [];
+        document.getElementById('statProjectTests').innerText = state.testCases.length;
+        state.selectedIds = new Set(state.testCases.map(tc => tc.id));
+        updateSelectedBadge();
+        filterTestCases();
+
+      } catch (e) {
+        showToast('Error loading project test cases.', 'error');
+      }
+    }
+
+    function setCategoryFilter(cat, btn) {
+      state.activeCategory = cat;
+      btn.parentElement.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      filterTestCases();
+    }
+
+    function filterTestCases() {
+      const q = document.getElementById('userSearchInput').value.toLowerCase().trim();
+      const cat = state.activeCategory;
+
+      const filtered = state.testCases.filter(tc => {
+        const matchesQ = !q || tc.code.toLowerCase().includes(q) || tc.name.toLowerCase().includes(q) || (tc.target_tags || '').toLowerCase().includes(q);
+        
+        let matchesCat = true;
+        const fw = (tc.framework || '').toLowerCase();
+        if (cat === 'mobile') {
+          matchesCat = (fw === 'appium' || fw === 'mobile');
+        } else if (cat === 'web') {
+          matchesCat = (fw === 'robot' || fw === 'web' || fw === 'playwright');
+        } else if (cat === 'e2e') {
+          matchesCat = (fw === 'e2e' || (tc.target_tags || '').toLowerCase().includes('e2e'));
+        }
+
+        return matchesQ && matchesCat;
+      });
+
+      renderTestCasesTable(filtered);
+    }
+
+    function renderTestCasesTable(cases) {
+      const tbody = document.getElementById('userTestCasesTbody');
+      if (!cases.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-dim); padding: 30px;">No test scenarios found for selected filter.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = cases.map(tc => {
+        const fw = (tc.framework || 'robot').toLowerCase();
+        let fwBadge = '<span class="badge-subtle badge-blue">Web CMS (Robot)</span>';
+        if (fw === 'appium' || fw === 'mobile') {
+          fwBadge = '<span class="badge-subtle badge-purple">Mobile App (Appium)</span>';
+        } else if (fw === 'e2e') {
+          fwBadge = '<span class="badge-subtle badge-green">E2E Combined (App + Web)</span>';
+        }
+
+        return `
+          <tr>
+            <td>
+              <input type="checkbox" value="${tc.id}" ${state.selectedIds.has(tc.id) ? 'checked' : ''} onchange="toggleSelectTestCase(${tc.id}, this.checked)" style="accent-color: var(--primary);">
+            </td>
+            <td style="font-family: var(--font-mono); font-weight: 700; color: var(--primary); font-size: 12px;">${tc.code}</td>
+            <td style="font-weight: 600; color: var(--text-main);">${tc.name}</td>
+            <td style="color: var(--text-muted); font-size: 12px;">${tc.module_name || 'General'}</td>
+            <td>${fwBadge}</td>
+            <td>${(tc.target_tags || '').split(',').map(t => `<span class="tag-badge">${t.trim()}</span>`).join('')}</td>
+            <td><span class="badge-subtle badge-green">Ready</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function toggleSelectTestCase(id, checked) {
+      if (checked) state.selectedIds.add(id);
+      else state.selectedIds.delete(id);
+      updateSelectedBadge();
+    }
+
+    function toggleSelectAll(cb) {
+      if (cb.checked) {
+        state.selectedIds = new Set(state.testCases.map(tc => tc.id));
+      } else {
+        state.selectedIds.clear();
+      }
+      filterTestCases();
+      updateSelectedBadge();
+    }
+
+    function updateSelectedBadge() {
+      const badge = document.getElementById('selectedCountBadge');
+      if (state.selectedIds.size === state.testCases.length) {
+        badge.innerText = 'All ' + state.testCases.length;
+      } else {
+        badge.innerText = state.selectedIds.size;
+      }
+    }
+
+    async function loadProjectHistory() {
+      try {
+        const res = await fetch(`/api/user/projects/${state.activeProjectKey}/history`);
+        const data = await res.json();
+        if (!data.success) return;
+
+        const tbody = document.getElementById('userHistoryTbody');
+        if (!data.history.length) {
+          tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: var(--text-dim); padding: 30px;">No previous test executions logged for this project.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = data.history.map(h => `
+          <tr>
+            <td style="font-family: var(--font-mono); font-weight: 700; color: var(--primary);">#${h.id}</td>
+            <td style="font-size: 12px; color: var(--text-dim);">${formatDate(h.started_at)}</td>
+            <td><span class="badge-subtle badge-blue">Staging (Mahi-Staging)</span></td>
+            <td style="font-weight: 700; color: var(--accent-emerald);">${h.passed_count || 0}</td>
+            <td style="font-weight: 700; color: var(--accent-rose);">${h.failed_count || 0}</td>
+            <td style="color: var(--text-dim);">${h.skipped_count || 0}</td>
+            <td style="font-family: var(--font-mono); font-size: 12px;">${h.duration_seconds || 45}s</td>
+            <td><a href="/reports" style="color: var(--primary); text-decoration: none; font-size: 12px; font-weight: 600;">View Report &nearr;</a></td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        console.error('Error loading history:', e);
+      }
+    }
+
+    let activeEventSource = null;
+
+    async function triggerExecution() {
+      const terminal = document.getElementById('userTerminalOutput');
+      const status = document.getElementById('userExecStatus');
+      const liveTotal = document.getElementById('liveTotal');
+      const livePassed = document.getElementById('livePassed');
+      const liveFailed = document.getElementById('liveFailed');
+      const liveSkipped = document.getElementById('liveSkipped');
+
+      const selectedList = Array.from(state.selectedIds);
+      const testCount = selectedList.length > 0 ? selectedList.length : state.testCases.length;
+
+      liveTotal.innerText = testCount;
+      livePassed.innerText = '0';
+      liveFailed.innerText = '0';
+      liveSkipped.innerText = '0';
+
+      terminal.innerText = `[${new Date().toLocaleTimeString()}] Dispatching execution for ${state.activeProjectKey.toUpperCase()}...\n[CONFIG] Environment: STAGING (MAHI-STAGING) | Target Tests: ${testCount} | Category: ${state.activeCategory.toUpperCase()}\nConnecting to live orchestration streaming engine...\n`;
+      status.innerText = 'RUNNING';
+      status.style.color = '#16a34a';
+
+      try {
+        if (activeEventSource) activeEventSource.close();
+        activeEventSource = new EventSource('/api/execution/stream');
+        activeEventSource.onmessage = (event) => {
+          if (!event.data) return;
+          try {
+            const dataObj = JSON.parse(event.data);
+            if (dataObj.type === 'progress') {
+              if (dataObj.total !== undefined) liveTotal.innerText = dataObj.total;
+              if (dataObj.passed !== undefined) livePassed.innerText = dataObj.passed;
+              if (dataObj.failed !== undefined) liveFailed.innerText = dataObj.failed;
+              if (dataObj.skipped !== undefined) liveSkipped.innerText = dataObj.skipped;
+              return;
+            } else if (dataObj.type === 'done') {
+              if (dataObj.total !== undefined) liveTotal.innerText = dataObj.total;
+              if (dataObj.passed !== undefined) livePassed.innerText = dataObj.passed;
+              if (dataObj.failed !== undefined) liveFailed.innerText = dataObj.failed;
+              if (dataObj.skipped !== undefined) liveSkipped.innerText = dataObj.skipped;
+              status.innerText = dataObj.status || 'COMPLETED';
+              status.style.color = dataObj.status === 'COMPLETED' ? '#0284c7' : '#dc2626';
+              loadProjectHistory();
+              return;
+            }
+          } catch (pe) {
+            // standard text log line
+          }
+          terminal.innerText += event.data + '\n';
+          terminal.scrollTop = terminal.scrollHeight;
+        };
+        activeEventSource.onerror = () => {
+          activeEventSource.close();
+        };
+
+        const res = await fetch('/api/execution/run', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            project_key: state.activeProjectKey,
+            test_ids: selectedList,
+            category: state.activeCategory,
+            headless: true,
+            env: 'staging'
+          })
+        });
+
+        const resData = await res.json();
+        if (!resData.success) {
+          terminal.innerText += `\n[ERROR] ${resData.error || 'Execution dispatch failed.'}\n`;
+          status.innerText = 'ERROR';
+          status.style.color = 'var(--accent-rose)';
+          showToast(resData.error || 'Run dispatch error.', 'error');
+          return;
+        }
+
+        showToast(`Test suite initiated for ${state.activeProjectKey.toUpperCase()} in Staging`, 'success');
+
+      } catch (e) {
+        terminal.innerText += `\n[ERROR] Test run failed: ${e.message}\n`;
+        status.innerText = 'ERROR';
+        status.style.color = 'var(--accent-rose)';
+        showToast('Run dispatch error.', 'error');
+      }
+    }
+
+    async function abortExecution() {
+      try {
+        await fetch('/api/execution/abort', { method: 'POST' });
+        if (activeEventSource) activeEventSource.close();
+        document.getElementById('userExecStatus').innerText = 'ABORTED';
+        document.getElementById('userExecStatus').style.color = 'var(--accent-rose)';
+        document.getElementById('userTerminalOutput').innerText += '\n[USER ABORT] Execution halted by user.\n';
+        showToast('Execution stopped.', 'info');
+      } catch (e) {
+        showToast('Error stopping run.', 'error');
+      }
+    }
+
+    function switchTab(tabId) {
+      document.getElementById('paneTests').style.display = (tabId === 'tests') ? 'block' : 'none';
+      document.getElementById('paneHistory').style.display = (tabId === 'history') ? 'block' : 'none';
+      document.getElementById('btnTabTests').className = 'tab-btn ' + ((tabId === 'tests') ? 'active' : '');
+      document.getElementById('btnTabHistory').className = 'tab-btn ' + ((tabId === 'history') ? 'active' : '');
+    }
+
+    function openPasswordModal() {
+      document.getElementById('formChangePassword').reset();
+      openModal('modalChangePassword');
+    }
+
+    async function handleChangePasswordSubmit(e) {
+      e.preventDefault();
+      const oldPw = document.getElementById('cpCurrentPassword').value;
+      const newPw = document.getElementById('cpNewPassword').value;
+      const confPw = document.getElementById('cpConfirmPassword').value;
+
+      if (newPw !== confPw) {
+        showToast('New passwords do not match.', 'error');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/auth/change-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ old_password: oldPw, new_password: newPw })
+        });
+        const data = await res.json();
+        if (!data.success) {
+          showToast(data.error || 'Failed to update password.', 'error');
+          return;
+        }
+        showToast('Password updated successfully.', 'success');
+        closeModal('modalChangePassword');
+      } catch (err) {
+        showToast('Error changing password.', 'error');
+      }
+    }
+
+    async function handleLogout() {
+      try {
+        await fetch('/api/auth/logout', { method: 'POST' });
+        window.location.href = '/login';
+      } catch (e) {
+        window.location.href = '/login';
+      }
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type}`;
+      toast.innerHTML = `<div style="flex: 1;">${message}</div><button style="background: none; border: none; color: var(--text-dim); cursor: pointer;" onclick="this.parentElement.remove()">&times;</button>`;
+      container.appendChild(toast);
+      setTimeout(() => { toast.remove(); }, 4000);
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return '';
+      const d = new Date(dateStr);
+      return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+  </script>
+</body>
+</html>

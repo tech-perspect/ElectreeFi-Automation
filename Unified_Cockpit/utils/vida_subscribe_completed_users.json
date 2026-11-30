@@ -1,0 +1,100 @@
+{
+  "1": {
+    "status": "DONE",
+    "vin": "MBLCEW00XR6C00060",
+    "updated_at": "2026-11-11 18:21:22",
+    "screenshot": "/static/screenshots/vida_prod/vida_success_sno_1_MBLCEW00XR6C00060_20261111_182121.png",
+    "notes": "User Profile: Record saved successfully with email abhinav2468@gmail.com"
+  },
+  "MBLCEW00XR6C00060": {
+    "status": "DONE",
+    "vin": "MBLCEW00XR6C00060",
+    "updated_at": "2026-11-11 18:21:22",
+    "screenshot": "/static/screenshots/vida_prod/vida_success_sno_1_MBLCEW00XR6C00060_20261111_182121.png",
+    "notes": "User Profile: Record saved successfully with email abhinav2468@gmail.com"
+  },
+  "5": {
+    "status": "DONE",
+    "vin": "MBLCEW119T6A00530",
+    "updated_at": "2026-11-11 18:26:19",
+    "screenshot": "/static/screenshots/vida_prod/vida_success_sno_5_MBLCEW119T6A00530_20261111_182619.png",
+    "notes": "User Profile: Record saved successfully with email info@evygo.in"
+  },
+  "MBLCEW119T6A00530": {
+    "status": "DONE",
+    "vin": "MBLCEW119T6A00530",
+    "updated_at": "2026-11-11 18:26:19",
+    "screenshot": "/static/screenshots/vida_prod/vida_success_sno_5_MBLCEW119T6A00530_20261111_182619.png",
+    "notes": "User Profile: Record saved successfully with email info@evygo.in"
+  },
+  "8": {
+    "status": "DONE",
+    "vin": "MBLCEW111T6A04880",
+    "updated_at": "2026-11-11 18:29:56",
+    "screenshot": "/static/screenshots/vida_prod/vida_success_sno_8_MBLCEW111T6A04880_20261111_182956.png",
+    "notes": "User Profile: Record saved successfully with email aourreshisaidaiashsaidaiah@gmail.com"
+  },
+  "MBLCEW111T6A04880": {
+    "status": "DONE",
+    "vin": "MBLCEW111T6A04880",
+    "updated_at": "2026-11-11 18:29:56",
+    "screenshot": "/static/screenshots/vida_prod/vida_success_sno_8_MBLCEW111T6A04880_20261111_182956.png",
+    "notes": "User Profile: Record saved successfully with email aourreshisaidaiashsaidaiah@gmail.com"
+  },
+  "11": {
+    "status": "DONE",
+    "vin": "MBLCEW060S6H02277",
+    "updated_at": "2026-11-11 18:32:57",
+    "screenshot": "/static/screenshots/vida_prod/vida_success_sno_11_MBLCEW060S6H02277_20261111_183256.png",
+    "notes": "User Profile: Record saved successfully with email singlaheropremia@gmail.com"
+  },
+  "MBLCEW060S6H02277": {
+    "status": "DONE",
+    "vin": "MBLCEW060S6H02277",
+    "updated_at": "2026-11-11 18:32:57",
+    "screenshot": "/static/screenshots/vida_prod/vida_success_sno_11_MBLCEW060S6H02277_20261111_183256.png",
+    "notes": "User Profile: Record saved successfully with email singlaheropremia@gmail.com"
+  },
+  "12": {
+    "status": "DONE",
+    "vin": "MBLCEW143T6K03324",
+    "updated_at": "2026-11-11 18:34:09",
+    "screenshot": "/static/screenshots/vida_prod/vida_success_sno_12_MBLCEW143T6K03324_20261111_183408.png",
+    "notes": "User Profile: Record saved successfully with email satya1256@gmail.com"
+  },
+  "MBLCEW143T6K03324": {
+    "status": "DONE",
+    "vin": "MBLCEW143T6K03324",
+    "updated_at": "2026-11-11 18:34:09",
+    "screenshot": "/static/screenshots/vida_prod/vida_success_sno_12_MBLCEW143T6K03324_20261111_183408.png",
+    "notes": "User Profile: Record saved successfully with email satya1256@gmail.com"
+  },
+  "13": {
+    "status": "DONE",
+    "vin": "MBLCEW060T6F10147",
+    "updated_at": "2026-11-11 18:35:21",
+    "screenshot": "/static/screenshots/vida_prod/vida_success_sno_13_MBLCEW060T6F10147_20261111_183520.png",
+    "notes": "User Profile: Record saved successfully with email moniskhan7518154685@gmail.com"
+  },
+  "MBLCEW060T6F10147": {
+    "status": "DONE",
+    "vin": "MBLCEW060T6F10147",
+    "updated_at": "2026-11-11 18:35:21",
+    "screenshot": "/static/screenshots/vida_prod/vida_success_sno_13_MBLCEW060T6F10147_20261111_183520.png",
+    "notes": "User Profile: Record saved successfully with email moniskhan7518154685@gmail.com"
+  },
+  "14": {
+    "status": "DONE",
+    "vin": "MBLCEW064T6J09133",
+    "updated_at": "2026-11-11 18:36:33",
+    "screenshot": "/static/screenshots/vida_prod/vida_success_sno_14_MBLCEW064T6J09133_20261111_183633.png",
+    "notes": "User Profile: Record saved successfully with email gyaneswar2550@gmail.com"
+  },
+  "MBLCEW064T6J09133": {
+    "status": "DONE",
+    "vin": "MBLCEW064T6J09133",
+    "updated_at": "2026-11-11 18:36:33",
+    "screenshot": "/static/screenshots/vida_prod/vida_success_sno_14_MBLCEW064T6J09133_20261111_183633.png",
+    "notes": "User Profile: Record saved successfully with email gyaneswar2550@gmail.com"
+  }
+}

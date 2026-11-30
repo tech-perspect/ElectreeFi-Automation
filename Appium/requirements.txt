@@ -1,0 +1,10 @@
+# Appium Python Client & Selenium
+Appium-Python-Client>=4.0.0
+selenium>=4.20.0
+
+# Testing Framework & Reporting
+pytest>=8.0.0
+pytest-html>=4.1.0
+
+# Configuration & Utilities
+python-dotenv>=1.0.0

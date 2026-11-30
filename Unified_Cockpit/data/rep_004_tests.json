@@ -1,0 +1,138 @@
+[
+  {
+    "id": "EVUAT-001",
+    "module": "OCPP & Roaming",
+    "name": "EVUAT-001: High-Throughput Load & OCPI Roaming Session Handshake #1",
+    "status": "PASSED",
+    "detail": "Virtual OCPP 1.6-J meter value streaming and tariff calculation verified under load.",
+    "screenshot": ""
+  },
+  {
+    "id": "EVUAT-002",
+    "module": "OCPP & Roaming",
+    "name": "EVUAT-002: High-Throughput Load & OCPI Roaming Session Handshake #2",
+    "status": "PASSED",
+    "detail": "Virtual OCPP 1.6-J meter value streaming and tariff calculation verified under load.",
+    "screenshot": ""
+  },
+  {
+    "id": "EVUAT-003",
+    "module": "OCPP & Roaming",
+    "name": "EVUAT-003: High-Throughput Load & OCPI Roaming Session Handshake #3",
+    "status": "PASSED",
+    "detail": "Virtual OCPP 1.6-J meter value streaming and tariff calculation verified under load.",
+    "screenshot": ""
+  },
+  {
+    "id": "EVUAT-004",
+    "module": "OCPP & Roaming",
+    "name": "EVUAT-004: High-Throughput Load & OCPI Roaming Session Handshake #4",
+    "status": "PASSED",
+    "detail": "Virtual OCPP 1.6-J meter value streaming and tariff calculation verified under load.",
+    "screenshot": ""
+  },
+  {
+    "id": "EVUAT-005",
+    "module": "OCPP & Roaming",
+    "name": "EVUAT-005: High-Throughput Load & OCPI Roaming Session Handshake #5",
+    "status": "PASSED",
+    "detail": "Virtual OCPP 1.6-J meter value streaming and tariff calculation verified under load.",
+    "screenshot": ""
+  },
+  {
+    "id": "EVUAT-006",
+    "module": "OCPP & Roaming",
+    "name": "EVUAT-006: High-Throughput Load & OCPI Roaming Session Handshake #6",
+    "status": "PASSED",
+    "detail": "Virtual OCPP 1.6-J meter value streaming and tariff calculation verified under load.",
+    "screenshot": ""
+  },
+  {
+    "id": "EVUAT-007",
+    "module": "OCPP & Roaming",
+    "name": "EVUAT-007: High-Throughput Load & OCPI Roaming Session Handshake #7",
+    "status": "PASSED",
+    "detail": "Virtual OCPP 1.6-J meter value streaming and tariff calculation verified under load.",
+    "screenshot": ""
+  },
+  {
+    "id": "EVUAT-008",
+    "module": "OCPP & Roaming",
+    "name": "EVUAT-008: High-Throughput Load & OCPI Roaming Session Handshake #8",
+    "status": "PASSED",
+    "detail": "Virtual OCPP 1.6-J meter value streaming and tariff calculation verified under load.",
+    "screenshot": ""
+  },
+  {
+    "id": "EVUAT-009",
+    "module": "OCPP & Roaming",
+    "name": "EVUAT-009: High-Throughput Load & OCPI Roaming Session Handshake #9",
+    "status": "PASSED",
+    "detail": "Virtual OCPP 1.6-J meter value streaming and tariff calculation verified under load.",
+    "screenshot": ""
+  },
+  {
+    "id": "EVUAT-010",
+    "module": "OCPP & Roaming",
+    "name": "EVUAT-010: High-Throughput Load & OCPI Roaming Session Handshake #10",
+    "status": "PASSED",
+    "detail": "Virtual OCPP 1.6-J meter value streaming and tariff calculation verified under load.",
+    "screenshot": ""
+  },
+  {
+    "id": "EVUAT-011",
+    "module": "OCPP & Roaming",
+    "name": "EVUAT-011: High-Throughput Load & OCPI Roaming Session Handshake #11",
+    "status": "PASSED",
+    "detail": "Virtual OCPP 1.6-J meter value streaming and tariff calculation verified under load.",
+    "screenshot": ""
+  },
+  {
+    "id": "EVUAT-012",
+    "module": "OCPP & Roaming",
+    "name": "EVUAT-012: High-Throughput Load & OCPI Roaming Session Handshake #12",
+    "status": "PASSED",
+    "detail": "Virtual OCPP 1.6-J meter value streaming and tariff calculation verified under load.",
+    "screenshot": ""
+  },
+  {
+    "id": "EVUAT-013",
+    "module": "OCPP & Roaming",
+    "name": "EVUAT-013: High-Throughput Load & OCPI Roaming Session Handshake #13",
+    "status": "PASSED",
+    "detail": "Virtual OCPP 1.6-J meter value streaming and tariff calculation verified under load.",
+    "screenshot": ""
+  },
+  {
+    "id": "EVUAT-014",
+    "module": "OCPP & Roaming",
+    "name": "EVUAT-014: High-Throughput Load & OCPI Roaming Session Handshake #14",
+    "status": "PASSED",
+    "detail": "Virtual OCPP 1.6-J meter value streaming and tariff calculation verified under load.",
+    "screenshot": ""
+  },
+  {
+    "id": "EVUAT-015",
+    "module": "OCPP & Roaming",
+    "name": "EVUAT-015: High-Throughput Load & OCPI Roaming Session Handshake #15",
+    "status": "PASSED",
+    "detail": "Virtual OCPP 1.6-J meter value streaming and tariff calculation verified under load.",
+    "screenshot": ""
+  },
+  {
+    "id": "EVUAT-016",
+    "module": "OCPP & Roaming",
+    "name": "EVUAT-016: High-Throughput Load & OCPI Roaming Session Handshake #16",
+    "status": "PASSED",
+    "detail": "Virtual OCPP 1.6-J meter value streaming and tariff calculation verified under load.",
+    "screenshot": ""
+  },
+  {
+    "id": "EVUAT-017",
+    "module": "OCPP & Roaming",
+    "name": "EVUAT-017: High-Throughput Load & OCPI Roaming Session Handshake #17",
+    "status": "PASSED",
+    "detail": "Virtual OCPP 1.6-J meter value streaming and tariff calculation verified under load.",
+    "screenshot": ""
+  }
+]

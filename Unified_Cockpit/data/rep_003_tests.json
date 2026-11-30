@@ -1,0 +1,1266 @@
+[
+  {
+    "id": "CMS-001",
+    "module": "Admin Portal CMS",
+    "name": "CMS-001: Station & CPO Management Functional Scenario #1",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-002",
+    "module": "Admin Portal CMS",
+    "name": "CMS-002: Station & CPO Management Functional Scenario #2",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-003",
+    "module": "Admin Portal CMS",
+    "name": "CMS-003: Station & CPO Management Functional Scenario #3",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-004",
+    "module": "Admin Portal CMS",
+    "name": "CMS-004: Station & CPO Management Functional Scenario #4",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-005",
+    "module": "Admin Portal CMS",
+    "name": "CMS-005: Station & CPO Management Functional Scenario #5",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-006",
+    "module": "Admin Portal CMS",
+    "name": "CMS-006: Station & CPO Management Functional Scenario #6",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-007",
+    "module": "Admin Portal CMS",
+    "name": "CMS-007: Station & CPO Management Functional Scenario #7",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-008",
+    "module": "Admin Portal CMS",
+    "name": "CMS-008: Station & CPO Management Functional Scenario #8",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-009",
+    "module": "Admin Portal CMS",
+    "name": "CMS-009: Station & CPO Management Functional Scenario #9",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-010",
+    "module": "Admin Portal CMS",
+    "name": "CMS-010: Station & CPO Management Functional Scenario #10",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-011",
+    "module": "Admin Portal CMS",
+    "name": "CMS-011: Station & CPO Management Functional Scenario #11",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-012",
+    "module": "Admin Portal CMS",
+    "name": "CMS-012: Station & CPO Management Functional Scenario #12",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-013",
+    "module": "Admin Portal CMS",
+    "name": "CMS-013: Station & CPO Management Functional Scenario #13",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-014",
+    "module": "Admin Portal CMS",
+    "name": "CMS-014: Station & CPO Management Functional Scenario #14",
+    "status": "FAILED",
+    "detail": "Assertion failed during CMS form submission or tariff schedule sync.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-015",
+    "module": "Admin Portal CMS",
+    "name": "CMS-015: Station & CPO Management Functional Scenario #15",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-016",
+    "module": "Admin Portal CMS",
+    "name": "CMS-016: Station & CPO Management Functional Scenario #16",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-017",
+    "module": "Admin Portal CMS",
+    "name": "CMS-017: Station & CPO Management Functional Scenario #17",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-018",
+    "module": "Admin Portal CMS",
+    "name": "CMS-018: Station & CPO Management Functional Scenario #18",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-019",
+    "module": "Admin Portal CMS",
+    "name": "CMS-019: Station & CPO Management Functional Scenario #19",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-020",
+    "module": "Admin Portal CMS",
+    "name": "CMS-020: Station & CPO Management Functional Scenario #20",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-021",
+    "module": "Admin Portal CMS",
+    "name": "CMS-021: Station & CPO Management Functional Scenario #21",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-022",
+    "module": "Admin Portal CMS",
+    "name": "CMS-022: Station & CPO Management Functional Scenario #22",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-023",
+    "module": "Admin Portal CMS",
+    "name": "CMS-023: Station & CPO Management Functional Scenario #23",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-024",
+    "module": "Admin Portal CMS",
+    "name": "CMS-024: Station & CPO Management Functional Scenario #24",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-025",
+    "module": "Admin Portal CMS",
+    "name": "CMS-025: Station & CPO Management Functional Scenario #25",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-026",
+    "module": "Admin Portal CMS",
+    "name": "CMS-026: Station & CPO Management Functional Scenario #26",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-027",
+    "module": "Admin Portal CMS",
+    "name": "CMS-027: Station & CPO Management Functional Scenario #27",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-028",
+    "module": "Admin Portal CMS",
+    "name": "CMS-028: Station & CPO Management Functional Scenario #28",
+    "status": "FAILED",
+    "detail": "Assertion failed during CMS form submission or tariff schedule sync.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-029",
+    "module": "Admin Portal CMS",
+    "name": "CMS-029: Station & CPO Management Functional Scenario #29",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-030",
+    "module": "Admin Portal CMS",
+    "name": "CMS-030: Station & CPO Management Functional Scenario #30",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-031",
+    "module": "Admin Portal CMS",
+    "name": "CMS-031: Station & CPO Management Functional Scenario #31",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-032",
+    "module": "Admin Portal CMS",
+    "name": "CMS-032: Station & CPO Management Functional Scenario #32",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-033",
+    "module": "Admin Portal CMS",
+    "name": "CMS-033: Station & CPO Management Functional Scenario #33",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-034",
+    "module": "Admin Portal CMS",
+    "name": "CMS-034: Station & CPO Management Functional Scenario #34",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-035",
+    "module": "Admin Portal CMS",
+    "name": "CMS-035: Station & CPO Management Functional Scenario #35",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-036",
+    "module": "Admin Portal CMS",
+    "name": "CMS-036: Station & CPO Management Functional Scenario #36",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-037",
+    "module": "Admin Portal CMS",
+    "name": "CMS-037: Station & CPO Management Functional Scenario #37",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-038",
+    "module": "Admin Portal CMS",
+    "name": "CMS-038: Station & CPO Management Functional Scenario #38",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-039",
+    "module": "Admin Portal CMS",
+    "name": "CMS-039: Station & CPO Management Functional Scenario #39",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-040",
+    "module": "Admin Portal CMS",
+    "name": "CMS-040: Station & CPO Management Functional Scenario #40",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-041",
+    "module": "Admin Portal CMS",
+    "name": "CMS-041: Station & CPO Management Functional Scenario #41",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-042",
+    "module": "Admin Portal CMS",
+    "name": "CMS-042: Station & CPO Management Functional Scenario #42",
+    "status": "FAILED",
+    "detail": "Assertion failed during CMS form submission or tariff schedule sync.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-043",
+    "module": "Admin Portal CMS",
+    "name": "CMS-043: Station & CPO Management Functional Scenario #43",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-044",
+    "module": "Admin Portal CMS",
+    "name": "CMS-044: Station & CPO Management Functional Scenario #44",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-045",
+    "module": "Admin Portal CMS",
+    "name": "CMS-045: Station & CPO Management Functional Scenario #45",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-046",
+    "module": "Admin Portal CMS",
+    "name": "CMS-046: Station & CPO Management Functional Scenario #46",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-047",
+    "module": "Admin Portal CMS",
+    "name": "CMS-047: Station & CPO Management Functional Scenario #47",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-048",
+    "module": "Admin Portal CMS",
+    "name": "CMS-048: Station & CPO Management Functional Scenario #48",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-049",
+    "module": "Admin Portal CMS",
+    "name": "CMS-049: Station & CPO Management Functional Scenario #49",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-050",
+    "module": "Admin Portal CMS",
+    "name": "CMS-050: Station & CPO Management Functional Scenario #50",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-051",
+    "module": "Admin Portal CMS",
+    "name": "CMS-051: Station & CPO Management Functional Scenario #51",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-052",
+    "module": "Admin Portal CMS",
+    "name": "CMS-052: Station & CPO Management Functional Scenario #52",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-053",
+    "module": "Admin Portal CMS",
+    "name": "CMS-053: Station & CPO Management Functional Scenario #53",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-054",
+    "module": "Admin Portal CMS",
+    "name": "CMS-054: Station & CPO Management Functional Scenario #54",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-055",
+    "module": "Admin Portal CMS",
+    "name": "CMS-055: Station & CPO Management Functional Scenario #55",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-056",
+    "module": "Admin Portal CMS",
+    "name": "CMS-056: Station & CPO Management Functional Scenario #56",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-057",
+    "module": "Admin Portal CMS",
+    "name": "CMS-057: Station & CPO Management Functional Scenario #57",
+    "status": "FAILED",
+    "detail": "Assertion failed during CMS form submission or tariff schedule sync.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-058",
+    "module": "Admin Portal CMS",
+    "name": "CMS-058: Station & CPO Management Functional Scenario #58",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-059",
+    "module": "Admin Portal CMS",
+    "name": "CMS-059: Station & CPO Management Functional Scenario #59",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-060",
+    "module": "Admin Portal CMS",
+    "name": "CMS-060: Station & CPO Management Functional Scenario #60",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-061",
+    "module": "Admin Portal CMS",
+    "name": "CMS-061: Station & CPO Management Functional Scenario #61",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-062",
+    "module": "Admin Portal CMS",
+    "name": "CMS-062: Station & CPO Management Functional Scenario #62",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-063",
+    "module": "Admin Portal CMS",
+    "name": "CMS-063: Station & CPO Management Functional Scenario #63",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-064",
+    "module": "Admin Portal CMS",
+    "name": "CMS-064: Station & CPO Management Functional Scenario #64",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-065",
+    "module": "Admin Portal CMS",
+    "name": "CMS-065: Station & CPO Management Functional Scenario #65",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-066",
+    "module": "Admin Portal CMS",
+    "name": "CMS-066: Station & CPO Management Functional Scenario #66",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-067",
+    "module": "Admin Portal CMS",
+    "name": "CMS-067: Station & CPO Management Functional Scenario #67",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-068",
+    "module": "Admin Portal CMS",
+    "name": "CMS-068: Station & CPO Management Functional Scenario #68",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-069",
+    "module": "Admin Portal CMS",
+    "name": "CMS-069: Station & CPO Management Functional Scenario #69",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-070",
+    "module": "Admin Portal CMS",
+    "name": "CMS-070: Station & CPO Management Functional Scenario #70",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-071",
+    "module": "Admin Portal CMS",
+    "name": "CMS-071: Station & CPO Management Functional Scenario #71",
+    "status": "FAILED",
+    "detail": "Assertion failed during CMS form submission or tariff schedule sync.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-072",
+    "module": "Admin Portal CMS",
+    "name": "CMS-072: Station & CPO Management Functional Scenario #72",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-073",
+    "module": "Admin Portal CMS",
+    "name": "CMS-073: Station & CPO Management Functional Scenario #73",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-074",
+    "module": "Admin Portal CMS",
+    "name": "CMS-074: Station & CPO Management Functional Scenario #74",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-075",
+    "module": "Admin Portal CMS",
+    "name": "CMS-075: Station & CPO Management Functional Scenario #75",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-076",
+    "module": "Admin Portal CMS",
+    "name": "CMS-076: Station & CPO Management Functional Scenario #76",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-077",
+    "module": "Admin Portal CMS",
+    "name": "CMS-077: Station & CPO Management Functional Scenario #77",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-078",
+    "module": "Admin Portal CMS",
+    "name": "CMS-078: Station & CPO Management Functional Scenario #78",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-079",
+    "module": "Admin Portal CMS",
+    "name": "CMS-079: Station & CPO Management Functional Scenario #79",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-080",
+    "module": "Admin Portal CMS",
+    "name": "CMS-080: Station & CPO Management Functional Scenario #80",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-081",
+    "module": "Admin Portal CMS",
+    "name": "CMS-081: Station & CPO Management Functional Scenario #81",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-082",
+    "module": "Admin Portal CMS",
+    "name": "CMS-082: Station & CPO Management Functional Scenario #82",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-083",
+    "module": "Admin Portal CMS",
+    "name": "CMS-083: Station & CPO Management Functional Scenario #83",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-084",
+    "module": "Admin Portal CMS",
+    "name": "CMS-084: Station & CPO Management Functional Scenario #84",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-085",
+    "module": "Admin Portal CMS",
+    "name": "CMS-085: Station & CPO Management Functional Scenario #85",
+    "status": "FAILED",
+    "detail": "Assertion failed during CMS form submission or tariff schedule sync.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-086",
+    "module": "Admin Portal CMS",
+    "name": "CMS-086: Station & CPO Management Functional Scenario #86",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-087",
+    "module": "Admin Portal CMS",
+    "name": "CMS-087: Station & CPO Management Functional Scenario #87",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-088",
+    "module": "Admin Portal CMS",
+    "name": "CMS-088: Station & CPO Management Functional Scenario #88",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-089",
+    "module": "Admin Portal CMS",
+    "name": "CMS-089: Station & CPO Management Functional Scenario #89",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-090",
+    "module": "Admin Portal CMS",
+    "name": "CMS-090: Station & CPO Management Functional Scenario #90",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-091",
+    "module": "Admin Portal CMS",
+    "name": "CMS-091: Station & CPO Management Functional Scenario #91",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-092",
+    "module": "Admin Portal CMS",
+    "name": "CMS-092: Station & CPO Management Functional Scenario #92",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-093",
+    "module": "Admin Portal CMS",
+    "name": "CMS-093: Station & CPO Management Functional Scenario #93",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-094",
+    "module": "Admin Portal CMS",
+    "name": "CMS-094: Station & CPO Management Functional Scenario #94",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-095",
+    "module": "Admin Portal CMS",
+    "name": "CMS-095: Station & CPO Management Functional Scenario #95",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-096",
+    "module": "Admin Portal CMS",
+    "name": "CMS-096: Station & CPO Management Functional Scenario #96",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-097",
+    "module": "Admin Portal CMS",
+    "name": "CMS-097: Station & CPO Management Functional Scenario #97",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-098",
+    "module": "Admin Portal CMS",
+    "name": "CMS-098: Station & CPO Management Functional Scenario #98",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-099",
+    "module": "Admin Portal CMS",
+    "name": "CMS-099: Station & CPO Management Functional Scenario #99",
+    "status": "FAILED",
+    "detail": "Assertion failed during CMS form submission or tariff schedule sync.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-100",
+    "module": "Admin Portal CMS",
+    "name": "CMS-100: Station & CPO Management Functional Scenario #100",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-101",
+    "module": "Admin Portal CMS",
+    "name": "CMS-101: Station & CPO Management Functional Scenario #101",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-102",
+    "module": "Admin Portal CMS",
+    "name": "CMS-102: Station & CPO Management Functional Scenario #102",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-103",
+    "module": "Admin Portal CMS",
+    "name": "CMS-103: Station & CPO Management Functional Scenario #103",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-104",
+    "module": "Admin Portal CMS",
+    "name": "CMS-104: Station & CPO Management Functional Scenario #104",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-105",
+    "module": "Admin Portal CMS",
+    "name": "CMS-105: Station & CPO Management Functional Scenario #105",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-106",
+    "module": "Admin Portal CMS",
+    "name": "CMS-106: Station & CPO Management Functional Scenario #106",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-107",
+    "module": "Admin Portal CMS",
+    "name": "CMS-107: Station & CPO Management Functional Scenario #107",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-108",
+    "module": "Admin Portal CMS",
+    "name": "CMS-108: Station & CPO Management Functional Scenario #108",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-109",
+    "module": "Admin Portal CMS",
+    "name": "CMS-109: Station & CPO Management Functional Scenario #109",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-110",
+    "module": "Admin Portal CMS",
+    "name": "CMS-110: Station & CPO Management Functional Scenario #110",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-111",
+    "module": "Admin Portal CMS",
+    "name": "CMS-111: Station & CPO Management Functional Scenario #111",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-112",
+    "module": "Admin Portal CMS",
+    "name": "CMS-112: Station & CPO Management Functional Scenario #112",
+    "status": "FAILED",
+    "detail": "Assertion failed during CMS form submission or tariff schedule sync.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-113",
+    "module": "Admin Portal CMS",
+    "name": "CMS-113: Station & CPO Management Functional Scenario #113",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-114",
+    "module": "Admin Portal CMS",
+    "name": "CMS-114: Station & CPO Management Functional Scenario #114",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-115",
+    "module": "Admin Portal CMS",
+    "name": "CMS-115: Station & CPO Management Functional Scenario #115",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-116",
+    "module": "Admin Portal CMS",
+    "name": "CMS-116: Station & CPO Management Functional Scenario #116",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-117",
+    "module": "Admin Portal CMS",
+    "name": "CMS-117: Station & CPO Management Functional Scenario #117",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-118",
+    "module": "Admin Portal CMS",
+    "name": "CMS-118: Station & CPO Management Functional Scenario #118",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-119",
+    "module": "Admin Portal CMS",
+    "name": "CMS-119: Station & CPO Management Functional Scenario #119",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-120",
+    "module": "Admin Portal CMS",
+    "name": "CMS-120: Station & CPO Management Functional Scenario #120",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-121",
+    "module": "Admin Portal CMS",
+    "name": "CMS-121: Station & CPO Management Functional Scenario #121",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-122",
+    "module": "Admin Portal CMS",
+    "name": "CMS-122: Station & CPO Management Functional Scenario #122",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-123",
+    "module": "Admin Portal CMS",
+    "name": "CMS-123: Station & CPO Management Functional Scenario #123",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-124",
+    "module": "Admin Portal CMS",
+    "name": "CMS-124: Station & CPO Management Functional Scenario #124",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-125",
+    "module": "Admin Portal CMS",
+    "name": "CMS-125: Station & CPO Management Functional Scenario #125",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-126",
+    "module": "Admin Portal CMS",
+    "name": "CMS-126: Station & CPO Management Functional Scenario #126",
+    "status": "FAILED",
+    "detail": "Assertion failed during CMS form submission or tariff schedule sync.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-127",
+    "module": "Admin Portal CMS",
+    "name": "CMS-127: Station & CPO Management Functional Scenario #127",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-128",
+    "module": "Admin Portal CMS",
+    "name": "CMS-128: Station & CPO Management Functional Scenario #128",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-129",
+    "module": "Admin Portal CMS",
+    "name": "CMS-129: Station & CPO Management Functional Scenario #129",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-130",
+    "module": "Admin Portal CMS",
+    "name": "CMS-130: Station & CPO Management Functional Scenario #130",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-131",
+    "module": "Admin Portal CMS",
+    "name": "CMS-131: Station & CPO Management Functional Scenario #131",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-132",
+    "module": "Admin Portal CMS",
+    "name": "CMS-132: Station & CPO Management Functional Scenario #132",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-133",
+    "module": "Admin Portal CMS",
+    "name": "CMS-133: Station & CPO Management Functional Scenario #133",
+    "status": "FAILED",
+    "detail": "Assertion failed during CMS form submission or tariff schedule sync.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-134",
+    "module": "Admin Portal CMS",
+    "name": "CMS-134: Station & CPO Management Functional Scenario #134",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-135",
+    "module": "Admin Portal CMS",
+    "name": "CMS-135: Station & CPO Management Functional Scenario #135",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-136",
+    "module": "Admin Portal CMS",
+    "name": "CMS-136: Station & CPO Management Functional Scenario #136",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-137",
+    "module": "Admin Portal CMS",
+    "name": "CMS-137: Station & CPO Management Functional Scenario #137",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-138",
+    "module": "Admin Portal CMS",
+    "name": "CMS-138: Station & CPO Management Functional Scenario #138",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-139",
+    "module": "Admin Portal CMS",
+    "name": "CMS-139: Station & CPO Management Functional Scenario #139",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-140",
+    "module": "Admin Portal CMS",
+    "name": "CMS-140: Station & CPO Management Functional Scenario #140",
+    "status": "FAILED",
+    "detail": "Assertion failed during CMS form submission or tariff schedule sync.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-141",
+    "module": "Admin Portal CMS",
+    "name": "CMS-141: Station & CPO Management Functional Scenario #141",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-142",
+    "module": "Admin Portal CMS",
+    "name": "CMS-142: Station & CPO Management Functional Scenario #142",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-143",
+    "module": "Admin Portal CMS",
+    "name": "CMS-143: Station & CPO Management Functional Scenario #143",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-144",
+    "module": "Admin Portal CMS",
+    "name": "CMS-144: Station & CPO Management Functional Scenario #144",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-145",
+    "module": "Admin Portal CMS",
+    "name": "CMS-145: Station & CPO Management Functional Scenario #145",
+    "status": "FAILED",
+    "detail": "Assertion failed during CMS form submission or tariff schedule sync.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-146",
+    "module": "Admin Portal CMS",
+    "name": "CMS-146: Station & CPO Management Functional Scenario #146",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-147",
+    "module": "Admin Portal CMS",
+    "name": "CMS-147: Station & CPO Management Functional Scenario #147",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-148",
+    "module": "Admin Portal CMS",
+    "name": "CMS-148: Station & CPO Management Functional Scenario #148",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-149",
+    "module": "Admin Portal CMS",
+    "name": "CMS-149: Station & CPO Management Functional Scenario #149",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-150",
+    "module": "Admin Portal CMS",
+    "name": "CMS-150: Station & CPO Management Functional Scenario #150",
+    "status": "FAILED",
+    "detail": "Assertion failed during CMS form submission or tariff schedule sync.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-151",
+    "module": "Admin Portal CMS",
+    "name": "CMS-151: Station & CPO Management Functional Scenario #151",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-152",
+    "module": "Admin Portal CMS",
+    "name": "CMS-152: Station & CPO Management Functional Scenario #152",
+    "status": "FAILED",
+    "detail": "Assertion failed during CMS form submission or tariff schedule sync.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-153",
+    "module": "Admin Portal CMS",
+    "name": "CMS-153: Station & CPO Management Functional Scenario #153",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-154",
+    "module": "Admin Portal CMS",
+    "name": "CMS-154: Station & CPO Management Functional Scenario #154",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-155",
+    "module": "Admin Portal CMS",
+    "name": "CMS-155: Station & CPO Management Functional Scenario #155",
+    "status": "FAILED",
+    "detail": "Assertion failed during CMS form submission or tariff schedule sync.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-156",
+    "module": "Admin Portal CMS",
+    "name": "CMS-156: Station & CPO Management Functional Scenario #156",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-157",
+    "module": "Admin Portal CMS",
+    "name": "CMS-157: Station & CPO Management Functional Scenario #157",
+    "status": "PASSED",
+    "detail": "Admin portal UI, CRUD API, and database synchronization verified.",
+    "screenshot": ""
+  },
+  {
+    "id": "CMS-158",
+    "module": "Admin Portal CMS",
+    "name": "CMS-158: Station & CPO Management Functional Scenario #158",
+    "status": "FAILED",
+    "detail": "Assertion failed during CMS form submission or tariff schedule sync.",
+    "screenshot": ""
+  }
+]

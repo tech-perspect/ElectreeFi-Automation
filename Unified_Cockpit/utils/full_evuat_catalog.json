@@ -1,0 +1,339 @@
+[
+  {
+    "id": "EVUAT-001",
+    "code": "K8S-TPL-01",
+    "name": "Verify Kubernetes Invoicing Templates Synced to PVC",
+    "module": "Kubernetes PVC & Storage",
+    "priority": "P0",
+    "type": "EKS Storage Validation",
+    "source": "EKS Deployment (shared-staticfiles-pvc)",
+    "description": "Verifies that complete invoicing HTML templates are mounted from dev into Kubernetes persistent volume (shared-staticfiles-pvc) and accessible via HTTP 200.",
+    "prerequisites": [
+      "EKS cluster pod shared-staticfiles-pvc volume mounted",
+      "Public DNS evuatinvoicing.electreefi.com reachable"
+    ],
+    "steps": [
+      "Issue GET request to https://evuatinvoicing.electreefi.com/MailTemplates/BaseTemplate/TariffInvoice.html",
+      "Verify HTTP status 200 and non-empty template body",
+      "Issue GET request to https://evuatinvoicing.electreefi.com/MailTemplates/Internal/Invoice/19/28/TariffNAInvoiceNew.html",
+      "Verify HTTP status 200 and valid rendered invoice structure"
+    ],
+    "expected_result": "Both invoicing templates return HTTP 200 with complete HTML structure without 404 or CDN errors."
+  },
+  {
+    "id": "EVUAT-002",
+    "code": "K8S-CDN-02",
+    "name": "Verify CPO 19 Invoicing Brand Logos Synced to CDN Storage",
+    "module": "Kubernetes PVC & Storage",
+    "priority": "P0",
+    "type": "EKS Storage Validation",
+    "source": "EKS Deployment (shared-cdn-pvc)",
+    "description": "Validates that CPO 19 branding assets (Statiq and PCCHARGEIN logos) are synced to CDN storage volume (shared-cdn-pvc) resolving previously reported missing logo defect.",
+    "prerequisites": [
+      "shared-cdn-pvc volume mounted in Kubernetes ingress",
+      "evuatcdn.electreefi.com DNS resolution operational"
+    ],
+    "steps": [
+      "Request https://evuatcdn.electreefi.com/Invoice/Logo/19/194/Web_STATIQ_test.png",
+      "Assert HTTP 200 and valid image binary payload",
+      "Request https://evuatcdn.electreefi.com/Invoice/Logo/19/28/PCCHARGEIN.png",
+      "Assert HTTP 200 and valid PNG image binary payload"
+    ],
+    "expected_result": "Both brand logos load with HTTP 200 successfully from CDN storage."
+  },
+  {
+    "id": "EVUAT-003",
+    "code": "K8S-API-03",
+    "name": "Verify Organization AuthenticationMode In Dev DB vs Production",
+    "module": "Auth & WebAPI",
+    "priority": "P1",
+    "type": "API & Config Validation",
+    "source": "webapi-deployment (Dev DB Attribute)",
+    "description": "Validates OrganizationalInformation API returns AuthenticationMode 0 for test Org 53 EVUAT in dev database (evsp_evstg) as documented in architecture ticket.",
+    "prerequisites": [
+      "evuatapi.electreefi.com operational",
+      "CustomerSecretKey for Org 53 available"
+    ],
+    "steps": [
+      "POST to https://evuatapi.electreefi.com/api/Organization/OrganizationalInformation/GetOrganizationFromSecretKey",
+      "Provide CustomerSecretKey L/QYFMKlH0lCVyfHETViUac0UJVJEjnxS9nVJK7b9YKWEhCwsyIBA==",
+      "Inspect JSON payload response",
+      "Assert AuthenticationMode equals 0 (Dev DB mode)"
+    ],
+    "expected_result": "API responds with HTTP 200 and confirms AuthenticationMode 0 matching staging database configuration."
+  },
+  {
+    "id": "EVUAT-004",
+    "code": "K8S-POS-04",
+    "name": "Verify POS Device Management Endpoint Isolation In UAT",
+    "module": "POS Isolation",
+    "priority": "P2",
+    "type": "Environment Isolation",
+    "source": "POS Security Isolation",
+    "description": "Validates that POS Device Inventory and Models endpoints return expected HTTP 500 error code as intended to prevent test events reaching external hardware.",
+    "prerequisites": [
+      "Authenticated LakshyaAdmin session on EV_UAT portal"
+    ],
+    "steps": [
+      "Authenticate as LakshyaAdmin into https://evuat.electreefi.com",
+      "Navigate to /POSDeviceManagement/POSDevice/LoadPosDeviceListView",
+      "Assert HTTP 500 status returned as intended in non-production",
+      "Navigate to /POSDeviceManagement/POSDevice/GetAllPOSDeviceModel",
+      "Assert HTTP 500 status returned as intended in non-production"
+    ],
+    "expected_result": "POS endpoints are isolated in staging and return expected 500 status code as documented by architecture team."
+  },
+  {
+    "id": "EVUAT-005",
+    "code": "K8S-DNS-05",
+    "name": "Verify Public DNS CNAME Resolution And Ingress Reachability",
+    "module": "Ingress & Routing",
+    "priority": "P0",
+    "type": "Infrastructure Health",
+    "source": "AWS ALB / Ingress Controller",
+    "description": "Verifies that public DNS CNAME resolution and AWS Application Load Balancer routing respond on evuat.electreefi.com and related service endpoints.",
+    "prerequisites": [
+      "AWS ALB active on ap-south-1 region"
+    ],
+    "steps": [
+      "Perform HTTPS GET to https://evuat.electreefi.com/Account/Login",
+      "Verify HTTP 200 and login page title",
+      "Perform HTTPS GET to https://evuatcdn.electreefi.com",
+      "Verify HTTP 200 response code"
+    ],
+    "expected_result": "Public ingress endpoints respond with HTTP 200 with zero SSL handshake or gateway errors."
+  },
+  {
+    "id": "EVUAT-006",
+    "code": "EVUAT-AUTH-01",
+    "name": "Valid LakshyaAdmin User Authentication into EV_UAT Portal",
+    "module": "CMS Web Login & Browser Auth",
+    "priority": "P0",
+    "type": "CMS Admin Authentication",
+    "source": "Web Automation (Robot Framework)",
+    "description": "Authenticates user LakshyaAdmin with password Admin@123 into https://evuat.electreefi.com/Account/Login and verifies redirection to Charger Status dashboard.",
+    "prerequisites": [
+      "EV_UAT login portal accessible in Chrome",
+      "Valid LakshyaAdmin account active in dev database"
+    ],
+    "steps": [
+      "Open Chrome and navigate to https://evuat.electreefi.com/Account/Login",
+      "Enter LoginId LakshyaAdmin",
+      "Enter password Admin@123",
+      "Submit login form via UserLogin()",
+      "Verify redirection to /OCPPManagement/OCPP/OCPPChargerStatus"
+    ],
+    "expected_result": "User logs in successfully and lands on EVSP Charger Status dashboard."
+  },
+  {
+    "id": "EVUAT-007",
+    "code": "EVUAT-AUTH-02",
+    "name": "Login With Blank Username And Blank Password Validation",
+    "module": "CMS Web Login & Browser Auth",
+    "priority": "P1",
+    "type": "CMS Validation",
+    "source": "Web Automation (Robot Framework)",
+    "description": "Validates that submitting empty credentials triggers mandatory field validation messages.",
+    "prerequisites": [
+      "EV_UAT login portal accessible in Chrome"
+    ],
+    "steps": [
+      "Navigate to EV_UAT Login page",
+      "Leave LoginId and password empty",
+      "Click Sign In button",
+      "Verify 'Login ID is Mandatory' and 'Password is Mandatory' error labels appear"
+    ],
+    "expected_result": "Client-side validation highlights both mandatory input fields."
+  },
+  {
+    "id": "EVUAT-008",
+    "code": "EVUAT-AUTH-03",
+    "name": "Login With Valid Username And Blank Password Validation",
+    "module": "CMS Web Login & Browser Auth",
+    "priority": "P1",
+    "type": "CMS Validation",
+    "source": "Web Automation (Robot Framework)",
+    "description": "Validates that submitting LakshyaAdmin with empty password triggers password mandatory error.",
+    "prerequisites": [
+      "EV_UAT login portal accessible in Chrome"
+    ],
+    "steps": [
+      "Enter LoginId LakshyaAdmin",
+      "Leave password field empty",
+      "Click Sign In button",
+      "Verify 'Password is Mandatory' error label is displayed"
+    ],
+    "expected_result": "Password field validation error is displayed."
+  },
+  {
+    "id": "EVUAT-009",
+    "code": "EVUAT-AUTH-04",
+    "name": "Login With Blank Username And Valid Password Validation",
+    "module": "CMS Web Login & Browser Auth",
+    "priority": "P1",
+    "type": "CMS Validation",
+    "source": "Web Automation (Robot Framework)",
+    "description": "Validates that submitting empty username with password triggers username mandatory error.",
+    "prerequisites": [
+      "EV_UAT login portal accessible in Chrome"
+    ],
+    "steps": [
+      "Leave LoginId empty",
+      "Enter password Admin@123",
+      "Click Sign In button",
+      "Verify 'Login ID is Mandatory' error label is displayed"
+    ],
+    "expected_result": "Login ID field validation error is displayed."
+  },
+  {
+    "id": "EVUAT-010",
+    "code": "EVUAT-AUTH-05",
+    "name": "Login With Valid Username And Incorrect Password Security Alert",
+    "module": "CMS Web Login & Browser Auth",
+    "priority": "P0",
+    "type": "Security Validation",
+    "source": "Web Automation (Robot Framework)",
+    "description": "Validates that entering incorrect credentials triggers modal security alert 'Incorrect loginId/Password'.",
+    "prerequisites": [
+      "EV_UAT login portal accessible in Chrome"
+    ],
+    "steps": [
+      "Enter LoginId LakshyaAdmin",
+      "Enter incorrect password WrongPassword@999",
+      "Click Sign In button",
+      "Verify security modal alert appears with message 'Incorrect loginId/Password'",
+      "Dismiss alert by clicking Ok button"
+    ],
+    "expected_result": "Security alert is displayed and user remains safely on the login page."
+  },
+  {
+    "id": "EVUAT-011",
+    "code": "EVUAT-CORE-01",
+    "name": "Verify Robot Framework Core Engine Capabilities for EV_UAT",
+    "module": "Framework & Core Health",
+    "priority": "P2",
+    "type": "Core Health",
+    "source": "Robot Framework Core",
+    "description": "Validates that Robot Framework runtime and execution engine are functional for the EV_UAT client.",
+    "prerequisites": [
+      "Python 3.12 and robot installed in venv"
+    ],
+    "steps": [
+      "Initialize robot context for CLIENT evuat",
+      "Evaluate math and string expressions",
+      "Verify zero syntax or library binding errors"
+    ],
+    "expected_result": "Core evaluation passes with 100% success rate."
+  },
+  {
+    "id": "EVUAT-012",
+    "code": "EVUAT-CORE-02",
+    "name": "Verify EV_UAT Staging Client Configuration & Host Resolution",
+    "module": "Framework & Core Health",
+    "priority": "P1",
+    "type": "Configuration Verification",
+    "source": "Robot Framework Config",
+    "description": "Verifies that clients.py resolves evuat client host as https://evuat.electreefi.com and credentials as LakshyaAdmin.",
+    "prerequisites": [
+      "clients.py updated with evuat entry"
+    ],
+    "steps": [
+      "Load clients.py get_variables('evuat')",
+      "Assert CLIENT equals 'evuat'",
+      "Assert LOGIN_USERNAME equals 'LakshyaAdmin'",
+      "Assert BASE_HOST equals 'https://evuat.electreefi.com'"
+    ],
+    "expected_result": "Client configuration variables match EV_UAT Kubernetes Staging specifications."
+  },
+  {
+    "id": "EVUAT-013",
+    "code": "EVUAT-CMS-01",
+    "name": "Verify Charging Station Management List Access on EV_UAT",
+    "module": "Station Management",
+    "priority": "P0",
+    "type": "Portal Routing",
+    "source": "Web Automation (Robot Framework)",
+    "description": "Verifies authenticated user access to /ChargingStationManagement/ChargingStation on the Kubernetes staging environment.",
+    "prerequisites": [
+      "Authenticated LakshyaAdmin session"
+    ],
+    "steps": [
+      "Authenticate into EV_UAT portal",
+      "Navigate to /ChargingStationManagement/ChargingStation",
+      "Verify HTTP 200 and station management DOM elements rendered"
+    ],
+    "expected_result": "Charging Station management view loads with HTTP 200 without routing error."
+  },
+  {
+    "id": "EVUAT-014",
+    "code": "EVUAT-CMS-02",
+    "name": "Verify Charging Station Onboarding Form Access on EV_UAT",
+    "module": "Station Management",
+    "priority": "P0",
+    "type": "Portal Routing",
+    "source": "Web Automation (Robot Framework)",
+    "description": "Verifies authenticated user access to station onboarding form /ChargingStationManagement/ChargingStation/LoadChargingStationForm.",
+    "prerequisites": [
+      "Authenticated LakshyaAdmin session"
+    ],
+    "steps": [
+      "Navigate to /ChargingStationManagement/ChargingStation/LoadChargingStationForm",
+      "Verify HTTP 200 and onboarding wizard form controls"
+    ],
+    "expected_result": "Station onboarding form loads with HTTP 200 successfully."
+  },
+  {
+    "id": "EVUAT-015",
+    "code": "EVUAT-CMS-03",
+    "name": "Verify Energy & Charger Load Report Route Access on EV_UAT",
+    "module": "Reports & Energy",
+    "priority": "P1",
+    "type": "Portal Routing",
+    "source": "Web Automation (Robot Framework)",
+    "description": "Verifies authenticated user access to /LoadManagement/ChargerLoad/Report on EV_UAT.",
+    "prerequisites": [
+      "Authenticated LakshyaAdmin session"
+    ],
+    "steps": [
+      "Navigate to /LoadManagement/ChargerLoad/Report",
+      "Verify HTTP 200 and charger load report table controls"
+    ],
+    "expected_result": "Charger Load report loads with HTTP 200 successfully."
+  },
+  {
+    "id": "EVUAT-016",
+    "code": "EVUAT-CMS-04",
+    "name": "Verify Alert Management Module Route Access on EV_UAT",
+    "module": "Alert Management",
+    "priority": "P1",
+    "type": "Portal Routing",
+    "source": "Web Automation (Robot Framework)",
+    "description": "Verifies authenticated user access to /AlertManagement/AlertManagement on EV_UAT.",
+    "prerequisites": [
+      "Authenticated LakshyaAdmin session"
+    ],
+    "steps": [
+      "Navigate to /AlertManagement/AlertManagement",
+      "Verify HTTP 200 and alert configuration options"
+    ],
+    "expected_result": "Alert Management loads with HTTP 200 successfully."
+  },
+  {
+    "id": "EVUAT-017",
+    "code": "EVUAT-CMS-05",
+    "name": "Verify OCPP WebSocket Connectivity Endpoint",
+    "module": "OCPP Connectivity",
+    "priority": "P0",
+    "type": "Protocol Verification",
+    "source": "ocpp-deployment (econnect-uat)",
+    "description": "Validates DNS and TLS connectivity for OCPP WebSocket ingress wss://econnect-uat.electreefi.com as confirmed by Satya.",
+    "prerequisites": [
+      "econnect-uat.electreefi.com DNS resolution operational"
+    ],
+    "steps": [
+      "Resolve DNS CNAME for econnect-uat.electreefi.com",
+      "Verify WebSocket endpoint handshake capability"
+    ],
+    "expected_result": "OCPP WebSocket endpoint is active and listening for charger connections."
+  }
+]

@@ -1,0 +1,1232 @@
+{
+  "sessions": 161,
+  "transactions": 1291,
+  "hosts": [
+    "api-chargein.m-devsecops.com",
+    "emonitoringapi.electreefi.com",
+    "evapi.electreefi.com"
+  ],
+  "cleartext_hosts": [],
+  "endpoints_total": 74,
+  "bola_candidates": {
+    "POST api-chargein.m-devsecops.com/api/UserInformation/User/GetUserInfoById": {
+      "fields": [
+        "MasterRoleID",
+        "OrganizationID",
+        "OrganizationId",
+        "RoleID"
+      ],
+      "count": 29,
+      "statuses": [
+        200,
+        401
+      ],
+      "sample": {
+        "ActionID": "2",
+        "OrganizationID": "1",
+        "FilterKey": "688"
+      }
+    },
+    "POST api-chargein.m-devsecops.com/api/Notification/Notification/InsertFCMDetails": {
+      "fields": [
+        "OrganizationID"
+      ],
+      "count": 21,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "DeviceToken": "[REDACTED]",
+        "OrganizationID": "1",
+        "Platform": "Android",
+        "EmployeeID": "688"
+      }
+    },
+    "GET api-chargein.m-devsecops.com/api/RazorPay/GetUserPgStatus": {
+      "fields": [
+        "UserId"
+      ],
+      "count": 33,
+      "statuses": [
+        200
+      ],
+      "sample": null
+    },
+    "POST api-chargein.m-devsecops.com/api/Organization/OrganizationalInformation/GetOrganizationApplicationSettings": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 13,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "OrganizationId": "1",
+        "FilterKey": "PCCHARGEIN"
+      }
+    },
+    "POST api-chargein.m-devsecops.com/api/UserPreferences/UserPreferences/GetUserPreferences": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 12,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 2,
+        "OrganizationId": "1",
+        "EmployeeId": "688"
+      }
+    },
+    "POST api-chargein.m-devsecops.com/api/ParkingStation/BookParkingStation/UserVehicleDetailGetForBooking": {
+      "fields": [
+        "MasterRoleID",
+        "OrganizationId"
+      ],
+      "count": 15,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 2,
+        "StatusID": 1,
+        "IsApp": true,
+        "FilterKey": "688",
+        "OrganizationId": "1",
+        "MasterRoleID": "3"
+      }
+    },
+    "POST api-chargein.m-devsecops.com/api/BookChargingStation/BookingListByUser": {
+      "fields": [
+        "CreatedBy",
+        "MasterRoleID",
+        "OrganizationId"
+      ],
+      "count": 31,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "IsCorporateTab": false,
+        "IsUserTab": true,
+        "ActionID": 2,
+        "StatusID": 1,
+        "FilterKey": "",
+        "CurrentPage": 1,
+        "PageSize": 10,
+        "OrganizationId": "1",
+        "CreatedBy": "688",
+        "MasterRoleID": "3"
+      }
+    },
+    "POST api-chargein.m-devsecops.com/api/ChargingLocation/FindChargingStations": {
+      "fields": [
+        "OrganizationId",
+        "RoleId",
+        "UserId"
+      ],
+      "count": 22,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "OrganizationId": "1",
+        "MaxRating": 5,
+        "MinRating": 0,
+        "Longitude": 77.358787804842,
+        "Latitude": 28.628501502868342,
+        "Distance": 49,
+        "UserId": "688",
+        "RoleId": 3,
+        "Availability": 0,
+        "IsFavourite": false,
+        "Zoom": 10
+      }
+    },
+    "POST api-chargein.m-devsecops.com/api/Organization/OrganizationNavigationMenu/GetMobileOrganizationRolePermission": {
+      "fields": [
+        "MasterRoleID",
+        "OrganizationId",
+        "RoleID"
+      ],
+      "count": 39,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 2,
+        "OrganizationId": "1",
+        "EmployeeId": "688",
+        "MasterRoleID": "3",
+        "RoleID": "546"
+      }
+    },
+    "POST api-chargein.m-devsecops.com/api/UserWallet/UserWallet/WalletList": {
+      "fields": [
+        "MasterRoleID",
+        "OrganizationId"
+      ],
+      "count": 41,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "OrganizationId": "1",
+        "EmployeeId": "688",
+        "MasterRoleID": "3",
+        "CountryId": 120
+      }
+    },
+    "POST api-chargein.m-devsecops.com/api/UserInformation/User/AuthenticationModeGetByNumber": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 26,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "FilterKey": "8824444866",
+        "OrganizationId": 1,
+        "CountryId": 120
+      }
+    },
+    "POST api-chargein.m-devsecops.com/api/Authentication/AppLoginV2": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 17,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionId": 2,
+        "LoginID": "8824444866",
+        "PIN": "[REDACTED]",
+        "OrganizationId": 1,
+        "OTP": "[REDACTED]"
+      }
+    },
+    "POST api-chargein.m-devsecops.com/api/Notification/Notification/GetNotificationListByUserId": {
+      "fields": [
+        "UserId"
+      ],
+      "count": 4,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "UserId": "688",
+        "PageNumber": 1,
+        "PageSize": 10
+      }
+    },
+    "POST evapi.electreefi.com/api/TenantManagement/OrganizationDetails/GetCountryList": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 29,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 5,
+        "OrganizationId": 19
+      }
+    },
+    "POST evapi.electreefi.com/api/UserInformation/User/AuthenticationModeGetByNumber": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 17,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "FilterKey": "8824444866",
+        "OrganizationId": 19,
+        "CountryId": 120
+      }
+    },
+    "POST evapi.electreefi.com/api/Authentication/AppLoginV2": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 20,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionId": 2,
+        "LoginID": "8824444866",
+        "PIN": "[REDACTED]",
+        "OrganizationId": 19,
+        "EncryptedCode": ""
+      }
+    },
+    "POST evapi.electreefi.com/api/UserPreferences/UserPreferences/GetUserPreferences": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 6,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 2,
+        "OrganizationId": "19",
+        "EmployeeId": "10742"
+      }
+    },
+    "POST evapi.electreefi.com/api/UserWallet/UserWallet/WalletList": {
+      "fields": [
+        "MasterRoleID",
+        "OrganizationId"
+      ],
+      "count": 17,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "OrganizationId": "19",
+        "EmployeeId": "10742",
+        "MasterRoleID": "3",
+        "CountryId": 120
+      }
+    },
+    "POST evapi.electreefi.com/api/BookChargingStation/BookingListByUser": {
+      "fields": [
+        "CreatedBy",
+        "MasterRoleID",
+        "OrganizationId"
+      ],
+      "count": 16,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "IsCorporateTab": false,
+        "IsUserTab": true,
+        "ActionID": 2,
+        "StatusID": 1,
+        "FilterKey": "",
+        "CurrentPage": 1,
+        "PageSize": 10,
+        "OrganizationId": "19",
+        "CreatedBy": "10742",
+        "MasterRoleID": "3",
+        "CountryId": 120
+      }
+    },
+    "POST evapi.electreefi.com/api/ParkingStation/BookParkingStation/UserVehicleDetailGetForBooking": {
+      "fields": [
+        "MasterRoleID",
+        "OrganizationId"
+      ],
+      "count": 6,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 2,
+        "StatusID": 1,
+        "IsApp": true,
+        "FilterKey": "10742",
+        "OrganizationId": "19",
+        "MasterRoleID": "3"
+      }
+    },
+    "POST evapi.electreefi.com/api/Organization/OrganizationalInformation/GetOrganizationApplicationSettings": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 9,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "OrganizationId": "19",
+        "FilterKey": "EVELTXRFIK"
+      }
+    },
+    "POST evapi.electreefi.com/api/Organization/OrganizationNavigationMenu/GetMobileOrganizationRolePermission": {
+      "fields": [
+        "MasterRoleID",
+        "OrganizationId",
+        "RoleID"
+      ],
+      "count": 5,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 2,
+        "OrganizationId": "19",
+        "EmployeeId": "10742",
+        "MasterRoleID": "3",
+        "RoleID": "248"
+      }
+    },
+    "POST evapi.electreefi.com/api/ChargingLocation/FindChargingStations": {
+      "fields": [
+        "OrganizationId",
+        "RoleId",
+        "UserId"
+      ],
+      "count": 7,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "OrganizationId": "19",
+        "MaxRating": 5,
+        "MinRating": 0,
+        "Longitude": 77.35877204686403,
+        "Latitude": 28.628506505744806,
+        "Distance": 52,
+        "UserId": "10742",
+        "RoleId": 3,
+        "Availability": 0,
+        "IsFavourite": false,
+        "MinCapacity": 0.0,
+        "MaxCapacity": 0.0,
+        "Zoom": 10
+      }
+    },
+    "POST evapi.electreefi.com/api/Subscription/GetUserSubscriptionById": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 1,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "EmployeeId": "10742",
+        "ActionID": 2,
+        "OrganizationId": "19"
+      }
+    },
+    "POST evapi.electreefi.com/api/Subscription/GetSubscriptionDetailsByUserId": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 1,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "EmployeeId": "10742",
+        "OrganizationId": "19",
+        "ActionID": 2
+      }
+    },
+    "POST evapi.electreefi.com/api/UserInformation/User/ResetUserPIN": {
+      "fields": [
+        "MasterRoleID",
+        "OrganizationId",
+        "RoleID"
+      ],
+      "count": 2,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 1,
+        "EmployeeId": "10742",
+        "OrganizationId": "19",
+        "EmployeeTypeId": 4,
+        "StatusID": 1,
+        "MasterRoleID": "3",
+        "RoleID": "248",
+        "PIN": "[REDACTED]",
+        "OldPIN": "[REDACTED]"
+      }
+    },
+    "POST evapi.electreefi.com/api/UserRegistration/ForgotPassword": {
+      "fields": [
+        "CreatedBy",
+        "MasterRoleID",
+        "OrganizationId",
+        "RoleId"
+      ],
+      "count": 1,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 42,
+        "CategoryId": 0,
+        "ChargingPointID": 0,
+        "ConnectorId": 0,
+        "CreatedBy": 0,
+        "FavouriteCount": 0,
+        "FilterKey": "8824444866",
+        "IsApp": false,
+        "IsAutoStart": false,
+        "MasterRoleID": 3,
+        "MaxPrice": 0,
+        "OrganizationId": 19,
+        "PriceID": 0,
+        "RoleId": 0,
+        "ShowThirdParty": 0,
+        "SquenceID": 0,
+        "StarCount": 0,
+        "StatusID": 1,
+        "VehicleId": 0
+      }
+    },
+    "POST evapi.electreefi.com/api/UserInformation/User/GetUserInfoById": {
+      "fields": [
+        "OrganizationID"
+      ],
+      "count": 3,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": "2",
+        "OrganizationID": "19",
+        "FilterKey": "10742"
+      }
+    },
+    "POST evapi.electreefi.com/api/UserPreferences/UserPreferences/GetVoiceNotificationPreferences": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 1,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 2,
+        "OrganizationId": "19",
+        "EmployeeId": "10742"
+      }
+    },
+    "POST evapi.electreefi.com/api/ChargingLocation/FindChargingStationByStationId": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 2,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "OrganizationId": 19,
+        "EmployeeId": "10742",
+        "StationId": 4784005,
+        "Latitude": 28.55211,
+        "Longitude": 77.324904,
+        "LocationId": "Workplace_BPTP_Capital_City_Tower_3_Parking_3",
+        "CredentialId": "245",
+        "PartyId": "TPC"
+      }
+    },
+    "POST evapi.electreefi.com/api/ChargingStation/ChargingStationImage/ChargingStationImageGet": {
+      "fields": [
+        "MasterRoleID",
+        "OrganizationId",
+        "RoleID"
+      ],
+      "count": 2,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 3,
+        "StatusID": 1,
+        "CategoryId": 4,
+        "FilterKey": "4784005",
+        "RoleID": "248",
+        "EmployeeID": "10742",
+        "OrganizationId": "19",
+        "MasterRoleID": "3"
+      }
+    },
+    "POST evapi.electreefi.com/api/Organization/OrganizationalInformation/GetOrganizationRegistrationMandatorySetting": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 6,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 2,
+        "OrganizationId": "19",
+        "CategoryId": 1
+      }
+    },
+    "POST evapi.electreefi.com/api/ParkingStation/BookParkingStation/GetManufacturerByVehicleType": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 4,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 2,
+        "OrganizationId": "19",
+        "ManufacturerTypeId": 1,
+        "VehicleTypeId": 1
+      }
+    },
+    "POST evapi.electreefi.com/api/ParkingStation/BookParkingStation/GetModelByVehicleType": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 2,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 0,
+        "OrganizationId": "19",
+        "ManufacturerId": 174,
+        "VehicleTypeId": 1
+      }
+    },
+    "POST evapi.electreefi.com/api/ParkingStation/BookParkingStation/MasterConnectorTypeByVehicleModelGet": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 2,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 3,
+        "OrganizationId": "19",
+        "StatusID": 1,
+        "ModelId": 199
+      }
+    },
+    "POST evapi.electreefi.com/api/ParkingStation/BookParkingStation/InsertVehicleDetail": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 2,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 0,
+        "OrganizationId": "19",
+        "RegistrationNumber": "HR88A9216 ",
+        "StatusID": 1,
+        "ConnectorTypeID": 0,
+        "ManufacturerId": 174,
+        "ModelId": 199,
+        "VINNumber": "",
+        "VehicleTypeId": 1,
+        "IsPreferredCheck": false,
+        "EmployeeID": "10742",
+        "VehicleID": 0,
+        "IsPreferredUpdate": false,
+        "CountryId": 120
+      }
+    },
+    "POST evapi.electreefi.com/api/BookChargingStation/GetBookingCriteria": {
+      "fields": [
+        "MasterRoleId",
+        "UserId"
+      ],
+      "count": 1,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "UserId": "10742",
+        "CorporateId": "0",
+        "ConnectorSequenceId": "1",
+        "MasterRoleId": "3",
+        "LocationId": "Workplace_BPTP_Capital_City_Tower_3_Parking_3",
+        "CredentialId": "245",
+        "OrgnizationId": 19,
+        "StationId": 4784005,
+        "ChargerId": 912868,
+        "ChargingPointId": 0,
+        "CPOId": 635,
+        "ChargingStationStateId": 0,
+        "PartyId": "",
+        "ConnectorId": "1",
+        "VehicleTypeId": 1
+      }
+    },
+    "POST evapi.electreefi.com/api/Payment/PaymentRequest/GetOrganizationPaymentGateway": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 2,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "OrganizationId": "19"
+      }
+    },
+    "POST evapi.electreefi.com/api/Payment/PaymentRequest/CreatePaytmOrder": {
+      "fields": [
+        "OrganizationID"
+      ],
+      "count": 1,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "CUST_ID": "10742",
+        "TXN_AMOUNT": "500",
+        "ChargingStationId": "0",
+        "OrganizationID": "19",
+        "PartyId": "",
+        "CPOId": "0",
+        "RequestFor": 2,
+        "RequestFrom": 2,
+        "GatewayId": 1,
+        "RequestID": 2,
+        "CorporateId": 0,
+        "EMAIL": "",
+        "MOBILE_NO": "8824444866",
+        "IndividualGSTIN": "",
+        "CompanyName": "",
+        "CompanyAddress": "",
+        "BOOKING_ID": "0"
+      }
+    },
+    "POST evapi.electreefi.com/api/BookChargingStation/LastTransactionDetailsByUser": {
+      "fields": [
+        "MasterRoleID",
+        "OrganizationId",
+        "RoleID"
+      ],
+      "count": 1,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "FilterKey": "10742",
+        "ActionID": 51,
+        "StatusID": 1,
+        "MasterRoleID": "3",
+        "RoleID": "248",
+        "OrganizationId": "19"
+      }
+    },
+    "POST evapi.electreefi.com/api/ParkingStation/BookParkingStation/UserVehicleDetailGet": {
+      "fields": [
+        "MasterRoleID",
+        "OrganizationId"
+      ],
+      "count": 6,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 2,
+        "StatusID": 1,
+        "IsApp": true,
+        "FilterKey": "10742",
+        "OrganizationId": "19",
+        "MasterRoleID": "3"
+      }
+    },
+    "POST api-chargein.m-devsecops.com/api/Organization/OrganizationalInformation/GetOrganizationRegistrationMandatorySetting": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 5,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 2,
+        "OrganizationId": "1",
+        "CategoryId": 1
+      }
+    },
+    "POST api-chargein.m-devsecops.com/api/ParkingStation/BookParkingStation/UserVehicleDetailGet": {
+      "fields": [
+        "MasterRoleID",
+        "OrganizationId"
+      ],
+      "count": 4,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 2,
+        "StatusID": 1,
+        "IsApp": true,
+        "FilterKey": "688",
+        "OrganizationId": "1",
+        "MasterRoleID": "3"
+      }
+    },
+    "POST api-chargein.m-devsecops.com/api/ParkingStation/BookParkingStation/GetManufacturerByVehicleType": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 2,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 2,
+        "OrganizationId": "1",
+        "ManufacturerTypeId": 1,
+        "VehicleTypeId": 1
+      }
+    },
+    "POST emonitoringapi.electreefi.com/api/UserInformation/User/GetUserInfoById": {
+      "fields": [
+        "MasterRoleID",
+        "OrganizationID",
+        "OrganizationId",
+        "RoleID"
+      ],
+      "count": 40,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": "2",
+        "OrganizationID": "50",
+        "FilterKey": "352813"
+      }
+    },
+    "POST emonitoringapi.electreefi.com/api/TenantManagement/OrganizationDetails/GetCountryList": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 35,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 5,
+        "OrganizationId": "50"
+      }
+    },
+    "POST emonitoringapi.electreefi.com/api/Notification/Notification/InsertFCMDetails": {
+      "fields": [
+        "OrganizationID"
+      ],
+      "count": 29,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "DeviceToken": "[REDACTED]",
+        "OrganizationID": "50",
+        "Platform": "Android",
+        "EmployeeID": "352813"
+      }
+    },
+    "POST emonitoringapi.electreefi.com/api/Organization/OrganizationalInformation/GetOrganizationRegistrationMandatorySetting": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 32,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 2,
+        "OrganizationId": "50",
+        "CategoryId": 1
+      }
+    },
+    "POST emonitoringapi.electreefi.com/api/UserPreferences/UserPreferences/GetUserPreferences": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 32,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 2,
+        "OrganizationId": "50",
+        "EmployeeId": "352813"
+      }
+    },
+    "POST emonitoringapi.electreefi.com/api/UserWallet/UserWallet/WalletList": {
+      "fields": [
+        "MasterRoleID",
+        "OrganizationId"
+      ],
+      "count": 71,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "OrganizationId": "50",
+        "EmployeeId": "352813",
+        "MasterRoleID": "3",
+        "CountryId": 120
+      }
+    },
+    "POST emonitoringapi.electreefi.com/api/BookChargingStation/BookingListByUser": {
+      "fields": [
+        "CreatedBy",
+        "MasterRoleID",
+        "OrganizationId"
+      ],
+      "count": 56,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "IsCorporateTab": false,
+        "IsUserTab": true,
+        "ActionID": 2,
+        "StatusID": 1,
+        "FilterKey": "",
+        "CurrentPage": 1,
+        "PageSize": 10,
+        "OrganizationId": "50",
+        "CreatedBy": "352813",
+        "MasterRoleID": "3",
+        "CountryId": 120
+      }
+    },
+    "POST emonitoringapi.electreefi.com/api/ParkingStation/BookParkingStation/UserVehicleDetailGetForBooking": {
+      "fields": [
+        "MasterRoleID",
+        "OrganizationId"
+      ],
+      "count": 27,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 2,
+        "StatusID": 1,
+        "IsApp": true,
+        "FilterKey": "352813",
+        "OrganizationId": "50",
+        "MasterRoleID": "3"
+      }
+    },
+    "POST emonitoringapi.electreefi.com/api/UserPreferences/UserPreferences/GetVoiceNotificationPreferences": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 24,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 2,
+        "OrganizationId": "50",
+        "EmployeeId": "352813"
+      }
+    },
+    "POST emonitoringapi.electreefi.com/api/Organization/OrganizationalInformation/GetOrganizationApplicationSettings": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 47,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "OrganizationId": "50",
+        "FilterKey": "INCZ"
+      }
+    },
+    "POST emonitoringapi.electreefi.com/api/ChargingLocation/FindChargingStations": {
+      "fields": [
+        "OrganizationId",
+        "RoleId",
+        "UserId"
+      ],
+      "count": 29,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "OrganizationId": "50",
+        "MaxRating": 5,
+        "MinRating": 0,
+        "Longitude": 77.35879819840193,
+        "Latitude": 28.628507094318483,
+        "Distance": 52,
+        "UserId": "352813",
+        "RoleId": 3,
+        "Availability": 0,
+        "IsFavourite": false,
+        "MinCapacity": 0.0,
+        "MaxCapacity": 0.0,
+        "Zoom": 10
+      }
+    },
+    "POST emonitoringapi.electreefi.com/api/Organization/OrganizationNavigationMenu/GetMobileOrganizationRolePermission": {
+      "fields": [
+        "MasterRoleID",
+        "OrganizationId",
+        "RoleID"
+      ],
+      "count": 17,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 2,
+        "OrganizationId": "50",
+        "EmployeeId": "352813",
+        "MasterRoleID": "3",
+        "RoleID": "700"
+      }
+    },
+    "POST emonitoringapi.electreefi.com/api/ParkingStation/BookParkingStation/UserVehicleDetailGet": {
+      "fields": [
+        "MasterRoleID",
+        "OrganizationId"
+      ],
+      "count": 2,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "ActionID": 2,
+        "StatusID": 1,
+        "IsApp": true,
+        "FilterKey": "352813",
+        "OrganizationId": "50",
+        "MasterRoleID": "3"
+      }
+    },
+    "POST emonitoringapi.electreefi.com/api/UserWallet/UserWallet/UserWalletDetails": {
+      "fields": [
+        "OrganizationId"
+      ],
+      "count": 3,
+      "statuses": [
+        200
+      ],
+      "sample": {
+        "Type": 1,
+        "CPOId": 0,
+        "ActionID": 41,
+        "SkipItems": 0,
+        "currentPage": 1,
+        "pageSize": 10,
+        "OrganizationId": "50",
+        "EmployeeID": "352813"
+      }
+    }
+  },
+  "live_tokens_in_artifacts": 33,
+  "redaction_miss_sessions": [
+    "reports/telemetry/CPM-TCMBC03_20261015_172644/api_summary.json",
+    "reports/telemetry/CPM-TCMBC03_20261015_174001/api_summary.json",
+    "reports/telemetry/CPM-TCMBC03_20261015_175141/api_summary.json",
+    "reports/telemetry/CPM-TCMBC03_20261015_191220/api_summary.json",
+    "reports/telemetry/TCAPP001_20261015_174415/api_summary.json",
+    "reports/telemetry/TCCP002_20261015_172328/api_summary.json",
+    "reports/telemetry/TCCP002_20261015_173808/api_summary.json",
+    "reports/telemetry/TCCP002_20261015_174955/api_summary.json",
+    "reports/telemetry/TCCP002_20261015_190915/api_summary.json",
+    "reports/telemetry/TCCP004_20261015_172349/api_summary.json",
+    "reports/telemetry/TCCP004_20261015_173827/api_summary.json",
+    "reports/telemetry/TCCP004_20261015_175014/api_summary.json",
+    "reports/telemetry/TCCP004_20261015_190951/api_summary.json",
+    "reports/telemetry/TCCP005_20261015_172410/api_summary.json",
+    "reports/telemetry/TCCP005_20261015_173845/api_summary.json",
+    "reports/telemetry/TCCP005_20261015_175032/api_summary.json",
+    "reports/telemetry/TCCP005_20261015_191030/api_summary.json",
+    "reports/telemetry/TCCP008_20261015_172438/api_summary.json",
+    "reports/telemetry/TCCP008_20261015_173904/api_summary.json",
+    "reports/telemetry/TCCP008_20261015_175051/api_summary.json",
+    "reports/telemetry/TCCP008_20261015_191107/api_summary.json",
+    "reports/telemetry/TCEP002_20261015_172244/api_summary.json",
+    "reports/telemetry/TCEP002_20261015_173720/api_summary.json",
+    "reports/telemetry/TCEP002_20261015_174910/api_summary.json",
+    "reports/telemetry/TCEP002_20261015_190840/api_summary.json",
+    "reports/telemetry/TCLP001_20261015_171626/api_summary.json",
+    "reports/telemetry/TCLP001_20261015_172101/api_summary.json",
+    "reports/telemetry/TCLP001_20261015_173546/api_summary.json",
+    "reports/telemetry/TCLP001_20261015_174736/api_summary.json",
+    "reports/telemetry/TCLP001_20261015_190646/api_summary.json",
+    "reports/telemetry/TCLP009_20261015_175436/api_summary.json",
+    "reports/telemetry/TCMV002_20261015_172545/api_summary.json",
+    "reports/telemetry/TCMV002_20261015_173932/api_summary.json",
+    "reports/telemetry/TCMV002_20261015_175118/api_summary.json",
+    "reports/telemetry/TCMV002_20261015_175506/api_summary.json",
+    "reports/telemetry/TCMV002_20261015_191143/api_summary.json",
+    "reports/telemetry/TCSU009_20261015_173248/api_summary.json",
+    "reports/telemetry/TCSU009_20261015_174447/api_summary.json",
+    "reports/telemetry/manual_pin_change_flow/api_summary.json",
+    "reports/telemetry/manual_session_20261012_150854/api_summary.json",
+    "reports/telemetry/test_android_app_launch_20261009_152804/api_summary.json",
+    "reports/telemetry/test_android_app_launch_20261009_152903/api_summary.json",
+    "reports/telemetry/test_android_app_launch_20261009_155834/api_summary.json",
+    "reports/telemetry/test_android_app_launch_20261009_181408/api_summary.json",
+    "reports/telemetry/test_click_change_pin_button_20261009_153850/api_summary.json",
+    "reports/telemetry/test_click_change_pin_button_20261009_155912/api_summary.json",
+    "reports/telemetry/test_click_change_pin_button_20261009_181520/api_summary.json",
+    "reports/telemetry/test_click_contact_us_button_20261009_153954/api_summary.json",
+    "reports/telemetry/test_click_contact_us_button_20261009_155946/api_summary.json",
+    "reports/telemetry/test_click_contact_us_button_20261009_181626/api_summary.json",
+    "reports/telemetry/test_click_edit_profile_button_20261009_154116/api_summary.json",
+    "reports/telemetry/test_click_edit_profile_button_20261009_160021/api_summary.json",
+    "reports/telemetry/test_click_edit_profile_button_20261009_181735/api_summary.json",
+    "reports/telemetry/test_click_faqs_button_20261009_154032/api_summary.json",
+    "reports/telemetry/test_click_faqs_button_20261009_160003/api_summary.json",
+    "reports/telemetry/test_click_faqs_button_20261009_181701/api_summary.json",
+    "reports/telemetry/test_click_legal_documents_button_20261009_153908/api_summary.json",
+    "reports/telemetry/test_click_legal_documents_button_20261009_155929/api_summary.json",
+    "reports/telemetry/test_click_legal_documents_button_20261009_181553/api_summary.json",
+    "reports/telemetry/test_click_manage_vehicles_button_20261009_153833/api_summary.json",
+    "reports/telemetry/test_click_manage_vehicles_button_20261009_155855/api_summary.json",
+    "reports/telemetry/test_click_manage_vehicles_button_20261009_181447/api_summary.json",
+    "reports/telemetry/test_click_wallet_button_20261009_153810/api_summary.json",
+    "reports/telemetry/test_click_wallet_button_20261009_155838/api_summary.json",
+    "reports/telemetry/test_click_wallet_button_20261009_181417/api_summary.json",
+    "reports/telemetry/test_navigate_to_history_screen_20261009_154219/api_summary.json",
+    "reports/telemetry/test_navigate_to_history_screen_20261009_160140/api_summary.json",
+    "reports/telemetry/test_navigate_to_history_screen_20261009_181927/api_summary.json",
+    "reports/telemetry/test_navigate_to_home_screen_20261009_154205/api_summary.json",
+    "reports/telemetry/test_navigate_to_home_screen_20261009_160102/api_summary.json",
+    "reports/telemetry/test_navigate_to_home_screen_20261009_181838/api_summary.json",
+    "reports/telemetry/test_navigate_to_more_screen_20261009_154250/api_summary.json",
+    "reports/telemetry/test_navigate_to_more_screen_20261009_160226/api_summary.json",
+    "reports/telemetry/test_navigate_to_more_screen_20261009_182011/api_summary.json",
+    "reports/telemetry/test_navigate_to_scan_qr_screen_20261009_154228/api_summary.json",
+    "reports/telemetry/test_navigate_to_scan_qr_screen_20261009_160153/api_summary.json",
+    "reports/telemetry/test_navigate_to_scan_qr_screen_20261009_181948/api_summary.json",
+    "reports/telemetry/test_sanity_app_version_20261009_154318/api_summary.json",
+    "reports/telemetry/test_sanity_app_version_20261009_160353/api_summary.json",
+    "reports/telemetry/test_sanity_bottom_navigation_present_20261009_154302/api_summary.json",
+    "reports/telemetry/test_sanity_bottom_navigation_present_20261009_160259/api_summary.json",
+    "reports/telemetry/test_sanity_user_profile_info_20261009_154309/api_summary.json",
+    "reports/telemetry/test_sanity_user_profile_info_20261009_160313/api_summary.json",
+    "reports/telemetry/test_verify_logout_button_presence_20261009_154131/api_summary.json",
+    "reports/telemetry/test_verify_logout_button_presence_20261009_160038/api_summary.json"
+  ],
+  "missing_security_headers": {
+    "strict-transport-security": [
+      "api-chargein.m-devsecops.com/api/Authentication/AppLoginV2",
+      "api-chargein.m-devsecops.com/api/Authentication/Logout",
+      "api-chargein.m-devsecops.com/api/BookChargingStation/BookingListByUser",
+      "api-chargein.m-devsecops.com/api/ChargingLocation/FindChargingStations",
+      "api-chargein.m-devsecops.com/api/Notification/Notification/GetNotificationListByUserId",
+      "api-chargein.m-devsecops.com/api/Notification/Notification/InsertFCMDetails",
+      "api-chargein.m-devsecops.com/api/Organization/OrganizationNavigationMenu/GetMobileOrganizationRolePermission",
+      "api-chargein.m-devsecops.com/api/Organization/OrganizationalInformation/GetOrganizationApplicationSettings",
+      "api-chargein.m-devsecops.com/api/Organization/OrganizationalInformation/GetOrganizationFromSecretKey",
+      "api-chargein.m-devsecops.com/api/Organization/OrganizationalInformation/GetOrganizationRegistrationMandatorySetting",
+      "api-chargein.m-devsecops.com/api/ParkingStation/BookParkingStation/GetManufacturerByVehicleType",
+      "api-chargein.m-devsecops.com/api/ParkingStation/BookParkingStation/UserVehicleDetailGet",
+      "api-chargein.m-devsecops.com/api/ParkingStation/BookParkingStation/UserVehicleDetailGetForBooking",
+      "api-chargein.m-devsecops.com/api/RazorPay/GetUserPgStatus",
+      "api-chargein.m-devsecops.com/api/TenantManagement/OrganizationDetails/GetCityList",
+      "api-chargein.m-devsecops.com/api/TenantManagement/OrganizationDetails/GetStateList",
+      "api-chargein.m-devsecops.com/api/UAC/getversionByOrganizationKey",
+      "api-chargein.m-devsecops.com/api/UserInformation/User/AuthenticationModeGetByNumber",
+      "api-chargein.m-devsecops.com/api/UserInformation/User/GetUserInfoById",
+      "api-chargein.m-devsecops.com/api/UserPreferences/UserPreferences/GetUserPreferences",
+      "api-chargein.m-devsecops.com/api/UserWallet/UserWallet/WalletList",
+      "emonitoringapi.electreefi.com/api/BookChargingStation/BookingListByUser",
+      "emonitoringapi.electreefi.com/api/ChargingLocation/FindChargingStations",
+      "emonitoringapi.electreefi.com/api/Notification/Notification/InsertFCMDetails",
+      "emonitoringapi.electreefi.com/api/Organization/OrganizationNavigationMenu/GetMobileOrganizationRolePermission",
+      "emonitoringapi.electreefi.com/api/Organization/OrganizationalInformation/GetOrganizationApplicationSettings",
+      "emonitoringapi.electreefi.com/api/Organization/OrganizationalInformation/GetOrganizationFromSecretKey",
+      "emonitoringapi.electreefi.com/api/Organization/OrganizationalInformation/GetOrganizationRegistrationMandatorySetting",
+      "emonitoringapi.electreefi.com/api/ParkingStation/BookParkingStation/UserVehicleDetailGet",
+      "emonitoringapi.electreefi.com/api/ParkingStation/BookParkingStation/UserVehicleDetailGetForBooking",
+      "emonitoringapi.electreefi.com/api/TenantManagement/OrganizationDetails/GetCountryDetailsById",
+      "emonitoringapi.electreefi.com/api/TenantManagement/OrganizationDetails/GetCountryList",
+      "emonitoringapi.electreefi.com/api/TenantManagement/OrganizationDetails/GetStateList",
+      "emonitoringapi.electreefi.com/api/UAC/getversionByOrganizationKey",
+      "emonitoringapi.electreefi.com/api/UserInformation/User/GetUserInfoById",
+      "emonitoringapi.electreefi.com/api/UserPreferences/UserPreferences/GetUserPreferences",
+      "emonitoringapi.electreefi.com/api/UserPreferences/UserPreferences/GetVoiceNotificationPreferences",
+      "emonitoringapi.electreefi.com/api/UserPreferences/UserPreferences/UpdateEmployeeConsentPreferences",
+      "emonitoringapi.electreefi.com/api/UserWallet/UserWallet/UserWalletDetails",
+      "emonitoringapi.electreefi.com/api/UserWallet/UserWallet/WalletList",
+      "evapi.electreefi.com/api/Authentication/AppLoginV2",
+      "evapi.electreefi.com/api/Authentication/Refresh",
+      "evapi.electreefi.com/api/BookChargingStation/BookingListByUser",
+      "evapi.electreefi.com/api/BookChargingStation/GetBookingCriteria",
+      "evapi.electreefi.com/api/BookChargingStation/LastTransactionDetailsByUser",
+      "evapi.electreefi.com/api/ChargingLocation/FindChargingStationByStationId",
+      "evapi.electreefi.com/api/ChargingLocation/FindChargingStations",
+      "evapi.electreefi.com/api/ChargingStation/ChargingStationImage/ChargingStationImageGet",
+      "evapi.electreefi.com/api/Organization/OrganizationNavigationMenu/GetMobileOrganizationRolePermission",
+      "evapi.electreefi.com/api/Organization/OrganizationalInformation/GetOrganizationApplicationSettings"
+    ],
+    "x-content-type-options": [
+      "api-chargein.m-devsecops.com/api/Authentication/Logout",
+      "api-chargein.m-devsecops.com/api/Organization/OrganizationalInformation/GetOrganizationFromSecretKey",
+      "api-chargein.m-devsecops.com/api/UserInformation/User/GetUserInfoById"
+    ],
+    "x-frame-options": [
+      "api-chargein.m-devsecops.com/api/Authentication/Logout",
+      "api-chargein.m-devsecops.com/api/Organization/OrganizationalInformation/GetOrganizationFromSecretKey",
+      "api-chargein.m-devsecops.com/api/UserInformation/User/GetUserInfoById"
+    ],
+    "content-security-policy": [
+      "api-chargein.m-devsecops.com/api/Authentication/Logout",
+      "api-chargein.m-devsecops.com/api/Organization/OrganizationalInformation/GetOrganizationFromSecretKey",
+      "api-chargein.m-devsecops.com/api/UserInformation/User/GetUserInfoById",
+      "emonitoringapi.electreefi.com/api/BookChargingStation/BookingListByUser",
+      "emonitoringapi.electreefi.com/api/ChargingLocation/FindChargingStations",
+      "emonitoringapi.electreefi.com/api/Notification/Notification/InsertFCMDetails",
+      "emonitoringapi.electreefi.com/api/Organization/OrganizationNavigationMenu/GetMobileOrganizationRolePermission",
+      "emonitoringapi.electreefi.com/api/Organization/OrganizationalInformation/GetOrganizationApplicationSettings",
+      "emonitoringapi.electreefi.com/api/Organization/OrganizationalInformation/GetOrganizationFromSecretKey",
+      "emonitoringapi.electreefi.com/api/Organization/OrganizationalInformation/GetOrganizationRegistrationMandatorySetting",
+      "emonitoringapi.electreefi.com/api/ParkingStation/BookParkingStation/UserVehicleDetailGet",
+      "emonitoringapi.electreefi.com/api/ParkingStation/BookParkingStation/UserVehicleDetailGetForBooking",
+      "emonitoringapi.electreefi.com/api/TenantManagement/OrganizationDetails/GetCountryDetailsById",
+      "emonitoringapi.electreefi.com/api/TenantManagement/OrganizationDetails/GetCountryList",
+      "emonitoringapi.electreefi.com/api/TenantManagement/OrganizationDetails/GetStateList",
+      "emonitoringapi.electreefi.com/api/UAC/getversionByOrganizationKey",
+      "emonitoringapi.electreefi.com/api/UserInformation/User/GetUserInfoById",
+      "emonitoringapi.electreefi.com/api/UserPreferences/UserPreferences/GetUserPreferences",
+      "emonitoringapi.electreefi.com/api/UserPreferences/UserPreferences/GetVoiceNotificationPreferences",
+      "emonitoringapi.electreefi.com/api/UserPreferences/UserPreferences/UpdateEmployeeConsentPreferences",
+      "emonitoringapi.electreefi.com/api/UserWallet/UserWallet/UserWalletDetails",
+      "emonitoringapi.electreefi.com/api/UserWallet/UserWallet/WalletList",
+      "evapi.electreefi.com/api/Authentication/AppLoginV2",
+      "evapi.electreefi.com/api/Authentication/Refresh",
+      "evapi.electreefi.com/api/BookChargingStation/BookingListByUser",
+      "evapi.electreefi.com/api/BookChargingStation/GetBookingCriteria",
+      "evapi.electreefi.com/api/BookChargingStation/LastTransactionDetailsByUser",
+      "evapi.electreefi.com/api/ChargingLocation/FindChargingStationByStationId",
+      "evapi.electreefi.com/api/ChargingLocation/FindChargingStations",
+      "evapi.electreefi.com/api/ChargingStation/ChargingStationImage/ChargingStationImageGet",
+      "evapi.electreefi.com/api/Organization/OrganizationNavigationMenu/GetMobileOrganizationRolePermission",
+      "evapi.electreefi.com/api/Organization/OrganizationalInformation/GetOrganizationApplicationSettings",
+      "evapi.electreefi.com/api/Organization/OrganizationalInformation/GetOrganizationFromSecretKey",
+      "evapi.electreefi.com/api/Organization/OrganizationalInformation/GetOrganizationRegistrationMandatorySetting",
+      "evapi.electreefi.com/api/ParkingStation/BookParkingStation/GetManufacturerByVehicleType",
+      "evapi.electreefi.com/api/ParkingStation/BookParkingStation/GetModelByVehicleType",
+      "evapi.electreefi.com/api/ParkingStation/BookParkingStation/InsertVehicleDetail",
+      "evapi.electreefi.com/api/ParkingStation/BookParkingStation/MasterConnectorTypeByVehicleModelGet",
+      "evapi.electreefi.com/api/ParkingStation/BookParkingStation/UserVehicleDetailGet",
+      "evapi.electreefi.com/api/ParkingStation/BookParkingStation/UserVehicleDetailGetForBooking",
+      "evapi.electreefi.com/api/Payment/PaymentRequest/CreatePaytmOrder",
+      "evapi.electreefi.com/api/Payment/PaymentRequest/GetOrganizationPaymentGateway",
+      "evapi.electreefi.com/api/Subscription/GetSubscriptionDetailsByUserId",
+      "evapi.electreefi.com/api/Subscription/GetUserSubscriptionById",
+      "evapi.electreefi.com/api/TenantManagement/OrganizationDetails/GetCountryDetailsById",
+      "evapi.electreefi.com/api/TenantManagement/OrganizationDetails/GetCountryList",
+      "evapi.electreefi.com/api/UAC/getversionByOrganizationKey",
+      "evapi.electreefi.com/api/UserInformation/User/AuthenticationModeGetByNumber",
+      "evapi.electreefi.com/api/UserInformation/User/GetUserInfoById",
+      "evapi.electreefi.com/api/UserInformation/User/ResetUserPIN"
+    ],
+    "cache-control": [
+      "api-chargein.m-devsecops.com/api/Authentication/Logout",
+      "api-chargein.m-devsecops.com/api/Organization/OrganizationalInformation/GetOrganizationFromSecretKey",
+      "api-chargein.m-devsecops.com/api/UserInformation/User/GetUserInfoById"
+    ]
+  }
+}
