@@ -398,6 +398,7 @@ def init_database():
     now_str = datetime.now().isoformat()
     roles_data = [
         ("super_admin", "Super Administrator with full platform, user, and project access"),
+        ("admin", "Administrator with full Super Admin platform, user, and project access"),
         ("team_member", "Normal Team Member with read and execution access to assigned projects")
     ]
     for r_name, r_desc in roles_data:
@@ -492,14 +493,14 @@ def get_user_by_id(user_id):
     return dict(user) if user else None
 
 def get_user_assigned_projects(user_id):
-    """Returns list of project dictionaries assigned to user. If super_admin, returns all active projects."""
+    """Returns list of project dictionaries assigned to user. If Admin/Super Admin, returns all active projects."""
     user = get_user_by_id(user_id)
     if not user:
         return []
     
     conn = get_db_connection()
     cursor = conn.cursor()
-    if user["role_name"] == "super_admin":
+    if user["role_name"] in ("super_admin", "admin"):
         cursor.execute("SELECT * FROM projects WHERE is_active = 1 ORDER BY name ASC")
     else:
         cursor.execute("""
@@ -513,12 +514,16 @@ def get_user_assigned_projects(user_id):
     conn.close()
     return projects
 
+def get_user_assigned_project_ids(user_id):
+    """Returns list of active project IDs accessible by the user."""
+    return [p["id"] for p in get_user_assigned_projects(user_id)]
+
 def is_user_assigned_to_project(user_id, project_key):
-    """Checks whether user has access to a project key. Super admins always have access."""
+    """Checks whether user has access to a project key. Admins and Super Admins always have access."""
     user = get_user_by_id(user_id)
     if not user:
         return False
-    if user["role_name"] == "super_admin":
+    if user["role_name"] in ("super_admin", "admin"):
         return True
     
     conn = get_db_connection()

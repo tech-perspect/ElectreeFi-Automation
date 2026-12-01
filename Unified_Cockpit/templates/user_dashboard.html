@@ -944,10 +944,11 @@
 
         document.getElementById('navUserName').innerText = data.user.name;
         document.getElementById('navUserAvatar').innerText = data.user.name.charAt(0).toUpperCase();
-        document.getElementById('navUserRole').innerText = data.user.role === 'super_admin' ? 'Lead Engineer' : 'Automation Engineer';
+        const isAdminRole = !!(data.user.is_admin || data.user.role === 'super_admin' || data.user.role === 'admin');
+        document.getElementById('navUserRole').innerText = isAdminRole ? 'Admin' : 'Team Member';
 
         const userEmail = String(data.user.email || '').toLowerCase();
-        const isSuperAdminAccess = data.user.role === 'super_admin' || ['amit.sheoran@techperspect.com', 'anup.kumar@techperspect.com'].includes(userEmail);
+        const isSuperAdminAccess = isAdminRole || ['amit.sheoran@techperspect.com', 'anup.kumar@techperspect.com'].includes(userEmail);
         const backBtn = document.getElementById('btnBackToSuperAdmin');
         if (backBtn && isSuperAdminAccess) {
           backBtn.style.display = 'inline-flex';

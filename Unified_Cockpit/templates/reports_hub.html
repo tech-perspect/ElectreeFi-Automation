@@ -681,9 +681,9 @@
     </div>
 
     <div class="topbar-actions">
-      <a href="/app" class="btn btn-secondary">
+      <a href="/super-admin" class="btn btn-secondary">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
-        Back to Workspace
+        Back to Operations Hub
       </a>
       <a href="/api/auth/logout" class="btn btn-secondary" style="color: var(--accent-rose);">
         Logout
@@ -740,10 +740,16 @@
       <div class="filter-row">
         <span class="filter-label">Client:</span>
         <div class="filter-pills" id="clientFilterGroup">
-          <button class="pill-btn active" data-client="all" onclick="setClientFilter('all', this)">All Clients</button>
+          <button class="pill-btn active" data-client="all" onclick="setClientFilter('all', this)">{{ 'All Clients' if is_admin else 'All Assigned Clients' }}</button>
+          {% if is_admin or 'electreefi' in assigned_project_keys %}
           <button class="pill-btn" data-client="electreefi" onclick="setClientFilter('electreefi', this)">ElectreeFi</button>
+          {% endif %}
+          {% if is_admin or 'chargein' in assigned_project_keys %}
           <button class="pill-btn" data-client="chargein" onclick="setClientFilter('chargein', this)">Mahindra (Charge_IN)</button>
+          {% endif %}
+          {% if is_admin or 'vida' in assigned_project_keys %}
           <button class="pill-btn" data-client="vida" onclick="setClientFilter('vida', this)">Hero MotoCorp (VIDA)</button>
+          {% endif %}
         </div>
       </div>
 
@@ -1237,8 +1243,13 @@
     // Auto-check URL query parameters and initialize list
     window.addEventListener('DOMContentLoaded', () => {
       const urlParams = new URLSearchParams(window.location.search);
-      const proj = urlParams.get('project');
+      const proj = (urlParams.get('project') || '').trim().toLowerCase();
       if (proj) {
+        const pill = document.querySelector(`#clientFilterGroup .pill-btn[data-client="${proj}"]`);
+        if (pill) {
+          setClientFilter(proj, pill);
+          return;
+        }
         const searchInput = document.getElementById('searchInput');
         if (searchInput) {
           searchInput.value = proj;

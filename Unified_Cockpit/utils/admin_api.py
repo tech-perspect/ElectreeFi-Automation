@@ -68,8 +68,8 @@ def api_login():
     session["user_email"] = user["email"]
     session["role"] = user["role_name"]
 
-    # Role-based redirect target
-    redirect_target = "/super-admin" if user["role_name"] == "super_admin" else "/app"
+    # Role-based redirect target (Admins and Team Members land in role-scoped Operations Hub)
+    redirect_target = "/super-admin"
 
     return jsonify({
         "success": True,
@@ -81,6 +81,7 @@ def api_login():
             "name": user["name"],
             "email": user["email"],
             "role": user["role_name"],
+            "is_admin": auth_service.is_admin_role(user),
             "department": user.get("department", "QA")
         }
     })
@@ -304,18 +305,31 @@ def api_admin_reset_password(user_id):
     return jsonify({"success": True, "message": msg})
 
 @admin_bp.route("/api/admin/projects", methods=["GET"])
-@auth_service.super_admin_required
+@auth_service.login_required
 def api_admin_list_projects():
+    current_u = auth_service.get_current_user()
     conn = db_manager.get_db_connection()
     c = conn.cursor()
-    c.execute("""
-    SELECT p.*,
-           (SELECT count(*) FROM test_cases tc WHERE tc.project_id = p.id) as test_case_count,
-           (SELECT count(*) FROM test_modules tm WHERE tm.project_id = p.id) as module_count,
-           (SELECT count(*) FROM user_project_assignments upa WHERE upa.project_id = p.id) as user_count
-    FROM projects p
-    ORDER BY p.id ASC
-    """)
+    if auth_service.is_admin_role(current_u):
+        c.execute("""
+        SELECT p.*,
+               (SELECT count(*) FROM test_cases tc WHERE tc.project_id = p.id) as test_case_count,
+               (SELECT count(*) FROM test_modules tm WHERE tm.project_id = p.id) as module_count,
+               (SELECT count(*) FROM user_project_assignments upa WHERE upa.project_id = p.id) as user_count
+        FROM projects p
+        ORDER BY p.id ASC
+        """)
+    else:
+        c.execute("""
+        SELECT p.*,
+               (SELECT count(*) FROM test_cases tc WHERE tc.project_id = p.id) as test_case_count,
+               (SELECT count(*) FROM test_modules tm WHERE tm.project_id = p.id) as module_count,
+               0 as user_count
+        FROM projects p
+        JOIN user_project_assignments upa ON p.id = upa.project_id
+        WHERE upa.user_id = ? AND p.is_active = 1
+        ORDER BY p.id ASC
+        """, (current_u["id"],))
     projects = [dict(row) for row in c.fetchall()]
     conn.close()
     return jsonify({"success": True, "projects": projects})
@@ -349,8 +363,8 @@ def api_admin_create_project():
     """, (key, name, desc, icon, client, now_str, now_str))
     p_id = c.lastrowid
 
-    # Auto-assign to Super Admins
-    c.execute("SELECT id FROM users WHERE role_id = (SELECT id FROM roles WHERE name = 'super_admin')")
+    # Auto-assign to Admins and Super Admins
+    c.execute("SELECT id FROM users WHERE role_id IN (SELECT id FROM roles WHERE name IN ('super_admin', 'admin'))")
     sa_users = c.fetchall()
     for sa in sa_users:
         c.execute("""
@@ -392,12 +406,27 @@ def api_admin_update_project(project_id):
     return jsonify({"success": True, "message": "Project updated successfully."})
 
 @admin_bp.route("/api/admin/test-cases", methods=["GET"])
-@auth_service.super_admin_required
+@auth_service.login_required
 def api_admin_list_test_cases():
+    current_u = auth_service.get_current_user()
     project_id = request.args.get("project_id")
     module_id = request.args.get("module_id")
     framework = request.args.get("framework", "").strip().lower()
     search = request.args.get("search", "").strip()
+
+    is_admin = auth_service.is_admin_role(current_u)
+    assigned_ids = [] if is_admin else db_manager.get_user_assigned_project_ids(current_u["id"])
+
+    if not is_admin:
+        if project_id:
+            try:
+                pid_int = int(project_id)
+            except ValueError:
+                return jsonify({"success": False, "error": "Invalid project ID."}), 400
+            if pid_int not in assigned_ids:
+                return jsonify({"success": False, "error": "Forbidden: You do not have access to this project."}), 403
+        elif not assigned_ids:
+            return jsonify({"success": True, "test_cases": [], "count": 0, "total_count": 0})
 
     conn = db_manager.get_db_connection()
     c = conn.cursor()
@@ -410,6 +439,10 @@ def api_admin_list_test_cases():
     WHERE 1=1
     """
     params = []
+    if not is_admin:
+        placeholders = ",".join(["?"] * len(assigned_ids))
+        query += f" AND tc.project_id IN ({placeholders})"
+        params.extend(assigned_ids)
     if project_id:
         query += " AND tc.project_id = ?"
         params.append(project_id)
@@ -532,48 +565,75 @@ def api_admin_delete_test_case(tc_id):
     return jsonify({"success": True, "message": "Test case deleted successfully."})
 
 @admin_bp.route("/api/admin/modules", methods=["GET"])
-@auth_service.super_admin_required
+@auth_service.login_required
 def api_admin_list_modules():
+    current_u = auth_service.get_current_user()
     project_id = request.args.get("project_id")
+    is_admin = auth_service.is_admin_role(current_u)
+    assigned_ids = [] if is_admin else db_manager.get_user_assigned_project_ids(current_u["id"])
+
+    if not is_admin:
+        if project_id:
+            try:
+                pid_int = int(project_id)
+            except ValueError:
+                return jsonify({"success": False, "error": "Invalid project ID."}), 400
+            if pid_int not in assigned_ids:
+                return jsonify({"success": False, "error": "Forbidden: You do not have access to this project."}), 403
+        elif not assigned_ids:
+            return jsonify({"success": True, "modules": []})
+
     conn = db_manager.get_db_connection()
     c = conn.cursor()
+    base_sql = """
+    SELECT tm.*, p.name as project_name, (SELECT count(*) FROM test_cases tc WHERE tc.module_id = tm.id) as test_count
+    FROM test_modules tm
+    JOIN projects p ON tm.project_id = p.id
+    WHERE 1=1
+    """
+    params = []
+    if not is_admin:
+        placeholders = ",".join(["?"] * len(assigned_ids))
+        base_sql += f" AND tm.project_id IN ({placeholders})"
+        params.extend(assigned_ids)
     if project_id:
-        c.execute("""
-        SELECT tm.*, p.name as project_name, (SELECT count(*) FROM test_cases tc WHERE tc.module_id = tm.id) as test_count
-        FROM test_modules tm
-        JOIN projects p ON tm.project_id = p.id
-        WHERE tm.project_id = ?
-        ORDER BY tm.name ASC
-        """, (project_id,))
-    else:
-        c.execute("""
-        SELECT tm.*, p.name as project_name, (SELECT count(*) FROM test_cases tc WHERE tc.module_id = tm.id) as test_count
-        FROM test_modules tm
-        JOIN projects p ON tm.project_id = p.id
-        ORDER BY p.name ASC, tm.name ASC
-        """)
+        base_sql += " AND tm.project_id = ?"
+        params.append(project_id)
+    base_sql += " ORDER BY p.name ASC, tm.name ASC"
+    c.execute(base_sql, params)
     mods = [dict(row) for row in c.fetchall()]
     conn.close()
     return jsonify({"success": True, "modules": mods})
 
 @admin_bp.route("/api/admin/audit-logs", methods=["GET"])
-@auth_service.super_admin_required
+@auth_service.login_required
 def api_admin_list_audit_logs():
+    current_u = auth_service.get_current_user()
+    is_admin = auth_service.is_admin_role(current_u)
     conn = db_manager.get_db_connection()
     c = conn.cursor()
 
-    c.execute("SELECT COUNT(*) FROM audit_logs")
+    where_clause = ""
+    where_params = ()
+    if not is_admin:
+        where_clause = " WHERE (user_id = ? OR LOWER(COALESCE(user_email, '')) = LOWER(?))"
+        where_params = (current_u["id"], current_u["email"])
+
+    c.execute(f"SELECT COUNT(*) FROM audit_logs{where_clause}", where_params)
     total_count = c.fetchone()[0]
 
     limit_param = request.args.get("limit")
+    lim = 2000
     if limit_param:
         try:
             lim = min(int(limit_param), 2000)
-            c.execute("SELECT * FROM audit_logs ORDER BY id DESC LIMIT ?", (lim,))
         except ValueError:
-            c.execute("SELECT * FROM audit_logs ORDER BY id DESC LIMIT 2000")
-    else:
-        c.execute("SELECT * FROM audit_logs ORDER BY id DESC LIMIT 2000")
+            lim = 2000
+
+    c.execute(
+        f"SELECT * FROM audit_logs{where_clause} ORDER BY id DESC LIMIT ?",
+        where_params + (lim,)
+    )
 
     logs = [dict(row) for row in c.fetchall()]
     conn.close()
@@ -1163,6 +1223,7 @@ def api_user_profile():
             "name": user["name"],
             "email": user["email"],
             "role": user["role_name"],
+            "is_admin": auth_service.is_admin_role(user),
             "department": user.get("department", "QA"),
             "must_change_password": bool(user["must_change_password"])
         },
@@ -1544,13 +1605,17 @@ def _write_formatted_excel_sheet(ws, rows_data, headers):
 
 
 @admin_bp.route("/api/admin/test-cases/export", methods=["GET"])
-@auth_service.super_admin_required
+@auth_service.login_required
 def api_admin_export_test_cases():
     import csv
     import io
     from collections import OrderedDict
     from flask import Response
     import openpyxl
+
+    current_u = auth_service.get_current_user()
+    is_admin = auth_service.is_admin_role(current_u)
+    assigned_ids = [] if is_admin else db_manager.get_user_assigned_project_ids(current_u["id"])
 
     project_id = request.args.get("project_id")
     module_id = request.args.get("module_id")
@@ -1559,8 +1624,26 @@ def api_admin_export_test_cases():
     search = request.args.get("search", "").strip()
     export_format = request.args.get("format", "xlsx").strip().lower()
 
+    if not is_admin:
+        if project_id:
+            try:
+                pid_int = int(project_id)
+            except ValueError:
+                return jsonify({"success": False, "error": "Invalid project ID."}), 400
+            if pid_int not in assigned_ids:
+                return jsonify({"success": False, "error": "Forbidden: You do not have access to export this project."}), 403
+        elif not assigned_ids:
+            return jsonify({"success": False, "error": "No projects assigned to your account."}), 403
+
     conn = db_manager.get_db_connection()
     c = conn.cursor()
+
+    if not is_admin and module_id:
+        c.execute("SELECT project_id FROM test_modules WHERE id = ?", (module_id,))
+        m_row = c.fetchone()
+        if m_row and m_row[0] not in assigned_ids:
+            conn.close()
+            return jsonify({"success": False, "error": "Forbidden: Module belongs to an unassigned project."}), 403
 
     query = """
     SELECT tc.*, p.name as project_name, p.client_name, p.key as project_key,
@@ -1571,6 +1654,10 @@ def api_admin_export_test_cases():
     WHERE 1=1
     """
     params = []
+    if not is_admin:
+        placeholders = ",".join(["?"] * len(assigned_ids))
+        query += f" AND tc.project_id IN ({placeholders})"
+        params.extend(assigned_ids)
     if project_id:
         query += " AND tc.project_id = ?"
         params.append(project_id)

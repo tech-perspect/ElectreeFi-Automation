@@ -50,8 +50,20 @@ def login_required(f):
         return f(*args, **kwargs)
     return decorated_function
 
+ADMIN_ROLES = ("super_admin", "admin")
+
+def is_admin_role_name(role_name):
+    """Returns True when the role name grants full Administrator / Super Admin permissions."""
+    return str(role_name or "").strip().lower() in ADMIN_ROLES
+
+def is_admin_role(user):
+    """Returns True when the given user dict holds an Administrator / Super Admin role."""
+    if not user:
+        return False
+    return is_admin_role_name(user.get("role_name") or user.get("role"))
+
 def super_admin_required(f):
-    """Decorator ensuring user is authenticated and holds the super_admin role."""
+    """Decorator ensuring user is authenticated and holds an Administrator or Super Admin role."""
     @wraps(f)
     def decorated_function(*args, **kwargs):
         user = get_current_user()
@@ -59,12 +71,14 @@ def super_admin_required(f):
             if request.path.startswith("/api/"):
                 return jsonify({"success": False, "error": "Authentication required."}), 401
             return redirect(url_for("login_page", next=request.url))
-        if user.get("role_name") != "super_admin":
+        if not is_admin_role(user):
             if request.path.startswith("/api/"):
-                return jsonify({"success": False, "error": "Forbidden: Super Administrator privileges required."}), 403
-            return redirect(url_for("user_dashboard_page"))
+                return jsonify({"success": False, "error": "Forbidden: Administrator privileges required."}), 403
+            return redirect("/super-admin")
         return f(*args, **kwargs)
     return decorated_function
+
+admin_required = super_admin_required
 
 def project_access_required(project_param="project_key"):
     """
@@ -81,8 +95,8 @@ def project_access_required(project_param="project_key"):
                     return jsonify({"success": False, "error": "Authentication required."}), 401
                 return redirect(url_for("login_page", next=request.url))
             
-            # Super Admin has access to everything
-            if user.get("role_name") == "super_admin":
+            # Admins and Super Admins have access to everything
+            if is_admin_role(user):
                 return f(*args, **kwargs)
             
             # Resolve project key
@@ -213,8 +227,8 @@ def update_user_service(user_id, name, is_active, role_name=None, project_ids=No
         conn.close()
         return False, "User not found."
     
-    # Prevent deactivating or demoting the last super admin
-    if target["email"] == "amit.sheoran@techperspect.com" and (not is_active or (role_name and role_name != "super_admin")):
+    # Prevent deactivating or demoting the primary super admin
+    if target["email"] == "amit.sheoran@techperspect.com" and (not is_active or (role_name and not is_admin_role_name(role_name))):
         conn.close()
         return False, "Cannot deactivate or demote primary Super Administrator."
 

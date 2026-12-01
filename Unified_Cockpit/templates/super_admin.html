@@ -873,21 +873,21 @@
     </div>
 
     <ul class="nav-list">
-      <div class="nav-label">Core Operations</div>
-      <li>
+      <div class="nav-label admin-only">Core Operations</div>
+      <li class="admin-only">
         <a class="nav-item active" onclick="switchTab('overview')">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
           Overview & Telemetry
         </a>
       </li>
-      <li>
+      <li class="admin-only">
         <a class="nav-item" onclick="switchTab('users')">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           User Management
           <span class="nav-badge" id="badgeUserCount">2</span>
         </a>
       </li>
-      <li>
+      <li class="admin-only">
         <a class="nav-item" onclick="switchTab('projects')">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
           Projects & Assignments
@@ -909,28 +909,28 @@
           Execution Orchestrator
         </a>
       </li>
-      <li>
+      <li class="admin-only">
         <a class="nav-item" onclick="switchTab('azuredevops')">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><polyline points="13 13 16 10 13 7"/><polyline points="8 11 11 14 8 17"/></svg>
           Azure DevOps CI/CD
           <span class="nav-badge" style="background: rgba(2, 132, 199, 0.15); color: #0284c7;">Active</span>
         </a>
       </li>
-      <li>
+      <li class="admin-only">
         <a class="nav-item" onclick="switchTab('cron')">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
           Cron Setup
           <span class="nav-badge" id="badgeCronCount">0</span>
         </a>
       </li>
-      <li>
+      <li class="admin-only">
         <a class="nav-item" onclick="switchTab('smtp')">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
           SMTP Gateway
           <span class="nav-badge" id="badgeSmtpStatus" style="background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald);">Active</span>
         </a>
       </li>
-      <li>
+      <li class="admin-only">
         <a class="nav-item" onclick="switchTab('emailtemplates')">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><line x1="22" y1="6" x2="12" y2="13"/><line x1="2" y1="6" x2="12" y2="13"/><line x1="8" y1="11" x2="8" y2="15"/><line x1="16" y1="11" x2="16" y2="15"/></svg>
           Email Templates
@@ -964,7 +964,7 @@
         <div class="user-avatar" id="sidebarAvatar">A</div>
         <div class="user-info">
           <div class="user-name" id="sidebarUserName">Amit Sheoran</div>
-          <div class="user-role-badge">Lead Engineer</div>
+          <div class="user-role-badge" id="sidebarRoleBadge">Admin</div>
         </div>
         <button class="btn-logout" title="Sign Out" onclick="handleLogout()">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
@@ -987,7 +987,7 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
           Refresh Data
         </button>
-        <button class="btn btn-primary" onclick="openCreateUserModal()">
+        <button class="btn btn-primary admin-only" id="btnTopNewUser" onclick="openCreateUserModal()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           New User
         </button>
@@ -1118,7 +1118,7 @@
               <input type="text" id="userSearchInput" class="input-search" placeholder="Search team members by name or email..." oninput="filterUsersTable()">
               <select id="userRoleFilter" class="select-filter" onchange="filterUsersTable()">
                 <option value="">All Roles</option>
-                <option value="super_admin">Lead Engineer</option>
+                <option value="admin">Admin</option>
                 <option value="team_member">Team Member</option>
               </select>
             </div>
@@ -1201,7 +1201,7 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 Export Excel
               </button>
-              <button class="btn btn-primary" onclick="openCreateTestCaseModal()">
+              <button class="btn btn-primary admin-only" id="btnAddTestCase" onclick="openCreateTestCaseModal()">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 Add Test Case
               </button>
@@ -1233,7 +1233,7 @@
                     <th>Framework</th>
                     <th>Tags</th>
                     <th>Status</th>
-                    <th style="text-align: right;">Actions</th>
+                    <th id="tcActionsHeader" class="admin-only" style="text-align: right;">Actions</th>
                   </tr>
                 </thead>
                 <tbody id="testCasesTbody">
@@ -1281,7 +1281,7 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
               Execution Orchestrator & Live Runner
             </div>
-            <a href="/runner" target="_blank" class="btn btn-secondary">Open Legacy Cockpit &nearr;</a>
+            <a href="/runner" target="_blank" id="btnOpenLegacyCockpit" class="btn btn-secondary admin-only">Open Legacy Cockpit &nearr;</a>
           </div>
           <div class="card-panel-body">
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
@@ -2075,7 +2075,8 @@
             <label class="form-label">Role *</label>
             <select id="userRoleField" class="form-control">
               <option value="team_member">Team Member (Assigned Projects Only)</option>
-              <option value="super_admin">Lead Engineer (Full Platform Access)</option>
+              <option value="admin">Admin (Full Platform &amp; Super Admin Access)</option>
+              <option value="super_admin" style="display:none;">Admin (Super Admin)</option>
             </select>
           </div>
 
@@ -2566,10 +2567,7 @@
           <div class="form-group">
             <label class="form-label">Filter by Client / Project</label>
             <select id="exportClientSelect" class="form-control" onchange="updateExportModuleOptions()">
-              <option value="">All Clients &amp; Projects (Full Catalog)</option>
-              <option value="1">Mahindra &amp; Mahindra &bull; Charge_IN</option>
-              <option value="3">Hero MotoCorp &bull; VIDA World</option>
-              <option value="4">ElectreeFi Networks &bull; Core CMS</option>
+              <option value="">All Assigned Clients &amp; Projects</option>
             </select>
             <div style="font-size: 11px; color: var(--text-dim); margin-top: 4px;">Select a specific client account or export all available scenarios.</div>
           </div>
@@ -2699,10 +2697,43 @@
       activeTab: 'overview'
     };
 
+    const ADMIN_ONLY_TABS = ['overview', 'users', 'projects', 'azuredevops', 'cron', 'smtp', 'emailtemplates'];
+
+    function isAdminRoleName(roleName) {
+      const r = String(roleName || '').trim().toLowerCase();
+      return r === 'super_admin' || r === 'admin';
+    }
+
+    function isCurrentUserAdmin() {
+      const u = globalState.currentUser;
+      return !!(u && (u.is_admin || isAdminRoleName(u.role)));
+    }
+
+    function applyRoleBasedUI(user) {
+      const isAdmin = !!(user && (user.is_admin || isAdminRoleName(user.role)));
+      const badge = document.getElementById('sidebarRoleBadge');
+      if (badge) {
+        badge.innerText = isAdmin ? 'Admin' : 'Team Member';
+      }
+
+      document.querySelectorAll('.admin-only').forEach(el => {
+        el.style.display = isAdmin ? '' : 'none';
+      });
+
+      if (!isAdmin) {
+        globalState.activeTab = 'testcases';
+        switchTab('testcases');
+      } else {
+        switchTab('overview');
+      }
+    }
+
     // DOM Ready Initialization
     document.addEventListener("DOMContentLoaded", async () => {
-      await initAdminSession();
-      await loadDashboardData();
+      const ok = await initAdminSession();
+      if (ok) {
+        await loadDashboardData();
+      }
     });
 
     async function initAdminSession() {
@@ -2710,38 +2741,52 @@
         const res = await fetch('/api/user/profile');
         if (!res.ok) {
           window.location.href = '/login';
-          return;
+          return false;
         }
         const data = await res.json();
-        if (!data.success || data.user.role !== 'super_admin') {
-          showToast('Access Denied: Elevated privileges required.', 'error');
-          setTimeout(() => { window.location.href = '/login'; }, 1000);
-          return;
+        if (!data.success || !data.user) {
+          window.location.href = '/login';
+          return false;
         }
         globalState.currentUser = data.user;
         document.getElementById('sidebarUserName').innerText = data.user.name;
         document.getElementById('sidebarAvatar').innerText = data.user.name.charAt(0).toUpperCase();
+        applyRoleBasedUI(data.user);
+        return true;
       } catch (e) {
         window.location.href = '/login';
+        return false;
       }
     }
 
     async function loadDashboardData() {
-      await Promise.all([
-        loadStats(),
-        loadUsers(),
-        loadProjects(),
-        loadModules(),
-        loadTestCases(),
-        loadAuditLogs(),
-        loadCronProjectsAndModules(),
-        loadCronJobs(),
-        loadSmtpSettings(),
-        loadEmailTemplates()
-      ]);
+      if (isCurrentUserAdmin()) {
+        await Promise.all([
+          loadStats(),
+          loadUsers(),
+          loadProjects(),
+          loadModules(),
+          loadTestCases(),
+          loadAuditLogs(),
+          loadCronProjectsAndModules(),
+          loadCronJobs(),
+          loadSmtpSettings(),
+          loadEmailTemplates()
+        ]);
+      } else {
+        await Promise.all([
+          loadProjects(),
+          loadModules(),
+          loadTestCases(),
+          loadAuditLogs()
+        ]);
+      }
     }
 
     function switchTab(tabId) {
+      if (!isCurrentUserAdmin() && ADMIN_ONLY_TABS.includes(tabId)) {
+        tabId = 'testcases';
+      }
       globalState.activeTab = tabId;
       document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
@@ -2876,7 +2921,7 @@
       }
 
       tbody.innerHTML = users.map(u => {
-        const isSuperAdmin = u.role_name === 'super_admin';
+        const isSuperAdmin = isAdminRoleName(u.role_name);
         const projectBadges = (u.assigned_projects || []).map(p => `<span class="tag-badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8;">${p.icon || ''} ${p.name}</span>`).join(' ') || '<span style="color: var(--text-dim); font-size: 11px;">None assigned</span>';
 
         return `
@@ -2895,7 +2940,7 @@
             <td style="font-family: var(--font-mono); font-size: 12px; color: var(--text-muted);">${u.email}</td>
             <td>
               <span class="badge-subtle ${isSuperAdmin ? 'badge-purple' : 'badge-blue'}">
-                ${isSuperAdmin ? 'Lead Engineer' : 'Team Member'}
+                ${isSuperAdmin ? 'Admin' : 'Team Member'}
               </span>
             </td>
             <td>${projectBadges}</td>
@@ -2932,7 +2977,7 @@
       const role = document.getElementById('userRoleFilter').value;
       const filtered = globalState.users.filter(u => {
         const matchesQ = !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
-        const matchesRole = !role || u.role_name === role;
+        const matchesRole = !role || (role === 'admin' ? isAdminRoleName(u.role_name) : u.role_name === role);
         return matchesQ && matchesRole;
       });
       renderUsersTable(filtered);
@@ -3145,15 +3190,30 @@
         globalState.projects = data.projects;
         renderProjectsTable(data.projects);
 
+        const isAdmin = isCurrentUserAdmin();
+        const allLabel = isAdmin ? 'All Projects' : 'All Assigned Projects';
+
         // Populate dropdowns across tabs
         const tcSelect = document.getElementById('tcProjectFilter');
-        tcSelect.innerHTML = '<option value="">All Projects</option>' + data.projects.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+        tcSelect.innerHTML = `<option value="">${allLabel}</option>` + data.projects.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+
+        const exportClientSelect = document.getElementById('exportClientSelect');
+        if (exportClientSelect) {
+          exportClientSelect.innerHTML = `<option value="">${isAdmin ? 'All Clients &amp; Projects (Full Catalog)' : 'All Assigned Clients &amp; Projects'}</option>` +
+            data.projects.map(p => `<option value="${p.id}">${escapeHtml(p.client_name || p.name)} &bull; ${escapeHtml(p.name)}</option>`).join('');
+        }
 
         const tcModalSelect = document.getElementById('tcModalProjectSelect');
-        tcModalSelect.innerHTML = data.projects.map(p => `<option value="${p.id}">${p.name} (${p.key})</option>`).join('');
+        if (tcModalSelect) {
+          tcModalSelect.innerHTML = data.projects.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (${escapeHtml(p.key)})</option>`).join('');
+        }
 
         const execSelect = document.getElementById('execProjectSelect');
-        execSelect.innerHTML = data.projects.map(p => `<option value="${p.key}">${p.icon || ''} ${p.name}</option>`).join('');
+        if (data.projects.length === 0) {
+          execSelect.innerHTML = '<option value="">No Projects Assigned</option>';
+        } else {
+          execSelect.innerHTML = data.projects.map(p => `<option value="${p.key}">${p.icon || ''} ${escapeHtml(p.name)}</option>`).join('');
+        }
         updateExecutionModules();
 
       } catch (e) {
@@ -3307,6 +3367,10 @@
         globalState.testCases = data.test_cases || [];
         globalState.tcPagination.filteredCases = data.test_cases || [];
         globalState.tcPagination.currentPage = 1;
+        const badgeTest = document.getElementById('badgeTestCount');
+        if (badgeTest && !pId && !search && !fw && data.total_count !== undefined) {
+          badgeTest.innerText = data.total_count;
+        }
         applyTcPaginationAndRender();
       } catch (e) {
         console.error('Error loading test cases:', e);
@@ -3462,8 +3526,9 @@
 
     function renderTestCasesTable(cases) {
       const tbody = document.getElementById('testCasesTbody');
+      const isAdmin = isCurrentUserAdmin();
       if (!cases.length) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: var(--text-dim); padding: 30px;">No test cases found matching criteria.</td></tr>';
+        tbody.innerHTML = `<tr><td colspan="${isAdmin ? 8 : 7}" style="text-align: center; color: var(--text-dim); padding: 30px;">No test cases found matching criteria.</td></tr>`;
         return;
       }
 
@@ -3480,6 +3545,7 @@
               ${tc.is_active ? 'Active' : 'Inactive'}
             </span>
           </td>
+          ${isAdmin ? `
           <td style="text-align: right;">
             <div class="table-actions" style="justify-content: flex-end;">
               <button class="btn-icon-sm" title="Edit Test Case" onclick="openEditTestCaseModal(${tc.id})">
@@ -3490,6 +3556,7 @@
               </button>
             </div>
           </td>
+          ` : ''}
         </tr>
       `).join('');
     }
@@ -3605,6 +3672,11 @@
       const container = document.getElementById('execModulesList');
       const filterInput = document.getElementById('execModuleFilterInput');
       if (filterInput) filterInput.value = '';
+
+      const btnView = document.getElementById('btnViewExecutionReport');
+      if (btnView && pKey) {
+        btnView.href = `/reports?project=${encodeURIComponent(pKey)}`;
+      }
 
       if (!pObj) {
         container.innerHTML = '<div style="color: var(--text-dim); font-size: 12px;">Select a project above.</div>';
@@ -3791,7 +3863,7 @@
         if (activeEventSource) activeEventSource.close();
         document.getElementById('execStatusIndicator').innerText = 'ABORTED';
         document.getElementById('execStatusIndicator').style.color = 'var(--accent-rose)';
-        document.getElementById('execTerminalOutput').innerText += '\n[USER ABORT] Execution halted by Lead Engineer.\n';
+        document.getElementById('execTerminalOutput').innerText += `\n[USER ABORT] Execution halted by ${isCurrentUserAdmin() ? 'Admin' : 'Team Member'}.\n`;
         showToast('Execution aborted successfully.', 'info');
       } catch (e) {
         showToast('Error halting execution.', 'error');

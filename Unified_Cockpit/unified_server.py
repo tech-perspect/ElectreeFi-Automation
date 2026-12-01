@@ -969,6 +969,7 @@ def api_execution_status():
 
 @app.route("/api/execution/abort", methods=["POST"])
 @app.route("/api/mobile/abort", methods=["POST"])
+@auth_service.login_required
 def api_execution_abort():
     global unified_active_proc
     with unified_exec_lock:
@@ -1025,10 +1026,10 @@ def api_unified_execution_run():
         else:
             project_key = "chargein"
 
-    if current_u.get("role_name") != "super_admin":
+    if not auth_service.is_admin_role(current_u):
         assigned_projects = db_manager.get_user_assigned_projects(current_u["id"])
         assigned_keys = {p["key"].lower() for p in assigned_projects}
-        if project_key not in assigned_keys:
+        if not assigned_keys or project_key not in assigned_keys:
             conn.close()
             return jsonify({"success": False, "error": f"Access Denied: You are not assigned to project '{project_key}'."}), 403
 
@@ -2657,7 +2658,7 @@ def get_user_filtered_reports():
     all_reports = load_reports_registry()
     if not user:
         return []
-    if user.get("role_name") == "super_admin":
+    if auth_service.is_admin_role(user):
         return all_reports
     
     assigned_projects = db_manager.get_user_assigned_projects(user["id"])
@@ -2679,6 +2680,7 @@ def view_reports_hub():
     total_passed = sum(r.get("passed", 0) for r in reports)
     total_failed = sum(r.get("failed", 0) for r in reports)
     pass_rate = round((total_passed / total_tests * 100), 1) if total_tests > 0 else 0.0
+    assigned_projects = db_manager.get_user_assigned_projects(user["id"])
     return render_template(
         "reports_hub.html",
         reports=reports,
@@ -2687,17 +2689,27 @@ def view_reports_hub():
         total_passed=total_passed,
         total_failed=total_failed,
         pass_rate=pass_rate,
-        user=user
+        user=user,
+        assigned_project_keys=[p["key"].lower() for p in assigned_projects],
+        is_admin=auth_service.is_admin_role(user)
     )
 
 @app.route("/api/reports")
+@auth_service.login_required
 def api_get_reports():
     return jsonify(get_user_filtered_reports())
 
 COCKPIT_DATA_DIR = Path(__file__).resolve().parent / "data"
 
 @app.route("/api/reports/<report_id>/tests")
+@auth_service.login_required
 def api_get_report_tests(report_id):
+    current_u = auth_service.get_current_user()
+    if not auth_service.is_admin_role(current_u):
+        allowed_reports = get_user_filtered_reports()
+        allowed_ids = {str(r.get("id", "")).lower() for r in allowed_reports}
+        if str(report_id).lower() not in allowed_ids:
+            return jsonify({"success": False, "error": "Forbidden: Report belongs to an unassigned project."}), 403
     rid = str(report_id).lower().replace("-", "_")
     f = COCKPIT_DATA_DIR / f"{rid}_tests.json"
     if not f.exists():
@@ -2982,22 +2994,18 @@ def api_save_env_config():
 def home():
     user = auth_service.get_current_user()
     if user:
-        if user.get("role_name") == "super_admin":
-            return redirect("/super-admin")
-        return redirect("/app")
+        return redirect("/super-admin")
     return render_template("landing.html")
 
 @app.route("/login")
 def login_page():
     user = auth_service.get_current_user()
     if user:
-        if user.get("role_name") == "super_admin":
-            return redirect("/super-admin")
-        return redirect("/app")
+        return redirect("/super-admin")
     return render_template("login.html")
 
 @app.route("/super-admin")
-@auth_service.super_admin_required
+@auth_service.login_required
 def super_admin_page():
     return render_template("super_admin.html")
 
@@ -3112,6 +3120,9 @@ def api_send_report_email():
         return jsonify({"success": False, "error": "Recipient email address is required."}), 400
 
     client_key = "electreefi" if "electreefi" in project_key else ("vida" if "vida" in project_key else "chargein")
+
+    if not auth_service.is_admin_role(current_u) and not db_manager.is_user_assigned_to_project(current_u["id"], client_key):
+        return jsonify({"success": False, "error": f"Forbidden: You are not assigned to project '{client_key}'."}), 403
 
     conn = db_manager.get_db_connection()
     c = conn.cursor()
