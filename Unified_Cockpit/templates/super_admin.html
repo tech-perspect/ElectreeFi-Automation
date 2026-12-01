@@ -598,6 +598,83 @@
       border-color: var(--primary);
     }
 
+    /* Azure DevOps CI/CD Polished Layout */
+    .azure-kpi-val {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.25;
+      margin-bottom: 10px;
+      letter-spacing: -0.2px;
+      word-break: break-word;
+    }
+
+    .azure-kpi-caption {
+      font-size: 12px;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .azure-dispatch-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .azure-info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      margin-top: 24px;
+    }
+
+    .azure-tier-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .azure-tier-item {
+      background: #f8fafc;
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--primary);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--text-muted);
+    }
+
+    .azure-tier-item strong {
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    .azure-code-pill {
+      display: inline-block;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 5px;
+      margin: 0 1px;
+    }
+
+    @media (max-width: 900px) {
+      .azure-dispatch-grid,
+      .azure-info-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
     /* Modal */
     .modal-backdrop {
       position: fixed;
@@ -1497,8 +1574,11 @@
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
               </div>
             </div>
-            <div class="kpi-value" id="kpiAzureOrg" style="font-size: 20px;">Azure DevOps</div>
-            <div class="kpi-caption"><span class="badge-subtle badge-green">Connected</span> electreefi / EVSP</div>
+            <div class="azure-kpi-val" id="kpiAzureOrg">Azure DevOps</div>
+            <div class="azure-kpi-caption">
+              <span class="badge-subtle badge-green">Connected</span>
+              <span style="font-family: var(--font-mono); font-size: 11.5px;">electreefi / EVSP</span>
+            </div>
           </div>
 
           <div class="kpi-card">
@@ -1508,8 +1588,11 @@
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
               </div>
             </div>
-            <div class="kpi-value" id="kpiAzureRepo" style="font-size: 16px; word-break: break-all;">EVSP-QA-AUTOMATION</div>
-            <div class="kpi-caption"><span class="badge-subtle badge-blue">Branch: main</span> Commit eff063b Synced</div>
+            <div class="azure-kpi-val" id="kpiAzureRepo">EVSP-QA-AUTOMATION</div>
+            <div class="azure-kpi-caption">
+              <span class="badge-subtle badge-blue">Branch: main</span>
+              <span>Azure Repos Git</span>
+            </div>
           </div>
 
           <div class="kpi-card">
@@ -1519,8 +1602,11 @@
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
               </div>
             </div>
-            <div class="kpi-value" id="kpiAzureAgent" style="font-size: 20px;">build-server-01</div>
-            <div class="kpi-caption"><span class="badge-subtle badge-green">Live Daemon</span> 192.168.1.20 (Pool: Default)</div>
+            <div class="azure-kpi-val" id="kpiAzureAgent">build-server-01</div>
+            <div class="azure-kpi-caption">
+              <span class="badge-subtle badge-green">Live Daemon</span>
+              <span style="font-family: var(--font-mono); font-size: 11.5px;">192.168.1.20 (Default)</span>
+            </div>
           </div>
 
           <div class="kpi-card">
@@ -1530,8 +1616,11 @@
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
               </div>
             </div>
-            <div class="kpi-value" id="kpiAzureCron" style="font-size: 20px;">02:00 AM IST</div>
-            <div class="kpi-caption"><span class="badge-subtle badge-purple">Automated</span> 30 20 * * * UTC (Mahi-Staging)</div>
+            <div class="azure-kpi-val" id="kpiAzureCron">02:00 AM IST</div>
+            <div class="azure-kpi-caption">
+              <span class="badge-subtle badge-purple">Automated</span>
+              <span style="font-family: var(--font-mono); font-size: 11.5px;">30 20 * * * UTC</span>
+            </div>
           </div>
         </div>
 
@@ -1540,15 +1629,13 @@
           <div class="card-panel-header" style="flex-wrap: wrap; gap: 14px;">
             <div class="card-panel-title">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-              Manual Pipeline Dispatch Console (azure-pipelines.yml)
+              Manual Pipeline Dispatch Console (<span style="font-family: var(--font-mono); font-size: 13px; color: var(--primary);">azure-pipelines.yml</span>)
             </div>
-            <div style="font-size: 12px; color: var(--text-dim);">
-              Direct execution via Self-Hosted Agent on 192.168.1.20 targeting Mahi-Staging
-            </div>
+            <span class="badge-subtle badge-blue">Self-Hosted Agent: 192.168.1.20 &bull; Mahi-Staging</span>
           </div>
-          <div class="card-panel-body" style="padding: 20px;">
+          <div class="card-panel-body" style="padding: 22px;">
             <form id="formTriggerAzurePipeline" onsubmit="triggerAzurePipelineRun(event)">
-              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 18px;">
+              <div class="azure-dispatch-grid">
                 <div class="form-group" style="margin-bottom: 0;">
                   <label class="form-label">Target Automation Client *</label>
                   <select id="azureDispatchClient" class="form-control" required>
@@ -1561,7 +1648,7 @@
                 <div class="form-group" style="margin-bottom: 0;">
                   <label class="form-label">Execution Suite Scope *</label>
                   <select id="azureDispatchScope" class="form-control" required>
-                    <option value="smoke_and_critical" selected>Smoke & Critical Tests (smoke_tests.robot)</option>
+                    <option value="smoke_and_critical" selected>Smoke &amp; Critical Tests (smoke_tests.robot)</option>
                     <option value="all_12_functional_suites">All 12 Functional Suites (Full Regression)</option>
                     <option value="complete_onboarding_test">Complete Onboarding Lifecycle Suite</option>
                     <option value="menu_link_health">Menu Link Health Audit Suite</option>
@@ -1576,21 +1663,21 @@
                 </div>
 
                 <div class="form-group" style="margin-bottom: 0;">
-                  <label class="form-label">Agent Pool & Host</label>
-                  <input type="text" class="form-control" value="Default (build-server-01 @ 192.168.1.20)" readonly style="background: #f8fafc; color: #64748b;">
+                  <label class="form-label">Agent Pool &amp; Host</label>
+                  <input type="text" class="form-control" value="Default (build-server-01 @ 192.168.1.20)" readonly style="background: #f8fafc; color: #475569; font-family: var(--font-mono); font-size: 12.5px;">
                 </div>
               </div>
 
-              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding-top: 14px; border-top: 1px solid var(--border-color);">
-                <div style="display: flex; gap: 10px; align-items: center;">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding-top: 16px; border-top: 1px solid var(--border-subtle);">
+                <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
                   <button type="button" class="btn btn-secondary" onclick="testMahiStagingHealth()">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
                     Check Mahi-Staging Reachability
                   </button>
                   <span id="stagingHealthBadge" style="font-size: 12px;"></span>
                 </div>
-                <button type="submit" class="btn btn-primary" id="btnTriggerAzure" style="background: #0284c7; padding: 10px 24px;">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                <button type="submit" class="btn btn-primary" id="btnTriggerAzure" style="padding: 10px 22px; font-weight: 700;">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                   Trigger Azure Pipeline Run Now
                 </button>
               </div>
@@ -1605,7 +1692,7 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
               Azure DevOps Pipeline Execution History
             </div>
-            <div style="display: flex; gap: 10px; align-items: center;">
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
               <button class="btn btn-secondary btn-sm" onclick="loadAzurePipelineRuns()">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                 Refresh Runs
@@ -1617,8 +1704,8 @@
             </div>
           </div>
           <div class="card-panel-body" style="padding: 0;">
-            <div class="table-responsive">
-              <table class="table table-hover" style="margin-bottom: 0;">
+            <div class="table-container">
+              <table class="data-table">
                 <thead>
                   <tr>
                     <th>Run Number</th>
@@ -1641,18 +1728,27 @@
         </div>
 
         <!-- 3-Tier Architecture & AI MCP Integration Info -->
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 24px;">
+        <div class="azure-info-grid">
           <div class="card-panel">
             <div class="card-panel-header">
               <div class="card-panel-title">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
                 3-Tier Architecture Overview
               </div>
+              <span class="badge-subtle badge-blue">CI/CD Pipeline</span>
             </div>
-            <div class="card-panel-body" style="padding: 16px; font-size: 13px; line-height: 1.6; color: var(--text-secondary);">
-              <div style="margin-bottom: 8px;"><b>1. Cloud Orchestrator:</b> Azure DevOps Git repository (<code>main</code>) triggers CI/CD builds on push and via nightly cron (<code>02:00 AM IST</code>).</div>
-              <div style="margin-bottom: 8px;"><b>2. Self-Hosted Runner:</b> Dedicated Linux server at <code>192.168.1.20</code> executes Robot Framework suites in headless mode with direct access to local staging networks.</div>
-              <div><b>3. Test Analytics & Publishing:</b> Results are published via <code>PublishTestResults@2</code> to Azure DevOps Analytics dashboards and archived in artifacts container.</div>
+            <div class="card-panel-body" style="padding: 18px 20px;">
+              <div class="azure-tier-list">
+                <div class="azure-tier-item">
+                  <strong>1. Cloud Orchestrator:</strong> Azure DevOps Git repository (<span class="azure-code-pill">main</span>) triggers CI/CD builds on push and nightly cron (<span class="azure-code-pill">02:00 AM IST</span>).
+                </div>
+                <div class="azure-tier-item" style="border-left-color: var(--accent-emerald);">
+                  <strong>2. Self-Hosted Runner:</strong> Dedicated Linux host at <span class="azure-code-pill">192.168.1.20</span> executes Robot Framework suites in headless mode on staging networks.
+                </div>
+                <div class="azure-tier-item" style="border-left-color: var(--accent-purple);">
+                  <strong>3. Test Analytics &amp; Publishing:</strong> Results are published via <span class="azure-code-pill">PublishTestResults@2</span> to Azure DevOps dashboards and archived in artifacts.
+                </div>
+              </div>
             </div>
           </div>
 
@@ -1664,10 +1760,18 @@
               </div>
               <span class="badge-subtle badge-green">FastMCP Active</span>
             </div>
-            <div class="card-panel-body" style="padding: 16px; font-size: 13px; line-height: 1.6; color: var(--text-secondary);">
-              <div style="margin-bottom: 8px;"><b>Configured Server:</b> <code>.agents/mcp_config.json</code> points to <code>scripts/mcp_azure_bridge.py</code>.</div>
-              <div style="margin-bottom: 8px;"><b>Exposed Tools:</b> <code>get_azure_pipeline_runs</code>, <code>run_robot_framework_suite</code>, and <code>check_staging_cluster_health</code>.</div>
-              <div><b>Antigravity Assistant:</b> Enables direct suite execution, failure diagnosis, and cluster health audits from the AI command line.</div>
+            <div class="card-panel-body" style="padding: 18px 20px;">
+              <div class="azure-tier-list">
+                <div class="azure-tier-item">
+                  <strong>Configured Server:</strong> <span class="azure-code-pill">.agents/mcp_config.json</span> maps to <span class="azure-code-pill">scripts/mcp_azure_bridge.py</span>.
+                </div>
+                <div class="azure-tier-item" style="border-left-color: var(--accent-emerald);">
+                  <strong>Exposed Tools:</strong> <span class="azure-code-pill">get_azure_pipeline_runs</span> <span class="azure-code-pill">run_robot_framework_suite</span> <span class="azure-code-pill">check_staging_cluster_health</span>
+                </div>
+                <div class="azure-tier-item" style="border-left-color: var(--accent-purple);">
+                  <strong>Antigravity Assistant:</strong> Enables direct suite execution, failure diagnosis, and cluster health audits from the AI command workflow.
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -5326,9 +5430,9 @@
         const data = await res.json();
         if (data.success && data.status) {
           const s = data.status;
-          document.getElementById('kpiAzureOrg').innerText = s.organization.toUpperCase();
-          document.getElementById('kpiAzureRepo').innerText = s.repository;
-          document.getElementById('kpiAzureAgent').innerText = s.agent_name;
+          document.getElementById('kpiAzureOrg').innerText = s.organization ? `Azure DevOps (${s.organization})` : 'Azure DevOps';
+          document.getElementById('kpiAzureRepo').innerText = s.repository || 'EVSP-QA-AUTOMATION';
+          document.getElementById('kpiAzureAgent').innerText = s.agent_name || 'build-server-01';
           document.getElementById('kpiAzureCron').innerText = '02:00 AM IST';
         }
       } catch (err) {
@@ -5352,30 +5456,42 @@
 
           tbody.innerHTML = runs.map(r => {
             const isPassed = r.status === 'passed';
-            const statusBadge = isPassed
-              ? '<span class="badge-subtle badge-green">Passed</span>'
-              : (r.status === 'running'
-                ? '<span class="badge-subtle badge-blue">Running</span>'
-                : '<span class="badge-subtle badge-rose">Failed</span>');
-
             const clientLabel = (r.client || 'electreefi').toUpperCase();
             const scopeLabel = (r.test_scope || 'smoke_and_critical').replace(/_/g, ' ');
             const durationDisplay = r.duration_seconds ? `${r.duration_seconds}s` : '--';
-            const runDate = r.started_at ? r.started_at.replace('T', ' ').substring(0, 19) : '--';
+            const runDate = r.started_at ? formatDate(r.started_at) : '--';
 
             return `
               <tr>
-                <td><strong style="color: #0284c7;">#${r.run_number}</strong></td>
-                <td><span style="font-weight: 600;">${clientLabel}</span></td>
-                <td><span style="font-size: 12px; color: var(--text-secondary); text-transform: capitalize;">${scopeLabel}</span></td>
-                <td><span class="badge-subtle ${r.trigger_type === 'scheduled_cron' ? 'badge-purple' : 'badge-blue'}">${r.trigger_type}</span></td>
-                <td><span style="font-size: 12px; color: var(--text-dim);">${r.agent_name || 'build-server-01'}</span></td>
-                <td><span style="font-weight: 600; color: ${isPassed ? 'var(--accent-emerald)' : 'var(--accent-rose)'};">${r.passed_tests || 0} / ${r.total_tests || 0}</span></td>
-                <td><span style="font-size: 12px;">${durationDisplay}</span></td>
-                <td><span style="font-size: 12px; color: var(--text-dim);">${runDate}</span></td>
+                <td style="font-family: var(--font-mono); font-size: 12.5px; white-space: nowrap;">
+                  <strong style="color: #0284c7;">#${escapeHtml(r.run_number)}</strong>
+                </td>
+                <td>
+                  <span class="tag-badge" style="background: rgba(2, 132, 199, 0.1); color: #0284c7; font-weight: 700;">${escapeHtml(clientLabel)}</span>
+                </td>
+                <td style="font-size: 12.5px; color: var(--text-main); font-weight: 500; text-transform: capitalize;">
+                  ${escapeHtml(scopeLabel)}
+                </td>
+                <td>
+                  <span class="badge-subtle ${r.trigger_type === 'scheduled_cron' ? 'badge-purple' : 'badge-blue'}">${escapeHtml(r.trigger_type)}</span>
+                </td>
+                <td style="font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); white-space: nowrap;">
+                  ${escapeHtml(r.agent_name || 'build-server-01')}
+                </td>
+                <td style="white-space: nowrap;">
+                  <span class="badge-subtle ${isPassed ? 'badge-green' : 'badge-rose'}" style="font-family: var(--font-mono);">
+                    ${r.passed_tests || 0} / ${r.total_tests || 0} ${isPassed ? 'Passed' : 'Failed'}
+                  </span>
+                </td>
+                <td style="font-family: var(--font-mono); font-size: 12px; color: var(--text-main); white-space: nowrap;">
+                  ${durationDisplay}
+                </td>
+                <td style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-dim); white-space: nowrap;">
+                  ${runDate}
+                </td>
                 <td style="text-align: right;">
-                  <button class="btn btn-secondary btn-sm" onclick="openAzurePipelineLogsModal(${r.id})" title="View Console Logs" style="padding: 4px 8px;">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                  <button class="btn btn-secondary btn-sm" onclick="openAzurePipelineLogsModal(${r.id})" title="View Console Logs" style="padding: 5px 10px; display: inline-flex; align-items: center; gap: 6px;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
                     Logs
                   </button>
                 </td>
