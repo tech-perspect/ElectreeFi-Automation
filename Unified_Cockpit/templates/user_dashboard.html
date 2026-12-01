@@ -49,13 +49,15 @@
 
     /* Top Navigation */
     .navbar {
-      height: 70px;
-      padding: 0 32px;
+      min-height: 70px;
+      padding: 10px 24px;
       background: #ffffff;
       border-bottom: 1px solid var(--border-subtle);
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
       position: sticky;
       top: 0;
       z-index: 100;
@@ -64,24 +66,25 @@
     .brand-group {
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 10px;
+      flex-shrink: 0;
     }
 
     .brand-logo {
-      height: 52px;
+      height: 42px;
       width: auto;
       object-fit: contain;
     }
 
     .brand-title {
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 800;
       color: var(--text-main);
       letter-spacing: -0.3px;
     }
 
     .brand-badge {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
       padding: 3px 8px;
       border-radius: 999px;
@@ -95,28 +98,31 @@
     .project-selector-wrapper {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       background: #f8fafc;
-      padding: 6px 14px;
+      padding: 6px 10px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border-subtle);
+      min-width: 0;
     }
 
     .project-selector-label {
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
       color: var(--text-dim);
       text-transform: uppercase;
       letter-spacing: 0.5px;
+      white-space: nowrap;
     }
 
     .project-select {
       background: transparent;
       border: none;
       color: var(--text-main);
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 700;
       font-family: inherit;
+      max-width: 210px;
       outline: none;
       cursor: pointer;
     }
@@ -124,8 +130,19 @@
     .nav-user-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
       flex-shrink: 0;
+    }
+
+    .navbar .btn {
+      padding: 7px 12px;
+      font-size: 12.5px;
+    }
+
+    @media (max-width: 1260px) {
+      .brand-badge { display: none; }
+      .project-selector-label { display: none; }
     }
 
     .user-profile-menu {
@@ -409,6 +426,11 @@
 
     .btn-danger:hover {
       background: #fee2e2;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
     }
 
     /* Tables */
@@ -768,6 +790,31 @@
             </table>
           </div>
 
+          <!-- Table Pagination & Page Size Toolbar -->
+          <div class="pagination-bar" style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding: 12px 18px; background: #ffffff; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); flex-wrap: wrap; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+              <div style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-muted);">
+                <span>Show</span>
+                <select id="userPageSizeSelect" class="form-control" style="width: auto; padding: 4px 10px; font-size: 13px; height: 32px; border-radius: 6px;" onchange="onUserPageSizeChange()">
+                  <option value="10">10</option>
+                  <option value="20" selected>20</option>
+                  <option value="30">30</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                </select>
+                <span>test cases per page</span>
+              </div>
+              <span style="color: var(--border-subtle);">|</span>
+              <div id="userPaginationInfo" style="font-size: 13px; color: var(--text-dim); font-weight: 500;">
+                Showing 0 of 0 test cases
+              </div>
+            </div>
+
+            <div id="userPaginationNav" style="display: flex; align-items: center; gap: 4px; flex-wrap: wrap;">
+              <!-- Dynamically rendered via JS -->
+            </div>
+          </div>
+
           <!-- Real-time Terminal Log Stream -->
           <div class="terminal-drawer">
             <div class="terminal-header">
@@ -867,7 +914,12 @@
       activeProjectKey: null,
       testCases: [],
       selectedIds: new Set(),
-      activeCategory: 'all'
+      activeCategory: 'all',
+      pagination: {
+        currentPage: 1,
+        pageSize: 20,
+        filteredCases: []
+      }
     };
 
     document.addEventListener("DOMContentLoaded", async () => {
@@ -971,7 +1023,7 @@
       const cat = state.activeCategory;
 
       const filtered = state.testCases.filter(tc => {
-        const matchesQ = !q || tc.code.toLowerCase().includes(q) || tc.name.toLowerCase().includes(q) || (tc.target_tags || '').toLowerCase().includes(q);
+        const matchesQ = !q || tc.code.toLowerCase().includes(q) || tc.name.toLowerCase().includes(q) || (tc.target_tags || '').toLowerCase().includes(q) || (tc.module_name || '').toLowerCase().includes(q);
         
         let matchesCat = true;
         const fw = (tc.framework || '').toLowerCase();
@@ -986,7 +1038,104 @@
         return matchesQ && matchesCat;
       });
 
-      renderTestCasesTable(filtered);
+      state.pagination.filteredCases = filtered;
+      state.pagination.currentPage = 1;
+      applyUserPaginationAndRender();
+    }
+
+    function onUserPageSizeChange() {
+      const select = document.getElementById('userPageSizeSelect');
+      state.pagination.pageSize = parseInt(select.value) || 20;
+      state.pagination.currentPage = 1;
+      applyUserPaginationAndRender();
+    }
+
+    function goToUserPage(pageNum) {
+      const totalPages = Math.ceil(state.pagination.filteredCases.length / state.pagination.pageSize) || 1;
+      if (pageNum < 1 || pageNum > totalPages) return;
+      state.pagination.currentPage = pageNum;
+      applyUserPaginationAndRender();
+    }
+
+    function applyUserPaginationAndRender() {
+      const allCases = state.pagination.filteredCases || [];
+      const total = allCases.length;
+      const pageSize = state.pagination.pageSize;
+      const totalPages = Math.ceil(total / pageSize) || 1;
+
+      if (state.pagination.currentPage > totalPages) {
+        state.pagination.currentPage = totalPages;
+      }
+      if (state.pagination.currentPage < 1) {
+        state.pagination.currentPage = 1;
+      }
+      const curPage = state.pagination.currentPage;
+
+      const startIdx = (curPage - 1) * pageSize;
+      const endIdx = Math.min(startIdx + pageSize, total);
+      const pagedCases = allCases.slice(startIdx, endIdx);
+
+      renderTestCasesTable(pagedCases);
+
+      const infoEl = document.getElementById('userPaginationInfo');
+      if (infoEl) {
+        if (total === 0) {
+          infoEl.innerText = 'Showing 0 of 0 test cases';
+        } else {
+          infoEl.innerText = `Showing ${startIdx + 1} to ${endIdx} of ${total} test cases`;
+        }
+      }
+
+      renderUserPaginationNav(curPage, totalPages);
+    }
+
+    function renderUserPaginationNav(curPage, totalPages) {
+      const nav = document.getElementById('userPaginationNav');
+      if (!nav) return;
+
+      if (totalPages <= 1) {
+        nav.innerHTML = '';
+        return;
+      }
+
+      let html = '';
+
+      const firstDisabled = curPage === 1 ? 'disabled style="opacity: 0.4; cursor: not-allowed;"' : '';
+      html += `<button type="button" class="btn btn-sm btn-secondary" ${firstDisabled} onclick="goToUserPage(1)" title="First Page">&laquo;</button>`;
+
+      const prevDisabled = curPage === 1 ? 'disabled style="opacity: 0.4; cursor: not-allowed;"' : '';
+      html += `<button type="button" class="btn btn-sm btn-secondary" ${prevDisabled} onclick="goToUserPage(${curPage - 1})" title="Previous Page">&lsaquo; Prev</button>`;
+
+      let startPage = Math.max(1, curPage - 2);
+      let endPage = Math.min(totalPages, curPage + 2);
+
+      if (startPage > 1) {
+        html += `<button type="button" class="btn btn-sm btn-secondary" onclick="goToUserPage(1)">1</button>`;
+        if (startPage > 2) {
+          html += `<span style="padding: 0 4px; color: var(--text-dim);">&hellip;</span>`;
+        }
+      }
+
+      for (let i = startPage; i <= endPage; i++) {
+        const isActive = i === curPage;
+        const btnClass = isActive ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-secondary';
+        html += `<button type="button" class="${btnClass}" onclick="goToUserPage(${i})" style="${isActive ? 'font-weight: 700;' : ''}">${i}</button>`;
+      }
+
+      if (endPage < totalPages) {
+        if (endPage < totalPages - 1) {
+          html += `<span style="padding: 0 4px; color: var(--text-dim);">&hellip;</span>`;
+        }
+        html += `<button type="button" class="btn btn-sm btn-secondary" onclick="goToUserPage(${totalPages})">${totalPages}</button>`;
+      }
+
+      const nextDisabled = curPage === totalPages ? 'disabled style="opacity: 0.4; cursor: not-allowed;"' : '';
+      html += `<button type="button" class="btn btn-sm btn-secondary" ${nextDisabled} onclick="goToUserPage(${curPage + 1})" title="Next Page">Next &rsaquo;</button>`;
+
+      const lastDisabled = curPage === totalPages ? 'disabled style="opacity: 0.4; cursor: not-allowed;"' : '';
+      html += `<button type="button" class="btn btn-sm btn-secondary" ${lastDisabled} onclick="goToUserPage(${totalPages})" title="Last Page">&raquo;</button>`;
+
+      nav.innerHTML = html;
     }
 
     function renderTestCasesTable(cases) {
@@ -1033,7 +1182,7 @@
       } else {
         state.selectedIds.clear();
       }
-      filterTestCases();
+      applyUserPaginationAndRender();
       updateSelectedBadge();
     }
 
