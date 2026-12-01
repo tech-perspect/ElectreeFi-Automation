@@ -262,7 +262,8 @@ def _generate_cron_report_artifact(job_dict, test_records, run_summary):
 
     now_ist = get_ist_now()
     now_date_str = now_ist.strftime("%d%m%Y_%H%M%S")
-    report_folder = REPORTS_DIR / now_date_str
+    client_folder_name = db_manager.get_client_report_folder_name(proj_key)
+    report_folder = REPORTS_DIR / client_folder_name / now_date_str
     report_folder.mkdir(parents=True, exist_ok=True)
     new_format_report_path = report_folder / "report.html"
 
@@ -290,7 +291,7 @@ def _generate_cron_report_artifact(job_dict, test_records, run_summary):
     shutil.copyfile(str(new_format_report_path), str(legacy_report_path))
     shutil.copyfile(str(new_format_report_path), str(exec_report_path))
 
-    report_rel_url = f"/reports/{now_date_str}/report.html"
+    report_rel_url = f"/reports/{client_folder_name}/{now_date_str}/report.html"
     pass_rate = round((passed_tests / total_tests * 100), 1) if total_tests > 0 else 0.0
     final_status = "100% PASSED" if failed_tests == 0 and total_tests > 0 else ("FAILED" if failed_tests > 0 else "COMPLETED")
 

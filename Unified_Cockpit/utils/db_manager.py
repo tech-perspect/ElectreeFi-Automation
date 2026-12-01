@@ -760,5 +760,26 @@ def reset_email_template(template_id, updated_by="admin"):
     conn.close()
     return True, None
 
+CLIENT_REPORT_FOLDERS = {
+    "electreefi": "ElectreeFi",
+    "electreefi_cms": "ElectreeFi",
+    "vida": "Vida",
+    "hero": "Vida",
+    "chargein": "Charge_IN",
+    "mahindra": "Charge_IN",
+}
+
+
+def get_client_report_folder_name(project_key):
+    """Maps a project key to its standardized client report directory name under Reports/."""
+    clean = str(project_key or "electreefi").strip().lower()
+    if clean in CLIENT_REPORT_FOLDERS:
+        return CLIENT_REPORT_FOLDERS[clean]
+    for key_part, folder in CLIENT_REPORT_FOLDERS.items():
+        if key_part in clean:
+            return folder
+    return clean.title() or "General"
+
+
 if __name__ == "__main__":
     init_database()

@@ -734,9 +734,12 @@ def api_web_run():
         for t in selected_tests:
             resolved_tests.append(id_to_name.get(t, t))
 
-        # Build robot command
-        out_dir = str(AUTOMATION_DIR / "results" / client)
-        os.makedirs(out_dir, exist_ok=True)
+        # Build robot command using standardized client folder under Reports/
+        web_date_str = datetime.now().strftime("%d%m%Y_%H%M%S")
+        web_client_folder = db_manager.get_client_report_folder_name(client)
+        out_dir_path = REPORTS_DIR / web_client_folder / web_date_str
+        out_dir_path.mkdir(parents=True, exist_ok=True)
+        out_dir = str(out_dir_path)
         cmd = [
             VENV_ROBOT,
             "--outputdir", out_dir,
@@ -958,6 +961,7 @@ def api_execution_status():
             "is_running": unified_exec_state["is_running"],
             "status": unified_exec_state["status"],
             "project_key": unified_exec_state["project_key"],
+            "report_url": unified_exec_state.get("report_url", ""),
             "total": unified_exec_state["total"],
             "passed": unified_exec_state["passed"],
             "failed": unified_exec_state["failed"],
@@ -1033,7 +1037,7 @@ def api_unified_execution_run():
             conn.close()
             return jsonify({"success": False, "error": f"Access Denied: You are not assigned to project '{project_key}'."}), 403
 
-    c.execute("SELECT id, name, key FROM projects WHERE LOWER(key) = LOWER(?)", (project_key,))
+    c.execute("SELECT id, name, key, client_name FROM projects WHERE LOWER(key) = LOWER(?)", (project_key,))
     p_row = c.fetchone()
     if not p_row:
         conn.close()
@@ -1041,6 +1045,7 @@ def api_unified_execution_run():
 
     p_id = p_row[0]
     p_name = p_row[1]
+    c_name = p_row[3] or p_name
 
     query = """
         SELECT tc.id, tc.code, tc.name, tc.framework, tc.target_tags, tc.suite_file,
@@ -1078,11 +1083,21 @@ def api_unified_execution_run():
     def _execution_worker():
         global unified_active_proc, unified_exec_state
         run_id = f"RUN_{int(time.time())}"
+        now_date_str = datetime.now().strftime("%d%m%Y_%H%M%S")
+        client_folder_name = db_manager.get_client_report_folder_name(project_key)
+        report_date_folder = REPORTS_DIR / client_folder_name / now_date_str
+        report_date_folder.mkdir(parents=True, exist_ok=True)
+        new_format_report_path = report_date_folder / "report.html"
+        report_rel_url = f"/reports/{client_folder_name}/{now_date_str}/report.html"
+        log_rel_url = f"/reports/{client_folder_name}/{now_date_str}/log.html"
+        server_report_path = f"/home/amit/automation-framework/Robo_and_Appium/Reports/{client_folder_name}/{now_date_str}/report.html" if sys.platform != "win32" else str(new_format_report_path)
+
         with unified_exec_lock:
             unified_exec_state["is_running"] = True
             unified_exec_state["run_id"] = run_id
             unified_exec_state["project_key"] = project_key
             unified_exec_state["project_name"] = p_name
+            unified_exec_state["report_url"] = report_rel_url
             unified_exec_state["user_name"] = current_u.get("name", "User")
             unified_exec_state["status"] = "RUNNING"
             unified_exec_state["total"] = len(target_tests)
@@ -1101,6 +1116,7 @@ def api_unified_execution_run():
             f"[{ts_start}] [INFO] Target Project:    {p_name} ({project_key.upper()})\n"
             f"[{ts_start}] [INFO] Target Cluster:    Staging (Mahi-Staging)\n"
             f"[{ts_start}] [INFO] Execution Mode:    {'Headless Chromium Daemon' if mode == 'headless' else 'Headed Interactive Window'}\n"
+            f"[{ts_start}] [INFO] Report Folder:     {report_date_folder}\n"
             f"[{ts_start}] [INFO] Initiated By:      {current_u.get('name')} ({current_u.get('department', 'QA')})\n"
             f"[{ts_start}] [INFO] Scenarios Queued:  {len(target_tests)} Selected Test Cases\n"
             f"[{ts_start}] [INFO] =================================================================\n"
@@ -1197,11 +1213,13 @@ def api_unified_execution_run():
                             matched_file = cf
                             break
 
-                    out_dir = AUTOMATION_DIR / "results" / project_key
+                    out_dir = report_date_folder
                     out_dir.mkdir(parents=True, exist_ok=True)
+                    before_pngs = set(out_dir.glob("*.png"))
                     cmd = [
                         VENV_ROBOT,
                         "--outputdir", str(out_dir),
+                        "--report", "robot_report.html",
                         "--listener", ROBOT_LISTENER_PATH,
                         "--variable", f"HEADLESS:{'true' if mode == 'headless' else 'false'}",
                         "--variable", "ENV:staging",
@@ -1264,8 +1282,25 @@ def api_unified_execution_run():
             ts_end = datetime.now().strftime("%H:%M:%S")
 
             try:
-                from utils.new_format_report_generator import resolve_test_case_screenshots
-                tc["screenshots"] = resolve_test_case_screenshots(tc, project_key)
+                import base64
+                captured_shots = []
+                if matched_robot_test and report_date_folder.exists():
+                    after_pngs = set(report_date_folder.glob("*.png"))
+                    new_pngs = sorted(after_pngs - before_pngs)
+                    for sp in new_pngs[:4]:
+                        try:
+                            b64_img = base64.b64encode(sp.read_bytes()).decode("ascii")
+                            captured_shots.append({
+                                "name": sp.stem.replace("_", " "),
+                                "data": f"data:image/png;base64,{b64_img}"
+                            })
+                        except Exception:
+                            pass
+                if captured_shots:
+                    tc["screenshots"] = captured_shots
+                else:
+                    from utils.new_format_report_generator import resolve_test_case_screenshots
+                    tc["screenshots"] = resolve_test_case_screenshots(tc, project_key)
             except Exception:
                 tc["screenshots"] = []
             tc["status"] = "PASS" if ret_code == 0 else "FAIL"
@@ -1315,19 +1350,7 @@ def api_unified_execution_run():
         unified_exec_state["logs"].append(summary_banner)
         notify_unified_subscribers(summary_banner)
 
-        # Generate new_format interactive report in datewise Reports folder
-        now_date_str = datetime.now().strftime("%d%m%Y_%H%M%S")
-        report_date_folder = REPORTS_DIR / now_date_str
-        report_date_folder.mkdir(parents=True, exist_ok=True)
-        new_format_report_path = report_date_folder / "report.html"
-
-        legacy_target_dir = AUTOMATION_DIR / "results" / project_key
-        legacy_target_dir.mkdir(parents=True, exist_ok=True)
-        legacy_report_path = legacy_target_dir / "report.html"
-
-        report_rel_url = f"/reports/{now_date_str}/report.html"
-        server_report_path = f"/home/amit/automation-framework/Robo_and_Appium/Reports/{now_date_str}/report.html"
-
+        # Generate new_format interactive report inside Reports/<Client>/<DDMMYYYY_HHMMSS>/report.html
         try:
             from utils.new_format_report_generator import generate_execution_new_format_report
             generate_execution_new_format_report(
@@ -1344,8 +1367,6 @@ def api_unified_execution_run():
                 },
                 target_path=str(new_format_report_path)
             )
-            import shutil
-            shutil.copyfile(str(new_format_report_path), str(legacy_report_path))
 
             mod_name = "All CMS & App Modules"
             if target_tests and len(target_tests) > 0:
@@ -1362,7 +1383,7 @@ def api_unified_execution_run():
                 "platform": "Robot Framework + Web / Appium",
                 "environment": "Staging (Mahi-Staging)",
                 "device": "Linux Headless Chrome / Appium Android",
-                "folder_name": now_date_str,
+                "folder_name": f"{client_folder_name}/{now_date_str}",
                 "executed_on": datetime.now().strftime("%d/%m/%Y %I:%M %p"),
                 "server_path": server_report_path,
                 "total": tot_count,
@@ -1409,11 +1430,12 @@ def api_unified_execution_run():
                 project_id, executed_by_user_id, executed_by_name, environment, browser, headless,
                 test_count, passed_count, failed_count, skipped_count, duration_seconds, status,
                 output_dir, report_url, log_url, execution_logs, created_at
-            ) VALUES (?, ?, ?, 'Staging (Mahi-Staging)', 'chrome', 1, ?, ?, ?, ?, ?, ?, ?, '/reports', '/reports', ?, ?)
+            ) VALUES (?, ?, ?, 'Staging (Mahi-Staging)', 'chrome', 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 p_id, current_u.get("id"), current_u.get("name"),
                 tot_count, p_count, f_count, s_count, dur_total, final_status,
-                f"results/{project_key}", "\n".join(unified_exec_state["logs"][-50:]), now_iso
+                f"Reports/{client_folder_name}/{now_date_str}", report_rel_url, log_rel_url,
+                "\n".join(unified_exec_state["logs"][-50:]), now_iso
             ))
             db_conn.commit()
             db_conn.close()
@@ -2629,9 +2651,10 @@ def api_e2e_stop():
 @app.route("/Reports/<path:filename>")
 def serve_general_report(filename):
     for d in [str(REPORTS_DIR), str(RESULTS_DIR), str(APPIUM_DIR / "reports")]:
-        p = os.path.join(d, filename)
-        if os.path.exists(p):
-            return send_file(p)
+        base_dir = Path(d).resolve()
+        cand_path = (base_dir / filename).resolve()
+        if cand_path.is_relative_to(base_dir) and cand_path.is_file():
+            return send_file(str(cand_path))
     return "Report not found", 404
 
 @app.route("/report")

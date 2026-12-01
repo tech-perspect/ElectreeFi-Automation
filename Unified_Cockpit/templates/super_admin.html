@@ -1323,7 +1323,7 @@
                   </button>
                   <button class="btn btn-danger" onclick="abortTestExecution()">Abort Run</button>
 
-                  <a id="btnViewExecutionReport" href="/reports?project=electreefi" class="btn" style="display: inline-flex; background: #10b981; color: #ffffff; border: none; align-items: center; gap: 8px; font-weight: 700; text-decoration: none;">
+                  <a id="btnViewExecutionReport" href="/reports?project=electreefi" target="_blank" class="btn" onclick="if (this.dataset.disabled === 'true') { event.preventDefault(); return false; }" style="display: inline-flex; background: #10b981; color: #ffffff; border: none; align-items: center; gap: 8px; font-weight: 700; text-decoration: none;">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
                     View Report for this Execution &nearr;
                   </a>
@@ -2771,14 +2771,16 @@
           loadCronProjectsAndModules(),
           loadCronJobs(),
           loadSmtpSettings(),
-          loadEmailTemplates()
+          loadEmailTemplates(),
+          syncExecutionOrchestratorState()
         ]);
       } else {
         await Promise.all([
           loadProjects(),
           loadModules(),
           loadTestCases(),
-          loadAuditLogs()
+          loadAuditLogs(),
+          syncExecutionOrchestratorState()
         ]);
       }
     }
@@ -2800,6 +2802,10 @@
           item.classList.add('active');
         }
       });
+
+      if (tabId === 'execution') {
+        syncExecutionOrchestratorState();
+      }
 
       if (tabId === 'azuredevops') {
         loadAzurePipelineStatus();
@@ -3747,6 +3753,49 @@
       }
     }
 
+    function setViewReportButtonState(isRunning, reportUrl) {
+      const btnView = document.getElementById('btnViewExecutionReport');
+      if (!btnView) return;
+      if (isRunning) {
+        btnView.dataset.disabled = 'true';
+        btnView.setAttribute('aria-disabled', 'true');
+        btnView.style.pointerEvents = 'none';
+        btnView.style.opacity = '0.45';
+        btnView.style.cursor = 'not-allowed';
+        btnView.style.filter = 'grayscale(45%)';
+      } else {
+        delete btnView.dataset.disabled;
+        btnView.removeAttribute('aria-disabled');
+        btnView.style.pointerEvents = 'auto';
+        btnView.style.opacity = '1';
+        btnView.style.cursor = 'pointer';
+        btnView.style.filter = 'none';
+        if (reportUrl) {
+          btnView.href = reportUrl;
+        }
+      }
+    }
+
+    async function syncExecutionOrchestratorState() {
+      try {
+        const res = await fetch('/api/execution/status');
+        if (!res.ok) return;
+        const st = await res.json();
+        const indicator = document.getElementById('execStatusIndicator');
+        if (st.is_running) {
+          setViewReportButtonState(true);
+          if (indicator) {
+            indicator.innerText = 'RUNNING';
+            indicator.style.color = '#16a34a';
+          }
+        } else {
+          setViewReportButtonState(false, st.report_url || null);
+        }
+      } catch (e) {
+        // Ignore status check error
+      }
+    }
+
     let activeEventSource = null;
 
     async function triggerTestExecution() {
@@ -3760,6 +3809,19 @@
       const livePassed = document.getElementById('saLivePassed');
       const liveFailed = document.getElementById('saLiveFailed');
       const liveSkipped = document.getElementById('saLiveSkipped');
+
+      const selectedModuleCbs = Array.from(document.querySelectorAll('#execModulesList input[name="exec_module"]:checked'));
+      const selectedModuleIds = selectedModuleCbs.map(cb => parseInt(cb.value)).filter(id => !isNaN(id));
+
+      if (selectedModuleIds.length === 0) {
+        showToast('Please select at least one module to run.', 'error');
+        indicator.innerText = 'IDLE';
+        indicator.style.color = 'var(--text-dim)';
+        return;
+      }
+
+      // Disable View Report button while execution is in progress
+      setViewReportButtonState(true);
 
       livePassed.innerText = '0';
       liveFailed.innerText = '0';
@@ -3791,12 +3853,9 @@
               indicator.style.color = dataObj.status === 'COMPLETED' ? '#0284c7' : '#dc2626';
 
               latestExecutionData = dataObj;
-              const btnView = document.getElementById('btnViewExecutionReport');
+              const targetReportUrl = dataObj.report_url || `/reports?project=${encodeURIComponent(dataObj.project_key || pKey)}`;
+              setViewReportButtonState(false, targetReportUrl);
               const btnEmail = document.getElementById('btnSendReportEmailOrch');
-              if (btnView) {
-                btnView.style.display = 'inline-flex';
-                btnView.href = `/reports?project=${encodeURIComponent(dataObj.project_key || pKey)}`;
-              }
               if (btnEmail) {
                 btnEmail.style.display = 'inline-flex';
               }
@@ -3813,16 +3872,6 @@
         activeEventSource.onerror = () => {
           activeEventSource.close();
         };
-
-        const selectedModuleCbs = Array.from(document.querySelectorAll('#execModulesList input[name="exec_module"]:checked'));
-        const selectedModuleIds = selectedModuleCbs.map(cb => parseInt(cb.value)).filter(id => !isNaN(id));
-
-        if (selectedModuleIds.length === 0) {
-          showToast('Please select at least one module to run.', 'error');
-          indicator.innerText = 'IDLE';
-          indicator.style.color = 'var(--text-dim)';
-          return;
-        }
 
         const selectedTestsCount = selectedModuleCbs.reduce((sum, cb) => sum + (parseInt(cb.getAttribute('data-tests')) || 0), 0);
 
@@ -3843,6 +3892,7 @@
           terminal.innerText += `\n[ERROR] ${resData.error || 'Execution dispatch failed.'}\n`;
           indicator.innerText = 'ERROR';
           indicator.style.color = 'var(--accent-rose)';
+          setViewReportButtonState(false);
           showToast(resData.error || 'Execution dispatch error.', 'error');
           return;
         }
@@ -3853,6 +3903,7 @@
         terminal.innerText += `\n[ERROR] Failed to dispatch test runner: ${e.message}\n`;
         indicator.innerText = 'ERROR';
         indicator.style.color = 'var(--accent-rose)';
+        setViewReportButtonState(false);
         showToast('Execution dispatch error.', 'error');
       }
     }
@@ -3864,8 +3915,10 @@
         document.getElementById('execStatusIndicator').innerText = 'ABORTED';
         document.getElementById('execStatusIndicator').style.color = 'var(--accent-rose)';
         document.getElementById('execTerminalOutput').innerText += `\n[USER ABORT] Execution halted by ${isCurrentUserAdmin() ? 'Admin' : 'Team Member'}.\n`;
+        setViewReportButtonState(false);
         showToast('Execution aborted successfully.', 'info');
       } catch (e) {
+        setViewReportButtonState(false);
         showToast('Error halting execution.', 'error');
       }
     }
