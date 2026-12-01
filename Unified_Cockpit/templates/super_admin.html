@@ -1197,9 +1197,9 @@
               Master Test Case Catalog & Inventory
             </div>
             <div style="display: flex; gap: 8px;">
-              <button class="btn btn-secondary" onclick="openExportModal()" title="Export Test Cases to CSV format" style="display: flex; align-items: center; gap: 6px;">
+              <button class="btn btn-secondary" onclick="openExportModal()" title="Export Module-wise Test Cases to Excel (.xlsx)" style="display: flex; align-items: center; gap: 6px;">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                Export CSV
+                Export Excel
               </button>
               <button class="btn btn-primary" onclick="openCreateTestCaseModal()">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -2547,25 +2547,25 @@
     </div>
   </div>
 
-  <!-- Modal: Export Test Cases to CSV -->
+  <!-- Modal: Export Module-wise Test Cases to Excel (.xlsx) -->
   <div id="modalExportTestCases" class="modal-backdrop">
-    <div class="modal-dialog" style="max-width: 480px;">
+    <div class="modal-dialog" style="max-width: 500px;">
       <div class="modal-header">
         <div class="modal-title" style="display: flex; align-items: center; gap: 8px;">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          Export Test Cases (CSV)
+          Export Module-Wise Test Cases (Excel)
         </div>
         <button class="modal-close" onclick="closeModal('modalExportTestCases')">&times;</button>
       </div>
       <div class="modal-body">
-        <form onsubmit="event.preventDefault(); executeExportTestCasesCsv();">
+        <form onsubmit="event.preventDefault(); executeExportTestCasesExcel();">
           <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
-            Export test cases to a structured CSV spreadsheet matching the 9 enterprise quality criteria (S.No, Test Case ID, Module Name, Title, Description, Steps, Expected Result, Actual Result, Test Case Result).
+            Choose which client and module test cases you want to download as a styled module-wise <strong>.xlsx Excel workbook</strong>.
           </p>
 
           <div class="form-group">
-            <label class="form-label">Filter by Client / Project *</label>
-            <select id="exportClientSelect" class="form-control" required>
+            <label class="form-label">Filter by Client / Project</label>
+            <select id="exportClientSelect" class="form-control" onchange="updateExportModuleOptions()">
               <option value="">All Clients &amp; Projects (Full Catalog)</option>
               <option value="1">Mahindra &amp; Mahindra &bull; Charge_IN</option>
               <option value="3">Hero MotoCorp &bull; VIDA World</option>
@@ -2575,27 +2575,45 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label">Framework Scope</label>
-            <select id="exportFrameworkSelect" class="form-control">
-              <option value="">All Frameworks (Mobile + Web + E2E)</option>
-              <option value="robot">Web CMS Tests (Robot Framework)</option>
-              <option value="appium">Mobile App Tests (Appium)</option>
-              <option value="e2e">Complete E2E (App + Web Combined)</option>
+            <label class="form-label">Filter by Module (Module-Wise Tabs Included)</label>
+            <select id="exportModuleSelect" class="form-control">
+              <option value="">All Modules (Summary + Dedicated Module Sheets)</option>
             </select>
           </div>
 
-          <div style="background: #f8fafc; border: 1px solid var(--border-subtle); border-radius: 8px; padding: 12px; margin: 16px 0; font-size: 12px; color: #475569;">
-            <div style="font-weight: 700; color: #0f172a; margin-bottom: 4px;">CSV Export Specifications:</div>
-            <div>&bull; 9 Standardized Columns with enterprise QA details</div>
-            <div>&bull; Client-specific module mapping and 5-7 line execution steps</div>
-            <div>&bull; UTF-8 format compatible with Microsoft Excel and Google Sheets</div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-group">
+              <label class="form-label">Framework Scope</label>
+              <select id="exportFrameworkSelect" class="form-control">
+                <option value="">All Frameworks</option>
+                <option value="robot">Web CMS (Robot)</option>
+                <option value="appium">Mobile App (Appium)</option>
+                <option value="e2e">Complete E2E</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Tag Filter</label>
+              <select id="exportTagSelect" class="form-control">
+                <option value="">All Tags</option>
+                <option value="Smoke">Smoke Only</option>
+                <option value="Critical">Critical Only</option>
+                <option value="Regression">Regression Only</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="background: #f8fafc; border: 1px solid var(--border-subtle); border-radius: 8px; padding: 12px; margin: 14px 0; font-size: 12px; color: #475569;">
+            <div style="font-weight: 700; color: #0f172a; margin-bottom: 4px;">Excel (.xlsx) Format Specifications:</div>
+            <div>&bull; 9 Columns: S.No, Test Case ID (TC001+), Module Name (&le;3 words), Title, Description, Steps (5-7 lines), Expected Result, Actual Result, Test Case Result</div>
+            <div>&bull; Includes Module Summary sheet, All Test Cases sheet, and per-module tabs</div>
           </div>
 
           <div class="modal-footer" style="padding: 16px 0 0; margin-top: 16px;">
             <button type="button" class="btn btn-secondary" onclick="closeModal('modalExportTestCases')">Cancel</button>
             <button type="submit" class="btn btn-primary" id="btnExecuteExportCsv">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Download CSV Sheet
+              Download Excel (.xlsx)
             </button>
           </div>
         </form>
@@ -3398,30 +3416,42 @@
       nav.innerHTML = html;
     }
 
+    function updateExportModuleOptions() {
+      const pId = document.getElementById('exportClientSelect').value;
+      const modSelect = document.getElementById('exportModuleSelect');
+      if (!modSelect) return;
+      const mods = (globalState.modules || []).filter(m => !pId || String(m.project_id) === String(pId));
+      modSelect.innerHTML = '<option value="">All Modules (Summary + Dedicated Module Sheets)</option>' +
+        mods.map(m => `<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('');
+    }
+
     function openExportModal() {
       const currentProject = document.getElementById('tcProjectFilter').value;
       const currentFw = globalState.activeFrameworkFilter || '';
-      if (currentProject) {
-        document.getElementById('exportClientSelect').value = currentProject;
+      document.getElementById('exportClientSelect').value = currentProject || '';
+      document.getElementById('exportFrameworkSelect').value = currentFw || '';
+      if (document.getElementById('exportTagSelect')) {
+        document.getElementById('exportTagSelect').value = '';
       }
-      if (currentFw) {
-        document.getElementById('exportFrameworkSelect').value = currentFw;
-      }
+      updateExportModuleOptions();
       openModal('modalExportTestCases');
     }
 
-    function executeExportTestCasesCsv() {
+    function executeExportTestCasesExcel() {
       const pId = document.getElementById('exportClientSelect').value;
+      const modId = document.getElementById('exportModuleSelect') ? document.getElementById('exportModuleSelect').value : '';
       const fw = document.getElementById('exportFrameworkSelect').value;
+      const tag = document.getElementById('exportTagSelect') ? document.getElementById('exportTagSelect').value : '';
 
-      let url = '/api/admin/test-cases/export?';
-      if (pId) url += `project_id=${pId}&`;
+      let url = '/api/admin/test-cases/export?format=xlsx&';
+      if (pId) url += `project_id=${encodeURIComponent(pId)}&`;
+      if (modId) url += `module_id=${encodeURIComponent(modId)}&`;
       if (fw) url += `framework=${encodeURIComponent(fw)}&`;
+      if (tag) url += `tag=${encodeURIComponent(tag)}&`;
 
       closeModal('modalExportTestCases');
-      showToast('Generating client test cases CSV spreadsheet...', 'info');
+      showToast('Generating module-wise Excel (.xlsx) workbook...', 'info');
 
-      // Trigger download
       const a = document.createElement('a');
       a.href = url;
       a.download = '';

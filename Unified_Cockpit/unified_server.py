@@ -449,6 +449,9 @@ def _find_bin(name):
 
 VENV_ROBOT = _find_bin("robot")
 VENV_PYTHON = _find_bin("python")
+ROBOT_LISTENER_PATH = str(AUTOMATION_DIR / "resources" / "ScreenshotOnPassListener.py")
+if not os.path.exists(ROBOT_LISTENER_PATH):
+    ROBOT_LISTENER_PATH = str(AUTOMATION_DIR / "RobotFramework" / "resources" / "ScreenshotOnPassListener.py")
 TESTS_DIR = str(AUTOMATION_DIR / "tests")
 RESULTS_DIR = str(AUTOMATION_DIR / "results")
 REPORTS_DIR = AUTOMATION_DIR / "Reports"
@@ -737,6 +740,7 @@ def api_web_run():
         cmd = [
             VENV_ROBOT,
             "--outputdir", out_dir,
+            "--listener", ROBOT_LISTENER_PATH,
             "--variable", f"BROWSER:{browser}",
             "--variable", f"HEADLESS:{str(headless).lower()}",
             "--variable", f"ENV:{env}",
@@ -1197,6 +1201,7 @@ def api_unified_execution_run():
                     cmd = [
                         VENV_ROBOT,
                         "--outputdir", str(out_dir),
+                        "--listener", ROBOT_LISTENER_PATH,
                         "--variable", f"HEADLESS:{'true' if mode == 'headless' else 'false'}",
                         "--variable", "ENV:staging",
                         "--variable", f"CLIENT:{project_key}",
@@ -1561,6 +1566,7 @@ def api_evuat_run():
         cmd = [
             VENV_ROBOT,
             "--outputdir", out_dir,
+            "--listener", ROBOT_LISTENER_PATH,
             "--variable", f"BROWSER:{browser}",
             "--variable", f"HEADLESS:{str(headless).lower()}",
             "--variable", "ENV:Kubernetes Staging",

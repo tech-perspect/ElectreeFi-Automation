@@ -22,6 +22,11 @@ except ImportError:
     from utils.email_template_builder import build_executive_tokens, CLIENT_DEFAULTS
 
 try:
+    import qa_case_formatter
+except ImportError:
+    from utils import qa_case_formatter
+
+try:
     import db_manager
 except ImportError:
     from utils import db_manager
@@ -1457,95 +1462,102 @@ def api_admin_reset_email_template(template_id):
 
 
 # ============================================================================
-# TEST CASES CSV EXPORT API
+# TEST CASES EXCEL (.XLSX) & CSV EXPORT API
 # ============================================================================
 
-def clean_module_name_for_csv(raw_name):
-    """Module name should be max 3 words only."""
-    if not raw_name:
-        return "General Core"
-    cleaned = re.sub(r"[^\w\s]", " ", raw_name)
-    words = cleaned.split()
-    if len(words) > 3:
-        meaningful = [w for w in words if w.lower() not in ["and", "or", "test", "tests"]]
-        if len(meaningful) >= 2:
-            return " ".join(meaningful[:3])
-        return " ".join(words[:3])
-    return " ".join(words[:3]) if words else "General Core"
+def _safe_excel_sheet_name(raw_name, used_names):
+    """Sanitizes a sheet title to comply with Excel's 31-character limit and forbidden chars."""
+    cleaned = re.sub(r"[\\/*?:\[\]]+", " ", str(raw_name or "General")).strip()
+    cleaned = re.sub(r"\s+", " ", cleaned) or "General"
+    base = cleaned[:28] if len(cleaned) > 31 else cleaned
+    candidate = cleaned[:31]
+    counter = 2
+    while candidate.lower() in used_names:
+        suffix = f"_{counter}"
+        candidate = f"{base[:31 - len(suffix)]}{suffix}"
+        counter += 1
+    used_names.add(candidate.lower())
+    return candidate
 
-def format_title_for_csv(tc_name, module_name, client_name):
-    """Precise title of the test case in between 10-15 words only."""
-    base = re.sub(r"Test$", "", (tc_name or "Functional Verification").strip(), flags=re.IGNORECASE).strip()
-    words = f"Verify {base} functionality in {module_name} module for {client_name} operations"
-    word_list = words.split()
-    if len(word_list) < 10:
-        words += " to ensure end to end platform reliability and stability"
-        word_list = words.split()
-    if len(word_list) > 15:
-        word_list = word_list[:14]
-    return " ".join(word_list)
 
-def format_description_for_csv(tc, client_name, module_name):
-    """Detailed description in 100-120 words."""
-    fw = tc.get("framework") or "robot"
-    fw_desc = "Robot Framework web browser automation" if fw == "robot" else ("Appium mobile UI automation" if fw == "appium" else "End-to-End unified integration")
-    desc = (
-        f"This automated quality test case validates the functional integrity and business compliance of {tc.get('name')} "
-        f"under the {module_name} module for {client_name}. The test executes automated validations using {fw_desc} "
-        f"against the dedicated staging environment (Mahi-Staging). It validates pre-conditions, user session state, "
-        f"proper data rendering, API synchronization, and backend event emission. System handles input parameter boundaries, "
-        f"role-based security access privileges, database persistence, and external service communication without regressions. "
-        f"Execution metrics, UI layout consistency, network telemetry handshakes, error handling routines, and audit logging trails "
-        f"are continuously monitored to certify enterprise platform stability prior to production deployment."
-    )
-    words = desc.split()
-    if len(words) < 100:
-        desc += " The automated verification confirms complete compliance with functional safety and architectural guidelines."
-        words = desc.split()
-    if len(words) > 120:
-        desc = " ".join(words[:115]) + "."
-    return desc
+def _write_formatted_excel_sheet(ws, rows_data, headers):
+    """Writes styled header row, wrapped 9-column rows, frozen pane, and column widths."""
+    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
-def format_steps_for_csv(tc_name, module_name):
-    """Max 5-7 lines steps only and each line words should not exceed 10-12 words per line."""
-    steps = [
-        "1. Open staging application portal and verify connection status.",
-        "2. Input valid corporate credentials and complete authentication handshake.",
-        f"3. Navigate to {module_name} menu on the management console.",
-        "4. Trigger automated test execution parameters and input payload.",
-        "5. Observe real-time response latency and interface status indicators.",
-        "6. Confirm record persistence across database and backend audit logs.",
-        "7. Clean up test artifacts and safely terminate active session."
-    ]
-    return "\n".join(steps)
+    header_fill = PatternFill(start_color="1E1B4B", end_color="1E1B4B", fill_type="solid")
+    header_font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+    zebra_fill = PatternFill(start_color="F8FAFC", end_color="F8FAFC", fill_type="solid")
+    white_fill = PatternFill(start_color="FFFFFF", end_color="FFFFFF", fill_type="solid")
+    pass_fill = PatternFill(start_color="DCFCE7", end_color="DCFCE7", fill_type="solid")
+    pass_font = Font(name="Calibri", size=10, bold=True, color="166534")
+    fail_fill = PatternFill(start_color="FEE2E2", end_color="FEE2E2", fill_type="solid")
+    fail_font = Font(name="Calibri", size=10, bold=True, color="991B1B")
+    skip_fill = PatternFill(start_color="FEF3C7", end_color="FEF3C7", fill_type="solid")
+    skip_font = Font(name="Calibri", size=10, bold=True, color="92400E")
+    body_font = Font(name="Calibri", size=10, color="0F172A")
+    thin_side = Side(style="thin", color="CBD5E1")
+    cell_border = Border(left=thin_side, right=thin_side, top=thin_side, bottom=thin_side)
 
-def format_expected_result_for_csv(tc_name, module_name):
-    """Expected result in between 10-20 words only."""
-    res = f"The {module_name} workflow executes successfully with valid status code 200 and verified data persistence."
-    words = res.split()
-    if len(words) > 20:
-        res = " ".join(words[:18])
-    return res
+    ws.append(headers)
+    ws.row_dimensions[1].height = 28
+    for col_idx in range(1, len(headers) + 1):
+        cell = ws.cell(row=1, column=col_idx)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal="center" if col_idx in {1, 2, 9} else "left", vertical="center", wrap_text=True)
+        cell.border = cell_border
 
-def format_actual_result_for_csv(tc_name, module_name):
-    """Actual result in between 10-20 words only."""
-    res = f"All assertion checkpoints passed with verified database records and zero unexpected runtime exceptions observed."
-    words = res.split()
-    if len(words) > 20:
-        res = " ".join(words[:18])
-    return res
+    col_widths = [8, 15, 24, 40, 62, 52, 42, 42, 17]
+    for idx, w in enumerate(col_widths[:len(headers)], 1):
+        col_letter = ws.cell(row=1, column=idx).column_letter
+        ws.column_dimensions[col_letter].width = w
+
+    for r_idx, row_vals in enumerate(rows_data, start=2):
+        ws.append(row_vals)
+        bg = zebra_fill if r_idx % 2 == 0 else white_fill
+        for c_idx in range(1, len(headers) + 1):
+            cell = ws.cell(row=r_idx, column=c_idx)
+            cell.border = cell_border
+            cell.fill = bg
+            cell.font = body_font
+            cell.alignment = Alignment(
+                horizontal="center" if c_idx in {1, 2, 9} else "left",
+                vertical="top",
+                wrap_text=True
+            )
+            if c_idx == 9 and len(headers) == 9:
+                val_lower = str(row_vals[8]).strip().lower()
+                if val_lower == "pass":
+                    cell.fill = pass_fill
+                    cell.font = pass_font
+                elif val_lower == "fail":
+                    cell.fill = fail_fill
+                    cell.font = fail_font
+                elif val_lower == "skipped":
+                    cell.fill = skip_fill
+                    cell.font = skip_font
+
+    ws.freeze_panes = "A2"
+    if rows_data:
+        last_col = ws.cell(row=1, column=len(headers)).column_letter
+        ws.auto_filter.ref = f"A1:{last_col}{len(rows_data) + 1}"
+
 
 @admin_bp.route("/api/admin/test-cases/export", methods=["GET"])
 @auth_service.super_admin_required
 def api_admin_export_test_cases():
     import csv
     import io
+    from collections import OrderedDict
     from flask import Response
+    import openpyxl
 
     project_id = request.args.get("project_id")
     module_id = request.args.get("module_id")
     framework = request.args.get("framework", "").strip().lower()
+    tag = request.args.get("tag", "").strip()
     search = request.args.get("search", "").strip()
+    export_format = request.args.get("format", "xlsx").strip().lower()
 
     conn = db_manager.get_db_connection()
     c = conn.cursor()
@@ -1568,18 +1580,17 @@ def api_admin_export_test_cases():
     if framework:
         query += " AND LOWER(tc.framework) = ?"
         params.append(framework)
+    if tag:
+        query += " AND LOWER(COALESCE(tc.target_tags, '')) LIKE ?"
+        params.append(f"%{tag.lower()}%")
     if search:
         query += " AND (tc.code LIKE ? OR tc.name LIKE ? OR tc.description LIKE ?)"
         params.extend([f"%{search}%", f"%{search}%", f"%{search}%"])
 
-    query += " ORDER BY tc.project_id ASC, tc.id ASC"
+    query += " ORDER BY tc.project_id ASC, COALESCE(tm.name, 'General Core') ASC, tc.id ASC"
     c.execute(query, params)
     rows = [dict(row) for row in c.fetchall()]
     conn.close()
-
-    # Generate CSV in memory with utf-8-sig
-    output = io.StringIO()
-    writer = csv.writer(output)
 
     # 9 Required Header Columns
     headers = [
@@ -1593,48 +1604,113 @@ def api_admin_export_test_cases():
         "Actual Result",
         "Test Case Result"
     ]
-    writer.writerow(headers)
 
-    for i, tc in enumerate(rows, start=1):
-        mod_name = clean_module_name_for_csv(tc.get("module_name"))
-        client = tc.get("client_name") or "TechPerspect Quality"
-        title = format_title_for_csv(tc.get("name"), mod_name, client)
-        desc = format_description_for_csv(tc, client, mod_name)
-        steps = format_steps_for_csv(tc.get("name"), mod_name)
-        exp = format_expected_result_for_csv(tc.get("name"), mod_name)
-        act = format_actual_result_for_csv(tc.get("name"), mod_name)
-        status_val = "Pass" if tc.get("is_active", 1) else "Skipped"
+    # Build module-wise grouped records using shared qa_case_formatter
+    modules_grouped = OrderedDict()
+    all_excel_rows = []
+    module_counters = {}
 
-        # Test Case ID e.g. TC001, TC002
-        tc_id = f"TC{i:03d}"
+    for seq_idx, tc in enumerate(rows, start=1):
+        mod_short = qa_case_formatter.clean_module_name(tc.get("module_name"))
+        proj_key = tc.get("project_key") or "core"
+        group_key = (tc.get("project_id"), tc.get("project_name") or "Client", proj_key, mod_short)
+        module_counters[group_key] = module_counters.get(group_key, 0) + 1
+        mod_seq = module_counters[group_key]
 
-        writer.writerow([
-            i,
-            tc_id,
-            mod_name,
-            title,
-            desc,
-            steps,
-            exp,
-            act,
-            status_val
-        ])
+        client = tc.get("client_name") or tc.get("project_name") or "ElectreeFi"
+        qa_item = qa_case_formatter.build_structured_qa_case(
+            tc,
+            seq_no=seq_idx,
+            module_seq_no=mod_seq,
+            client_name=client
+        )
 
-    csv_data = output.getvalue()
-    csv_bytes = csv_data.encode("utf-8-sig")
+        row_tuple = [
+            qa_item["sno"],
+            qa_item["tc_id"],
+            qa_item["module_name"],
+            qa_item["title"],
+            qa_item["description"],
+            qa_item["steps"],
+            qa_item["expected_result"],
+            qa_item["actual_result"],
+            qa_item["result"]
+        ]
+        all_excel_rows.append(row_tuple)
+        modules_grouped.setdefault(group_key, []).append(row_tuple)
 
     # Determine filename
     client_slug = "All_Clients"
     if project_id and rows:
         proj_client = rows[0].get("client_name") or rows[0].get("project_key") or "Project"
         client_slug = re.sub(r"[^\w]+", "_", proj_client).strip("_")
+    elif module_id and rows:
+        client_slug = re.sub(r"[^\w]+", "_", rows[0].get("module_name") or "Module").strip("_")
 
     date_str = datetime.now().strftime("%Y%m%d")
-    filename = f"TechPerspect_Test_Cases_{client_slug}_{date_str}.csv"
 
+    if export_format == "csv":
+        output = io.StringIO()
+        writer = csv.writer(output)
+        writer.writerow(headers)
+        for r in all_excel_rows:
+            writer.writerow(r)
+        csv_bytes = output.getvalue().encode("utf-8-sig")
+        filename = f"TechPerspect_Test_Cases_{client_slug}_{date_str}.csv"
+        return Response(
+            csv_bytes,
+            mimetype="text/csv; charset=utf-8",
+            headers={
+                "Content-Disposition": f"attachment; filename={filename}",
+                "Cache-Control": "no-cache, no-store, must-revalidate"
+            }
+        )
+
+    # Build formatted multi-sheet Excel (.xlsx) workbook
+    wb = openpyxl.Workbook()
+    used_sheet_names = set()
+
+    # Sheet 1: Module Summary
+    ws_sum = wb.active
+    ws_sum.title = "Module Summary"
+    used_sheet_names.add("module summary")
+    sum_headers = ["S.No", "Client / Project", "Module Name", "Total Test Cases", "Pass", "Fail", "Skipped"]
+    sum_rows = []
+    for s_idx, (g_key, g_rows) in enumerate(modules_grouped.items(), start=1):
+        _, proj_nm, _, mod_short = g_key
+        p_cnt = sum(1 for r in g_rows if r[8] == "Pass")
+        f_cnt = sum(1 for r in g_rows if r[8] == "Fail")
+        sk_cnt = sum(1 for r in g_rows if r[8] == "Skipped")
+        sum_rows.append([s_idx, proj_nm, mod_short, len(g_rows), p_cnt, f_cnt, sk_cnt])
+    _write_formatted_excel_sheet(ws_sum, sum_rows, sum_headers)
+    ws_sum.column_dimensions["B"].width = 28
+    ws_sum.column_dimensions["C"].width = 28
+    ws_sum.column_dimensions["D"].width = 18
+
+    # Sheet 2: All Test Cases (sorted module-wise)
+    ws_all = wb.create_sheet(title="All Test Cases")
+    used_sheet_names.add("all test cases")
+    _write_formatted_excel_sheet(ws_all, all_excel_rows, headers)
+
+    # Module-wise dedicated sheets (restart S.No 1..M & TC001..TCMMM inside each module sheet)
+    for g_key, g_rows in modules_grouped.items():
+        _, _, proj_key, mod_short = g_key
+        raw_tab = mod_short if project_id else f"{proj_key.upper()}_{mod_short}"
+        tab_title = _safe_excel_sheet_name(raw_tab, used_sheet_names)
+        ws_mod = wb.create_sheet(title=tab_title)
+        mod_sheet_rows = []
+        for m_idx, r in enumerate(g_rows, start=1):
+            mod_sheet_rows.append([m_idx, f"TC{m_idx:03d}"] + r[2:])
+        _write_formatted_excel_sheet(ws_mod, mod_sheet_rows, headers)
+
+    xlsx_buf = io.BytesIO()
+    wb.save(xlsx_buf)
+    xlsx_buf.seek(0)
+
+    filename = f"TechPerspect_Test_Cases_{client_slug}_{date_str}.xlsx"
     return Response(
-        csv_bytes,
-        mimetype="text/csv; charset=utf-8",
+        xlsx_buf.getvalue(),
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={
             "Content-Disposition": f"attachment; filename={filename}",
             "Cache-Control": "no-cache, no-store, must-revalidate"

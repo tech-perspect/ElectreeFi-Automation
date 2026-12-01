@@ -19,8 +19,16 @@ Open Application Browser
     Set Selenium Implicit Wait   ${IMPLICIT_WAIT}
 
 Close Application Browser
-    [Documentation]    Closes all opened browser instances and captures final state.
+    [Documentation]    Captures final state screenshot if browser is open, then closes all opened browser instances.
+    Run Keyword And Ignore Error    Capture Test Evidence Screenshot    final_state
     Close All Browsers
+
+Capture Test Evidence Screenshot
+    [Arguments]    ${label}=step_evidence
+    [Documentation]    Captures a timestamped screenshot for Pass or Fail evidence without failing if browser is closed.
+    ${ts}=    Evaluate    __import__('datetime').datetime.now().strftime('%H%M%S_%f')[:10]
+    ${safe}=  Evaluate    __import__('re').sub(r'[^A-Za-z0-9_-]+', '_', str($label))[:40]
+    Run Keyword And Ignore Error    Capture Page Screenshot    evidence_${safe}_${ts}.png
 
 Navigate Via Sidebar Menu
     [Arguments]    ${super_parent_id}    ${child_id}
