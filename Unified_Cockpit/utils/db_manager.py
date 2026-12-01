@@ -427,7 +427,7 @@ def init_database():
         {
             "name": "Amit Sheoran",
             "email": "amit.sheoran@techperspect.com",
-            "initial_password": "Amit@0221",
+            "initial_password": "Admin@123",
             "department": "Quality Assurance Leadership"
         },
         {
