@@ -79,7 +79,7 @@ def format_description(tc, client_name, module_name):
         custom_note = existing_desc.rstrip(".") + ". "
 
     desc = (
-        f"This automated test case validates {clean_base} inside the {module_name} module for {client_name}. "
+        f"Functional verification of {clean_base} inside the {module_name} module for {client_name}. "
         f"{custom_note}"
         f"Executed using {fw_desc} on the staging cluster (Mahi-Staging), the scenario checks preconditions, "
         f"authenticated user session handling, UI element visibility, form field validation, and backend API responses. "

@@ -648,6 +648,11 @@
         </div>
       </div>
 
+      <button id="btnBackToSuperAdmin" class="btn btn-primary" style="display: none;" onclick="window.location.href='/super-admin#dashboard'" title="Back to Super Admin Dashboard">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        Back to Super Admin
+      </button>
+
       <button class="btn btn-secondary" onclick="openPasswordModal()" title="Change Password">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
         Password
@@ -885,6 +890,13 @@
         document.getElementById('navUserName').innerText = data.user.name;
         document.getElementById('navUserAvatar').innerText = data.user.name.charAt(0).toUpperCase();
         document.getElementById('navUserRole').innerText = data.user.role === 'super_admin' ? 'Lead Engineer' : 'Automation Engineer';
+
+        const userEmail = String(data.user.email || '').toLowerCase();
+        const isSuperAdminAccess = data.user.role === 'super_admin' || ['amit.sheoran@techperspect.com', 'anup.kumar@techperspect.com'].includes(userEmail);
+        const backBtn = document.getElementById('btnBackToSuperAdmin');
+        if (backBtn && isSuperAdminAccess) {
+          backBtn.style.display = 'inline-flex';
+        }
 
         if (!state.assignedProjects.length) {
           document.getElementById('bannerProjectTitle').innerText = 'No Projects Assigned';
