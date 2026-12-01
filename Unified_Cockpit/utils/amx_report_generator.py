@@ -514,13 +514,17 @@ AMX_JS = """
 })();
 """
 
-# Load bundled Chart.js
-CHARTJS_SCRATCH_FILE = r"C:\Users\amit.sheoran\.gemini\antigravity\scratch\chartjs_bundled.js"
-if os.path.exists(CHARTJS_SCRATCH_FILE):
-    with open(CHARTJS_SCRATCH_FILE, "r", encoding="utf-8") as f:
-        AMX_CHARTJS = f.read()
-else:
-    AMX_CHARTJS = "/* Chart.js library */"
+# Load bundled Chart.js (cross-platform: works on both Linux server and Windows)
+CHARTJS_CANDIDATES = [
+    Path(__file__).resolve().parent.parent / "static" / "js" / "chartjs_bundled.js",
+    Path(r"C:\Users\amit.sheoran\.gemini\antigravity\scratch\chartjs_bundled.js")
+]
+AMX_CHARTJS = "/* Chart.js library */"
+for _cj_path in CHARTJS_CANDIDATES:
+    if _cj_path.exists():
+        with open(_cj_path, "r", encoding="utf-8") as f:
+            AMX_CHARTJS = f.read()
+        break
 
 def get_base64_image(image_path):
     if not os.path.exists(image_path):
@@ -1299,7 +1303,7 @@ def resolve_test_case_screenshots(tc, project_key="electreefi"):
     return results
 
 
-def generate_execution_amx_report(project_key, project_name, run_id, executed_tests, run_stats, target_path):
+def generate_execution_amx_report(project_key, project_name, run_id, executed_tests, run_stats, target_path, trigger_type="Manual", environment="Staging (Mahi-Staging)"):
     """
     Renders an AMX QE styled HTML report from in-memory test execution records
     and writes it directly to target_path.
@@ -1315,6 +1319,9 @@ def generate_execution_amx_report(project_key, project_name, run_id, executed_te
     suites_map = {}
     tests_list = []
     failed_list = []
+    screenshot_suites_seen = set()
+    screenshot_embed_limit = 25 if len(executed_tests) > 40 else len(executed_tests) + 10
+    embedded_count = 0
 
     for idx, tc in enumerate(executed_tests, 1):
         tc_code = tc.get("code", f"TC-{idx:03d}")
@@ -1344,7 +1351,24 @@ def generate_execution_amx_report(project_key, project_name, run_id, executed_te
 
         tc_shots = tc.get("screenshots")
         if not tc_shots:
-            tc_shots = resolve_test_case_screenshots(tc, project_key)
+            should_embed = (tc_st == "FAIL") or (
+                embedded_count < screenshot_embed_limit and tc_suite not in screenshot_suites_seen
+            )
+            if should_embed:
+                tc_shots = resolve_test_case_screenshots(tc, project_key)
+                if tc_shots:
+                    screenshot_suites_seen.add(tc_suite)
+                    embedded_count += 1
+            else:
+                tc_shots = []
+
+        raw_tags = tc.get("target_tags")
+        if isinstance(raw_tags, str) and raw_tags.strip():
+            tc_tags_list = [t.strip() for t in raw_tags.split(",") if t.strip()]
+        elif isinstance(tc.get("tags"), list):
+            tc_tags_list = tc.get("tags")
+        else:
+            tc_tags_list = ["Regression", "Automated", str(tc.get("framework", "robot")).upper()]
 
         tc_item = {
             "id": tc_code,
@@ -1353,7 +1377,7 @@ def generate_execution_amx_report(project_key, project_name, run_id, executed_te
             "duration": tc_dur,
             "category": tc_cat,
             "suite": tc_suite,
-            "tags": ["P1", "Automated", str(tc.get("framework", "robot")).upper()],
+            "tags": tc_tags_list,
             "what_failed": "Step Execution" if tc_st == "FAIL" else None,
             "error_msg": tc_err if tc_st == "FAIL" else None,
             "observation": tc_err if tc_st == "FAIL" else "Verified successfully against Staging cluster.",
@@ -1384,9 +1408,9 @@ def generate_execution_amx_report(project_key, project_name, run_id, executed_te
         "eyebrow": "TECHPERSPECT AUTOMATION . EXECUTIVE QUALITY REPORT",
         "meta_chips": [
             {"label": f"Project: {project_name}", "class": "opco"},
-            {"label": "Staging (Mahi-Staging)", "class": "env"},
+            {"label": environment, "class": "env"},
             {"label": f"Run ID: #{run_id}", "class": ""},
-            {"label": "Trigger: Manual", "class": ""},
+            {"label": f"Trigger: {trigger_type}", "class": ""},
             {"label": f"Total Scenarios: {total}", "class": ""},
             {"label": "Selenium 4.50 & Appium Mobile UiAutomator2", "class": ""}
         ],
@@ -1409,10 +1433,10 @@ def generate_execution_amx_report(project_key, project_name, run_id, executed_te
                 "data": [fc["count"] for fc in failure_categories] if failure_categories else [0]
             },
             "suite_stack": {
-                "labels": [s["name"][:20] for s in suites_list[:6]],
-                "passed": [s["passed"] for s in suites_list[:6]],
-                "failed": [s["failed"] for s in suites_list[:6]],
-                "skipped": [s["skipped"] for s in suites_list[:6]]
+                "labels": [s["name"][:22] for s in suites_list[:18]],
+                "passed": [s["passed"] for s in suites_list[:18]],
+                "failed": [s["failed"] for s in suites_list[:18]],
+                "skipped": [s["skipped"] for s in suites_list[:18]]
             }
         },
         "failure_categories": failure_categories,
