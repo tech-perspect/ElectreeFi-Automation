@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-AMX QE Visual Report Generator for TechPerspect / ElectreeFi Automation Platform.
-Implements the exact UI/UX design system from AMX QE 26.2:
+New Format Visual Report Generator for TechPerspect / ElectreeFi Automation Platform.
+Implements the exact UI/UX design system from New Format Report Design:
 - Standalone self-contained HTML with embedded CSS tokens, responsive dark theme, and Chart.js v4.4.1
 - Hero header with dynamic ambient glows, metadata chips, and KPI metric grid
 - Interactive visual breakdown: Doughnut status chart, Category bar chart, and Per-suite stacked chart
@@ -23,7 +23,7 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 # Design Tokens and Stylesheet
-AMX_CSS = """
+NEW_FORMAT_CSS = """
   /* ============================================================
      Design tokens - dark first, light-mode overrides via @media
      ============================================================ */
@@ -365,7 +365,7 @@ AMX_CSS = """
 """
 
 # Client script for chart initialization and interactive filters
-AMX_JS = """
+NEW_FORMAT_JS = """
 (function(){
   const data = JSON.parse(document.getElementById('dashboard-data').textContent);
   const COLOR = { pass:'#10B981', fail:'#F43F5E', skip:'#F59E0B', neutral:'#64748B', text:'#94A3B8', grid:'rgba(148,163,184,0.10)' };
@@ -514,13 +514,18 @@ AMX_JS = """
 })();
 """
 
-# Load bundled Chart.js
-CHARTJS_SCRATCH_FILE = r"C:\Users\amit.sheoran\.gemini\antigravity\scratch\chartjs_bundled.js"
-if os.path.exists(CHARTJS_SCRATCH_FILE):
-    with open(CHARTJS_SCRATCH_FILE, "r", encoding="utf-8") as f:
-        AMX_CHARTJS = f.read()
-else:
-    AMX_CHARTJS = "/* Chart.js library */"
+# Load bundled Chart.js (cross-platform: works on both Linux server and Windows)
+CHARTJS_CANDIDATES = [
+    Path(__file__).resolve().parent.parent / "static" / "js" / "chartjs_bundled.js",
+    Path(__file__).resolve().parent.parent / "Unified_Cockpit" / "static" / "js" / "chartjs_bundled.js",
+    Path(r"C:\Users\amit.sheoran\.gemini\antigravity\scratch\chartjs_bundled.js")
+]
+NEW_FORMAT_CHARTJS = "/* Chart.js library */"
+for _cj_path in CHARTJS_CANDIDATES:
+    if _cj_path.exists():
+        with open(_cj_path, "r", encoding="utf-8") as f:
+            NEW_FORMAT_CHARTJS = f.read()
+        break
 
 def get_base64_image(image_path):
     if not os.path.exists(image_path):
@@ -593,7 +598,7 @@ def safe_load_xml(xml_path):
 </robot>"""
         return ET.fromstring(fallback)
 
-def render_amx_html_page(data):
+def render_new_format_html_page(data):
     kpis = data["kpis"]
     total = kpis["total"]
     passed = kpis["passed"]
@@ -758,7 +763,7 @@ def render_amx_html_page(data):
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{html.escape(data.get('title', 'Automated Test Execution Report'))}</title>
   <style>
-{AMX_CSS}
+{NEW_FORMAT_CSS}
   </style>
 </head>
 <body>
@@ -887,18 +892,18 @@ def render_amx_html_page(data):
 </div>
 
 <script>
-{AMX_CHARTJS}
+{NEW_FORMAT_CHARTJS}
 </script>
 
 <script>
-{AMX_JS}
+{NEW_FORMAT_JS}
 </script>
 
 </body>
 </html>
 """
 
-def generate_robot_amx_report(output_xml_path, results_dir, target_paths, title=None, project="ElectreeFi Core CMS", env="Mahi-Staging"):
+def generate_robot_new_format_report(output_xml_path, results_dir, target_paths, title=None, project="ElectreeFi Core CMS", env="Mahi-Staging"):
     root = safe_load_xml(output_xml_path)
 
     suites_dict = {}
@@ -1083,14 +1088,14 @@ def generate_robot_amx_report(output_xml_path, results_dir, target_paths, title=
         "all_tests": all_tests
     }
 
-    html_content = render_amx_html_page(report_payload)
+    html_content = render_new_format_html_page(report_payload)
     for target in target_paths:
         os.makedirs(os.path.dirname(target), exist_ok=True)
         with open(target, "w", encoding="utf-8") as f:
             f.write(html_content)
     return html_content
 
-def generate_appium_amx_report(source_appium_path, target_paths, env="Mahi-Staging"):
+def generate_appium_new_format_report(source_appium_path, target_paths, env="Mahi-Staging"):
     with open(source_appium_path, "r", encoding="utf-8", errors="ignore") as f:
         html_src = f.read()
 
@@ -1220,7 +1225,7 @@ def generate_appium_amx_report(source_appium_path, target_paths, env="Mahi-Stagi
         "all_tests": tests
     }
 
-    html_content = render_amx_html_page(report_payload)
+    html_content = render_new_format_html_page(report_payload)
     for target in target_paths:
         os.makedirs(os.path.dirname(target), exist_ok=True)
         with open(target, "w", encoding="utf-8") as f:
@@ -1299,9 +1304,9 @@ def resolve_test_case_screenshots(tc, project_key="electreefi"):
     return results
 
 
-def generate_execution_amx_report(project_key, project_name, run_id, executed_tests, run_stats, target_path):
+def generate_execution_new_format_report(project_key, project_name, run_id, executed_tests, run_stats, target_path, trigger_type="Manual", environment="Staging (Mahi-Staging)"):
     """
-    Renders an AMX QE styled HTML report from in-memory test execution records
+    Renders an new_format styled HTML report from in-memory test execution records
     and writes it directly to target_path.
     """
     total = int(run_stats.get("total", len(executed_tests)))
@@ -1315,6 +1320,9 @@ def generate_execution_amx_report(project_key, project_name, run_id, executed_te
     suites_map = {}
     tests_list = []
     failed_list = []
+    screenshot_suites_seen = set()
+    screenshot_embed_limit = 25 if len(executed_tests) > 40 else len(executed_tests) + 10
+    embedded_count = 0
 
     for idx, tc in enumerate(executed_tests, 1):
         tc_code = tc.get("code", f"TC-{idx:03d}")
@@ -1344,7 +1352,24 @@ def generate_execution_amx_report(project_key, project_name, run_id, executed_te
 
         tc_shots = tc.get("screenshots")
         if not tc_shots:
-            tc_shots = resolve_test_case_screenshots(tc, project_key)
+            should_embed = (tc_st == "FAIL") or (
+                embedded_count < screenshot_embed_limit and tc_suite not in screenshot_suites_seen
+            )
+            if should_embed:
+                tc_shots = resolve_test_case_screenshots(tc, project_key)
+                if tc_shots:
+                    screenshot_suites_seen.add(tc_suite)
+                    embedded_count += 1
+            else:
+                tc_shots = []
+
+        raw_tags = tc.get("target_tags")
+        if isinstance(raw_tags, str) and raw_tags.strip():
+            tc_tags_list = [t.strip() for t in raw_tags.split(",") if t.strip()]
+        elif isinstance(tc.get("tags"), list):
+            tc_tags_list = tc.get("tags")
+        else:
+            tc_tags_list = ["Regression", "Automated", str(tc.get("framework", "robot")).upper()]
 
         tc_item = {
             "id": tc_code,
@@ -1353,7 +1378,7 @@ def generate_execution_amx_report(project_key, project_name, run_id, executed_te
             "duration": tc_dur,
             "category": tc_cat,
             "suite": tc_suite,
-            "tags": ["P1", "Automated", str(tc.get("framework", "robot")).upper()],
+            "tags": tc_tags_list,
             "what_failed": "Step Execution" if tc_st == "FAIL" else None,
             "error_msg": tc_err if tc_st == "FAIL" else None,
             "observation": tc_err if tc_st == "FAIL" else "Verified successfully against Staging cluster.",
@@ -1384,9 +1409,9 @@ def generate_execution_amx_report(project_key, project_name, run_id, executed_te
         "eyebrow": "TECHPERSPECT AUTOMATION . EXECUTIVE QUALITY REPORT",
         "meta_chips": [
             {"label": f"Project: {project_name}", "class": "opco"},
-            {"label": "Staging (Mahi-Staging)", "class": "env"},
+            {"label": environment, "class": "env"},
             {"label": f"Run ID: #{run_id}", "class": ""},
-            {"label": "Trigger: Manual", "class": ""},
+            {"label": f"Trigger: {trigger_type}", "class": ""},
             {"label": f"Total Scenarios: {total}", "class": ""},
             {"label": "Selenium 4.50 & Appium Mobile UiAutomator2", "class": ""}
         ],
@@ -1409,10 +1434,10 @@ def generate_execution_amx_report(project_key, project_name, run_id, executed_te
                 "data": [fc["count"] for fc in failure_categories] if failure_categories else [0]
             },
             "suite_stack": {
-                "labels": [s["name"][:20] for s in suites_list[:6]],
-                "passed": [s["passed"] for s in suites_list[:6]],
-                "failed": [s["failed"] for s in suites_list[:6]],
-                "skipped": [s["skipped"] for s in suites_list[:6]]
+                "labels": [s["name"][:22] for s in suites_list[:18]],
+                "passed": [s["passed"] for s in suites_list[:18]],
+                "failed": [s["failed"] for s in suites_list[:18]],
+                "skipped": [s["skipped"] for s in suites_list[:18]]
             }
         },
         "failure_categories": failure_categories,
@@ -1421,7 +1446,7 @@ def generate_execution_amx_report(project_key, project_name, run_id, executed_te
         "all_tests": tests_list
     }
 
-    html_content = render_amx_html_page(report_payload)
+    html_content = render_new_format_html_page(report_payload)
     target_abs = os.path.abspath(target_path)
     os.makedirs(os.path.dirname(target_abs), exist_ok=True)
     with open(target_abs, "w", encoding="utf-8") as f:

@@ -781,8 +781,8 @@ def api_web_run():
             try:
                 rf_xml = os.path.join(out_dir, "output.xml")
                 if os.path.exists(rf_xml):
-                    from amx_report_generator import generate_robot_amx_report
-                    generate_robot_amx_report(
+                    from new_format_report_generator import generate_robot_new_format_report
+                    generate_robot_new_format_report(
                         rf_xml,
                         out_dir,
                         [
@@ -793,8 +793,8 @@ def api_web_run():
                         project=client,
                         env="Mahi-Staging"
                     )
-            except Exception as _amx_err:
-                print(f"[WARN] AMX report post-generation error: {_amx_err}")
+            except Exception as _new_format_err:
+                print(f"[WARN] new_format report post-generation error: {_new_format_err}")
         except Exception as ex:
             err_msg = f"\n❌ Execution Error: {ex}\n"
             web_execution_state["logs"].append(err_msg)
@@ -1258,7 +1258,7 @@ def api_unified_execution_run():
             ts_end = datetime.now().strftime("%H:%M:%S")
 
             try:
-                from utils.amx_report_generator import resolve_test_case_screenshots
+                from utils.new_format_report_generator import resolve_test_case_screenshots
                 tc["screenshots"] = resolve_test_case_screenshots(tc, project_key)
             except Exception:
                 tc["screenshots"] = []
@@ -1309,11 +1309,11 @@ def api_unified_execution_run():
         unified_exec_state["logs"].append(summary_banner)
         notify_unified_subscribers(summary_banner)
 
-        # Generate AMX QE interactive report in datewise Reports folder
+        # Generate new_format interactive report in datewise Reports folder
         now_date_str = datetime.now().strftime("%d%m%Y_%H%M%S")
         report_date_folder = REPORTS_DIR / now_date_str
         report_date_folder.mkdir(parents=True, exist_ok=True)
-        amx_report_path = report_date_folder / "report.html"
+        new_format_report_path = report_date_folder / "report.html"
 
         legacy_target_dir = AUTOMATION_DIR / "results" / project_key
         legacy_target_dir.mkdir(parents=True, exist_ok=True)
@@ -1323,8 +1323,8 @@ def api_unified_execution_run():
         server_report_path = f"/home/amit/automation-framework/Robo_and_Appium/Reports/{now_date_str}/report.html"
 
         try:
-            from utils.amx_report_generator import generate_execution_amx_report
-            generate_execution_amx_report(
+            from utils.new_format_report_generator import generate_execution_new_format_report
+            generate_execution_new_format_report(
                 project_key=project_key,
                 project_name=p_name,
                 run_id=run_id,
@@ -1336,10 +1336,10 @@ def api_unified_execution_run():
                     "skipped": s_count,
                     "duration": dur_total
                 },
-                target_path=str(amx_report_path)
+                target_path=str(new_format_report_path)
             )
             import shutil
-            shutil.copyfile(str(amx_report_path), str(legacy_report_path))
+            shutil.copyfile(str(new_format_report_path), str(legacy_report_path))
 
             mod_name = "All CMS & App Modules"
             if target_tests and len(target_tests) > 0:
@@ -1377,8 +1377,8 @@ def api_unified_execution_run():
                 REPORTS_REGISTRY_FILE.write_text(json.dumps(cur_reps, indent=2), encoding="utf-8")
             except Exception as r_err:
                 print(f"[WARN] Error updating reports_registry.json: {r_err}")
-        except Exception as e_amx:
-            print(f"[WARN] Error in AMX report generation: {e_amx}")
+        except Exception as e_new_format:
+            print(f"[WARN] Error in new_format report generation: {e_new_format}")
 
         notify_unified_subscribers({
             "type": "done",
@@ -1615,8 +1615,8 @@ def api_evuat_run():
             try:
                 rf_xml = os.path.join(out_dir, "output.xml")
                 if os.path.exists(rf_xml):
-                    from amx_report_generator import generate_robot_amx_report
-                    generate_robot_amx_report(
+                    from new_format_report_generator import generate_robot_new_format_report
+                    generate_robot_new_format_report(
                         rf_xml,
                         out_dir,
                         [
@@ -1627,8 +1627,8 @@ def api_evuat_run():
                         project="EV_UAT Staging",
                         env="Mahi-Staging"
                     )
-            except Exception as _amx_err:
-                print(f"[WARN] AMX report post-generation error: {_amx_err}")
+            except Exception as _new_format_err:
+                print(f"[WARN] new_format report post-generation error: {_new_format_err}")
         except Exception as ex:
             err_msg = f"\n❌ EV_UAT Execution Error: {ex}\n"
             evuat_execution_state["logs"].append(err_msg)
@@ -3175,9 +3175,9 @@ def api_send_report_email():
     # If still not found, generate on the fly
     if not report_path.exists():
         try:
-            from utils.amx_report_generator import generate_execution_amx_report
+            from utils.new_format_report_generator import generate_execution_new_format_report
             report_path.parent.mkdir(parents=True, exist_ok=True)
-            generate_execution_amx_report(
+            generate_execution_new_format_report(
                 project_key=client_key,
                 project_name=p_name,
                 run_id=report_id or "RUN_DISPATCH",
@@ -3245,7 +3245,7 @@ def api_send_report_email():
         user=current_u,
         entity_type="Report",
         project_name=p_name,
-        details=f"Emailed execution report to {recipient_emails} with AMX QE report attached."
+        details=f"Emailed execution report to {recipient_emails} with new_format report attached."
     )
 
     return jsonify({

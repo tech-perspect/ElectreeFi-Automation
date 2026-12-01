@@ -23,9 +23,9 @@ except ImportError:
     from utils.email_template_builder import build_executive_tokens, CLIENT_DEFAULTS
 
 try:
-    from amx_report_generator import generate_execution_amx_report
+    from new_format_report_generator import generate_execution_new_format_report
 except ImportError:
-    from utils.amx_report_generator import generate_execution_amx_report
+    from utils.new_format_report_generator import generate_execution_new_format_report
 
 try:
     import db_manager
@@ -220,7 +220,7 @@ def _query_cron_test_cases(cursor, project_id, module_id, module_name=""):
 
 def _generate_cron_report_artifact(job_dict, test_records, run_summary):
     """
-    Generates an AMX QE HTML report matching the exact cron execution counts
+    Generates an New Format HTML report matching the exact cron execution counts
     and registers it in Reports/ and reports_registry.json.
     Returns (report_url, report_file_path).
     """
@@ -264,14 +264,14 @@ def _generate_cron_report_artifact(job_dict, test_records, run_summary):
     now_date_str = now_ist.strftime("%d%m%Y_%H%M%S")
     report_folder = REPORTS_DIR / now_date_str
     report_folder.mkdir(parents=True, exist_ok=True)
-    amx_report_path = report_folder / "report.html"
+    new_format_report_path = report_folder / "report.html"
 
     results_proj_dir = AUTOMATION_DIR / "results" / proj_key
     results_proj_dir.mkdir(parents=True, exist_ok=True)
     legacy_report_path = results_proj_dir / "report.html"
     exec_report_path = results_proj_dir / "Executive_Report.html"
 
-    generate_execution_amx_report(
+    generate_execution_new_format_report(
         project_key=proj_key,
         project_name=project_name,
         run_id=run_id,
@@ -283,12 +283,12 @@ def _generate_cron_report_artifact(job_dict, test_records, run_summary):
             "skipped": skipped_tests,
             "duration": round(duration_sec, 2)
         },
-        target_path=str(amx_report_path),
+        target_path=str(new_format_report_path),
         trigger_type=trigger_label
     )
 
-    shutil.copyfile(str(amx_report_path), str(legacy_report_path))
-    shutil.copyfile(str(amx_report_path), str(exec_report_path))
+    shutil.copyfile(str(new_format_report_path), str(legacy_report_path))
+    shutil.copyfile(str(new_format_report_path), str(exec_report_path))
 
     report_rel_url = f"/reports/{now_date_str}/report.html"
     pass_rate = round((passed_tests / total_tests * 100), 1) if total_tests > 0 else 0.0
@@ -311,7 +311,7 @@ def _generate_cron_report_artifact(job_dict, test_records, run_summary):
             "device": "Linux Headless Chrome",
             "folder_name": now_date_str,
             "executed_on": now_ist.strftime("%d/%m/%Y %I:%M %p"),
-            "server_path": str(amx_report_path),
+            "server_path": str(new_format_report_path),
             "total": total_tests,
             "passed": passed_tests,
             "failed": failed_tests,
@@ -329,14 +329,14 @@ def _generate_cron_report_artifact(job_dict, test_records, run_summary):
     except Exception as reg_err:
         print(f"[CRON] Failed updating reports_registry.json: {reg_err}")
 
-    return report_rel_url, str(amx_report_path)
+    return report_rel_url, str(new_format_report_path)
 
 
 def execute_scheduled_job(job_id, trigger_type="scheduled"):
     """
     Executes a cron job by ID.
     Validates availability, enforces concurrency locks, executes tests,
-    records execution history, generates the matching AMX HTML report,
+    records execution history, generates the matching new_format HTML report,
     and sends email notification if enabled.
     """
     with running_jobs_lock:
@@ -431,7 +431,7 @@ def execute_scheduled_job(job_id, trigger_type="scheduled"):
 
         full_logs_text = "\n".join(execution_logs_list)
 
-        # Generate full AMX report HTML matching the exact test count
+        # Generate full new_format report HTML matching the exact test count
         proj_key = job_dict.get("project_key", "electreefi")
         report_url = f"/reports/{proj_key}/Executive_Report.html"
         report_file_path = None
@@ -448,7 +448,7 @@ def execute_scheduled_job(job_id, trigger_type="scheduled"):
                 "skipped_tests": skipped_tests
             })
         except Exception as rep_err:
-            print(f"[CRON REPORT ERROR] Failed generating AMX report: {rep_err}")
+            print(f"[CRON REPORT ERROR] Failed generating new_format report: {rep_err}")
 
         # Update history record
         cursor.execute("""
@@ -652,7 +652,7 @@ def send_cron_notification(job_dict, run_summary):
             with open(attachment_path, "r", encoding="utf-8", errors="ignore") as f_chk:
                 head_chunk = f_chk.read(30000)
             if f"Total Scenarios: {int(total_tests)}" not in head_chunk:
-                print(f"[CRON NOTIFICATION] Detected stale or mismatched report at {attachment_path} (expected {total_tests} scenarios). Regenerating exact AMX report.")
+                print(f"[CRON NOTIFICATION] Detected stale or mismatched report at {attachment_path} (expected {total_tests} scenarios). Regenerating exact new_format report.")
                 needs_regen = True
         except Exception:
             needs_regen = True
@@ -670,7 +670,7 @@ def send_cron_notification(job_dict, run_summary):
                 c.execute("UPDATE cron_execution_history SET report_url = ? WHERE id = ?", (gen_url, hist_id_upd))
                 conn.commit()
         except Exception as e_gen:
-            print(f"[CRON NOTIFICATION] Failed regenerating matching AMX report: {e_gen}")
+            print(f"[CRON NOTIFICATION] Failed regenerating matching new_format report: {e_gen}")
 
     # Send email to all configured recipients together so 'To:' includes all addresses
     ok, error_msg = send_email_via_smtp(recipients, subject, html_content, text_content=text_content, attachment_path=attachment_path)

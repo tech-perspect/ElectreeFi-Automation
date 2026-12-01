@@ -1691,7 +1691,7 @@ def main():
     default_xml = os.path.join(results_dir, "output.xml")
     default_html = os.path.join(results_dir, "Executive_Report.html")
 
-    parser = argparse.ArgumentParser(description="AMX QE Executive Test Report Generator")
+    parser = argparse.ArgumentParser(description="New Format Executive Test Report Generator")
     parser.add_argument("--xml", default=default_xml, help="Path to output.xml")
     parser.add_argument("--output", default=default_html, help="Path to output HTML")
     parser.add_argument("--env", default=os.getenv("REPORT_ENV", "Mahi-Staging"), help="Target Environment")
@@ -1705,13 +1705,13 @@ def main():
     env_label = "Mahi-Staging"
 
     try:
-        from amx_report_generator import generate_robot_amx_report
+        from new_format_report_generator import generate_robot_new_format_report
         targets = [args.output]
         report_html_path = os.path.join(results_dir, "report.html")
         if report_html_path not in targets:
             targets.append(report_html_path)
 
-        generate_robot_amx_report(
+        generate_robot_new_format_report(
             args.xml,
             results_dir,
             targets,
@@ -1719,9 +1719,9 @@ def main():
             project=client_name,
             env=env_label
         )
-        print(f"AMX QE Visual Report successfully generated at: {args.output} and {report_html_path}")
+        print(f"New Format Visual Report successfully generated at: {args.output} and {report_html_path}")
     except Exception as ex:
-        print(f"AMX generator fallback triggered: {ex}")
+        print(f"new_format generator fallback triggered: {ex}")
         metadata, modules_dict, all_tests = parse_output_xml(args.xml, results_dir, env_name=env_label, trigger_type=args.trigger)
         generate_html_report(metadata, modules_dict, all_tests, args.output)
 

@@ -28,7 +28,7 @@
     "project_key": "electreefi",
     "client_name": "ElectreeFi",
     "module_name": "CMS Login & Authentication",
-    "title": "ElectreeFi Core CMS - Login & Authentication Suite (AMX QE)",
+    "title": "ElectreeFi Core CMS - Login & Authentication Suite (New Format)",
     "app": "ElectreeFi Core CMS",
     "platform": "Robot Framework Web CMS",
     "environment": "Staging (Mahi-Staging)",
