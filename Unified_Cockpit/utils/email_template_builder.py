@@ -35,42 +35,67 @@ CLIENT_DEFAULTS = {
     }
 }
 
-EXECUTIVE_EMAIL_HTML_TEMPLATE = """<!DOCTYPE html>
-<html>
+MOBILE_EMAIL_HEAD_STYLES = """
+  <style type="text/css">
+    body, table, td, p, div { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+    table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+    @media only screen and (max-width: 600px) {
+      .email-outer-pad { padding: 12px 8px !important; }
+      .email-card { width: 100% !important; border-radius: 10px !important; }
+      .mob-header-pad { padding: 20px 18px !important; }
+      .mob-section-pad { padding: 16px 18px !important; }
+      .mob-h1 { font-size: 20px !important; line-height: 1.2 !important; }
+      .stack-col { display: block !important; width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; text-align: left !important; padding-left: 0 !important; padding-right: 0 !important; }
+      .stack-col-gap { padding-bottom: 16px !important; }
+      .mob-mt-10 { margin-top: 10px !important; }
+      .mob-total-num { font-size: 38px !important; }
+      .mob-rate-num { font-size: 30px !important; }
+      .kv-label { display: block !important; width: 100% !important; padding: 8px 0 2px 0 !important; }
+      .kv-value { display: block !important; width: 100% !important; padding: 0 0 10px 0 !important; border-bottom: 1px solid #f1f5f9 !important; }
+      .mob-fail-cell { padding: 10px 8px !important; font-size: 12px !important; }
+    }
+  </style>
+"""
+
+EXECUTIVE_EMAIL_HTML_TEMPLATE = f"""<!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="x-apple-disable-message-reformatting">
   <title>Test Execution Report</title>
+{MOBILE_EMAIL_HEAD_STYLES}
 </head>
-<body style="margin:0; padding:24px 12px; background-color:#f1f5f9; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#0f172a; line-height:1.5;">
+<body class="email-outer-pad" style="margin:0; padding:24px 12px; background-color:#f1f5f9; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#0f172a; line-height:1.5;">
 
-<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
+<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; border-collapse:collapse;">
   <tr>
-    <td align="center">
-      <table role="presentation" width="100%" style="max-width:660px; background:#ffffff; border-radius:8px; border:1px solid #e2e8f0; overflow:hidden; box-shadow:0 4px 16px rgba(0,0,0,0.06);" border="0" cellspacing="0" cellpadding="0">
-        
+    <td align="center" style="padding:0;">
+      <table role="presentation" class="email-card" width="100%" style="max-width:660px; width:100%; background:#ffffff; border-radius:10px; border:1px solid #e2e8f0; overflow:hidden; box-shadow:0 4px 16px rgba(0,0,0,0.06); border-collapse:collapse;" border="0" cellspacing="0" cellpadding="0">
+
         <!-- Header Banner -->
         <tr>
-          <td style="background-color:#1e1b4b; padding:26px 32px; text-align:left;">
-            <h1 style="margin:0 0 10px 0; font-size:23px; font-weight:800; color:#ffffff; letter-spacing:-0.02em;">Test Execution Report</h1>
-            <div style="font-size:14px; font-weight:500; color:#e0e7ff; margin-bottom:4px;"><strong>Project:</strong> {project_name}</div>
-            <div style="font-size:14px; font-weight:500; color:#e0e7ff;"><strong>Client:</strong> {client_name}</div>
+          <td class="mob-header-pad" style="background-color:#1e1b4b; padding:26px 30px; text-align:left;">
+            <h1 class="mob-h1" style="margin:0 0 10px 0; font-size:23px; font-weight:800; color:#ffffff; letter-spacing:-0.02em;">Test Execution Report</h1>
+            <div style="font-size:13.5px; font-weight:500; color:#e0e7ff; margin-bottom:4px; word-break:break-word;"><strong>Project:</strong> {{project_name}}</div>
+            <div style="font-size:13.5px; font-weight:500; color:#e0e7ff; word-break:break-word;"><strong>Client:</strong> {{client_name}}</div>
           </td>
         </tr>
 
         <!-- Meta Header Bar -->
         <tr>
-          <td style="padding:20px 32px 16px 32px; border-bottom:1px solid #f1f5f9;">
-            <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
+          <td class="mob-section-pad" style="padding:18px 30px 16px 30px; border-bottom:1px solid #f1f5f9;">
+            <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; border-collapse:collapse;">
               <tr>
-                <td style="vertical-align:top; text-align:left;">
-                  <div style="font-size:17px; font-weight:800; color:#0f172a; margin-bottom:6px;">{test_type}</div>
-                  <div style="font-size:12.5px; color:#64748b;">
-                    <strong>Started:</strong> {start_time} | <strong>Triggered:</strong> {trigger_type}
+                <td class="stack-col" style="vertical-align:top; text-align:left;">
+                  <div style="font-size:16.5px; font-weight:800; color:#0f172a; margin-bottom:6px; word-break:break-word;">{{test_type}}</div>
+                  <div style="font-size:12.5px; color:#64748b; line-height:1.5;">
+                    <strong>Started:</strong> {{start_time}}<br class="mob-br" />
+                    <strong>Triggered:</strong> {{trigger_type}}
                   </div>
                 </td>
-                <td style="vertical-align:top; text-align:right; width:120px;">
-                  {status_pill}
+                <td class="stack-col mob-mt-10" style="vertical-align:top; text-align:right; width:125px;">
+                  {{status_pill}}
                 </td>
               </tr>
             </table>
@@ -79,110 +104,180 @@ EXECUTIVE_EMAIL_HTML_TEMPLATE = """<!DOCTYPE html>
 
         <!-- Main Content -->
         <tr>
-          <td style="padding:24px 32px;">
-            
+          <td class="mob-section-pad" style="padding:24px 30px;">
+
             <!-- Metrics Summary Grid -->
-            <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
+            <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; border-collapse:collapse;">
               <tr>
                 <!-- Left: Big Total and Breakdown -->
-                <td style="width:52%; vertical-align:middle; text-align:left;">
-                  <table role="presentation" border="0" cellspacing="0" cellpadding="0">
-                    <tr>
-                      <td style="vertical-align:middle; padding-right:18px;">
-                        <div style="font-size:46px; font-weight:800; color:#0f172a; line-height:1;">{total_tests}</div>
-                        <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#64748b; letter-spacing:0.08em; margin-top:4px;">TOTAL</div>
-                      </td>
-                      <td style="vertical-align:middle; font-size:13.5px; line-height:1.8;">
-                        <div style="color:#0f172a;"><span style="color:#10b981; font-size:14px;">●</span> <strong>PASSED</strong> &nbsp;<span style="color:#10b981; font-weight:700;">{passed_tests}</span> &nbsp;<span style="color:#64748b; font-size:12px;">({passed_pct}%)</span></div>
-                        <div style="color:#0f172a;"><span style="color:#ef4444; font-size:14px;">●</span> <strong>FAILED</strong> &nbsp;&nbsp;&nbsp;<span style="color:#ef4444; font-weight:700;">{failed_tests}</span> &nbsp;<span style="color:#64748b; font-size:12px;">({failed_pct}%)</span></div>
-                        <div style="color:#0f172a;"><span style="color:#f59e0b; font-size:14px;">●</span> <strong>SKIPPED</strong> <span style="color:#f59e0b; font-weight:700;">{skipped_tests}</span> &nbsp;<span style="color:#64748b; font-size:12px;">({skipped_pct}%)</span></div>
-                      </td>
-                    </tr>
-                  </table>
+                <td class="stack-col stack-col-gap" style="width:52%; vertical-align:middle; text-align:left; padding-right:12px;">
+                  <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px 16px;">
+                    <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; border-collapse:collapse;">
+                      <tr>
+                        <td style="vertical-align:middle; padding-right:14px; width:88px;">
+                          <div class="mob-total-num" style="font-size:42px; font-weight:800; color:#0f172a; line-height:1;">{{total_tests}}</div>
+                          <div style="font-size:10.5px; font-weight:800; text-transform:uppercase; color:#64748b; letter-spacing:0.08em; margin-top:4px;">TOTAL</div>
+                        </td>
+                        <td style="vertical-align:middle; font-size:13px; line-height:1.85; border-left:1px solid #e2e8f0; padding-left:14px;">
+                          <div style="color:#0f172a; white-space:nowrap;"><span style="color:#10b981; font-size:13px;">●</span> <strong>PASSED</strong> <span style="color:#10b981; font-weight:700;">{{passed_tests}}</span> <span style="color:#64748b; font-size:11.5px;">({{passed_pct}}%)</span></div>
+                          <div style="color:#0f172a; white-space:nowrap;"><span style="color:#ef4444; font-size:13px;">●</span> <strong>FAILED</strong> <span style="color:#ef4444; font-weight:700;">{{failed_tests}}</span> <span style="color:#64748b; font-size:11.5px;">({{failed_pct}}%)</span></div>
+                          <div style="color:#0f172a; white-space:nowrap;"><span style="color:#f59e0b; font-size:13px;">●</span> <strong>SKIPPED</strong> <span style="color:#f59e0b; font-weight:700;">{{skipped_tests}}</span> <span style="color:#64748b; font-size:11.5px;">({{skipped_pct}}%)</span></div>
+                        </td>
+                      </tr>
+                    </table>
+                  </div>
                 </td>
 
                 <!-- Right: Pass Rate Card + Environment Pill -->
-                <td style="width:48%; vertical-align:top; text-align:right;">
-                  <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:16px 20px; text-align:center;">
-                    <div style="font-size:36px; font-weight:800; color:#16a34a; line-height:1;">{pass_rate}%</div>
-                    <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#15803d; letter-spacing:0.06em; margin-top:4px;">PASS RATE</div>
-                    <div style="font-size:11.5px; color:#16a34a; margin-top:6px; font-weight:600;">→ {rate_trend}</div>
+                <td class="stack-col" style="width:48%; vertical-align:middle; text-align:right; padding-left:6px;">
+                  <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:14px 16px; text-align:center;">
+                    <div class="mob-rate-num" style="font-size:34px; font-weight:800; color:#16a34a; line-height:1;">{{pass_rate}}%</div>
+                    <div style="font-size:10.5px; font-weight:800; text-transform:uppercase; color:#15803d; letter-spacing:0.06em; margin-top:4px;">PASS RATE</div>
+                    <div style="font-size:11.5px; color:#16a34a; margin-top:5px; font-weight:600;">&#8594; {{rate_trend}}</div>
                   </div>
-                  <div style="margin-top:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:6px 12px; font-size:11px; font-weight:700; color:#4338ca; text-align:center; text-transform:uppercase; letter-spacing:0.04em;">
-                    {app_environment}
+                  <div style="margin-top:8px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:6px 10px; font-size:11px; font-weight:700; color:#4338ca; text-align:center; text-transform:uppercase; letter-spacing:0.04em; word-break:break-word;">
+                    {{app_environment}}
                   </div>
                 </td>
               </tr>
             </table>
 
             <!-- Execution Distribution -->
-            <div style="margin-top:22px; background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:16px 18px;">
+            <div style="margin-top:18px; background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:14px 16px;">
               <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#64748b; letter-spacing:0.08em; margin-bottom:10px;">EXECUTION DISTRIBUTION</div>
-              
+
               <!-- Progress bar -->
-              <table role="presentation" width="100%" height="12" style="background:#f1f5f9; border-radius:6px; overflow:hidden;" border="0" cellspacing="0" cellpadding="0">
+              <table role="presentation" width="100%" height="12" style="width:100%; background:#f1f5f9; border-radius:6px; overflow:hidden; border-collapse:collapse;" border="0" cellspacing="0" cellpadding="0">
                 <tr>
-                  <td width="{passed_pct}%" style="background-color:#10b981; height:12px;"></td>
-                  <td width="{failed_pct}%" style="background-color:#ef4444; height:12px;"></td>
-                  <td width="{skipped_pct}%" style="background-color:#f59e0b; height:12px;"></td>
+                  <td width="{{passed_pct}}%" style="background-color:#10b981; height:12px;"></td>
+                  <td width="{{failed_pct}}%" style="background-color:#ef4444; height:12px;"></td>
+                  <td width="{{skipped_pct}}%" style="background-color:#f59e0b; height:12px;"></td>
                 </tr>
               </table>
 
               <!-- Legend -->
-              <div style="margin-top:10px; font-size:12px; color:#64748b; text-align:left;">
-                <span style="color:#10b981; font-weight:700;">●</span> Passed ({passed_pct}%) &nbsp;&nbsp;&nbsp;
-                <span style="color:#ef4444; font-weight:700;">●</span> Failed ({failed_pct}%) &nbsp;&nbsp;&nbsp;
-                <span style="color:#f59e0b; font-weight:700;">●</span> Skipped ({skipped_pct}%)
+              <div style="margin-top:10px; font-size:12px; color:#64748b; text-align:left; line-height:1.7;">
+                <span style="display:inline-block; margin-right:12px;"><span style="color:#10b981; font-weight:700;">●</span> Passed ({{passed_pct}}%)</span>
+                <span style="display:inline-block; margin-right:12px;"><span style="color:#ef4444; font-weight:700;">●</span> Failed ({{failed_pct}}%)</span>
+                <span style="display:inline-block;"><span style="color:#f59e0b; font-weight:700;">●</span> Skipped ({{skipped_pct}}%)</span>
               </div>
             </div>
 
             <!-- Execution Time -->
-            <div style="margin-top:14px; background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:16px 18px;">
+            <div style="margin-top:14px; background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:14px 16px;">
               <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#64748b; letter-spacing:0.08em; margin-bottom:6px;">EXECUTION TIME</div>
-              <div style="font-size:24px; font-weight:800; color:#0f172a; line-height:1.2;">
-                {duration_formatted} <span style="font-size:13px; font-weight:700; color:{perf_color};">({perf_label})</span>
+              <div style="font-size:22px; font-weight:800; color:#0f172a; line-height:1.25;">
+                {{duration_formatted}} <span style="font-size:12.5px; font-weight:700; color:{{perf_color}}; display:inline-block;">({{perf_label}})</span>
               </div>
               <div style="font-size:12.5px; color:#64748b; margin-top:4px;">
-                Avg/Test: <strong>{avg_test_time}</strong>
+                Avg/Test: <strong>{{avg_test_time}}</strong>
               </div>
             </div>
 
             <!-- App Environment & Browser Meta Table -->
-            <div style="margin-top:18px;">
-              <table role="presentation" width="100%" style="border-collapse:collapse; font-size:13px; text-align:left;" border="0" cellspacing="0" cellpadding="0">
+            <div style="margin-top:16px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:6px 16px;">
+              <table role="presentation" width="100%" style="width:100%; border-collapse:collapse; font-size:13px; text-align:left;" border="0" cellspacing="0" cellpadding="0">
                 <tr>
-                  <td style="padding:8px 0; color:#64748b; font-weight:700; width:34%; text-transform:uppercase; font-size:11px; letter-spacing:0.06em;">APP ENVIRONMENT</td>
-                  <td style="padding:8px 0; color:#0f172a; font-weight:700;">{app_environment}</td>
+                  <td class="kv-label" style="padding:10px 8px 10px 0; color:#64748b; font-weight:700; width:34%; text-transform:uppercase; font-size:11px; letter-spacing:0.06em; border-bottom:1px solid #e2e8f0; vertical-align:top;">APP ENVIRONMENT</td>
+                  <td class="kv-value" style="padding:10px 0; color:#0f172a; font-weight:700; border-bottom:1px solid #e2e8f0; word-break:break-word;">{{app_environment}}</td>
                 </tr>
                 <tr>
-                  <td style="padding:8px 0; color:#64748b; font-weight:700; text-transform:uppercase; font-size:11px; letter-spacing:0.06em;">TEST TYPE</td>
-                  <td style="padding:8px 0; color:#0f172a; font-weight:600;">{test_type}</td>
+                  <td class="kv-label" style="padding:10px 8px 10px 0; color:#64748b; font-weight:700; text-transform:uppercase; font-size:11px; letter-spacing:0.06em; border-bottom:1px solid #e2e8f0; vertical-align:top;">TEST TYPE</td>
+                  <td class="kv-value" style="padding:10px 0; color:#0f172a; font-weight:600; border-bottom:1px solid #e2e8f0; word-break:break-word;">{{test_type}}</td>
                 </tr>
                 <tr>
-                  <td style="padding:8px 0; color:#64748b; font-weight:700; text-transform:uppercase; font-size:11px; letter-spacing:0.06em;">BROWSER</td>
-                  <td style="padding:8px 0; color:#0f172a; font-weight:600;">{browser_info}</td>
+                  <td class="kv-label" style="padding:10px 8px 10px 0; color:#64748b; font-weight:700; text-transform:uppercase; font-size:11px; letter-spacing:0.06em; vertical-align:top;">BROWSER / ENGINE</td>
+                  <td class="kv-value" style="padding:10px 0; color:#0f172a; font-weight:600; word-break:break-word; border-bottom:none;">{{browser_info}}</td>
                 </tr>
               </table>
             </div>
 
             <!-- Risk Assessment Box -->
-            {risk_box_html}
+            {{risk_box_html}}
 
             <!-- Failed Test Cases Table -->
-            {failed_table_html}
+            {{failed_table_html}}
 
             <!-- Complete Report Attachment Notice -->
-            <p style="font-size:13px; font-style:italic; color:#64748b; margin:22px 0 0 0; text-align:left;">
-              For the complete report with screenshots, download the attached report.html.
+            <p style="font-size:13px; font-style:italic; color:#64748b; margin:20px 0 0 0; text-align:left; line-height:1.5;">
+              For the complete interactive report with visual charts and screenshots, download and open the attached <strong>report.html</strong>.
             </p>
 
             <!-- Footer -->
-            <div style="margin-top:28px; padding-top:20px; border-top:1px solid #e2e8f0; font-size:11.5px; color:#94a3b8; text-align:center; line-height:1.6;">
+            <div style="margin-top:24px; padding-top:18px; border-top:1px solid #e2e8f0; font-size:11.5px; color:#94a3b8; text-align:center; line-height:1.6;">
               This report was auto-generated by TechPerspect Automation Suite. You were added as a recipient by the ElectreeFi QA team. To unsubscribe, contact the QA team lead.
-              <div style="margin-top:16px; font-size:10px; font-weight:800; letter-spacing:0.12em; color:#64748b; text-transform:uppercase;">POWERED BY</div>
+              <div style="margin-top:14px; font-size:10px; font-weight:800; letter-spacing:0.12em; color:#64748b; text-transform:uppercase;">POWERED BY</div>
               <div style="font-size:13px; font-weight:900; color:#2563eb; letter-spacing:0.06em; margin-top:2px;">TECHPERSPECT AUTOMATION</div>
             </div>
 
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+
+</body>
+</html>
+"""
+
+SMTP_TEST_EMAIL_HTML_TEMPLATE = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="x-apple-disable-message-reformatting">
+  <title>SMTP Gateway Verification Test</title>
+{MOBILE_EMAIL_HEAD_STYLES}
+</head>
+<body class="email-outer-pad" style="margin:0; padding:24px 12px; background-color:#f1f5f9; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#0f172a; line-height:1.5;">
+
+<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; border-collapse:collapse;">
+  <tr>
+    <td align="center" style="padding:0;">
+      <table role="presentation" class="email-card" width="100%" style="max-width:620px; width:100%; background:#ffffff; border-radius:10px; border:1px solid #e2e8f0; overflow:hidden; box-shadow:0 4px 16px rgba(0,0,0,0.06); border-collapse:collapse;" border="0" cellspacing="0" cellpadding="0">
+
+        <!-- Header Banner -->
+        <tr>
+          <td class="mob-header-pad" style="background-color:#1e1b4b; padding:24px 28px; text-align:left;">
+            <div style="display:inline-block; background:#10b981; color:#ffffff; font-size:10.5px; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; padding:3px 10px; border-radius:999px; margin-bottom:10px;">GATEWAY VERIFIED</div>
+            <h1 class="mob-h1" style="margin:0 0 6px 0; font-size:21px; font-weight:800; color:#ffffff; letter-spacing:-0.02em;">SMTP Connectivity Confirmed</h1>
+            <div style="font-size:13px; color:#e0e7ff;">TechPerspect Operations Hub Mail Relay Test</div>
+          </td>
+        </tr>
+
+        <!-- Body -->
+        <tr>
+          <td class="mob-section-pad" style="padding:22px 28px;">
+            <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:14px 16px; color:#15803d; font-size:13.5px; font-weight:600; margin-bottom:18px;">
+              &#10003; Outbound email delivery succeeded. Your automated test notification gateway is active and ready.
+            </div>
+
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:6px 16px;">
+              <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; border-collapse:collapse; font-size:13px;">
+                <tr>
+                  <td class="kv-label" style="padding:10px 8px 10px 0; color:#64748b; font-weight:700; width:36%; font-size:11px; text-transform:uppercase; border-bottom:1px solid #e2e8f0;">SMTP HOST</td>
+                  <td class="kv-value" style="padding:10px 0; color:#0f172a; font-weight:700; border-bottom:1px solid #e2e8f0; word-break:break-word;">{{smtp_host}} ({{smtp_port}} / {{security_type}})</td>
+                </tr>
+                <tr>
+                  <td class="kv-label" style="padding:10px 8px 10px 0; color:#64748b; font-weight:700; font-size:11px; text-transform:uppercase; border-bottom:1px solid #e2e8f0;">SENDER IDENTITY</td>
+                  <td class="kv-value" style="padding:10px 0; color:#0f172a; font-weight:600; border-bottom:1px solid #e2e8f0; word-break:break-word;">{{from_name}} &lt;{{from_email}}&gt;</td>
+                </tr>
+                <tr>
+                  <td class="kv-label" style="padding:10px 8px 10px 0; color:#64748b; font-weight:700; font-size:11px; text-transform:uppercase; border-bottom:1px solid #e2e8f0;">RECIPIENT TESTED</td>
+                  <td class="kv-value" style="padding:10px 0; color:#0f172a; font-weight:600; border-bottom:1px solid #e2e8f0; word-break:break-word;">{{recipient_email}}</td>
+                </tr>
+                <tr>
+                  <td class="kv-label" style="padding:10px 8px 10px 0; color:#64748b; font-weight:700; font-size:11px; text-transform:uppercase;">VERIFIED AT (IST)</td>
+                  <td class="kv-value" style="padding:10px 0; color:#0f172a; font-weight:600; border-bottom:none;">{{verified_at}}</td>
+                </tr>
+              </table>
+            </div>
+
+            <div style="margin-top:22px; padding-top:16px; border-top:1px solid #e2e8f0; font-size:11.5px; color:#94a3b8; text-align:center;">
+              <div style="font-size:10px; font-weight:800; letter-spacing:0.12em; color:#64748b; text-transform:uppercase;">POWERED BY</div>
+              <div style="font-size:13px; font-weight:900; color:#2563eb; letter-spacing:0.06em; margin-top:2px;">TECHPERSPECT AUTOMATION</div>
+            </div>
           </td>
         </tr>
       </table>
@@ -260,30 +355,30 @@ def build_executive_tokens(summary, client_key="chargein"):
 
     status = str(summary.get("status", "PASSED" if failed == 0 else "FAILED")).upper()
     if status == "PASSED" or failed == 0:
-        status_pill = '<div style="display:inline-block; border:1.5px solid #16a34a; color:#16a34a; background:#ffffff; padding:4px 14px; border-radius:4px; font-weight:800; font-size:13px; text-transform:uppercase; letter-spacing:0.05em;">PASSED</div>'
+        status_pill = '<div style="display:inline-block; border:1.5px solid #16a34a; color:#16a34a; background:#ffffff; padding:4px 14px; border-radius:4px; font-weight:800; font-size:12.5px; text-transform:uppercase; letter-spacing:0.05em;">PASSED</div>'
         risk_box_html = """
-        <div style="margin-top:20px; border:1px solid #bbf7d0; border-radius:8px; overflow:hidden;">
-          <div style="background:#16a34a; color:#ffffff; padding:10px 18px; font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:0.05em;">
+        <div style="margin-top:18px; border:1px solid #bbf7d0; border-radius:8px; overflow:hidden;">
+          <div style="background:#16a34a; color:#ffffff; padding:10px 16px; font-size:12.5px; font-weight:800; text-transform:uppercase; letter-spacing:0.05em;">
             RISK ASSESSMENT - STABLE
           </div>
-          <div style="background:#f0fdf4; padding:14px 18px; text-align:left;">
-            <div style="color:#15803d; font-size:13.5px; font-weight:600;">✓ Zero critical-path failures detected. System health verified stable.</div>
+          <div style="background:#f0fdf4; padding:12px 16px; text-align:left;">
+            <div style="color:#15803d; font-size:13px; font-weight:600; line-height:1.5;">&#10003; Zero critical-path failures detected. System health verified stable.</div>
           </div>
         </div>"""
         failed_table_html = ""
     else:
-        status_pill = '<div style="display:inline-block; border:1.5px solid #ef4444; color:#dc2626; background:#ffffff; padding:4px 14px; border-radius:4px; font-weight:800; font-size:13px; text-transform:uppercase; letter-spacing:0.05em;">FAILED</div>'
+        status_pill = '<div style="display:inline-block; border:1.5px solid #ef4444; color:#dc2626; background:#ffffff; padding:4px 14px; border-radius:4px; font-weight:800; font-size:12.5px; text-transform:uppercase; letter-spacing:0.05em;">FAILED</div>'
         failed_items = summary.get("failed_items") or [
             {"id": "TC_ET_DOC_001", "name": "Complete Device Ownership Change E2E Flow", "error": "Delete Device API returned 400, expected 200/202. Body: {'errors': [{'code':'OFB003','description':'Downstream System Error'}]}"}
         ]
-        crit_lines = "".join([f'<div style="margin-top:6px; font-family:monospace; font-size:12.5px; color:#991b1b;">- {html.escape(item.get("id", ""))} - {html.escape(item.get("name", ""))}</div>' for item in failed_items])
+        crit_lines = "".join([f'<div style="margin-top:6px; font-family:monospace; font-size:12px; color:#991b1b; word-break:break-word; overflow-wrap:anywhere;">- {html.escape(item.get("id", ""))} - {html.escape(item.get("name", ""))}</div>' for item in failed_items])
         risk_box_html = f"""
-        <div style="margin-top:20px; border:1px solid #fecaca; border-radius:8px; overflow:hidden;">
-          <div style="background:#dc2626; color:#ffffff; padding:10px 18px; font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:0.05em;">
+        <div style="margin-top:18px; border:1px solid #fecaca; border-radius:8px; overflow:hidden;">
+          <div style="background:#dc2626; color:#ffffff; padding:10px 16px; font-size:12.5px; font-weight:800; text-transform:uppercase; letter-spacing:0.05em;">
             RISK ASSESSMENT - CRITICAL
           </div>
-          <div style="background:#fef2f2; padding:14px 18px; text-align:left;">
-            <div style="color:#b91c1c; font-size:13.5px; font-weight:700;">⚠️ {failed} critical-path test(s) failing:</div>
+          <div style="background:#fef2f2; padding:12px 16px; text-align:left;">
+            <div style="color:#b91c1c; font-size:13px; font-weight:700;">&#9888; {failed} critical-path test(s) failing:</div>
             {crit_lines}
           </div>
         </div>"""
@@ -293,24 +388,16 @@ def build_executive_tokens(summary, client_key="chargein"):
             t_full_name = f"{html.escape(item.get('id', ''))} - {html.escape(item.get('name', ''))}" if item.get('id') else html.escape(item.get('name', ''))
             rows_html += f"""
             <tr>
-              <td style="padding:12px 14px; font-size:13px; color:#475569; border-bottom:1px solid #f1f5f9; vertical-align:top;">{idx}</td>
-              <td style="padding:12px 14px; font-size:13px; font-weight:700; color:#0f172a; border-bottom:1px solid #f1f5f9; vertical-align:top; width:45%;">{t_full_name}</td>
-              <td style="padding:12px 14px; font-size:12px; font-family:monospace; color:#dc2626; border-bottom:1px solid #f1f5f9; vertical-align:top; line-height:1.45;">{html.escape(item.get('error', 'Test assertion failed.'))}</td>
+              <td class="stack-col mob-fail-cell" style="padding:10px 12px; font-size:12.5px; color:#475569; border-bottom:1px solid #f1f5f9; vertical-align:top; font-weight:700;">#{idx} {t_full_name}</td>
+              <td class="stack-col mob-fail-cell" style="padding:10px 12px; font-size:12px; font-family:monospace; color:#dc2626; border-bottom:1px solid #f1f5f9; vertical-align:top; line-height:1.45; word-break:break-word; overflow-wrap:anywhere;">{html.escape(item.get('error', 'Test assertion failed.'))}</td>
             </tr>"""
 
         failed_table_html = f"""
-        <div style="margin-top:24px; border:1px solid #fecaca; border-radius:8px; overflow:hidden;">
-          <div style="background:#dc2626; color:#ffffff; padding:10px 18px; font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:0.05em;">
+        <div style="margin-top:20px; border:1px solid #fecaca; border-radius:8px; overflow:hidden;">
+          <div style="background:#dc2626; color:#ffffff; padding:10px 16px; font-size:12.5px; font-weight:800; text-transform:uppercase; letter-spacing:0.05em;">
             FAILED TEST CASES ({failed})
           </div>
-          <table style="width:100%; border-collapse:collapse; background:#ffffff; text-align:left;">
-            <thead>
-              <tr style="background:#fff5f5; color:#991b1b; font-size:11px; text-transform:uppercase; letter-spacing:0.06em;">
-                <th style="padding:10px 14px; width:40px; border-bottom:1px solid #fecaca;">#</th>
-                <th style="padding:10px 14px; border-bottom:1px solid #fecaca;">Test Name</th>
-                <th style="padding:10px 14px; border-bottom:1px solid #fecaca;">Error</th>
-              </tr>
-            </thead>
+          <table role="presentation" width="100%" style="width:100%; border-collapse:collapse; background:#ffffff; text-align:left; table-layout:fixed;" border="0" cellspacing="0" cellpadding="0">
             <tbody>
               {rows_html}
             </tbody>

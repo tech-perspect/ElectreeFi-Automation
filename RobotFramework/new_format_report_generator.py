@@ -55,9 +55,10 @@ NEW_FORMAT_CSS = """
 
   /* Reset + base */
   *, *::before, *::after { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; overflow-x: hidden; }
   body {
     margin: 0;
+    overflow-x: hidden;
     background: var(--bg-page);
     color: var(--text-primary);
     font-family: var(--font-sans);
@@ -79,16 +80,22 @@ NEW_FORMAT_CSS = """
     background: var(--bg-inset); color: var(--text-primary);
     border: 1px solid var(--border); border-radius: var(--radius-sm);
     padding: 12px 14px; margin: 0;
-    white-space: pre-wrap; word-wrap: break-word; overflow-x: auto;
+    white-space: pre-wrap; word-wrap: break-word; overflow-wrap: anywhere; overflow-x: auto;
   }
 
   /* Layout */
   .container { max-width: 1280px; margin: 0 auto; padding: 0 40px; }
   .section { padding: 56px 0; border-bottom: 1px solid var(--border); }
   .section:last-of-type { border-bottom: none; }
+  .table-scroll {
+    width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    border-radius: var(--radius-lg); border: 1px solid var(--border);
+    background: var(--bg-elevated);
+  }
   @media (max-width: 640px) {
-    .container { padding: 0 20px; }
-    .section { padding: 40px 0; }
+    .container { padding: 0 14px; }
+    .section { padding: 32px 0; }
+    h2 { font-size: 21px; margin-bottom: 16px; }
   }
 
   /* Hero */
@@ -182,14 +189,14 @@ NEW_FORMAT_CSS = """
   /* Charts */
   .charts-grid {
     display: grid; gap: 20px;
-    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   }
   .chart-card {
     background: var(--bg-elevated); border: 1px solid var(--border);
-    border-radius: var(--radius-lg); padding: 24px;
+    border-radius: var(--radius-lg); padding: 24px; min-width: 0;
   }
   .chart-card h3 { margin-bottom: 20px; }
-  .chart-canvas-wrap { position: relative; height: 260px; }
+  .chart-canvas-wrap { position: relative; height: 260px; width: 100%; }
   .chart-canvas-wrap.tall { height: 400px; }
 
   /* Sticky filter bar */
@@ -305,8 +312,8 @@ NEW_FORMAT_CSS = """
   /* Tables */
   .data-table {
     width: 100%; border-collapse: separate; border-spacing: 0;
-    background: var(--bg-elevated); border: 1px solid var(--border);
-    border-radius: var(--radius-lg); overflow: hidden;
+    background: var(--bg-elevated); border: none;
+    border-radius: 0; overflow: hidden;
   }
   .data-table th, .data-table td {
     padding: 12px 20px; text-align: left; font-size: 14px;
@@ -323,6 +330,44 @@ NEW_FORMAT_CSS = """
   .pct-good { color: var(--accent-success); font-weight: 600; }
   .pct-bad  { color: var(--accent-danger);  font-weight: 600; }
   .pct-mid  { color: var(--accent-warning); font-weight: 600; }
+
+  /* Mobile Responsive Overrides */
+  @media (max-width: 640px) {
+    .hero { padding: 36px 0 28px; }
+    .hero h1 { font-size: 26px; line-height: 1.15; word-break: break-word; }
+    .hero-eyebrow { font-size: 10.5px; margin-bottom: 12px; }
+    .hero-meta { gap: 6px; margin-bottom: 22px; }
+    .chip { font-size: 11.5px; padding: 5px 10px; max-width: 100%; word-break: break-word; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi { padding: 14px 14px; border-radius: 12px; }
+    .kpi-num { font-size: 26px; }
+    .charts-grid { grid-template-columns: 1fr; gap: 14px; }
+    .chart-card { padding: 16px; border-radius: 12px; }
+    .chart-card h3 { font-size: 16px; margin-bottom: 12px; }
+    .chart-canvas-wrap { height: 220px; }
+    .chart-canvas-wrap.tall { height: 340px; }
+    .filter-bar { position: static; padding: 12px 0; }
+    .filter-bar-inner { gap: 8px; }
+    .pill { padding: 6px 11px; font-size: 12px; }
+    .search { flex: 1 1 100%; min-width: 0; width: 100%; order: 10; }
+    .btn-secondary { padding: 6px 11px; font-size: 12px; order: 11; }
+    #toggle-cards { margin-left: 0 !important; }
+    .test-card summary {
+      padding: 12px 14px; gap: 8px;
+      grid-template-columns: auto 1fr auto;
+    }
+    .test-tc { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .test-name { grid-column: 1 / -1; font-size: 13.5px; line-height: 1.4; word-break: break-word; }
+    .cat-badge { grid-column: 1 / -1; justify-self: start; }
+    .test-body { padding: 14px; }
+    .test-meta { gap: 10px; }
+    .evidence-grid { grid-template-columns: 1fr !important; }
+    .evidence-item { max-width: 100% !important; }
+    .data-table th, .data-table td { padding: 10px 12px; font-size: 12.5px; }
+    .lightbox { padding: 14px; }
+    .lightbox-close { top: 12px; right: 12px; width: 38px; height: 38px; }
+    .lightbox-caption { bottom: 14px; max-width: 92vw; text-align: center; font-size: 12px; }
+  }
 
   /* Lightbox */
   .lightbox {
@@ -368,13 +413,14 @@ NEW_FORMAT_CSS = """
 NEW_FORMAT_JS = """
 (function(){
   const data = JSON.parse(document.getElementById('dashboard-data').textContent);
+  const isMob = window.innerWidth < 640;
   const COLOR = { pass:'#10B981', fail:'#F43F5E', skip:'#F59E0B', neutral:'#64748B', text:'#94A3B8', grid:'rgba(148,163,184,0.10)' };
   const commonOpts = {
     responsive: true, maintainAspectRatio: false,
     plugins: {
       legend: {
         position: 'bottom',
-        labels: { color: COLOR.text, font: { family: 'Inter, sans-serif', size: 12 }, padding: 14, boxWidth: 12, boxHeight: 12, usePointStyle: true, pointStyle: 'circle' }
+        labels: { color: COLOR.text, font: { family: 'Inter, sans-serif', size: isMob ? 11 : 12 }, padding: isMob ? 10 : 14, boxWidth: isMob ? 10 : 12, boxHeight: isMob ? 10 : 12, usePointStyle: true, pointStyle: 'circle' }
       },
       tooltip: {
         backgroundColor: 'rgba(15,20,32,0.95)', titleColor: '#F1F5F9', bodyColor: '#F1F5F9',
@@ -386,8 +432,8 @@ NEW_FORMAT_JS = """
     }
   };
   const gridOpts = {
-    x: { grid: { color: COLOR.grid, drawBorder: false }, ticks: { color: COLOR.text, font: { size: 11, family: 'Inter, sans-serif' } } },
-    y: { grid: { color: COLOR.grid, drawBorder: false }, ticks: { color: COLOR.text, font: { size: 11, family: 'Inter, sans-serif' } } }
+    x: { grid: { color: COLOR.grid, drawBorder: false }, ticks: { color: COLOR.text, font: { size: isMob ? 10 : 11, family: 'Inter, sans-serif' } } },
+    y: { grid: { color: COLOR.grid, drawBorder: false }, ticks: { color: COLOR.text, font: { size: isMob ? 10 : 11, family: 'Inter, sans-serif' } } }
   };
   if (window.Chart) {
     Chart.defaults.font.family = 'Inter, -apple-system, sans-serif';
@@ -673,11 +719,11 @@ def render_new_format_html_page(data):
                 </div>"""
             evidence_html = f"""
             <div class="quad-cell" style="grid-column: 1 / -1; margin-top:10px;">
-              <h4 style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+              <h4 style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; margin-bottom:10px;">
                 <span style="color:var(--text-primary); font-weight:700;">Visual Evidence &amp; Verification Screenshot</span>
                 <span style="font-size:11.5px; color:var(--text-tertiary); text-transform:none; font-weight:normal;">Click thumbnail to inspect full-screen</span>
               </h4>
-              <div class="evidence-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 480px)); gap:14px;">{thumbs_html}</div>
+              <div class="evidence-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap:14px;">{thumbs_html}</div>
             </div>"""
 
         steps_table_html = ""
@@ -697,10 +743,12 @@ def render_new_format_html_page(data):
             steps_table_html = f"""
             <div style="margin-top:16px;">
               <h4>Execution Steps</h4>
-              <table class="data-table" style="font-size:13px; margin-top:8px;">
-                <thead><tr><th>Keyword</th><th>Owner / Library</th><th>Status</th><th>Elapsed</th></tr></thead>
-                <tbody>{kw_rows}</tbody>
-              </table>
+              <div class="table-scroll" style="margin-top:8px;">
+                <table class="data-table" style="font-size:13px;">
+                  <thead><tr><th>Keyword</th><th>Owner / Library</th><th>Status</th><th>Elapsed</th></tr></thead>
+                  <tbody>{kw_rows}</tbody>
+                </table>
+              </div>
             </div>"""
 
         if status == "FAIL" or is_failure_section:
@@ -824,14 +872,16 @@ def render_new_format_html_page(data):
 <section id="failure-summary" class="section">
   <div class="container">
     <h2>Failure categories</h2>
-    <table class="data-table">
-      <thead>
-        <tr><th>Category</th><th class="num">Count</th><th class="num">Share</th><th>Sample tests</th></tr>
-      </thead>
-      <tbody>
-        {cat_rows_html}
-      </tbody>
-    </table>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr><th>Category</th><th class="num">Count</th><th class="num">Share</th><th>Sample tests</th></tr>
+        </thead>
+        <tbody>
+          {cat_rows_html}
+        </tbody>
+      </table>
+    </div>
   </div>
 </section>
 
@@ -860,21 +910,23 @@ def render_new_format_html_page(data):
 <section id="suites" class="section">
   <div class="container">
     <h2>Suite results</h2>
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>Suite</th>
-          <th class="num">Total</th>
-          <th class="num">Pass</th>
-          <th class="num">Fail</th>
-          <th class="num">Skip</th>
-          <th class="num">Pass %</th>
-        </tr>
-      </thead>
-      <tbody>
-        {suite_rows_html}
-      </tbody>
-    </table>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Suite</th>
+            <th class="num">Total</th>
+            <th class="num">Pass</th>
+            <th class="num">Fail</th>
+            <th class="num">Skip</th>
+            <th class="num">Pass %</th>
+          </tr>
+        </thead>
+        <tbody>
+          {suite_rows_html}
+        </tbody>
+      </table>
+    </div>
   </div>
 </section>
 

@@ -24,7 +24,7 @@ def get_db_connection():
     conn.execute("PRAGMA journal_mode = WAL")
     return conn
 
-from email_template_builder import EXECUTIVE_EMAIL_HTML_TEMPLATE
+from email_template_builder import EXECUTIVE_EMAIL_HTML_TEMPLATE, SMTP_TEST_EMAIL_HTML_TEMPLATE
 
 DEFAULT_EMAIL_TEMPLATES = {
     "chargein": {
@@ -77,8 +77,8 @@ DEFAULT_EMAIL_TEMPLATES = {
         "client_name": "System Gateway",
         "project_id": None,
         "subject_template": "[TechPerspect Automation] SMTP Gateway Verification Test",
-        "available_tokens": "{project_name}, {client_name}, {test_type}, {start_time}, {trigger_type}, {status}, {status_pill}, {app_environment}, {browser_info}, {total_tests}, {passed_tests}, {failed_tests}, {skipped_tests}, {passed_pct}, {failed_pct}, {skipped_pct}, {pass_rate}, {rate_trend}, {duration_formatted}, {perf_label}, {perf_color}, {avg_test_time}, {risk_box_html}, {failed_table_html}, {report_url}",
-        "html_body": EXECUTIVE_EMAIL_HTML_TEMPLATE,
+        "available_tokens": "{smtp_host}, {smtp_port}, {security_type}, {username}, {from_name}, {from_email}, {recipient_email}, {verified_at}",
+        "html_body": SMTP_TEST_EMAIL_HTML_TEMPLATE,
         "text_body": "TechPerspect SMTP Gateway Connectivity Verification Test successfully delivered."
     }
 }
