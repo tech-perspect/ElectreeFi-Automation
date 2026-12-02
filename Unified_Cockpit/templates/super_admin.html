@@ -876,11 +876,36 @@
       margin-right: 4px;
     }
 
+    /* ---- Device Lab ---- */
+    .dl-stepper { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 10px; }
+    .dl-step { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; background: #fff; }
+    .dl-step b { display: block; font-size: 13px; color: #0f172a; }
+    .dl-step span:not(.dl-step-dot) { display: block; font-size: 12px; color: var(--text-dim); line-height: 1.45; margin-top: 2px; }
+    .dl-step.done { border-color: #86efac; background: #f0fdf4; }
     .dl-step-dot {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 22px; height: 22px; border-radius: 50%; margin-right: 6px;
+      flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+      width: 22px; height: 22px; border-radius: 50%;
       background: #0284c7; color: #fff; font-size: 12px; font-weight: 700;
     }
+    .dl-step.done .dl-step-dot { background: #16a34a; }
+    .dl-nodes { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); background: #f8fafc; }
+    .dl-node { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #fff; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 12.5px; }
+    .dl-node .dl-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .dl-linkbtn { background: none; border: none; color: var(--primary); font-size: 12px; font-weight: 600; cursor: pointer; padding: 0; }
+    .dl-linkbtn.danger { color: #dc2626; }
+    .dl-help-btn { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid #bae6fd; background: #f0f9ff; color: #0284c7; font-size: 11px; font-weight: 700; cursor: pointer; padding: 0; vertical-align: middle; }
+    .dl-help-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; position: sticky; top: -24px; background: #fff; padding: 4px 0 8px; z-index: 1; }
+    .dl-help h4 { margin: 0 0 8px; font-size: 15px; color: #0f172a; }
+    .dl-help h5 { margin: 14px 0 6px; font-size: 13px; color: #0f172a; }
+    .dl-help p, .dl-help li { font-size: 13px; line-height: 1.65; color: #334155; }
+    .dl-help ol, .dl-help ul { padding-left: 20px; margin: 0; }
+    .dl-ok, .dl-warn, .dl-bad { font-weight: 700; padding: 1px 8px; border-radius: 999px; font-size: 12px; }
+    .dl-ok { background: #dcfce7; color: #15803d; }
+    .dl-warn { background: #fef3c7; color: #b45309; }
+    .dl-bad { background: #fee2e2; color: #b91c1c; }
+    .dl-check { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 13px; line-height: 1.5; }
+    .dl-check:last-child { border-bottom: none; }
+    .toast-warning { border-left: 4px solid #f59e0b; }
     .cat-pill {
       padding: 6px 14px;
       font-size: 12.5px;
@@ -1497,176 +1522,64 @@
       <!-- TAB 5.2: DEVICE LAB (physical Android / iOS devices for Appium) -->
       <!-- ==================================================================== -->
       <section id="tab-devicelab" class="tab-pane">
-        <div class="card-panel">
-          <div class="card-panel-header">
-            <div class="card-panel-title">Connect a phone in 3 steps</div>
-          </div>
-          <div class="card-panel-body">
-            <div id="dlSteps" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px;">
-              <div class="dl-step" data-step="1" style="border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 14px; background: #fff;">
-                <div style="font-weight: 700; margin-bottom: 6px;"><span class="dl-step-dot">1</span> Add the computer</div>
-                <div style="font-size: 12.5px; color: var(--text-dim); line-height: 1.55; margin-bottom: 10px;">The phone is plugged into this computer (your PC or the server). Click <b>Add Node</b> and give it a name.</div>
-                <button class="btn btn-primary" style="padding: 6px 12px; font-size: 12.5px;" onclick="createDeviceNode()">+ Add Node</button>
-              </div>
-              <div class="dl-step" data-step="2" style="border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 14px; background: #fff;">
-                <div style="font-weight: 700; margin-bottom: 6px;"><span class="dl-step-dot">2</span> Run the setup file on that computer</div>
-                <div style="font-size: 12.5px; color: var(--text-dim); line-height: 1.55;">After Add Node, click <b>Download setup file</b> and double-click it <b>on the computer with the phone</b>. It installs everything (about 5 minutes the first time). The node then shows <b>Online</b>.</div>
-              </div>
-              <div class="dl-step" data-step="3" style="border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 14px; background: #fff;">
-                <div style="font-weight: 700; margin-bottom: 6px;"><span class="dl-step-dot">3</span> Plug in the phone</div>
-                <div style="font-size: 12.5px; color: var(--text-dim); line-height: 1.55;">Turn on <b>USB debugging</b> on the phone, connect the USB cable and tap <b>Allow</b>. The phone appears under <b>Connected Devices</b>. You can then switch it to Wi-Fi.</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="card-panel">
-          <div class="card-panel-header" style="flex-wrap: wrap; gap: 10px;">
-            <div class="card-panel-title">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-              Device Nodes (machines with phones attached)
-            </div>
+        <!-- Setup status: a slim stepper that collapses to one line once everything is connected -->
+        <div class="card-panel" style="margin-bottom: 16px;">
+          <div class="card-panel-header" style="flex-wrap: wrap; gap: 10px; padding-top: 14px; padding-bottom: 14px;">
+            <div class="card-panel-title" id="dlReadyTitle">Connect a phone in 3 steps</div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-secondary" onclick="openDeviceHelp('wifi_switch')">? Help &amp; guides</button>
               <button class="btn btn-secondary" onclick="loadDeviceLab()">Refresh</button>
               <button class="btn btn-primary" onclick="createDeviceNode()">+ Add Node</button>
             </div>
           </div>
-          <div class="card-panel-body">
-            <div id="dlTokenPanel" style="display: none; margin-bottom: 16px; background: #fffbeb; border: 1px solid #fcd34d; border-radius: var(--radius-sm); padding: 14px;">
-              <div style="font-weight: 700; color: #92400e; margin-bottom: 8px;">Step 2: run the setup file on <span id="dlTokenNodeName">the computer</span></div>
-              <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px;">
-                <button class="btn btn-primary" onclick="downloadNodeSetup()">Download setup file (Windows)</button>
-                <span style="font-size: 12.5px; color: #78350f;">Copy it to the PC with the phone and double-click it. If Windows warns "protected your PC", click <b>More info &rsaquo; Run anyway</b>.</span>
-              </div>
-              <div style="font-size: 12.5px; color: #78350f; line-height: 1.6;">
-                The file contains this node's secret token. It works only for this node and is shown once. If you lose it, click <b>New token</b>.
-              </div>
-              <details style="margin-top: 10px; font-size: 12.5px; color: #78350f;">
-                <summary style="cursor: pointer; font-weight: 600;">Advanced: manual setup (Linux server or existing repo)</summary>
-                <div style="margin-top: 6px;">Token:</div>
-                <code id="dlTokenValue" style="display: block; word-break: break-all; background: #fff; border: 1px solid #fde68a; padding: 8px 10px; border-radius: 6px; font-size: 12.5px;"></code>
-                <div style="margin-top: 8px;">Put these lines in <code>Appium/device_agent/.env</code>, then run <code>run_agent.bat</code> (Windows) or <code>bash Appium/device_agent/run_agent.sh</code> (Linux):</div>
-                <pre id="dlTokenEnv" style="background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 6px; font-size: 12px; overflow-x: auto; margin: 6px 0;"></pre>
-              </details>
+          <div class="card-panel-body" id="dlStepsBody" style="padding-top: 12px; padding-bottom: 12px;">
+            <div id="dlSteps" class="dl-stepper">
+              <div class="dl-step" data-step="1"><span class="dl-step-dot">1</span><div><b>Add the computer</b><span>Click <b>+ Add Node</b> and name the PC the phone plugs into.</span></div></div>
+              <div class="dl-step" data-step="2"><span class="dl-step-dot">2</span><div><b>Run the setup file there</b><span>Download it after Add Node and double-click it on that PC.</span></div></div>
+              <div class="dl-step" data-step="3"><span class="dl-step-dot">3</span><div><b>Plug in the phone</b><span>USB debugging ON, connect the cable, tap <b>Allow</b>.</span></div></div>
             </div>
-            <div id="dlNodesGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 12px;">
-              <div style="color: var(--text-dim); font-size: 13px;">Loading device nodes...</div>
+
+            <div id="dlTokenPanel" style="display: none; margin-top: 12px; background: #fffbeb; border: 1px solid #fcd34d; border-radius: var(--radius-sm); padding: 12px 14px;">
+              <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                <b style="color: #92400e;">Step 2 for <span id="dlTokenNodeName">the computer</span>:</b>
+                <button class="btn btn-primary" style="padding: 6px 12px;" onclick="downloadNodeSetup()">Download setup file (Windows)</button>
+                <span style="font-size: 12.5px; color: #78350f;">Double-click it on the PC with the phone. Windows warning: <b>More info &rsaquo; Run anyway</b>.</span>
+                <a href="#" style="margin-left: auto; font-size: 12px;" onclick="document.getElementById('dlTokenPanel').style.display='none'; return false;">Hide</a>
+              </div>
+              <details style="margin-top: 8px; font-size: 12.5px; color: #78350f;">
+                <summary style="cursor: pointer; font-weight: 600;">Advanced: manual setup (Linux server or existing repo)</summary>
+                <div style="margin-top: 6px;">The token is shown once. Put these lines in <code>Appium/device_agent/.env</code>, then run <code>run_agent.bat</code> or <code>bash Appium/device_agent/run_agent.sh</code>:</div>
+                <code id="dlTokenValue" style="display: none;"></code>
+                <pre id="dlTokenEnv" style="background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 6px; font-size: 12px; overflow-x: auto; margin: 6px 0 0;"></pre>
+              </details>
             </div>
           </div>
         </div>
 
+        <!-- Computers (nodes) and phones in one card -->
         <div class="card-panel">
-          <div class="card-panel-header">
+          <div class="card-panel-header" style="flex-wrap: wrap; gap: 10px; padding-top: 14px; padding-bottom: 14px;">
             <div class="card-panel-title">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
-              Connected Devices
+              Computers &amp; Phones
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-secondary" onclick="openWifiPairModal()">Connect phone over Wi-Fi (no cable)</button>
             </div>
           </div>
           <div class="card-panel-body" style="padding: 0;">
+            <div id="dlNodesGrid" class="dl-nodes">
+              <div style="color: var(--text-dim); font-size: 13px;">Loading...</div>
+            </div>
             <div class="table-container">
               <table class="data-table">
                 <thead>
-                  <tr><th>Device</th><th>Platform</th><th>Connection</th><th>Node</th><th>Status</th><th style="text-align: right;">Actions</th></tr>
+                  <tr><th>Phone</th><th>Connection</th><th>Computer</th><th>Status</th><th>Unlock PIN</th><th style="text-align: right;">Actions</th></tr>
                 </thead>
                 <tbody id="dlDevicesTbody">
-                  <tr><td colspan="6" style="text-align: center; padding: 30px; color: var(--text-dim);">No devices reported yet.</td></tr>
+                  <tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--text-dim);">No phones reported yet.</td></tr>
                 </tbody>
               </table>
-            </div>
-          </div>
-        </div>
-
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 20px;">
-          <div class="card-panel">
-            <div class="card-panel-header">
-              <div class="card-panel-title">Connect Android over Wi-Fi (no cable, Android 11+)</div>
-            </div>
-            <div class="card-panel-body">
-              <div class="form-group">
-                <label class="form-label">Device Node (same Wi-Fi network as the phone)</label>
-                <select id="dlPairNode" class="form-control" onchange="updatePairNodeWarning()"></select>
-                <div id="dlPairNodeWarn" style="display: none; margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: #fef2f2; color: #b91c1c; font-size: 12.5px; line-height: 1.5;">
-                  This node is <b>Offline</b>, so it cannot reach the phone yet. Finish <b>Step 2</b> first: run the setup file on that computer and wait until the node shows <b>Online</b>.
-                </div>
-              </div>
-              <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 10px;">
-                <div class="form-group">
-                  <label class="form-label">Phone IP address</label>
-                  <input id="dlPairIp" class="form-control" placeholder="192.168.1.45" inputmode="decimal">
-                </div>
-                <div class="form-group">
-                  <label class="form-label">Pairing port</label>
-                  <input id="dlPairPort" class="form-control" placeholder="37281" inputmode="numeric">
-                </div>
-              </div>
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                <div class="form-group">
-                  <label class="form-label">6-digit pairing code</label>
-                  <input id="dlPairCode" class="form-control" placeholder="123456" inputmode="numeric" maxlength="8">
-                </div>
-                <div class="form-group">
-                  <label class="form-label">Connect port</label>
-                  <input id="dlConnectPort" class="form-control" placeholder="41853" inputmode="numeric">
-                </div>
-              </div>
-              <div class="form-hint" style="margin-bottom: 10px; line-height: 1.6;">
-                On the phone, open Developer options &rsaquo; tap the words <b>Wireless debugging</b> (not just the switch):<br>
-                &bull; <b>Pairing port + code</b>: tap <b>Pair device with pairing code</b>. The popup shows a 6-digit code and <i>IP address &amp; Port</i>, for example <code>10.158.57.75:37281</code>. Keep the popup open while you click Pair.<br>
-                &bull; <b>Connect port</b>: the main Wireless debugging screen shows <i>IP address &amp; Port</i>, for example <code>10.158.57.75:41853</code>. It is a <b>different</b> number from the pairing port.
-              </div>
-              <button class="btn btn-primary" onclick="pairAndroidWifi()">Pair &amp; Connect</button>
-              <div id="dlPairResult" class="form-hint" style="margin-top: 10px; white-space: pre-wrap;"></div>
-            </div>
-          </div>
-
-          <div class="card-panel">
-            <div class="card-panel-header">
-              <div class="card-panel-title">How to connect a device</div>
-            </div>
-            <div class="card-panel-body">
-              <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;">
-                <button class="cat-pill active" data-guide="usb" onclick="showDeviceGuide('usb')">Android USB</button>
-                <button class="cat-pill" data-guide="wifi" onclick="showDeviceGuide('wifi')">Android Wi-Fi</button>
-                <button class="cat-pill" data-guide="ios" onclick="showDeviceGuide('ios')">iPhone</button>
-                <button class="cat-pill" data-guide="node" onclick="showDeviceGuide('node')">Set up a node</button>
-                <button class="cat-pill" data-guide="night" onclick="showDeviceGuide('night')">Overnight runs</button>
-              </div>
-              <ol class="dl-guide" data-guide="night" style="display: none; font-size: 13px; line-height: 1.7; padding-left: 18px; margin: 0;">
-                <li><b>Phone on a charger all night.</b> Use the USB cable to the PC or a wall charger (needed for Wi-Fi). Device Lab shows battery and charging for each phone.</li>
-                <li><b>No screen lock on the test phone:</b> Settings &rsaquo; Security &rsaquo; Screen lock = <b>None</b>. If a PIN must stay, add <code>DEVICE_UNLOCK_PIN=1234</code> to the node's <code>device_agent/.env</code>.</li>
-                <li>Click <b>Night mode</b> on the phone's row (also done automatically before every run): screen stays on while charging, no sleep, animations off, and Appium plus the app are exempt from battery saver.</li>
-                <li><b>vivo / OPPO / Xiaomi:</b> in Developer options also enable <b>USB debugging (Security settings)</b> / <b>Disable permission monitoring</b>. Set Battery &rsaquo; <b>High background power consumption</b> to allowed for the Charge_IN app.</li>
-                <li>Turn off night-time OS updates: Developer options &rsaquo; <b>Automatic system updates</b> = Off.</li>
-                <li><b>The PC must not sleep.</b> The agent blocks sleep while its window is open, but a closed laptop lid still sleeps: set Control Panel &rsaquo; Power Options &rsaquo; <b>When I close the lid = Do nothing</b> (plugged in). Or use the Linux server as the node.</li>
-                <li>Prefer <b>USB</b> over Wi-Fi for long runs. Wi-Fi phones are re-connected automatically if they drop.</li>
-                <li>Built in: each test has a 5-minute limit and 1 retry, the Appium session is re-created after a crash, and the screen is checked every 2 minutes during a run.</li>
-              </ol>
-              <ol class="dl-guide" data-guide="usb" style="font-size: 13px; line-height: 1.7; padding-left: 18px; margin: 0;">
-                <li>On the phone open <b>Settings &rsaquo; About phone</b> and tap <b>Build number</b> 7 times to unlock Developer options.</li>
-                <li>Open <b>Settings &rsaquo; Developer options</b> and turn on <b>USB debugging</b> (and <b>Stay awake</b>).</li>
-                <li>Connect the phone to the node machine (server or your PC) with a data USB cable.</li>
-                <li>Tap <b>Allow</b> on the "Allow USB debugging?" prompt and tick "Always allow from this computer".</li>
-                <li>Within 15 seconds the phone appears in <b>Connected Devices</b> above as <b>USB / online</b>.</li>
-              </ol>
-              <ol class="dl-guide" data-guide="wifi" style="display: none; font-size: 13px; line-height: 1.7; padding-left: 18px; margin: 0;">
-                <li><b>Easiest:</b> connect the phone by USB first, then click <b>Switch to Wi-Fi</b> on its row. When it shows a second Wi-Fi entry, unplug the cable.</li>
-                <li><b>No cable (Android 11+):</b> phone and node on the same Wi-Fi. On the phone: Developer options &rsaquo; <b>Wireless debugging</b> &rsaquo; ON.</li>
-                <li>Tap <b>Pair device with pairing code</b> and enter the IP, pairing port and code in the form on the left, plus the connect port from the main Wireless debugging screen.</li>
-                <li>Wi-Fi connections drop when the phone sleeps or changes network. Keep it on charge with <b>Stay awake</b> enabled for overnight runs.</li>
-              </ol>
-              <ol class="dl-guide" data-guide="ios" style="display: none; font-size: 13px; line-height: 1.7; padding-left: 18px; margin: 0;">
-                <li>The node needs <b>go-ios</b> installed and <code>GO_IOS_PATH</code> set in <code>Appium/device_agent/.env</code>.</li>
-                <li>Connect the iPhone by USB, unlock it and tap <b>Trust This Computer</b>.</li>
-                <li>Turn on <b>Settings &rsaquo; Privacy &amp; Security &rsaquo; Developer Mode</b> (iOS 16+), then restart the phone.</li>
-                <li>Install the signed <b>WebDriverAgent</b> IPA from the iOS team (free Apple account: re-sign every 7 days; paid: yearly).</li>
-                <li>Click <b>Prepare iOS (WDA)</b> on the iPhone row. When it succeeds, iOS tests can run on it. No Mac is needed.</li>
-              </ol>
-              <ol class="dl-guide" data-guide="node" style="display: none; font-size: 13px; line-height: 1.7; padding-left: 18px; margin: 0;">
-                <li>Click <b>+ Add Node</b>, then <b>Download setup file (Windows)</b>.</li>
-                <li>Double-click the file on the PC that has the phone. It installs Python, Node.js + Appium and adb if missing, downloads the test code and starts the node. A window stays open; keep it open while tests run.</li>
-                <li>Next time just double-click <b>Start-ElectreeFi-Device-Node.bat</b> on that PC's Desktop.</li>
-                <li>Linux server or developers with the repo: see <b>Advanced: manual setup</b> after Add Node, and <code>Appium/docs/DEVICE_LAB_SETUP.md</code>.</li>
-              </ol>
             </div>
           </div>
         </div>
@@ -2558,6 +2471,227 @@
             <button type="submit" class="btn btn-primary">Save Project</button>
           </div>
         </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Device Lab help & guides -->
+  <div id="modalDeviceHelp" class="modal-backdrop">
+    <div class="modal-dialog" style="max-width: 880px;">
+      <div class="modal-header">
+        <div class="modal-title">Device Lab: help &amp; guides</div>
+        <button class="modal-close" onclick="closeModal('modalDeviceHelp')">&times;</button>
+      </div>
+      <div class="modal-body dl-help">
+        <div class="dl-help-tabs">
+          <button class="cat-pill" data-guide="wifi_switch" onclick="showDeviceGuide('wifi_switch')">Switch to Wi-Fi</button>
+          <button class="cat-pill" data-guide="night" onclick="showDeviceGuide('night')">Night mode</button>
+          <button class="cat-pill" data-guide="pin" onclick="showDeviceGuide('pin')">Unlock PIN</button>
+          <button class="cat-pill" data-guide="usb" onclick="showDeviceGuide('usb')">Connect by USB</button>
+          <button class="cat-pill" data-guide="wifi" onclick="showDeviceGuide('wifi')">Wi-Fi without cable</button>
+          <button class="cat-pill" data-guide="overnight" onclick="showDeviceGuide('overnight')">Overnight checklist</button>
+          <button class="cat-pill" data-guide="node" onclick="showDeviceGuide('node')">Set up a computer</button>
+          <button class="cat-pill" data-guide="ios" onclick="showDeviceGuide('ios')">iPhone</button>
+        </div>
+
+        <div class="dl-guide" data-guide="wifi_switch">
+          <h4>What "Switch to Wi-Fi" does</h4>
+          <p>It moves a phone that is connected by <b>USB cable</b> to a <b>wireless</b> connection, so you can unplug the cable and the phone still runs tests.</p>
+          <h5>When to use it</h5>
+          <ul>
+            <li>The phone must be away from the computer (for example on a charger elsewhere on the desk).</li>
+            <li>You want to free the USB port.</li>
+          </ul>
+          <h5>Before you click</h5>
+          <ol>
+            <li>The phone is connected by USB and shows <b>online</b> in the table.</li>
+            <li>The phone and the computer are on the <b>same Wi-Fi network</b> (office Wi-Fi).</li>
+          </ol>
+          <h5>What happens when you click</h5>
+          <ol>
+            <li>The computer reads the phone's Wi-Fi IP address.</li>
+            <li>It opens wireless debugging on port 5555 (<code>adb tcpip 5555</code>).</li>
+            <li>It connects to the phone over Wi-Fi (<code>adb connect &lt;ip&gt;:5555</code>).</li>
+            <li>After about 20 seconds a <b>second row</b> appears for the same phone with Connection = <b>Wi-Fi</b>. Now unplug the cable; the USB row disappears.</li>
+          </ol>
+          <h5>Good to know</h5>
+          <ul>
+            <li>Wi-Fi is less stable than USB: if the phone sleeps, restarts or changes network, the connection drops. The computer tries to reconnect every 60 seconds.</li>
+            <li>After a phone <b>restart</b>, connect the cable once and click Switch to Wi-Fi again.</li>
+            <li>Keep the phone on a charger. For long overnight runs, <b>USB is recommended</b>.</li>
+          </ul>
+        </div>
+
+        <div class="dl-guide" data-guide="night" style="display: none;">
+          <h4>What "Night mode" does</h4>
+          <p>It prepares the phone for long runs without anyone touching it, so it does not sleep, lock or kill the test app. It also checks the phone and reports anything you need to fix.</p>
+          <p><b>It runs automatically before every test run.</b> The button lets you run it (and see the checks) any time.</p>
+          <h5>Settings it changes on the phone</h5>
+          <ul>
+            <li><b>Screen stays on while charging</b> (USB, wall charger or wireless).</li>
+            <li><b>30-minute screen timeout</b> when not charging.</li>
+            <li><b>Wi-Fi stays on</b> while the screen is off.</li>
+            <li><b>Animations off</b>, which makes tests faster and less flaky.</li>
+            <li><b>Battery saver (Doze) exemption</b> for Appium and the Charge_IN app, so Android does not stop them at night.</li>
+            <li><b>Wakes and unlocks</b> the phone (using the Unlock PIN if you set one).</li>
+          </ul>
+          <h5>Checks it reports</h5>
+          <ul>
+            <li><b>Charging:</b> a phone that is not charging can run out of battery during the night.</li>
+            <li><b>Screen lock:</b> if the phone has a PIN and no Unlock PIN is saved, tests stop at the lock screen.</li>
+            <li><b>Battery level</b> and whether the screen was off.</li>
+          </ul>
+          <h5>Result colours</h5>
+          <ul>
+            <li><span class="dl-ok">Ready</span>: all checks passed.</li>
+            <li><span class="dl-warn">Ready with warnings</span>: the settings were applied, but fix the listed items (for example, save the Unlock PIN).</li>
+            <li><span class="dl-bad">Failed</span>: the computer could not talk to the phone (cable, Allow prompt, or phone offline).</li>
+          </ul>
+          <p>During a run the phone is checked again every 2 minutes. When the run ends, the phone's own screen timeout and animation settings are put back.</p>
+        </div>
+
+        <div class="dl-guide" data-guide="pin" style="display: none;">
+          <h4>Unlock PIN</h4>
+          <p>If the test phone has a screen lock PIN, save the same PIN here (<b>Set PIN</b> in the phone's row). The computer then unlocks the phone automatically before and during tests.</p>
+          <ul>
+            <li>Only numbers (4 to 8 digits). It is used only for this phone.</li>
+            <li>The PIN is stored on the Cockpit server and sent only to the computer the phone is plugged into. Use this only on <b>test phones</b>.</li>
+            <li>Most reliable option for dedicated test phones: Settings &rsaquo; Security &rsaquo; Screen lock = <b>None</b>.</li>
+            <li>After saving, click <b>Night mode</b> with the phone locked: it should wake up and unlock by itself.</li>
+          </ul>
+        </div>
+
+        <div class="dl-guide" data-guide="usb" style="display: none;">
+          <h4>Connect a phone by USB</h4>
+          <ol>
+            <li>On the phone open <b>Settings &rsaquo; About phone</b> and tap <b>Build number</b> 7 times.</li>
+            <li>Open <b>Settings &rsaquo; Developer options</b> and turn on <b>USB debugging</b>. On vivo / OPPO / Xiaomi also turn on <b>USB debugging (Security settings)</b>.</li>
+            <li>Connect the phone to the computer with a <b>data</b> USB cable (not a charge-only cable).</li>
+            <li>Tap <b>Allow</b> on "Allow USB debugging?" and tick "Always allow from this computer".</li>
+            <li>Within 15 seconds the phone appears in the table as <b>USB / online</b>.</li>
+          </ol>
+        </div>
+
+        <div class="dl-guide" data-guide="wifi" style="display: none;">
+          <h4>Connect over Wi-Fi without a cable (Android 11+)</h4>
+          <ol>
+            <li>The phone and the computer must be on the same Wi-Fi network, and the computer must be <b>Online</b>.</li>
+            <li>On the phone: Developer options &rsaquo; tap the words <b>Wireless debugging</b> and turn it on.</li>
+            <li>Tap <b>Pair device with pairing code</b>. Keep this popup open. It shows a <b>6-digit code</b> and <i>IP address &amp; Port</i> (this is the <b>pairing port</b>).</li>
+            <li>The main Wireless debugging screen shows another <i>IP address &amp; Port</i>. This is the <b>connect port</b> and it is a different number.</li>
+            <li>Click <b>Connect phone over Wi-Fi</b> in Device Lab, fill in the IP, both ports and the code, then click <b>Pair &amp; Connect</b>.</li>
+          </ol>
+          <p>Easier: connect by USB once and use <b>Switch to Wi-Fi</b>.</p>
+        </div>
+
+        <div class="dl-guide" data-guide="overnight" style="display: none;">
+          <h4>Overnight checklist</h4>
+          <ol>
+            <li><b>Phone on a charger</b> all night.</li>
+            <li><b>Screen lock:</b> None, or save the Unlock PIN.</li>
+            <li><b>vivo / OPPO / Xiaomi:</b> Battery &rsaquo; allow <b>High background power consumption</b> for Charge_IN.</li>
+            <li>Developer options &rsaquo; <b>Automatic system updates</b> = Off.</li>
+            <li><b>The computer must stay on.</b> The agent blocks sleep while its window is open; on a laptop set Power Options &rsaquo; <b>When I close the lid = Do nothing</b>.</li>
+            <li>Prefer <b>USB</b> for long runs.</li>
+            <li>Click <b>Night mode</b> once and fix any warning it shows.</li>
+          </ol>
+          <p>Built in: each test has a 5-minute limit and 1 retry, a crashed Appium session is re-created, and the screen is checked every 2 minutes.</p>
+        </div>
+
+        <div class="dl-guide" data-guide="node" style="display: none;">
+          <h4>Set up a computer (node)</h4>
+          <ol>
+            <li>Click <b>+ Add Node</b>, give the computer a name, then click <b>Download setup file (Windows)</b>.</li>
+            <li>Double-click the file on the computer that will have the phone. It installs Python, Node.js + Appium and adb if missing, downloads the test code and starts the node.</li>
+            <li>A window named <b>ElectreeFi Device Node</b> stays open. Keep it open while tests run.</li>
+            <li>Next time, double-click <b>Start-ElectreeFi-Device-Node.bat</b> on the Desktop.</li>
+            <li>The node updates itself automatically when the Cockpit has a newer version.</li>
+          </ol>
+        </div>
+
+        <div class="dl-guide" data-guide="ios" style="display: none;">
+          <h4>iPhone</h4>
+          <ol>
+            <li>The computer needs <b>go-ios</b> and <code>GO_IOS_PATH</code> in <code>device_agent/.env</code>.</li>
+            <li>Connect the iPhone by USB, unlock it and tap <b>Trust This Computer</b>.</li>
+            <li>Turn on <b>Settings &rsaquo; Privacy &amp; Security &rsaquo; Developer Mode</b>, then restart the phone.</li>
+            <li>Install the signed <b>WebDriverAgent</b> (re-sign every 7 days with a free Apple account).</li>
+            <li>Click <b>Prepare iOS (WDA)</b> on the iPhone row. No Mac is needed.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Wi-Fi pairing -->
+  <div id="modalWifiPair" class="modal-backdrop">
+    <div class="modal-dialog" style="max-width: 560px;">
+      <div class="modal-header">
+        <div class="modal-title">Connect a phone over Wi-Fi (Android 11+)</div>
+        <button class="modal-close" onclick="closeModal('modalWifiPair')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Computer (same Wi-Fi network as the phone)</label>
+          <select id="dlPairNode" class="form-control" onchange="updatePairNodeWarning()"></select>
+          <div id="dlPairNodeWarn" style="display: none; margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: #fef2f2; color: #b91c1c; font-size: 12.5px; line-height: 1.5;">
+            This computer is <b>Offline</b>. Start the node on it first (run the setup file or the Desktop start file).
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 10px;">
+          <div class="form-group"><label class="form-label">Phone IP address</label><input id="dlPairIp" class="form-control" placeholder="e.g. 10.158.57.75" inputmode="decimal"></div>
+          <div class="form-group"><label class="form-label">Pairing port</label><input id="dlPairPort" class="form-control" placeholder="from popup" inputmode="numeric"></div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div class="form-group"><label class="form-label">6-digit pairing code</label><input id="dlPairCode" class="form-control" placeholder="from popup" inputmode="numeric" maxlength="8"></div>
+          <div class="form-group"><label class="form-label">Connect port</label><input id="dlConnectPort" class="form-control" placeholder="main screen" inputmode="numeric"></div>
+        </div>
+        <div class="form-hint" style="line-height: 1.6;">
+          Phone: Developer options &rsaquo; tap <b>Wireless debugging</b> &rsaquo; <b>Pair device with pairing code</b>. The popup shows the <b>code</b> and the <b>pairing port</b>. The main screen shows the <b>connect port</b>, a different number. Keep the popup open while you click Pair.
+          <a href="#" onclick="closeModal('modalWifiPair'); openDeviceHelp('wifi'); return false;">Step-by-step guide</a>
+        </div>
+        <div id="dlPairResult" class="form-hint" style="margin-top: 10px; white-space: pre-wrap;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modalWifiPair')">Close</button>
+        <button class="btn btn-primary" onclick="pairAndroidWifi()">Pair &amp; Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Unlock PIN -->
+  <div id="modalDevicePin" class="modal-backdrop">
+    <div class="modal-dialog" style="max-width: 440px;">
+      <div class="modal-header">
+        <div class="modal-title">Unlock PIN for <span id="dlPinDeviceName">phone</span></div>
+        <button class="modal-close" onclick="closeModal('modalDevicePin')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="dlPinDeviceId">
+        <div class="form-group">
+          <label class="form-label">Phone screen-lock PIN</label>
+          <input id="dlPinValue" class="form-control" type="password" inputmode="numeric" maxlength="8" placeholder="4 to 8 digits" autocomplete="off">
+          <div class="form-hint">The same PIN you use to unlock this phone. Leave empty and save to remove it. Test phones only.</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modalDevicePin')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveDevicePin()">Save PIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: command / night mode result -->
+  <div id="modalDeviceResult" class="modal-backdrop">
+    <div class="modal-dialog" style="max-width: 560px;">
+      <div class="modal-header">
+        <div class="modal-title" id="dlResultTitle">Result</div>
+        <button class="modal-close" onclick="closeModal('modalDeviceResult')">&times;</button>
+      </div>
+      <div class="modal-body" id="dlResultBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="dlResultHelpBtn" onclick="closeModal('modalDeviceResult'); openDeviceHelp('night')">What does this mean?</button>
+        <button class="btn btn-primary" onclick="closeModal('modalDeviceResult')">OK</button>
       </div>
     </div>
   </div>
@@ -5079,7 +5213,10 @@
     // DEVICE LAB (physical Android / iOS devices via Device Agents)
     // ========================================================================
     let deviceLabNodes = [];
+    let deviceLabDevices = [];
     let deviceLabTimer = null;
+    let lastNodeSetup = null;
+    let dlStepsForceOpen = false;
 
     function timeAgo(iso) {
       if (!iso) return 'never';
@@ -5096,11 +5233,11 @@
         const nData = await nRes.json();
         const dData = await dRes.json();
         deviceLabNodes = (nData && nData.nodes) || [];
-        const devList = (dData && dData.devices) || [];
+        deviceLabDevices = (dData && dData.devices) || [];
         renderDeviceNodes(deviceLabNodes);
-        renderDevices(devList);
-        updateDlSteps(deviceLabNodes, devList);
-        updatePairNodeWarning();
+        renderDevices(deviceLabDevices);
+        updateDlSteps(deviceLabNodes, deviceLabDevices);
+        fillPairNodeSelect();
       } catch (e) {
         showToast('Could not load Device Lab.', 'error');
       }
@@ -5108,71 +5245,50 @@
       if (globalState.activeTab === 'devicelab') deviceLabTimer = setTimeout(loadDeviceLab, 15000);
     }
 
+    function updateDlSteps(nodes, devs) {
+      const done = { 1: nodes.length > 0, 2: nodes.some(n => n.online), 3: devs.some(d => d.status !== 'offline') };
+      document.querySelectorAll('#dlSteps .dl-step').forEach(el => {
+        const ok = done[el.dataset.step];
+        el.classList.toggle('done', !!ok);
+        const dot = el.querySelector('.dl-step-dot');
+        if (dot) dot.textContent = ok ? '✓' : el.dataset.step;
+      });
+      const allDone = done[1] && done[2] && done[3];
+      const title = document.getElementById('dlReadyTitle');
+      const body = document.getElementById('dlStepsBody');
+      const tokenOpen = document.getElementById('dlTokenPanel').style.display === 'block';
+      const online = nodes.filter(n => n.online).length;
+      const phones = devs.filter(d => d.status !== 'offline').length;
+      if (allDone && !dlStepsForceOpen && !tokenOpen) {
+        title.innerHTML = `<span class="dl-ok">&#10003; Ready</span>&nbsp; ${online} computer${online === 1 ? '' : 's'} online, ${phones} phone${phones === 1 ? '' : 's'} connected
+          <button class="dl-linkbtn" style="margin-left: 10px;" onclick="dlStepsForceOpen = true; updateDlSteps(deviceLabNodes, deviceLabDevices);">Show setup steps</button>`;
+        body.style.display = 'none';
+      } else {
+        title.innerHTML = `Connect a phone in 3 steps${allDone ? ' <button class="dl-linkbtn" style="margin-left: 10px;" onclick="dlStepsForceOpen = false; document.getElementById(\'dlTokenPanel\').style.display = \'none\'; updateDlSteps(deviceLabNodes, deviceLabDevices);">Hide</button>' : ''}`;
+        body.style.display = '';
+      }
+    }
+
     function renderDeviceNodes(nodes) {
       const grid = document.getElementById('dlNodesGrid');
-      const pairSel = document.getElementById('dlPairNode');
-      if (pairSel) {
-        const prev = pairSel.value;
-        pairSel.innerHTML = nodes.length ? nodes.map(n => `<option value="${parseInt(n.id)}">${escapeHtml(n.name)}${n.online ? '' : ' (offline)'}</option>`).join('')
-                                         : '<option value="">Add a node first</option>';
-        if (prev) pairSel.value = prev;
-      }
       if (!nodes.length) {
-        grid.innerHTML = '<div style="color: var(--text-dim); font-size: 13px;">No device nodes yet. Click <b>+ Add Node</b> to register the server or a QA PC.</div>';
+        grid.innerHTML = '<div style="color: var(--text-dim); font-size: 13px;">No computers yet. Click <b>+ Add Node</b> above.</div>';
         return;
       }
       grid.innerHTML = nodes.map(n => {
         const appiumOk = n.appium_status === 'ready';
+        const waiting = !n.last_seen_at;
         return `
-        <div style="border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px 14px; background: #fff;">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-            <strong style="font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(n.name)}</strong>
-            <span class="badge-subtle ${n.online ? 'badge-green' : ''}" style="${n.online ? '' : 'background:#fee2e2;color:#b91c1c;'}">${n.online ? 'Online' : 'Offline'}</span>
-          </div>
-          ${!n.last_seen_at ? `<div style="margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: #fffbeb; color: #92400e; font-size: 12px; line-height: 1.5;">
-            Waiting for this computer. Run the setup file on it (Step 2). Lost the file? Click <b>New token</b> to get a new one.</div>` : ''}
-          <div style="font-size: 12px; color: var(--text-dim); margin-top: 6px; line-height: 1.6;">
-            ${escapeHtml(n.host_os || 'Agent not connected yet')}<br>
-            Appium: <b style="color: ${appiumOk ? '#16a34a' : '#b91c1c'};">${escapeHtml(n.appium_status || 'unknown')}</b> &middot; Devices: <b>${parseInt(n.device_count) || 0}</b><br>
-            Last seen: ${escapeHtml(timeAgo(n.last_seen_at))}
-          </div>
-          <div style="display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap;">
-            <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="sendDeviceCommand(${parseInt(n.id)}, 'refresh', '')">Rescan</button>
-            <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="rotateNodeToken(${parseInt(n.id)})">New token</button>
-            <button class="btn btn-danger" style="padding: 4px 10px; font-size: 12px;" onclick="deleteDeviceNode(${parseInt(n.id)})">Remove</button>
-          </div>
+        <div class="dl-node" title="${escapeHtml(n.host_os || '')} | agent ${escapeHtml(n.agent_version || '?')}">
+          <span class="dl-dot" style="background: ${n.online ? '#16a34a' : '#dc2626'};"></span>
+          <b>${escapeHtml(n.name)}</b>
+          <span style="color: var(--text-dim);">${n.online ? 'Online' : (waiting ? 'Waiting for setup file' : 'Offline, last seen ' + escapeHtml(timeAgo(n.last_seen_at)))}</span>
+          ${n.online ? `<span style="color: ${appiumOk ? '#16a34a' : '#b91c1c'};">Appium ${escapeHtml(n.appium_status || '?')}</span>` : ''}
+          <span style="color: var(--text-dim);">${parseInt(n.device_count) || 0} phone(s)</span>
+          <button class="dl-linkbtn" onclick="sendDeviceCommand(${parseInt(n.id)}, 'refresh', '')">Rescan</button>
+          <button class="dl-linkbtn" onclick="rotateNodeToken(${parseInt(n.id)})">${waiting ? 'Get setup file' : 'New token'}</button>
+          <button class="dl-linkbtn danger" onclick="deleteDeviceNode(${parseInt(n.id)})">Remove</button>
         </div>`;
-      }).join('');
-    }
-
-    function renderDevices(devs) {
-      const tbody = document.getElementById('dlDevicesTbody');
-      const badge = document.getElementById('badgeDeviceCount');
-      if (badge) badge.innerText = devs.filter(d => d.status !== 'offline').length;
-      if (!devs.length) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 30px; color: var(--text-dim);">No devices reported yet. Connect a phone to a running node.</td></tr>';
-        return;
-      }
-      const statusStyle = { online: 'background:#dcfce7;color:#15803d;', busy: 'background:#fef3c7;color:#b45309;', offline: 'background:#fee2e2;color:#b91c1c;' };
-      tbody.innerHTML = devs.map(d => {
-        const nid = parseInt(d.node_id);
-        const udid = escapeJs(d.udid || '');
-        const isAndroid = d.platform === 'android';
-        const online = d.status !== 'offline';
-        const actions = !online ? '' : isAndroid ? `
-            ${d.connection === 'usb' ? `<button class="btn btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="sendDeviceCommand(${nid}, 'android_usb_to_wifi', '${udid}')">Switch to Wi-Fi</button>` : ''}
-            <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 12px;" title="Keep screen on, no sleep, animations off, battery saver off for Appium + app, and check screen lock / charging" onclick="sendDeviceCommand(${nid}, 'android_stay_awake', '${udid}')">Night mode</button>
-            ${d.connection === 'wifi' ? `<button class="btn btn-danger" style="padding: 4px 10px; font-size: 12px;" onclick="sendDeviceCommand(${nid}, 'android_disconnect', '${udid}')">Disconnect</button>` : ''}`
-          : `<button class="btn btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="sendDeviceCommand(${nid}, 'ios_prepare', '${udid}')">Prepare iOS (WDA)</button>`;
-        return `
-          <tr>
-            <td><div style="font-weight: 600;">${escapeHtml(d.model || d.udid)}</div><div style="font-size: 11.5px; color: var(--text-dim); font-family: var(--font-mono, monospace);">${escapeHtml(d.udid)}</div></td>
-            <td>${isAndroid ? 'Android' : 'iOS'} ${escapeHtml(d.os_version || '')}</td>
-            <td>${d.connection === 'wifi' ? 'Wi-Fi' : 'USB'}</td>
-            <td>${escapeHtml(d.node_name)}</td>
-            <td><span class="badge-subtle" style="${statusStyle[d.status] || ''}">${escapeHtml(d.status)}</span>${deviceHealthHtml(d)}</td>
-            <td style="text-align: right;"><div style="display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;">${actions}</div></td>
-          </tr>`;
       }).join('');
     }
 
@@ -5181,15 +5297,70 @@
       const lvl = parseInt(d.battery_level);
       const charging = d.charging === 1;
       const low = !charging && lvl < 30;
-      const parts = [
-        `<span style="color: ${low ? '#b91c1c' : (charging ? '#15803d' : '#b45309')}; font-weight: 600;">${lvl}%${charging ? ' &#9889; charging' : ' not charging'}</span>`
-      ];
+      const parts = [`<span style="color: ${low ? '#b91c1c' : (charging ? '#15803d' : '#b45309')}; font-weight: 600;">${lvl}%${charging ? ' &#9889; charging' : ' not charging'}</span>`];
       if (d.screen === 'off') parts.push('<span style="color: #b45309;">screen off</span>');
       return `<div style="font-size: 11.5px; margin-top: 4px; line-height: 1.4;">${parts.join(' &middot; ')}</div>`;
     }
 
+    function renderDevices(devs) {
+      const tbody = document.getElementById('dlDevicesTbody');
+      const badge = document.getElementById('badgeDeviceCount');
+      if (badge) badge.innerText = devs.filter(d => d.status !== 'offline').length;
+      if (!devs.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--text-dim);">No phones yet. Plug a phone (USB debugging ON) into an online computer.</td></tr>';
+        return;
+      }
+      const statusStyle = { online: 'background:#dcfce7;color:#15803d;', busy: 'background:#fef3c7;color:#b45309;', offline: 'background:#fee2e2;color:#b91c1c;' };
+      const btn = 'class="btn btn-secondary" style="padding: 4px 10px; font-size: 12px;"';
+      tbody.innerHTML = devs.map(d => {
+        const nid = parseInt(d.node_id);
+        const did = parseInt(d.id);
+        const udid = escapeJs(d.udid || '');
+        const isAndroid = d.platform === 'android';
+        const online = d.status !== 'offline';
+        let actions = '';
+        if (online && isAndroid) {
+          actions = `
+            ${d.connection === 'usb' ? `<span style="display: inline-flex; align-items: center; gap: 4px;"><button ${btn} onclick="sendDeviceCommand(${nid}, 'android_usb_to_wifi', '${udid}')">Switch to Wi-Fi</button><button class="dl-help-btn" title="What does Switch to Wi-Fi do?" onclick="openDeviceHelp('wifi_switch')">?</button></span>` : ''}
+            <span style="display: inline-flex; align-items: center; gap: 4px;"><button ${btn} onclick="sendDeviceCommand(${nid}, 'android_stay_awake', '${udid}')">Night mode</button><button class="dl-help-btn" title="What does Night mode do?" onclick="openDeviceHelp('night')">?</button></span>
+            ${d.connection === 'wifi' ? `<button class="btn btn-danger" style="padding: 4px 10px; font-size: 12px;" onclick="sendDeviceCommand(${nid}, 'android_disconnect', '${udid}')">Disconnect</button>` : ''}`;
+        } else if (online) {
+          actions = `<button ${btn} onclick="sendDeviceCommand(${nid}, 'ios_prepare', '${udid}')">Prepare iOS (WDA)</button>`;
+        }
+        const pinCell = isAndroid
+          ? `${d.has_pin ? '<span class="dl-ok" style="font-weight: 600;">Saved</span>' : '<span style="color: var(--text-dim); font-size: 12px;">None</span>'}
+             <button class="dl-linkbtn" style="margin-left: 6px;" onclick="openPinModal(${did}, '${escapeJs(d.model || d.udid)}')">${d.has_pin ? 'Change' : 'Set PIN'}</button>`
+          : '<span style="color: var(--text-dim);">-</span>';
+        return `
+          <tr>
+            <td><div style="font-weight: 600;">${escapeHtml(d.model || d.udid)} <span style="font-weight: 400; color: var(--text-dim);">${isAndroid ? 'Android' : 'iOS'} ${escapeHtml(d.os_version || '')}</span></div>
+                <div style="font-size: 11.5px; color: var(--text-dim); font-family: var(--font-mono, monospace);">${escapeHtml(d.udid)}</div></td>
+            <td>${d.connection === 'wifi' ? 'Wi-Fi' : 'USB'}</td>
+            <td>${escapeHtml(d.node_name)}</td>
+            <td><span class="badge-subtle" style="${statusStyle[d.status] || ''}">${escapeHtml(d.status)}</span>${deviceHealthHtml(d)}</td>
+            <td style="white-space: nowrap;">${pinCell}</td>
+            <td style="text-align: right;"><div style="display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center;">${actions}</div></td>
+          </tr>`;
+      }).join('');
+    }
+
+    // ---- Help screen ----
+    function openDeviceHelp(key) {
+      openModal('modalDeviceHelp');
+      showDeviceGuide(key || 'wifi_switch');
+    }
+
+    function showDeviceGuide(key) {
+      const root = document.getElementById('modalDeviceHelp');
+      root.querySelectorAll('.dl-guide').forEach(el => { el.style.display = el.dataset.guide === key ? '' : 'none'; });
+      root.querySelectorAll('.dl-help-tabs [data-guide]').forEach(el => el.classList.toggle('active', el.dataset.guide === key));
+      const body = root.querySelector('.modal-body');
+      if (body) body.scrollTop = 0;
+    }
+
+    // ---- Nodes / tokens ----
     async function createDeviceNode() {
-      const name = (prompt('Name this device node (e.g. "Linux-Server-192.168.1.20" or "QA-Desk-Amit"):') || '').trim();
+      const name = (prompt('Name this computer (e.g. "QA-Desk-Amit" or "Linux-Server"):') || '').trim();
       if (!name) return;
       try {
         const res = await fetch('/api/admin/device-nodes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
@@ -5202,32 +5373,15 @@
       }
     }
 
-    let lastNodeSetup = null;
-
-    function updateDlSteps(nodes, devs) {
-      const done = {
-        1: nodes.length > 0,
-        2: nodes.some(n => n.online),
-        3: devs.some(d => d.status !== 'offline')
-      };
-      document.querySelectorAll('#dlSteps .dl-step').forEach(el => {
-        const ok = done[el.dataset.step];
-        el.style.borderColor = ok ? '#86efac' : 'var(--border-subtle)';
-        el.style.background = ok ? '#f0fdf4' : '#fff';
-        const dot = el.querySelector('.dl-step-dot');
-        if (dot) {
-          dot.textContent = ok ? '✓' : el.dataset.step;
-          dot.style.background = ok ? '#16a34a' : '#0284c7';
-        }
-      });
-    }
-
-    function updatePairNodeWarning() {
-      const sel = document.getElementById('dlPairNode');
-      const warn = document.getElementById('dlPairNodeWarn');
-      if (!sel || !warn) return;
-      const node = deviceLabNodes.find(n => String(n.id) === sel.value);
-      warn.style.display = node && !node.online ? 'block' : 'none';
+    function showNodeToken(name, token) {
+      lastNodeSetup = { name, token };
+      document.getElementById('dlTokenNodeName').textContent = name;
+      document.getElementById('dlTokenPanel').style.display = 'block';
+      document.getElementById('dlStepsBody').style.display = '';
+      document.getElementById('dlTokenValue').textContent = token;
+      document.getElementById('dlTokenEnv').textContent =
+        `COCKPIT_URL=${location.origin}\nAGENT_TOKEN=${token}\nNODE_NAME=${name}\nAPPIUM_SERVER_URL=http://127.0.0.1:4723`;
+      updateDlSteps(deviceLabNodes, deviceLabDevices);
     }
 
     function downloadNodeSetup() {
@@ -5247,9 +5401,8 @@
         'powershell -NoProfile -ExecutionPolicy Bypass -Command "' + ps + '"',
         'pause'
       ].join('\r\n') + '\r\n';
-      const blob = new Blob([bat], { type: 'application/octet-stream' });
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
+      a.href = URL.createObjectURL(new Blob([bat], { type: 'application/octet-stream' }));
       a.download = `ElectreeFi-Node-Setup-${safeName.replace(/\s+/g, '-')}.bat`;
       document.body.appendChild(a);
       a.click();
@@ -5257,32 +5410,45 @@
       showToast('Setup file downloaded. Run it on the computer that has the phone.', 'success');
     }
 
-    function showNodeToken(name, token) {
-      lastNodeSetup = { name, token };
-      const nm = document.getElementById('dlTokenNodeName');
-      if (nm) nm.textContent = name;
-      document.getElementById('dlTokenPanel').style.display = 'block';
-      document.getElementById('dlTokenValue').textContent = token;
-      document.getElementById('dlTokenEnv').textContent =
-        `COCKPIT_URL=${location.origin}\nAGENT_TOKEN=${token}\nNODE_NAME=${name}\nAPPIUM_SERVER_URL=http://127.0.0.1:4723`;
-    }
-
     async function rotateNodeToken(nodeId) {
-      if (!confirm('Issue a new token? The agent on that machine stops working until you update its .env.')) return;
+      const node = deviceLabNodes.find(n => n.id === nodeId);
+      if (node && node.last_seen_at && !confirm('Issue a new token? The node on that computer stops working until you run the new setup file there.')) return;
       const res = await fetch(`/api/admin/device-nodes/${nodeId}/rotate-token`, { method: 'POST' });
       const data = await res.json();
       if (!data.success) { showToast(escapeHtml(data.error || 'Failed.'), 'error'); return; }
-      const node = deviceLabNodes.find(n => n.id === nodeId);
       showNodeToken(node ? node.name : 'node', data.token);
     }
 
     async function deleteDeviceNode(nodeId) {
-      if (!confirm('Remove this node and its devices from the Cockpit?')) return;
+      if (!confirm('Remove this computer and its phones from the Cockpit?')) return;
       await fetch(`/api/admin/device-nodes/${nodeId}`, { method: 'DELETE' });
       loadDeviceLab();
     }
 
+    // ---- Commands ----
+    function showCommandResult(type, c) {
+      const r = c.result || {};
+      const checks = Array.isArray(r.checks) ? r.checks : [];
+      const state = c.status === 'failed' ? 'bad' : (r.warning ? 'warn' : 'ok');
+      const label = { ok: 'Ready', warn: 'Ready with warnings', bad: 'Failed' }[state];
+      const names = { android_stay_awake: 'Night mode', android_usb_to_wifi: 'Switch to Wi-Fi', android_wifi_pair: 'Wi-Fi pairing', ios_prepare: 'Prepare iOS' };
+      document.getElementById('dlResultTitle').innerHTML = `${escapeHtml(names[type] || 'Result')} &nbsp;<span class="dl-${state}">${label}</span>`;
+      const icon = { ok: '<span style="color:#16a34a;font-weight:700;">&#10003;</span>', warn: '<span style="color:#d97706;font-weight:700;">!</span>', bad: '<span style="color:#dc2626;font-weight:700;">&#10007;</span>' };
+      let html = checks.length
+        ? checks.map(ch => `<div class="dl-check">${icon[ch.status] || icon.ok}<div><b>${escapeHtml(ch.name)}</b><div style="color: #475569;">${escapeHtml(ch.detail || '')}</div>${ch.fix ? `<div style="color:#b45309; margin-top:2px;">Fix: ${escapeHtml(ch.fix)}</div>` : ''}</div></div>`).join('')
+        : `<div style="white-space: pre-wrap; font-size: 13px;">${escapeHtml(r.message || c.status)}</div>`;
+      document.getElementById('dlResultBody').innerHTML = html;
+      document.getElementById('dlResultHelpBtn').style.display = type === 'android_stay_awake' || type === 'android_usb_to_wifi' ? '' : 'none';
+      document.getElementById('dlResultHelpBtn').onclick = () => { closeModal('modalDeviceResult'); openDeviceHelp(type === 'android_usb_to_wifi' ? 'wifi_switch' : 'night'); };
+      openModal('modalDeviceResult');
+    }
+
     async function sendDeviceCommand(nodeId, type, udid, args) {
+      const node = deviceLabNodes.find(n => n.id === nodeId);
+      if (node && !node.online && type !== 'refresh') {
+        showToast('That computer is Offline. Start the node on it first.', 'error');
+        return null;
+      }
       try {
         const res = await fetch('/api/admin/devices/command', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -5290,23 +5456,50 @@
         });
         const data = await res.json();
         if (!data.success) { showToast(escapeHtml(data.error || 'Command rejected.'), 'error'); return null; }
-        showToast('Command sent to the node. Waiting for the agent (up to ~20s)...', 'info');
+        showToast('Sent to the computer. Waiting for the result (up to ~20s)...', 'info');
         for (let i = 0; i < 30; i++) {
           await new Promise(r => setTimeout(r, 2000));
           const r2 = await fetch(`/api/admin/device-commands/${data.command_id}`);
           const c = (await r2.json()).command;
           if (c && (c.status === 'done' || c.status === 'failed')) {
-            const msg = (c.result && c.result.message) || c.status;
-            showToast(escapeHtml((c.status === 'done' ? 'Done: ' : 'Failed: ') + msg).replace(/\n/g, '<br>'), c.status === 'done' ? 'success' : 'error');
+            if (type === 'refresh') showToast('Rescan done.', 'success');
+            else if (type !== 'android_wifi_pair') showCommandResult(type, c);
             loadDeviceLab();
             return c;
           }
         }
-        showToast('The node did not answer within 60s. Is the agent running?', 'error');
+        showToast('The computer did not answer within 60s. Is its ElectreeFi Device Node window open?', 'error');
       } catch (e) {
         showToast('Server error while sending command.', 'error');
       }
       return null;
+    }
+
+    // ---- Wi-Fi pairing ----
+    function fillPairNodeSelect() {
+      const sel = document.getElementById('dlPairNode');
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = deviceLabNodes.length
+        ? deviceLabNodes.map(n => `<option value="${parseInt(n.id)}">${escapeHtml(n.name)}${n.online ? '' : ' (offline)'}</option>`).join('')
+        : '<option value="">Add a computer first</option>';
+      if (prev) sel.value = prev;
+      else { const on = deviceLabNodes.find(n => n.online); if (on) sel.value = String(on.id); }
+      updatePairNodeWarning();
+    }
+
+    function openWifiPairModal() {
+      fillPairNodeSelect();
+      document.getElementById('dlPairResult').textContent = '';
+      openModal('modalWifiPair');
+    }
+
+    function updatePairNodeWarning() {
+      const sel = document.getElementById('dlPairNode');
+      const warn = document.getElementById('dlPairNodeWarn');
+      if (!sel || !warn) return;
+      const node = deviceLabNodes.find(n => String(n.id) === sel.value);
+      warn.style.display = node && !node.online ? 'block' : 'none';
     }
 
     async function pairAndroidWifi() {
@@ -5317,27 +5510,45 @@
         code: document.getElementById('dlPairCode').value.trim(),
         port: document.getElementById('dlConnectPort').value.trim()
       };
-      if (!nodeId) { showToast('Add and start a device node first.', 'error'); return; }
+      if (!nodeId) { showToast('Add and start a computer (node) first.', 'error'); return; }
       const node = deviceLabNodes.find(n => n.id === nodeId);
-      if (node && !node.online) {
-        updatePairNodeWarning();
-        showToast('This node is Offline. Run the setup file on that computer first (Step 2), then try again.', 'error');
-        return;
-      }
+      if (node && !node.online) { updatePairNodeWarning(); return; }
       if (!args.ip || !args.pair_port || !args.code) { showToast('IP, pairing port and pairing code are required.', 'error'); return; }
+      if (args.port && args.port === args.pair_port) { showToast('Pairing port and connect port are different numbers. Check both screens on the phone.', 'error'); return; }
       const out = document.getElementById('dlPairResult');
       out.textContent = 'Pairing...';
       const c = await sendDeviceCommand(nodeId, 'android_wifi_pair', '', args);
-      out.textContent = c ? ((c.result && c.result.message) || c.status) : 'No answer from the node.';
+      out.textContent = c ? ((c.status === 'done' ? 'Connected. ' : 'Failed. ') + ((c.result && c.result.message) || '')) : 'No answer from the computer.';
     }
 
-    function showDeviceGuide(key) {
-      document.querySelectorAll('[data-guide]').forEach(el => {
-        if (el.classList.contains('dl-guide')) el.style.display = el.dataset.guide === key ? '' : 'none';
-        else el.classList.toggle('active', el.dataset.guide === key);
-      });
+    // ---- Unlock PIN ----
+    function openPinModal(deviceId, name) {
+      document.getElementById('dlPinDeviceId').value = deviceId;
+      document.getElementById('dlPinDeviceName').textContent = name;
+      document.getElementById('dlPinValue').value = '';
+      openModal('modalDevicePin');
+      setTimeout(() => document.getElementById('dlPinValue').focus(), 50);
     }
 
+    async function saveDevicePin() {
+      const id = parseInt(document.getElementById('dlPinDeviceId').value);
+      const pin = document.getElementById('dlPinValue').value.trim();
+      if (pin && !/^\d{4,8}$/.test(pin)) { showToast('The PIN must be 4 to 8 digits.', 'error'); return; }
+      try {
+        const res = await fetch(`/api/admin/devices/${id}/settings`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ unlock_pin: pin })
+        });
+        const data = await res.json();
+        if (!data.success) { showToast(escapeHtml(data.error || 'Could not save.'), 'error'); return; }
+        closeModal('modalDevicePin');
+        showToast(pin ? 'PIN saved. Click Night mode with the phone locked to test the auto-unlock.' : 'PIN removed.', 'success');
+        loadDeviceLab();
+      } catch (e) {
+        showToast('Server error while saving PIN.', 'error');
+      }
+    }
+
+    // ---- Test catalog ----
     async function syncAppiumCatalog() {
       if (!confirm('Rebuild the Charge_IN Appium catalog from the real pytest code?\nOld Appium cases that are not linked to code will be deactivated (not deleted).')) return;
       const btn = document.getElementById('btnSyncAppium');

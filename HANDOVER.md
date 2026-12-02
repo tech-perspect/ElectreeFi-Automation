@@ -342,6 +342,23 @@ Both roles log in at `/login` and land in the Operations Hub (`/super-admin`).
   - Wi-Fi ADB phones are auto-reconnected every 60 s.
   - The agent blocks Windows sleep (`SetThreadExecutionState`; `KEEP_PC_AWAKE=0` disables this).
   - Existing nodes get these changes by running their setup file again.
+- **Agent 1.2.0: unlock PIN, structured Night mode, self-update.**
+  - **Per-phone Unlock PIN.**
+    - Set it with the **Set PIN** button in Device Lab (`POST /api/admin/devices/<id>/settings`, admin only). It is stored in `devices.unlock_pin`.
+    - The API only ever returns `has_pin`. The PIN is sent to the agent only in the Night mode command args and in the claimed job's env (`DEVICE_UNLOCK_PIN`); it is not stored in `device_jobs.payload_json`.
+    - Unlock flow, verified on a vivo V2143 running Android 13: wake, `wm dismiss-keyguard`, **Backspace x8**, type the PIN, Enter, then poll `isKeyguardShowing` for up to 4 s. If that fails, swipe up from the upper-middle of the screen and repeat.
+    - Lesson learned: vivo shows the PIN pad straight after dismiss-keyguard, so a swipe that starts low on the screen types a stray "0". Never swipe from the keypad area.
+    - Lock screens are FLAG_SECURE, so screenshots of them come out blank.
+  - **Night mode** returns a checklist: `{checks:[{name,status ok|warn|bad,detail,fix}], warning}`. The UI shows Ready / Ready with warnings / Failed in a result screen. "Failed" now means only that the computer could not talk to the phone.
+  - `restore_settings` deletes settings that were originally `null` (phone default) instead of leaving them at 0.
+  - **Self-update.**
+    - The heartbeat returns `latest_agent_version`, parsed from the deployed `agent.py`.
+    - An idle agent downloads the bundle (keeping `.env`), re-installs requirements if they changed, and restarts. It exits with code 3 when its start file loops (`AGENT_RESTART_LOOP=1`, set by start files from `setup.ps1`); otherwise it respawns itself.
+    - Nodes older than 1.2.0 need one manual re-run of the setup file.
+  - **Device Lab UI redesign (fits one screen).**
+    - The setup steps collapse into a "Ready" bar.
+    - Computers and phones share one card.
+    - Wi-Fi pairing, Unlock PIN, Help & guides (with full explanations of Switch to Wi-Fi and Night mode) and the command result are pop-up screens, opened from **?** buttons next to the actions.
 - **Server restart helper:** `~/restart_cockpit.sh <old_pid>` kills that exact PID, clears `__pycache__`, and starts the server with `setsid nohup`. Get the PID with `ps -eo pid,args | grep "[u]nified_server.py"`.
 - **Deploy from Windows:** the deploy SSH key is `%USERPROFILE%\.ssh\id_ed25519` (`cockpit-deploy@TPCOMP55`). Use `git -c core.autocrlf=false archive` and `scp`, then run `sed -i 's/\r$//'` on the uploaded files, because Windows checkouts are CRLF.
 

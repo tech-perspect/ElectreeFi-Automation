@@ -195,7 +195,10 @@ $startBat = Join-Path $Root 'Start-ElectreeFi-Device-Node.bat'
     'start "Appium Server" /min cmd /c appium --address 127.0.0.1 --port 4723 --relaxed-security',
     'timeout /t 6 /nobreak >nul',
     'echo Starting ElectreeFi Device Agent. Keep this window open while tests run.',
+    'set "AGENT_RESTART_LOOP=1"',
+    ':agentloop',
     "`"$VPy`" `"$AppDir\device_agent\agent.py`"",
+    'if %errorlevel%==3 (echo Agent updated, restarting... & goto agentloop)',
     'pause'
 ) | Set-Content -Encoding ASCII $startBat
 if ($NoStart) {

@@ -41,7 +41,7 @@ import time
 import zipfile
 from pathlib import Path
 
-AGENT_VERSION = "1.1.0"
+AGENT_VERSION = "1.2.0"
 AGENT_DIR = Path(__file__).resolve().parent
 APPIUM_DIR = AGENT_DIR.parent
 RUNS_DIR = APPIUM_DIR / ".agent_runs"
@@ -183,60 +183,125 @@ def has_secure_lock(serial):
     return not (rc == 0 and "verified successfully" in out.lower())
 
 
-def wake_and_unlock(serial):
+def keyguard_showing(serial):
+    """True / False when the lock screen is (not) showing; None if unknown."""
+    rc, out = _sh(serial, "dumpsys", "window")
+    if rc != 0:
+        return None
+    for pat in (r"isKeyguardShowing=(true|false)", r"mDreamingLockscreen=(true|false)", r"mShowingLockscreen=(true|false)"):
+        m = re.search(pat, out)
+        if m:
+            return m.group(1) == "true"
+    return None
+
+
+def _screen_size(serial):
+    _, out = _sh(serial, "wm", "size")
+    m = re.findall(r"(\d+)x(\d+)", out)
+    return (int(m[-1][0]), int(m[-1][1])) if m else (1080, 2400)
+
+
+def wake_and_unlock(serial, pin=None):
+    """Wake the screen and get past the lock screen. Returns True when unlocked (or no lock)."""
+    pin = (pin or os.getenv("DEVICE_UNLOCK_PIN", "")).strip()
     _sh(serial, "input", "keyevent", "KEYCODE_WAKEUP")
+    time.sleep(0.5)
     _sh(serial, "wm", "dismiss-keyguard")
-    pin = os.getenv("DEVICE_UNLOCK_PIN", "").strip()
-    if pin.isdigit() and has_secure_lock(serial):
-        _sh(serial, "input", "swipe", "540", "1800", "540", "400", "300")
-        time.sleep(1)
+    time.sleep(0.8)
+    if not keyguard_showing(serial):
+        return True
+    if not pin.isdigit():
+        return False
+    w, h = _screen_size(serial)
+
+    def _enter_pin():
+        # Clear first: on vivo/others the PIN pad may already be up and a swipe that starts
+        # on a key (e.g. "0" at the bottom) types a stray digit before the real PIN.
+        _sh(serial, "input", "keyevent", *(["KEYCODE_DEL"] * 8))
+        time.sleep(0.3)
         _sh(serial, "input", "text", pin)
+        time.sleep(0.4)
         _sh(serial, "input", "keyevent", "KEYCODE_ENTER")
+        for _ in range(8):                      # some phones need a few seconds to drop the lock screen
+            time.sleep(0.5)
+            if keyguard_showing(serial) is False:
+                return True
+        return False
+
+    # Attempt 1: dismiss-keyguard usually opens the PIN pad directly: no swipe.
+    if _enter_pin():
+        return True
+    # Attempt 2: swipe up from the upper-middle area (clock/notification area, never the keypad) to show the PIN pad.
+    _sh(serial, "input", "keyevent", "KEYCODE_WAKEUP")
+    _sh(serial, "input", "swipe", str(w // 2), str(int(h * 0.45)), str(w // 2), str(int(h * 0.10)), "250")
+    time.sleep(1.2)
+    return _enter_pin()
 
 
-def night_mode(serial, app_package=None):
-    """Prepare an Android phone for a long unattended run. Returns (ok, report)."""
-    notes = []
+def night_mode(serial, app_package=None, pin=None):
+    """Prepare an Android phone for a long unattended run.
+    Returns (ok, message, extra): ok=False only when the phone could not be configured;
+    extra = {"checks": [{name, status ok|warn|bad, detail, fix}], "warning": bool}."""
+    pin = (pin or os.getenv("DEVICE_UNLOCK_PIN", "")).strip()
+    checks = []
+
+    def add(name, status, detail, fix=""):
+        checks.append({"name": name, "status": status, "detail": detail, "fix": fix})
+
+    rc, _ = _sh(serial, "settings", "put", "global", "stay_on_while_plugged_in", "7")   # AC + USB + wireless
+    if rc != 0:
+        add("Connection to phone", "bad", "The computer could not change settings on the phone.",
+            "Check the cable, tap Allow on the phone, or reconnect it.")
+        return False, "Could not configure the phone", {"checks": checks, "warning": True}
     orig = _orig_settings.setdefault(serial, {})
     for ns, key in (("system", "screen_off_timeout"), ("global", "window_animation_scale"),
                     ("global", "transition_animation_scale"), ("global", "animator_duration_scale")):
         if key not in orig:
             _, val = _sh(serial, "settings", "get", ns, key)
             orig[key] = (ns, val.strip())
-    _sh(serial, "settings", "put", "global", "stay_on_while_plugged_in", "7")   # AC + USB + wireless charging
     _sh(serial, "svc", "power", "stayon", "true")
     _sh(serial, "settings", "put", "system", "screen_off_timeout", "1800000")  # 30 min even on battery
     _sh(serial, "settings", "put", "global", "wifi_sleep_policy", "2")          # keep Wi-Fi on while asleep
+    add("Screen stays on", "ok", "Screen stays on while charging; 30-minute timeout on battery; Wi-Fi kept on.")
     for key in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
-        _sh(serial, "settings", "put", "global", key, "0")                       # fewer flaky waits
+        _sh(serial, "settings", "put", "global", key, "0")
+    add("Animations off", "ok", "Faster, more stable tests.")
     for pkg in APPIUM_HELPER_PACKAGES + ([app_package] if app_package else []):
-        _sh(serial, "dumpsys", "deviceidle", "whitelist", f"+{pkg}")            # no Doze / battery kill
-    wake_and_unlock(serial)
-    notes.append("Screen stays on while charging; 30 min timeout on battery; animations off; Appium + app exempt from battery saver.")
+        _sh(serial, "dumpsys", "deviceidle", "whitelist", f"+{pkg}")
+    add("Battery saver exemption", "ok", "Appium" + (" and the app" if app_package else "") + " will not be stopped by Doze.")
 
-    ok = True
     h = android_health(serial)
     if h["charging"] is False:
-        ok = False
-        notes.append("NOT CHARGING: keep the phone on a charger for overnight runs.")
-    if h["battery_level"] is not None and h["battery_level"] < 30 and not h["charging"]:
-        notes.append(f"Battery low ({h['battery_level']}%).")
-    if has_secure_lock(serial):
-        if os.getenv("DEVICE_UNLOCK_PIN", "").strip().isdigit():
-            notes.append("Screen lock PIN detected: will auto-unlock with DEVICE_UNLOCK_PIN.")
-        else:
-            ok = False
-            notes.append("SCREEN LOCK ON: set Settings > Security > Screen lock = None on this test phone, "
-                         "or add DEVICE_UNLOCK_PIN=<pin> to device_agent/.env.")
-    if h["screen"] == "off":
-        notes.append("Screen was off; sent wake-up.")
-    return ok, " ".join(notes)
+        add("Charging", "warn", f"Not charging (battery {h['battery_level']}%).", "Keep the phone on a charger for overnight runs.")
+    else:
+        add("Charging", "ok", f"Charging, battery {h['battery_level']}%.")
+
+    locked = has_secure_lock(serial)
+    unlocked = wake_and_unlock(serial, pin)
+    if not locked:
+        add("Screen lock", "ok", "No screen lock PIN: nothing to unlock.")
+    elif not pin.isdigit():
+        add("Screen lock", "warn", "The phone has a screen lock PIN, so tests would stop at the lock screen.",
+            "Click 'Set PIN' in this phone's row and save the PIN, or set Screen lock = None on the phone.")
+    elif unlocked:
+        add("Screen lock", "ok", "PIN lock detected and the phone was unlocked automatically with the saved PIN.")
+    else:
+        add("Screen lock", "warn", "A PIN is saved, but the phone is still on the lock screen.",
+            "Check that the saved PIN is correct. If it is, set Screen lock = None on this test phone.")
+    if unlocked:
+        add("Awake", "ok", "Phone is awake and unlocked." + (" (screen was off, woke it up)" if h["screen"] == "off" else ""))
+
+    warning = any(c["status"] != "ok" for c in checks)
+    msg = "; ".join(f"{c['name']}: {c['detail']}" for c in checks)
+    return True, msg, {"checks": checks, "warning": warning}
 
 
 def restore_settings(serial):
     for key, (ns, val) in _orig_settings.pop(serial, {}).items():
         if val and val != "null":
             _sh(serial, "settings", "put", ns, key, val)
+        else:
+            _sh(serial, "settings", "delete", ns, key)     # was never set: go back to the phone's default
 
 
 def keep_pc_awake():
@@ -347,7 +412,7 @@ def execute_command(cmd):
         if not udid:
             return False, "Select a device"
         _orig_settings.pop(udid, None)     # manual night mode is kept (not restored after a job)
-        return night_mode(udid, os.getenv("ANDROID_APP_PACKAGE") or None)
+        return night_mode(udid, os.getenv("ANDROID_APP_PACKAGE") or "com.mahendra.chargin", a.get("pin"))
     if t == "ios_prepare":
         return ios_prepare(udid)
     return False, f"Unknown command {t}"
@@ -387,14 +452,69 @@ def heartbeat_loop():
             if r.status_code == 401:
                 log("Cockpit rejected AGENT_TOKEN (401). Re-issue the token in Device Lab.")
             elif r.ok:
-                for cmd in r.json().get("commands", []):
+                body = r.json()
+                for cmd in body.get("commands", []):
                     log(f"Command #{cmd['id']}: {cmd['type']} {cmd.get('device_udid') or ''}")
-                    ok, msg = execute_command(cmd)
-                    log(f"  -> {'OK' if ok else 'FAILED'}: {msg[:300]}")
-                    api("POST", f"/api/agent/commands/{cmd['id']}/result", json={"ok": ok, "message": msg[:5000]})
+                    res = execute_command(cmd)
+                    ok, msg = res[0], res[1]
+                    extra = res[2] if len(res) > 2 else {}
+                    log(f"  -> {'OK' if ok else 'FAILED'}{' (with warnings)' if extra.get('warning') else ''}: {msg[:300]}")
+                    api("POST", f"/api/agent/commands/{cmd['id']}/result",
+                        json={"ok": ok, "message": msg[:5000], **extra})
+                maybe_self_update(body.get("latest_agent_version"))
         except Exception as e:
             log(f"Heartbeat error: {e}")
         time.sleep(HEARTBEAT_SEC)
+
+
+# ------------------------------------------------------------------------------
+# Self-update: pull newer agent + test code from the Cockpit when idle
+# ------------------------------------------------------------------------------
+_update_failed_for = set()
+
+
+def _ver(v):
+    try:
+        return tuple(int(x) for x in str(v).split("."))
+    except Exception:
+        return (0,)
+
+
+def maybe_self_update(latest):
+    if not latest or _ver(latest) <= _ver(AGENT_VERSION) or latest in _update_failed_for:
+        return
+    with _busy_lock:
+        if _busy_udids:
+            return                      # never update in the middle of a test run
+    log(f"Updating agent {AGENT_VERSION} -> {latest} ...")
+    try:
+        import hashlib, io as _io
+        r = api("GET", "/api/agent/bundle.zip", timeout=120)
+        r.raise_for_status()
+        req_file = APPIUM_DIR / "requirements.txt"
+        old_req = hashlib.sha256(req_file.read_bytes()).hexdigest() if req_file.exists() else ""
+        with zipfile.ZipFile(_io.BytesIO(r.content)) as zf:
+            root = APPIUM_DIR.resolve()
+            for m in zf.infolist():
+                target = (APPIUM_DIR / m.filename).resolve()
+                if m.is_dir() or not str(target).startswith(str(root)) or target.name == ".env":
+                    continue
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(zf.read(m))
+        new_req = hashlib.sha256(req_file.read_bytes()).hexdigest() if req_file.exists() else ""
+        if new_req != old_req:
+            log("requirements.txt changed -> pip install")
+            run([PYTHON_BIN, "-m", "pip", "install", "--quiet", "-r", str(req_file)], timeout=900)
+        log(f"Agent updated to {latest}. Restarting...")
+    except Exception as e:
+        _update_failed_for.add(latest)
+        log(f"Self-update failed (will keep running {AGENT_VERSION}): {e}")
+        return
+    # Restart: the new start file loops on exit code 3; older start files get a respawn.
+    if os.getenv("AGENT_RESTART_LOOP") == "1":
+        os._exit(3)
+    subprocess.Popen([sys.executable, str(Path(__file__).resolve())], cwd=str(APPIUM_DIR))
+    os._exit(0)
 
 
 # ------------------------------------------------------------------------------
@@ -454,9 +574,14 @@ def run_job(job):
     shipper = LogShipper(job_id)
     shipper.write(f"[AGENT {NODE_NAME}] Job #{job_id} | {plat.upper()} device {udid} | {len(nodeids)} test(s)\n")
 
+    job_pin = (job.get("env") or {}).get("DEVICE_UNLOCK_PIN")
     if plat == "android":
-        ok, report = night_mode(udid, (job.get("env") or {}).get("ANDROID_APP_PACKAGE"))
-        shipper.write(f"[AGENT] Night mode {'OK' if ok else 'WARNING'}: {report}\n")
+        ok, report, extra = night_mode(udid, (job.get("env") or {}).get("ANDROID_APP_PACKAGE"), job_pin)
+        state = "FAILED" if not ok else ("WARNING" if extra.get("warning") else "OK")
+        shipper.write(f"[AGENT] Night mode {state}: {report}\n")
+        for c in extra.get("checks", []):
+            if c.get("fix"):
+                shipper.write(f"[AGENT]   Fix -> {c['name']}: {c['fix']}\n")
     elif plat == "ios":
         ok, msg = ios_prepare(udid)
         shipper.write(f"[AGENT] iOS prepare: {msg}\n")
@@ -490,8 +615,8 @@ def run_job(job):
             if plat != "android":
                 continue
             h = android_health(udid)
-            if h["screen"] == "off":
-                wake_and_unlock(udid)
+            if h["screen"] == "off" or keyguard_showing(udid):
+                wake_and_unlock(udid, job_pin)
                 shipper.write("[AGENT] Watchdog: screen was off -> woke and unlocked the phone\n")
             if h["charging"] is False and (h["battery_level"] or 100) < 20:
                 shipper.write(f"[AGENT] Watchdog WARNING: battery {h['battery_level']}% and not charging\n")

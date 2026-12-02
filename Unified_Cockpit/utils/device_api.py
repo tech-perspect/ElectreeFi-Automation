@@ -73,6 +73,23 @@ def _is_node_online(last_seen_iso):
 # ------------------------------------------------------------------------------
 # Agent authentication
 # ------------------------------------------------------------------------------
+_agent_version_cache = {"mtime": None, "version": None}
+
+
+def _latest_agent_version():
+    """AGENT_VERSION of the agent.py deployed with this Cockpit (nodes auto-update to it)."""
+    p = Path(__file__).resolve().parent.parent.parent / "Appium" / "device_agent" / "agent.py"
+    try:
+        mtime = p.stat().st_mtime
+        if _agent_version_cache["mtime"] != mtime:
+            import re as _re
+            m = _re.search(r'^AGENT_VERSION\s*=\s*"([\d.]+)"', p.read_text(encoding="utf-8"), _re.M)
+            _agent_version_cache.update(mtime=mtime, version=m.group(1) if m else None)
+        return _agent_version_cache["version"]
+    except Exception:
+        return None
+
+
 def _authenticate_agent():
     """Returns node row dict for a valid X-Agent-Token, else None."""
     token = request.headers.get("X-Agent-Token", "")
@@ -161,7 +178,8 @@ def agent_heartbeat(node):
         conn.commit()
     finally:
         conn.close()
-    return jsonify({"success": True, "commands": cmds, "server_time": now})
+    return jsonify({"success": True, "commands": cmds, "server_time": now,
+                    "latest_agent_version": _latest_agent_version()})
 
 
 @device_bp.route("/api/agent/commands/<int:cmd_id>/result", methods=["POST"])
@@ -191,7 +209,7 @@ def agent_next_job(node):
     try:
         c.execute("BEGIN IMMEDIATE")
         row = c.execute("""
-            SELECT j.*, d.udid FROM device_jobs j JOIN devices d ON d.id = j.device_id
+            SELECT j.*, d.udid, d.unlock_pin FROM device_jobs j JOIN devices d ON d.id = j.device_id
             WHERE j.node_id = ? AND j.status = 'queued'
               AND NOT EXISTS (SELECT 1 FROM device_jobs r WHERE r.device_id = j.device_id
                               AND r.status IN ('running','abort_requested'))
@@ -204,6 +222,8 @@ def agent_next_job(node):
         conn.commit()
         payload = json.loads(row["payload_json"])
         payload.update({"job_id": row["id"], "run_id": row["run_id"], "platform": row["platform"], "udid": row["udid"]})
+        if row["unlock_pin"]:
+            payload.setdefault("env", {})["DEVICE_UNLOCK_PIN"] = row["unlock_pin"]
         return jsonify({"success": True, "job": payload})
     finally:
         conn.close()
@@ -373,6 +393,7 @@ def _list_devices(platform=None, only_online=False):
     finally:
         conn.close()
     for r in rows:
+        r["has_pin"] = bool(r.pop("unlock_pin", None))       # never expose the PIN itself
         if not _is_node_online(r["node_last_seen"]):
             r["status"] = "offline"
     if only_online:
@@ -394,6 +415,27 @@ def available_devices():
     return jsonify({"success": True, "devices": [
         {"id": d["id"], "label": f"{d['model'] or d['udid']} ({d['platform']}, {d['connection']}) @ {d['node_name']}",
          "platform": d["platform"], "status": d["status"], "node_name": d["node_name"]} for d in devs]})
+
+
+@device_bp.route("/api/admin/devices/<int:device_id>/settings", methods=["POST"])
+@auth_service.super_admin_required
+def save_device_settings(device_id):
+    """Per-phone settings. Currently: unlock_pin (4-8 digits, empty = remove)."""
+    data = request.get_json(silent=True) or {}
+    pin = str(data.get("unlock_pin") or "").strip()
+    if pin and not (pin.isdigit() and 4 <= len(pin) <= 8):
+        return jsonify({"success": False, "error": "The PIN must be 4 to 8 digits."}), 400
+    conn = db_manager.get_db_connection()
+    try:
+        cur = conn.execute("UPDATE devices SET unlock_pin = ? WHERE id = ?", (pin or None, device_id))
+        conn.commit()
+        if cur.rowcount == 0:
+            return jsonify({"success": False, "error": "Device not found."}), 404
+    finally:
+        conn.close()
+    db_manager.log_audit("DEVICE_PIN_UPDATED" if pin else "DEVICE_PIN_REMOVED", user=auth_service.get_current_user(),
+                         entity_type="device", entity_id=str(device_id), ip_address=request.remote_addr)
+    return jsonify({"success": True, "has_pin": bool(pin)})
 
 
 @device_bp.route("/api/admin/devices/command", methods=["POST"])
@@ -425,6 +467,11 @@ def queue_device_command():
     try:
         if not conn.execute("SELECT 1 FROM device_nodes WHERE id = ?", (node_id,)).fetchone():
             return jsonify({"success": False, "error": "Node not found."}), 404
+        if cmd_type == "android_stay_awake" and data.get("udid"):
+            row = conn.execute("SELECT unlock_pin FROM devices WHERE node_id = ? AND udid = ?",
+                               (node_id, str(data["udid"]))).fetchone()
+            if row and row["unlock_pin"]:
+                clean["pin"] = row["unlock_pin"]
         cur = conn.execute("""INSERT INTO device_commands (node_id, device_udid, type, args_json, created_by, created_at)
                               VALUES (?, ?, ?, ?, ?, ?)""",
                            (node_id, str(data.get("udid") or "")[:120] or None, cmd_type, json.dumps(clean),
