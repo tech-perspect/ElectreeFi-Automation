@@ -139,6 +139,11 @@ def agent_heartbeat(node):
                       (node["id"], udid, platform, str(d.get("model") or "")[:120], str(d.get("os_version") or "")[:40],
                        str(d.get("connection") or "usb")[:10], now))
             dev_id = c.execute("SELECT id FROM devices WHERE node_id = ? AND udid = ?", (node["id"], udid)).fetchone()["id"]
+            batt = d.get("battery_level")
+            c.execute("UPDATE devices SET battery_level = ?, charging = ?, screen = ? WHERE id = ?",
+                      (int(batt) if isinstance(batt, (int, float)) and 0 <= batt <= 100 else None,
+                       None if d.get("charging") is None else (1 if d.get("charging") else 0),
+                       str(d.get("screen"))[:10] if d.get("screen") else None, dev_id))
             c.execute("UPDATE devices SET status = ? WHERE id = ?", ("busy" if dev_id in busy_ids else "online", dev_id))
 
         # Everything this node did not report is offline

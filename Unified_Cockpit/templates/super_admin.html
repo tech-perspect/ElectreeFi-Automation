@@ -1629,7 +1629,18 @@
                 <button class="cat-pill" data-guide="wifi" onclick="showDeviceGuide('wifi')">Android Wi-Fi</button>
                 <button class="cat-pill" data-guide="ios" onclick="showDeviceGuide('ios')">iPhone</button>
                 <button class="cat-pill" data-guide="node" onclick="showDeviceGuide('node')">Set up a node</button>
+                <button class="cat-pill" data-guide="night" onclick="showDeviceGuide('night')">Overnight runs</button>
               </div>
+              <ol class="dl-guide" data-guide="night" style="display: none; font-size: 13px; line-height: 1.7; padding-left: 18px; margin: 0;">
+                <li><b>Phone on a charger all night.</b> Use the USB cable to the PC or a wall charger (needed for Wi-Fi). Device Lab shows battery and charging for each phone.</li>
+                <li><b>No screen lock on the test phone:</b> Settings &rsaquo; Security &rsaquo; Screen lock = <b>None</b>. If a PIN must stay, add <code>DEVICE_UNLOCK_PIN=1234</code> to the node's <code>device_agent/.env</code>.</li>
+                <li>Click <b>Night mode</b> on the phone's row (also done automatically before every run): screen stays on while charging, no sleep, animations off, and Appium plus the app are exempt from battery saver.</li>
+                <li><b>vivo / OPPO / Xiaomi:</b> in Developer options also enable <b>USB debugging (Security settings)</b> / <b>Disable permission monitoring</b>. Set Battery &rsaquo; <b>High background power consumption</b> to allowed for the Charge_IN app.</li>
+                <li>Turn off night-time OS updates: Developer options &rsaquo; <b>Automatic system updates</b> = Off.</li>
+                <li><b>The PC must not sleep.</b> The agent blocks sleep while its window is open, but a closed laptop lid still sleeps: set Control Panel &rsaquo; Power Options &rsaquo; <b>When I close the lid = Do nothing</b> (plugged in). Or use the Linux server as the node.</li>
+                <li>Prefer <b>USB</b> over Wi-Fi for long runs. Wi-Fi phones are re-connected automatically if they drop.</li>
+                <li>Built in: each test has a 5-minute limit and 1 retry, the Appium session is re-created after a crash, and the screen is checked every 2 minutes during a run.</li>
+              </ol>
               <ol class="dl-guide" data-guide="usb" style="font-size: 13px; line-height: 1.7; padding-left: 18px; margin: 0;">
                 <li>On the phone open <b>Settings &rsaquo; About phone</b> and tap <b>Build number</b> 7 times to unlock Developer options.</li>
                 <li>Open <b>Settings &rsaquo; Developer options</b> and turn on <b>USB debugging</b> (and <b>Stay awake</b>).</li>
@@ -5150,7 +5161,7 @@
         const online = d.status !== 'offline';
         const actions = !online ? '' : isAndroid ? `
             ${d.connection === 'usb' ? `<button class="btn btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="sendDeviceCommand(${nid}, 'android_usb_to_wifi', '${udid}')">Switch to Wi-Fi</button>` : ''}
-            <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="sendDeviceCommand(${nid}, 'android_stay_awake', '${udid}')">Stay awake</button>
+            <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 12px;" title="Keep screen on, no sleep, animations off, battery saver off for Appium + app, and check screen lock / charging" onclick="sendDeviceCommand(${nid}, 'android_stay_awake', '${udid}')">Night mode</button>
             ${d.connection === 'wifi' ? `<button class="btn btn-danger" style="padding: 4px 10px; font-size: 12px;" onclick="sendDeviceCommand(${nid}, 'android_disconnect', '${udid}')">Disconnect</button>` : ''}`
           : `<button class="btn btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="sendDeviceCommand(${nid}, 'ios_prepare', '${udid}')">Prepare iOS (WDA)</button>`;
         return `
@@ -5159,10 +5170,22 @@
             <td>${isAndroid ? 'Android' : 'iOS'} ${escapeHtml(d.os_version || '')}</td>
             <td>${d.connection === 'wifi' ? 'Wi-Fi' : 'USB'}</td>
             <td>${escapeHtml(d.node_name)}</td>
-            <td><span class="badge-subtle" style="${statusStyle[d.status] || ''}">${escapeHtml(d.status)}</span></td>
+            <td><span class="badge-subtle" style="${statusStyle[d.status] || ''}">${escapeHtml(d.status)}</span>${deviceHealthHtml(d)}</td>
             <td style="text-align: right;"><div style="display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;">${actions}</div></td>
           </tr>`;
       }).join('');
+    }
+
+    function deviceHealthHtml(d) {
+      if (d.status === 'offline' || d.battery_level === null || d.battery_level === undefined) return '';
+      const lvl = parseInt(d.battery_level);
+      const charging = d.charging === 1;
+      const low = !charging && lvl < 30;
+      const parts = [
+        `<span style="color: ${low ? '#b91c1c' : (charging ? '#15803d' : '#b45309')}; font-weight: 600;">${lvl}%${charging ? ' &#9889; charging' : ' not charging'}</span>`
+      ];
+      if (d.screen === 'off') parts.push('<span style="color: #b45309;">screen off</span>');
+      return `<div style="font-size: 11.5px; margin-top: 4px; line-height: 1.4;">${parts.join(' &middot; ')}</div>`;
     }
 
     async function createDeviceNode() {

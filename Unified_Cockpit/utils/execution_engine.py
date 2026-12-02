@@ -282,6 +282,11 @@ def _run_appium(platform, tests, device_id, run_id, report_dir, log, is_aborted,
         skip_all(f"Device {dev['model'] or dev['udid']} on node '{dev['node_name']}' is offline")
         return {"device": dev}
 
+    if dev.get("charging") == 0:
+        log(f"[{_ts()}] [WARN] {dev['model'] or dev['udid']} is NOT charging"
+            + (f" (battery {dev['battery_level']}%)" if dev.get("battery_level") is not None else "")
+            + ". Long runs can stop when the battery runs out; keep the phone on a charger.")
+
     reports_root = Path(CONFIG["reports_dir"]).resolve()
     payload = {
         "nodeids": [tc["pytest_nodeid"] for tc in tests],

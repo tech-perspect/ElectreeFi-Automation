@@ -1,6 +1,18 @@
 from appium.options.android import UiAutomator2Options
 from appium.options.ios import XCUITestOptions
+import os
 from config import config
+
+
+def _apply_unlock(options):
+    """If the test phone keeps a screen-lock PIN, let Appium unlock it (DEVICE_UNLOCK_PIN in the node .env).
+    Recommended instead: Screen lock = None on dedicated test phones."""
+    pin = os.getenv("DEVICE_UNLOCK_PIN", "").strip()
+    if pin.isdigit():
+        options.set_capability("appium:unlockType", "pin")
+        options.set_capability("appium:unlockKey", pin)
+    return options
+
 
 def get_android_options(app_package=None, app_activity=None, app_path=None) -> UiAutomator2Options:
     """Returns Appium UiAutomator2Options for Android automation.
@@ -28,7 +40,7 @@ def get_android_options(app_package=None, app_activity=None, app_path=None) -> U
         options.new_command_timeout = 300
         options.uiautomator2_server_install_timeout = 120000
         options.adb_exec_timeout = 120000
-        return options
+        return _apply_unlock(options)
     options = UiAutomator2Options()
     options.platform_name = config.ANDROID_PLATFORM_NAME
     options.automation_name = config.ANDROID_AUTOMATION_NAME
@@ -65,7 +77,7 @@ def get_android_options(app_package=None, app_activity=None, app_path=None) -> U
     options.adb_exec_timeout = 120000
     options.android_install_timeout = 120000
 
-    return options
+    return _apply_unlock(options)
 
 def get_ios_options() -> XCUITestOptions:
     """Returns Appium XCUITestOptions for iOS automation."""

@@ -35,6 +35,21 @@ Done. Pick the phone in **Execution Orchestrator** or in a **Cron** job.
 | Phone not listed | Check that USB debugging is ON, use a data cable (not charge-only), and tap **Allow** on the phone. |
 | "Pair & Connect" does nothing | The node must be **Online** first (Step 2). The pairing port and the connect port are **different** numbers. |
 
+## Overnight runs checklist (phone must not sleep, lock or die)
+
+| Risk | What to do | What the system does automatically |
+|---|---|---|
+| Battery runs out | Keep the phone **on a charger** all night | Device Lab shows battery and charging; the run log warns if the phone is not charging |
+| Screen turns off | Nothing | **Night mode** before every run: screen stays on while charging (`stay_on_while_plugged_in`), 30-minute timeout on battery; a watchdog wakes the phone every 2 minutes during the run |
+| Screen lock / PIN | Settings > Security > Screen lock = **None** on test phones | Night mode warns if a lock exists. Optional: `DEVICE_UNLOCK_PIN=1234` in `device_agent/.env` unlocks automatically |
+| Android kills Appium (battery saver / Doze) | vivo/OPPO/Xiaomi: allow **High background power consumption** for Charge_IN, and enable **USB debugging (Security settings)** in Developer options | Appium helpers and the app are added to the Doze whitelist |
+| Phone updates or reboots at night | Developer options > **Automatic system updates** = Off | The phone shows offline; its remaining tests are reported as Skipped with the reason |
+| PC sleeps | Power Options > **When I close the lid = Do nothing** (plugged in), or use the Linux server as the node | The agent blocks Windows sleep while its window is open |
+| Wi-Fi ADB drops | Prefer **USB** for long runs | Wi-Fi phones are re-connected automatically every 60 s |
+| App crash / Appium session dies | Nothing | The session is re-created before the next test; 5-minute limit and 1 retry per test |
+
+After a run, the phone's original screen-timeout and animation settings are restored.
+
 The rest of this document is the detailed reference: Linux server nodes, iPhone, and troubleshooting.
 
 This guide sets up a **Device Node**: a machine with Android or iOS phones attached that runs real Appium tests for the Unified Cockpit.

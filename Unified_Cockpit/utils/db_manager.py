@@ -540,6 +540,9 @@ def migrate_device_lab_schema(cursor):
         FOREIGN KEY (node_id) REFERENCES device_nodes(id) ON DELETE CASCADE
     )
     """)
+    _add_column_if_missing(cursor, "devices", "battery_level", "INTEGER")
+    _add_column_if_missing(cursor, "devices", "charging", "INTEGER")
+    _add_column_if_missing(cursor, "devices", "screen", "TEXT")
     _add_column_if_missing(cursor, "test_cases", "pytest_nodeid", "TEXT")
     _add_column_if_missing(cursor, "test_cases", "platform", "TEXT")
     _add_column_if_missing(cursor, "cron_jobs", "device_id", "INTEGER")

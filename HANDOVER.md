@@ -329,6 +329,19 @@ Both roles log in at `/login` and land in the Operations Hub (`/super-admin`).
   - Finally it creates a venv, writes `device_agent/.env`, puts `Start-ElectreeFi-Device-Node.bat` on the Desktop, and starts the node.
   - The installation folder is `%USERPROFILE%\ElectreeFi-DeviceNode`.
   - Each device job carries the app settings (`APP_ENV` in `execution_engine.py`: Charge_IN package, activity and iOS bundle), so nodes need no local Appium `.env`.
+- **Overnight reliability (agent 1.1.0).**
+  - The heartbeat reports battery, charging and screen state for each phone (`devices.battery_level`, `charging`, `screen`).
+  - `night_mode()` runs before every Android job and from the "Night mode" button:
+    - `stay_on_while_plugged_in=7`, `svc power stayon true`, 30-minute screen timeout on battery
+    - `wifi_sleep_policy=2`, animations off
+    - Doze whitelist for the Appium helpers and the app
+    - wake and dismiss the keyguard; optional `DEVICE_UNLOCK_PIN`, which also sets the Appium `unlockType`/`unlockKey` caps
+    - warnings if the phone is not charging or has a screen lock
+  - A watchdog checks every 2 minutes during a run.
+  - The phone's original timeout and animation settings are restored after the job.
+  - Wi-Fi ADB phones are auto-reconnected every 60 s.
+  - The agent blocks Windows sleep (`SetThreadExecutionState`; `KEEP_PC_AWAKE=0` disables this).
+  - Existing nodes get these changes by running their setup file again.
 - **Server restart helper:** `~/restart_cockpit.sh <old_pid>` kills that exact PID, clears `__pycache__`, and starts the server with `setsid nohup`. Get the PID with `ps -eo pid,args | grep "[u]nified_server.py"`.
 - **Deploy from Windows:** the deploy SSH key is `%USERPROFILE%\.ssh\id_ed25519` (`cockpit-deploy@TPCOMP55`). Use `git -c core.autocrlf=false archive` and `scp`, then run `sed -i 's/\r$//'` on the uploaded files, because Windows checkouts are CRLF.
 

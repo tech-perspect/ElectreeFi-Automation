@@ -41,7 +41,7 @@ import time
 import zipfile
 from pathlib import Path
 
-AGENT_VERSION = "1.0.0"
+AGENT_VERSION = "1.1.0"
 AGENT_DIR = Path(__file__).resolve().parent
 APPIUM_DIR = AGENT_DIR.parent
 RUNS_DIR = APPIUM_DIR / ".agent_runs"
@@ -126,12 +126,131 @@ def android_devices():
             _info_cache[serial] = {"os_version": ver.strip()[:20], "maker": man.strip()[:30]}
         info = _info_cache[serial]
         model = f"{info['maker']} {meta.get('model', '').replace('_', ' ')}".strip()
+        wifi = ":" in serial or "_adb-tls-connect" in serial
+        if wifi and re.match(r"^\d+\.\d+\.\d+\.\d+:\d+$", serial):
+            _known_wifi.add(serial)
         devs.append({
             "udid": serial, "platform": "android", "model": model or serial,
             "os_version": info["os_version"],
-            "connection": "wifi" if (":" in serial or "_adb-tls-connect" in serial) else "usb",
+            "connection": "wifi" if wifi else "usb",
+            **android_health(serial),
         })
+    reconnect_wifi_devices({d["udid"] for d in devs})
     return devs
+
+
+# ------------------------------------------------------------------------------
+# Overnight reliability: health, Wi-Fi auto-reconnect, night mode
+# ------------------------------------------------------------------------------
+_known_wifi = set()          # Wi-Fi ADB serials seen this session (ip:port)
+_last_reconnect = {}
+_orig_settings = {}          # serial -> {setting: original value} restored after a job
+APPIUM_HELPER_PACKAGES = ["io.appium.uiautomator2.server", "io.appium.uiautomator2.server.test", "io.appium.settings"]
+
+
+def android_health(serial):
+    """Battery level, charging state and screen state for the Device Lab table."""
+    health = {"battery_level": None, "charging": None, "screen": None}
+    rc, out = run([ADB, "-s", serial, "shell", "dumpsys", "battery"], timeout=10)
+    if rc == 0:
+        m = re.search(r"^\s*level:\s*(\d+)", out, re.M)
+        health["battery_level"] = int(m.group(1)) if m else None
+        health["charging"] = bool(re.search(r"(AC|USB|Wireless) powered:\s*true", out))
+    rc, out = run([ADB, "-s", serial, "shell", "dumpsys", "power"], timeout=10)
+    if rc == 0:
+        m = re.search(r"mWakefulness=(\w+)", out)
+        health["screen"] = ("on" if m.group(1) == "Awake" else "off") if m else None
+    return health
+
+
+def reconnect_wifi_devices(present):
+    """Wi-Fi ADB drops when the phone sleeps or roams: try to re-attach every 60 s."""
+    for serial in list(_known_wifi):
+        if serial in present or time.time() - _last_reconnect.get(serial, 0) < 60:
+            continue
+        _last_reconnect[serial] = time.time()
+        rc, out = run([ADB, "connect", serial], timeout=15)
+        log(f"Wi-Fi device {serial} missing -> adb connect: {out.strip()[:120]}")
+
+
+def _sh(serial, *args, timeout=15):
+    return run([ADB, "-s", serial, "shell", *args], timeout=timeout)
+
+
+def has_secure_lock(serial):
+    """True when the phone has a PIN/pattern/password (adb cannot remove that by itself)."""
+    rc, out = _sh(serial, "locksettings", "verify")
+    return not (rc == 0 and "verified successfully" in out.lower())
+
+
+def wake_and_unlock(serial):
+    _sh(serial, "input", "keyevent", "KEYCODE_WAKEUP")
+    _sh(serial, "wm", "dismiss-keyguard")
+    pin = os.getenv("DEVICE_UNLOCK_PIN", "").strip()
+    if pin.isdigit() and has_secure_lock(serial):
+        _sh(serial, "input", "swipe", "540", "1800", "540", "400", "300")
+        time.sleep(1)
+        _sh(serial, "input", "text", pin)
+        _sh(serial, "input", "keyevent", "KEYCODE_ENTER")
+
+
+def night_mode(serial, app_package=None):
+    """Prepare an Android phone for a long unattended run. Returns (ok, report)."""
+    notes = []
+    orig = _orig_settings.setdefault(serial, {})
+    for ns, key in (("system", "screen_off_timeout"), ("global", "window_animation_scale"),
+                    ("global", "transition_animation_scale"), ("global", "animator_duration_scale")):
+        if key not in orig:
+            _, val = _sh(serial, "settings", "get", ns, key)
+            orig[key] = (ns, val.strip())
+    _sh(serial, "settings", "put", "global", "stay_on_while_plugged_in", "7")   # AC + USB + wireless charging
+    _sh(serial, "svc", "power", "stayon", "true")
+    _sh(serial, "settings", "put", "system", "screen_off_timeout", "1800000")  # 30 min even on battery
+    _sh(serial, "settings", "put", "global", "wifi_sleep_policy", "2")          # keep Wi-Fi on while asleep
+    for key in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
+        _sh(serial, "settings", "put", "global", key, "0")                       # fewer flaky waits
+    for pkg in APPIUM_HELPER_PACKAGES + ([app_package] if app_package else []):
+        _sh(serial, "dumpsys", "deviceidle", "whitelist", f"+{pkg}")            # no Doze / battery kill
+    wake_and_unlock(serial)
+    notes.append("Screen stays on while charging; 30 min timeout on battery; animations off; Appium + app exempt from battery saver.")
+
+    ok = True
+    h = android_health(serial)
+    if h["charging"] is False:
+        ok = False
+        notes.append("NOT CHARGING: keep the phone on a charger for overnight runs.")
+    if h["battery_level"] is not None and h["battery_level"] < 30 and not h["charging"]:
+        notes.append(f"Battery low ({h['battery_level']}%).")
+    if has_secure_lock(serial):
+        if os.getenv("DEVICE_UNLOCK_PIN", "").strip().isdigit():
+            notes.append("Screen lock PIN detected: will auto-unlock with DEVICE_UNLOCK_PIN.")
+        else:
+            ok = False
+            notes.append("SCREEN LOCK ON: set Settings > Security > Screen lock = None on this test phone, "
+                         "or add DEVICE_UNLOCK_PIN=<pin> to device_agent/.env.")
+    if h["screen"] == "off":
+        notes.append("Screen was off; sent wake-up.")
+    return ok, " ".join(notes)
+
+
+def restore_settings(serial):
+    for key, (ns, val) in _orig_settings.pop(serial, {}).items():
+        if val and val != "null":
+            _sh(serial, "settings", "put", ns, key, val)
+
+
+def keep_pc_awake():
+    """Stop Windows from sleeping while the agent runs (a sleeping PC = offline node at night)."""
+    if os.name != "nt" or os.getenv("KEEP_PC_AWAKE", "1") == "0":
+        return
+    try:
+        import ctypes
+        ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
+        ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED)
+        log("PC sleep blocked while the agent runs (closing a laptop lid can still sleep it: "
+            "set 'When I close the lid' = Do nothing).")
+    except Exception as e:
+        log(f"Could not block PC sleep: {e}")
 
 
 def ios_devices():
@@ -221,13 +340,14 @@ def execute_command(cmd):
     if t == "android_disconnect":
         if not udid:
             return False, "Select a device"
+        _known_wifi.discard(udid)          # user asked to disconnect: stop auto-reconnect
         rc, out = run([ADB, "disconnect", udid], timeout=15)
         return rc == 0, out
     if t == "android_stay_awake":
         if not udid:
             return False, "Select a device"
-        rc, out = run([ADB, "-s", udid, "shell", "svc", "power", "stayon", "true"], timeout=15)
-        return rc == 0, out or "Screen will stay on while charging/connected"
+        _orig_settings.pop(udid, None)     # manual night mode is kept (not restored after a job)
+        return night_mode(udid, os.getenv("ANDROID_APP_PACKAGE") or None)
     if t == "ios_prepare":
         return ios_prepare(udid)
     return False, f"Unknown command {t}"
@@ -335,8 +455,8 @@ def run_job(job):
     shipper.write(f"[AGENT {NODE_NAME}] Job #{job_id} | {plat.upper()} device {udid} | {len(nodeids)} test(s)\n")
 
     if plat == "android":
-        run([ADB, "-s", udid, "shell", "svc", "power", "stayon", "true"], timeout=10)
-        run([ADB, "-s", udid, "shell", "input", "keyevent", "KEYCODE_WAKEUP"], timeout=10)
+        ok, report = night_mode(udid, (job.get("env") or {}).get("ANDROID_APP_PACKAGE"))
+        shipper.write(f"[AGENT] Night mode {'OK' if ok else 'WARNING'}: {report}\n")
     elif plat == "ios":
         ok, msg = ios_prepare(udid)
         shipper.write(f"[AGENT] iOS prepare: {msg}\n")
@@ -361,6 +481,21 @@ def run_job(job):
 
     deadline = time.time() + int(job.get("timeout_sec", 8 * 3600))
     error = None
+
+    # Watchdog for long runs: every 2 min make sure the phone is still awake and unlocked
+    keepalive_stop = threading.Event()
+
+    def _keepalive():
+        while not keepalive_stop.wait(120):
+            if plat != "android":
+                continue
+            h = android_health(udid)
+            if h["screen"] == "off":
+                wake_and_unlock(udid)
+                shipper.write("[AGENT] Watchdog: screen was off -> woke and unlocked the phone\n")
+            if h["charging"] is False and (h["battery_level"] or 100) < 20:
+                shipper.write(f"[AGENT] Watchdog WARNING: battery {h['battery_level']}% and not charging\n")
+    threading.Thread(target=_keepalive, daemon=True).start()
     shipper.write("$ " + " ".join(cmd[1:]) + "\n")
     try:
         proc = subprocess.Popen(cmd, cwd=str(APPIUM_DIR), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -391,7 +526,10 @@ def run_job(job):
         error = f"Agent failed to run pytest: {e}"
         shipper.write(f"[AGENT] {error}\n")
     finally:
+        keepalive_stop.set()
         shipper.close()
+        if plat == "android":
+            restore_settings(udid)
 
     results = {"tests": [], "error": error}
     rj = work / "results.json"
@@ -453,7 +591,8 @@ def main():
         sys.exit("AGENT_TOKEN is not set. Create a node in Cockpit -> Device Lab -> Add Node and put the token in Appium/device_agent/.env")
     RUNS_DIR.mkdir(exist_ok=True)
     log(f"ElectreeFi Device Agent {AGENT_VERSION} | node '{NODE_NAME}' -> {COCKPIT_URL}")
-    log(f"adb: {ADB} | go-ios: {GO_IOS or 'disabled'} | Appium: {APPIUM_SERVER_URL} ({appium_status()})")
+    log(f"adb: {ADB} | go-ios: {GO_IOS or 'disabled'} | Appium: {APPIUM_SERVER_URL} (starting up; Device Lab shows the live status)")
+    keep_pc_awake()     # ES_CONTINUOUS applies to this (main) thread, which runs job_loop forever
     threading.Thread(target=heartbeat_loop, daemon=True).start()
     job_loop()
 
