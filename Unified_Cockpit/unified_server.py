@@ -2836,7 +2836,7 @@ def home():
     user = auth_service.get_current_user()
     if user:
         return redirect("/super-admin")
-    return render_template("landing.html")
+    return redirect("/login")      # single sign-in page (landing.html was an older copy of it)
 
 @app.route("/login")
 def login_page():

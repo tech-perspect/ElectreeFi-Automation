@@ -375,6 +375,17 @@ Both roles log in at `/login` and land in the Operations Hub (`/super-admin`).
   - The flow is now 1. Client pills, 2. Run on (Android App / iOS App / Web CMS, with test counts), 3. phone picker for Android/iOS (green "connected", or red "Go to Device Lab" with the Run button disabled) or browser mode for Web, 4. test data (see below), 5. modules filtered by platform.
   - The run sends `platform` and only the selected platform's device.
   - Fixed an old race: the module list was drawn before `/api/admin/modules` returned, which showed "0 of 0 modules". `loadModules()` now redraws it.
+- **ElectreeFi dark theme on every page (2026-12-02).**
+  - The login page was redesigned (dark night-green, TechPerspect and ElectreeFi logos, glass sign-in card). `/` now redirects to `/login`; `landing.html` is unused.
+  - The inner pages (`super_admin`, `user_dashboard`, `reports_hub`, legacy `cockpit` with `unified.css`) were recoloured once, property by property, from the light slate/sky palette to the dark green palette.
+    - Brand green: `#4ca85b`, light `#7fd99a`, dark `#2f7d3e`. Electric-blue accent: `#38bdf8`. Text: `#eef7f1` / `#b4c6bb` / `#7d9187`.
+  - Each page links `static/css/ef-theme.css` after its own `<style>`. It provides:
+    - Space Grotesk / Nunito Sans fonts and the glowing grid background
+    - glass sidebar, topbar, cards and modals
+    - dark form fields, the Chrome autofill fix, `color-scheme: dark` and scrollbars
+  - The ElectreeFi logo now appears next to TechPerspect in every header.
+  - **When adding new UI, use dark-palette colours** (or the `--ef-*` variables), not light hex values like `#ffffff` or `#f8fafc`.
+  - Logo PNGs are git-ignored by `*.png`; add new ones with `git add -f`.
 - **Overview dashboard rebuilt (2026-12-02).**
   - All numbers are real; the old hard-coded "142 runs / 94.2% pass" and the audit table are gone. The audit trail stays on its own page.
   - `/api/admin/dashboard-stats` returns:

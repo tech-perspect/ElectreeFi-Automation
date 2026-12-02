@@ -7,19 +7,19 @@
   <link rel="icon" type="image/png" href="/static/img/tp_logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Nunito+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-page: #f8fafc;
-      --bg-card: #ffffff;
-      --border-subtle: #e2e8f0;
-      --border-focus: #0284c7;
-      --text-main: #0f172a;
-      --text-muted: #475569;
-      --text-dim: #94a3b8;
-      --primary: #0284c7;
-      --primary-hover: #0369a1;
-      --primary-light: #f0f9ff;
+      --bg-page: #0a1510;
+      --bg-card: #0f1d17;
+      --border-subtle: rgba(127, 217, 154, 0.14);
+      --border-focus: #4ca85b;
+      --text-main: #eef7f1;
+      --text-muted: #b4c6bb;
+      --text-dim: #7d9187;
+      --primary: #4ca85b;
+      --primary-hover: #3d8c4a;
+      --primary-light: rgba(76, 168, 91, 0.12);
       --accent-emerald: #10b981;
       --accent-rose: #ef4444;
       --accent-purple: #8b5cf6;
@@ -51,7 +51,7 @@
     .navbar {
       min-height: 70px;
       padding: 10px 24px;
-      background: #ffffff;
+      background: #0f1d17;
       border-bottom: 1px solid var(--border-subtle);
       display: flex;
       align-items: center;
@@ -92,14 +92,14 @@
       color: var(--primary);
       text-transform: uppercase;
       letter-spacing: 0.6px;
-      border: 1px solid rgba(2, 132, 199, 0.2);
+      border: 1px solid rgba(76, 168, 91, 0.2);
     }
 
     .project-selector-wrapper {
       display: flex;
       align-items: center;
       gap: 8px;
-      background: #f8fafc;
+      background: #0a1510;
       padding: 6px 10px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border-subtle);
@@ -151,7 +151,7 @@
       gap: 10px;
       padding: 6px 12px;
       border-radius: var(--radius-sm);
-      background: #f8fafc;
+      background: #0a1510;
       border: 1px solid var(--border-subtle);
     }
 
@@ -159,7 +159,7 @@
       width: 32px;
       height: 32px;
       border-radius: 50%;
-      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      background: linear-gradient(135deg, #2f7d3e, #38bdf8);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -190,7 +190,7 @@
 
     /* Project Banner */
     .project-banner {
-      background: #ffffff;
+      background: #0f1d17;
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-lg);
       padding: 24px 28px;
@@ -288,7 +288,7 @@
 
     /* Card Panels */
     .card-panel {
-      background: #ffffff;
+      background: #0f1d17;
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
       box-shadow: var(--shadow-sm);
@@ -303,7 +303,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      background: #fafafa;
+      background: #0a1510;
     }
 
     .card-panel-title {
@@ -331,7 +331,7 @@
     }
 
     .cat-btn {
-      background: #f1f5f9;
+      background: #13241c;
       border: 1px solid var(--border-subtle);
       color: var(--text-muted);
       padding: 6px 14px;
@@ -346,7 +346,7 @@
     }
 
     .cat-btn:hover {
-      background: #e2e8f0;
+      background: #1b2f25;
       color: var(--text-main);
     }
 
@@ -354,7 +354,7 @@
       background: var(--primary);
       border-color: var(--primary);
       color: #ffffff;
-      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25);
+      box-shadow: 0 2px 6px rgba(76, 168, 91, 0.25);
     }
 
     /* Fixed Environment Tag */
@@ -362,9 +362,9 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: #f0fdf4;
-      border: 1px solid #bbf7d0;
-      color: #166534;
+      background: rgba(34, 197, 94, 0.1);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #86efac;
       padding: 6px 12px;
       border-radius: var(--radius-sm);
       font-size: 12px;
@@ -400,7 +400,7 @@
     .btn-primary {
       background: var(--primary);
       color: #ffffff;
-      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.2);
+      box-shadow: 0 2px 6px rgba(76, 168, 91, 0.2);
     }
 
     .btn-primary:hover {
@@ -408,24 +408,24 @@
     }
 
     .btn-secondary {
-      background: #ffffff;
+      background: #0f1d17;
       border: 1px solid var(--border-subtle);
       color: var(--text-muted);
     }
 
     .btn-secondary:hover {
-      background: #f1f5f9;
+      background: #13241c;
       color: var(--text-main);
     }
 
     .btn-danger {
-      background: #fef2f2;
-      border: 1px solid #fecaca;
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(248, 113, 113, 0.4);
       color: var(--accent-rose);
     }
 
     .btn-danger:hover {
-      background: #fee2e2;
+      background: rgba(239, 68, 68, 0.16);
     }
 
     .btn-sm {
@@ -447,7 +447,7 @@
     }
 
     .data-table th {
-      background: #f8fafc;
+      background: #0a1510;
       color: var(--text-dim);
       font-size: 11px;
       text-transform: uppercase;
@@ -465,7 +465,7 @@
     }
 
     .data-table tr:hover td {
-      background: #f8fafc;
+      background: #0a1510;
     }
 
     .badge-subtle {
@@ -474,9 +474,9 @@
       padding: 2px 8px;
       border-radius: 999px;
     }
-    .badge-green { background: #f0fdf4; color: var(--accent-emerald); border: 1px solid #bbf7d0; }
-    .badge-blue { background: #f0f9ff; color: var(--primary); border: 1px solid rgba(2, 132, 199, 0.2); }
-    .badge-purple { background: #faf5ff; color: var(--accent-purple); border: 1px solid #e9d5ff; }
+    .badge-green { background: rgba(34, 197, 94, 0.1); color: var(--accent-emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    .badge-blue { background: rgba(76, 168, 91, 0.12); color: var(--primary); border: 1px solid rgba(76, 168, 91, 0.2); }
+    .badge-purple { background: rgba(168, 85, 247, 0.12); color: var(--accent-purple); border: 1px solid rgba(192, 132, 252, 0.4); }
 
     .tag-badge {
       display: inline-block;
@@ -484,7 +484,7 @@
       font-family: var(--font-mono);
       padding: 2px 7px;
       border-radius: 4px;
-      background: #f1f5f9;
+      background: #13241c;
       color: var(--text-muted);
       margin-right: 4px;
       border: 1px solid var(--border-subtle);
@@ -492,7 +492,7 @@
 
     /* Terminal Drawer */
     .terminal-drawer {
-      background: #090d16;
+      background: #030806;
       border: 1px solid #1e293b;
       border-radius: var(--radius-md);
       overflow: hidden;
@@ -500,7 +500,7 @@
     }
 
     .terminal-header {
-      background: #0f172a;
+      background: #030806;
       padding: 10px 16px;
       display: flex;
       align-items: center;
@@ -511,7 +511,7 @@
     .terminal-title {
       font-size: 12px;
       font-family: var(--font-mono);
-      color: #94a3b8;
+      color: #7d9187;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -531,7 +531,7 @@
     /* Form Input */
     .form-control {
       width: 100%;
-      background: #ffffff;
+      background: #0f1d17;
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-sm);
       padding: 9px 14px;
@@ -543,7 +543,7 @@
 
     .form-control:focus {
       border-color: var(--border-focus);
-      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.1);
+      box-shadow: 0 0 0 2px rgba(76, 168, 91, 0.1);
     }
 
     /* Modal */
@@ -567,7 +567,7 @@
     }
 
     .modal-dialog {
-      background: #ffffff;
+      background: #0f1d17;
       border-radius: var(--radius-md);
       width: 100%;
       max-width: 440px;
@@ -607,7 +607,7 @@
       display: flex;
       justify-content: flex-end;
       gap: 12px;
-      background: #f8fafc;
+      background: #0a1510;
     }
 
     /* Toast */
@@ -625,7 +625,7 @@
     .toast {
       min-width: 300px;
       max-width: 420px;
-      background: #ffffff;
+      background: #0f1d17;
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-sm);
       padding: 14px 18px;
@@ -643,13 +643,15 @@
     .toast-error { border-left: 4px solid var(--accent-rose); }
     .toast-info { border-left: 4px solid var(--primary); }
   </style>
+  <link rel="stylesheet" href="/static/css/ef-theme.css?v=1">
 </head>
 <body>
 
   <!-- Top Navigation -->
   <header class="navbar">
     <div class="brand-group">
-      <img src="/static/img/tp_logo.png" alt="TechPerspect Logo" class="brand-logo">
+      <img src="/static/img/tp_logo_trim.png" alt="TechPerspect Logo" class="brand-logo">
+      <img src="/static/img/electreefi_logo_light.png" alt="ElectreeFi" class="ef-header-logo" style="height: 34px; width: auto; margin-left: 6px; padding-left: 14px; border-left: 1px solid rgba(127, 217, 154, 0.25);">
       <div>
         <div class="brand-title">TechPerspect Automation</div>
       </div>
@@ -791,7 +793,7 @@
           </div>
 
           <!-- Table Pagination & Page Size Toolbar -->
-          <div class="pagination-bar" style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding: 12px 18px; background: #ffffff; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); flex-wrap: wrap; gap: 12px;">
+          <div class="pagination-bar" style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding: 12px 18px; background: #0f1d17; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); flex-wrap: wrap; gap: 12px;">
             <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
               <div style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-muted);">
                 <span>Show</span>
@@ -824,12 +826,12 @@
               </div>
               <div style="display: flex; align-items: center; gap: 10px;">
                 <div id="userLiveScorecard" style="display: flex; gap: 6px; font-size: 11.5px; font-weight: 700;">
-                  <span style="background: rgba(56, 189, 248, 0.15); color: #0284c7; padding: 2px 8px; border-radius: 4px;">Total: <strong id="liveTotal">0</strong></span>
-                  <span style="background: rgba(34, 197, 94, 0.15); color: #16a34a; padding: 2px 8px; border-radius: 4px;">Passed: <strong id="livePassed">0</strong></span>
-                  <span style="background: rgba(239, 68, 68, 0.15); color: #dc2626; padding: 2px 8px; border-radius: 4px;">Failed: <strong id="liveFailed">0</strong></span>
-                  <span style="background: rgba(234, 179, 8, 0.15); color: #d97706; padding: 2px 8px; border-radius: 4px;">Skipped: <strong id="liveSkipped">0</strong></span>
+                  <span style="background: rgba(56, 189, 248, 0.15); color: #7fd99a; padding: 2px 8px; border-radius: 4px;">Total: <strong id="liveTotal">0</strong></span>
+                  <span style="background: rgba(34, 197, 94, 0.15); color: #4ade80; padding: 2px 8px; border-radius: 4px;">Passed: <strong id="livePassed">0</strong></span>
+                  <span style="background: rgba(239, 68, 68, 0.15); color: #f87171; padding: 2px 8px; border-radius: 4px;">Failed: <strong id="liveFailed">0</strong></span>
+                  <span style="background: rgba(234, 179, 8, 0.15); color: #fbbf24; padding: 2px 8px; border-radius: 4px;">Skipped: <strong id="liveSkipped">0</strong></span>
                 </div>
-                <div style="font-size: 11px; font-weight: 700; color: #94a3b8;" id="userExecStatus">Ready</div>
+                <div style="font-size: 11px; font-weight: 700; color: #7d9187;" id="userExecStatus">Ready</div>
               </div>
             </div>
             <div class="terminal-body" id="userTerminalOutput">Select test cases and click 'Run Selected' to trigger execution for this project in Staging...</div>
@@ -1245,7 +1247,7 @@
 
       terminal.innerText = `[${new Date().toLocaleTimeString()}] Dispatching execution for ${state.activeProjectKey.toUpperCase()}...\n[CONFIG] Environment: STAGING (MAHI-STAGING) | Target Tests: ${testCount} | Category: ${state.activeCategory.toUpperCase()}\nConnecting to live orchestration streaming engine...\n`;
       status.innerText = 'RUNNING';
-      status.style.color = '#16a34a';
+      status.style.color = '#4ade80';
 
       try {
         if (activeEventSource) activeEventSource.close();
@@ -1266,7 +1268,7 @@
               if (dataObj.failed !== undefined) liveFailed.innerText = dataObj.failed;
               if (dataObj.skipped !== undefined) liveSkipped.innerText = dataObj.skipped;
               status.innerText = dataObj.status || 'COMPLETED';
-              status.style.color = dataObj.status === 'COMPLETED' ? '#0284c7' : '#dc2626';
+              status.style.color = dataObj.status === 'COMPLETED' ? '#7fd99a' : '#f87171';
               loadProjectHistory();
               return;
             }

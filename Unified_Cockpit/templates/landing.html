@@ -7,19 +7,19 @@
   <link rel="icon" type="image/png" href="/static/img/tp_logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Nunito+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-page: #f8fafc;
-      --bg-card: #ffffff;
-      --border-subtle: #e2e8f0;
-      --border-focus: #0284c7;
-      --text-main: #0f172a;
-      --text-muted: #475569;
-      --text-dim: #94a3b8;
-      --primary: #0284c7;
-      --primary-hover: #0369a1;
-      --primary-light: #f0f9ff;
+      --bg-page: #0a1510;
+      --bg-card: #0f1d17;
+      --border-subtle: rgba(127, 217, 154, 0.14);
+      --border-focus: #4ca85b;
+      --text-main: #eef7f1;
+      --text-muted: #b4c6bb;
+      --text-dim: #7d9187;
+      --primary: #4ca85b;
+      --primary-hover: #3d8c4a;
+      --primary-light: rgba(76, 168, 91, 0.12);
       --accent-emerald: #10b981;
       --accent-rose: #ef4444;
       --radius-sm: 8px;
@@ -39,7 +39,7 @@
     html, body {
       height: 100%;
       overflow: hidden;
-      background: radial-gradient(circle at 50% 0%, #f0f9ff 0%, #f8fafc 100%);
+      background: radial-gradient(circle at 50% 0%, rgba(76, 168, 91, 0.12) 0%, #0a1510 100%);
       font-family: var(--font-sans);
       color: var(--text-main);
       display: flex;
@@ -64,7 +64,7 @@
 
     /* Left Brand Showcase Section */
     .brand-section {
-      background: linear-gradient(145deg, #f8fafc 0%, #eff6ff 100%);
+      background: linear-gradient(145deg, #0a1510 0%, rgba(76, 168, 91, 0.12) 100%);
       border-right: 1px solid var(--border-subtle);
       padding: 44px 40px;
       display: flex;
@@ -84,7 +84,7 @@
       width: auto;
       object-fit: contain;
       margin-bottom: 24px;
-      filter: drop-shadow(0 4px 12px rgba(2, 132, 199, 0.12));
+      filter: drop-shadow(0 4px 12px rgba(76, 168, 91, 0.12));
     }
 
     .brand-tag {
@@ -92,7 +92,7 @@
       align-items: center;
       gap: 6px;
       background: var(--primary-light);
-      border: 1px solid rgba(2, 132, 199, 0.2);
+      border: 1px solid rgba(76, 168, 91, 0.2);
       color: var(--primary);
       font-size: 11px;
       font-weight: 700;
@@ -131,7 +131,7 @@
       align-items: center;
       justify-content: space-between;
       padding: 8px 12px;
-      background: #ffffff;
+      background: #0f1d17;
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-sm);
       font-size: 12px;
@@ -162,7 +162,7 @@
       display: flex;
       flex-direction: column;
       justify-content: center;
-      background: #ffffff;
+      background: #0f1d17;
     }
 
     .form-header {
@@ -200,7 +200,7 @@
 
     .form-input {
       width: 100%;
-      background: #ffffff;
+      background: #0f1d17;
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-sm);
       padding: 10px 14px;
@@ -213,7 +213,7 @@
 
     .form-input:focus {
       border-color: var(--border-focus);
-      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+      box-shadow: 0 0 0 3px rgba(76, 168, 91, 0.12);
     }
 
     .toggle-pw {
@@ -253,7 +253,7 @@
       font-family: inherit;
       cursor: pointer;
       transition: all 0.2s;
-      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+      box-shadow: 0 4px 12px rgba(76, 168, 91, 0.25);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -263,7 +263,7 @@
 
     .btn-submit:hover {
       background: var(--primary-hover);
-      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.35);
+      box-shadow: 0 6px 16px rgba(76, 168, 91, 0.35);
       transform: translateY(-1px);
     }
 
@@ -296,7 +296,7 @@
     }
 
     .modal-card {
-      background: #ffffff;
+      background: #0f1d17;
       border-radius: var(--radius-md);
       box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
       width: 100%;
@@ -326,8 +326,8 @@
 
     /* Alert / Error Box */
     .alert-error {
-      background: #fef2f2;
-      border: 1px solid #fecaca;
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(248, 113, 113, 0.4);
       color: var(--accent-rose);
       font-size: 12px;
       padding: 10px 12px;
@@ -336,6 +336,7 @@
       display: none;
     }
   </style>
+  <link rel="stylesheet" href="/static/css/ef-theme.css?v=1">
 </head>
 <body>
 

@@ -7,8 +7,9 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Nunito+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/unified.css?v={{ cache_bust }}">
+  <link rel="stylesheet" href="/static/css/ef-theme.css?v=1">
 </head>
 <body>
 <div class="cockpit-app">
@@ -651,7 +652,7 @@
                 <button class="btn-stop-master" id="btnStopMobile" onclick="abortMobileTests()" disabled>
                     <span>⏹</span> Abort
                 </button>
-                <a href="/reports/ChargeIN_Phase3_Staging_Test_Report.html" target="_blank" class="btn-secondary" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px; background:#0284c7; color:#fff; font-weight:600; padding:6px 12px; border-radius:6px;">
+                <a href="/reports/ChargeIN_Phase3_Staging_Test_Report.html" target="_blank" class="btn-secondary" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px; background:#2f7d3e; color:#fff; font-weight:600; padding:6px 12px; border-radius:6px;">
                     <span>📊</span> View Phase 3 Report (98 Tests) ↗
                 </a>
             </div>
@@ -758,7 +759,7 @@
                     <div class="term-dots"><span></span><span></span><span></span></div>
                     <div class="term-title">Appium Console Stream & ADB Telemetry</div>
                     <div class="term-actions">
-                        <a href="/reports/ChargeIN_Phase3_Staging_Test_Report.html" target="_blank" class="term-btn" style="background:#0284c7; color:#fff; text-decoration:none; padding:3px 10px; border-radius:4px; font-weight:700;">📊 Full Report ↗</a>
+                        <a href="/reports/ChargeIN_Phase3_Staging_Test_Report.html" target="_blank" class="term-btn" style="background:#2f7d3e; color:#fff; text-decoration:none; padding:3px 10px; border-radius:4px; font-weight:700;">📊 Full Report ↗</a>
                         <button class="term-btn" onclick="clearMobileLogs()">Clear</button>
                         <button class="term-btn" onclick="copyMobileLogs()">Copy</button>
                     </div>
@@ -992,7 +993,7 @@
                 </div>
                 <div style="display: flex; gap: 10px; align-items: center; flex: 0 1 320px;">
                     <div style="position: relative; width: 100%;">
-                        <input type="text" id="cockpitBugSearchInput" placeholder="Filter Bug ID, title, module..." oninput="onCockpitBugSearch()" style="background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; padding: 7px 28px 7px 12px; font-size: 12px; color: #f8fafc; outline: none; width: 100%;">
+                        <input type="text" id="cockpitBugSearchInput" placeholder="Filter Bug ID, title, module..." oninput="onCockpitBugSearch()" style="background: rgba(6, 14, 10, 0.85); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; padding: 7px 28px 7px 12px; font-size: 12px; color: #f8fafc; outline: none; width: 100%;">
                         <button id="cockpitBugSearchClear" onclick="clearCockpitBugSearch()" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #94a3b8; font-size: 11px; cursor: pointer; display: none;">✕</button>
                     </div>
                 </div>
@@ -1006,7 +1007,7 @@
                         </th>
                         <th style="width: 160px;">
                             Status
-                            <select id="thStatusFilter" onchange="setCockpitBugFilter(this.value)" style="background: #0f172a; color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 4px; padding: 2px 4px; font-size: 11px; margin-left: 6px; cursor: pointer;">
+                            <select id="thStatusFilter" onchange="setCockpitBugFilter(this.value)" style="background: #06100b; color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 4px; padding: 2px 4px; font-size: 11px; margin-left: 6px; cursor: pointer;">
                                 <option value="all">All</option>
                                 <option value="logged">SharePoint Locked</option>
                                 <option value="fixed">Verified Fixed</option>
@@ -1101,11 +1102,11 @@
             </div>
 
             <div style="flex: 1 1 240px; max-width: 300px; position: relative;">
-                <input type="text" id="regressionSearchInput" placeholder="Filter regression cases, ID, module..." oninput="onRegressionSearch()" style="background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; padding: 7px 12px; font-size: 12px; color: #f8fafc; outline: none; width: 100%;">
+                <input type="text" id="regressionSearchInput" placeholder="Filter regression cases, ID, module..." oninput="onRegressionSearch()" style="background: rgba(6, 14, 10, 0.85); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; padding: 7px 12px; font-size: 12px; color: #f8fafc; outline: none; width: 100%;">
             </div>
 
             <div class="strip-actions">
-                <button class="btn-run-master" id="btnRunRegressionAll" onclick="runAllRegressionTests()" style="background: linear-gradient(135deg, #0284c7, #0369a1);">
+                <button class="btn-run-master" id="btnRunRegressionAll" onclick="runAllRegressionTests()" style="background: linear-gradient(135deg, #2f7d3e, #276a35);">
                     <span>⚡</span> Run Automated Re-verification
                 </button>
                 <button class="btn-secondary" onclick="loadRegressionTests()">
@@ -1148,7 +1149,7 @@
                 gap: 20px;
             }
             .rh-hero {
-                background: linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95));
+                background: linear-gradient(135deg, rgba(15, 29, 23, 0.9), rgba(6, 14, 10, 0.95));
                 border: 1px solid rgba(56, 189, 248, 0.25);
                 border-radius: 12px;
                 padding: 22px 28px;
@@ -1179,8 +1180,8 @@
                 gap: 12px;
             }
             .rh-kpi-card {
-                background: #0f172a;
-                border: 1px solid #334155;
+                background: #06100b;
+                border: 1px solid rgba(127, 217, 154, 0.18);
                 border-radius: 8px;
                 padding: 14px 16px;
                 text-align: center;
@@ -1199,8 +1200,8 @@
                 color: #94a3b8;
             }
             .rh-toolbar {
-                background: #1e293b;
-                border: 1px solid #334155;
+                background: #0f1d17;
+                border: 1px solid rgba(127, 217, 154, 0.18);
                 border-radius: 10px;
                 padding: 16px 20px;
                 display: flex;
@@ -1215,8 +1216,8 @@
             }
             .rh-search {
                 flex: 1 1 280px;
-                background: #0f172a;
-                border: 1px solid #334155;
+                background: #06100b;
+                border: 1px solid rgba(127, 217, 154, 0.18);
                 border-radius: 8px;
                 padding: 8px 14px;
                 color: #fff;
@@ -1225,8 +1226,8 @@
             }
             .rh-search:focus { border-color: #38bdf8; }
             .rh-select {
-                background: #0f172a;
-                border: 1px solid #334155;
+                background: #06100b;
+                border: 1px solid rgba(127, 217, 154, 0.18);
                 border-radius: 8px;
                 padding: 8px 12px;
                 color: #fff;
@@ -1249,9 +1250,9 @@
                 margin-right: 4px;
             }
             .rh-pill {
-                background: #0f172a;
+                background: #06100b;
                 color: #cbd5e1;
-                border: 1px solid #334155;
+                border: 1px solid rgba(127, 217, 154, 0.18);
                 border-radius: 6px;
                 padding: 5px 12px;
                 font-size: 12px;
@@ -1261,7 +1262,7 @@
             }
             .rh-pill:hover { border-color: #38bdf8; color: #fff; }
             .rh-pill.active {
-                background: #0284c7;
+                background: #2f7d3e;
                 color: #fff;
                 border-color: #38bdf8;
                 box-shadow: 0 0 10px rgba(2, 132, 199, 0.4);
@@ -1272,8 +1273,8 @@
                 gap: 20px;
             }
             .rh-card {
-                background: #1e293b;
-                border: 1px solid #334155;
+                background: #0f1d17;
+                border: 1px solid rgba(127, 217, 154, 0.18);
                 border-radius: 12px;
                 padding: 20px 22px;
                 display: flex;
@@ -1285,7 +1286,7 @@
                 border-color: #38bdf8;
                 transform: translateY(-2px);
                 box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
-                background: #24344d;
+                background: #1b2f25;
             }
             .rh-card-header {
                 display: flex;
@@ -1341,7 +1342,7 @@
                 line-height: 1.45;
             }
             .rh-meta-box {
-                background: #0f172a;
+                background: #06100b;
                 border: 1px solid #223049;
                 border-radius: 8px;
                 padding: 10px 14px;
@@ -1373,8 +1374,8 @@
                 margin-bottom: 10px;
             }
             .rh-kpi-subcard {
-                background: #0f172a;
-                border: 1px solid #283548;
+                background: #06100b;
+                border: 1px solid rgba(127, 217, 154, 0.18);
                 border-radius: 6px;
                 padding: 6px 4px;
             }
@@ -1390,7 +1391,7 @@
                 text-transform: uppercase;
             }
             .rh-prog-bar {
-                background: #334155;
+                background: #1b2f25;
                 height: 6px;
                 border-radius: 999px;
                 width: 100%;
@@ -1406,7 +1407,7 @@
                 gap: 8px;
                 flex-wrap: wrap;
                 padding-top: 14px;
-                border-top: 1px solid #334155;
+                border-top: 1px solid rgba(127, 217, 154, 0.18);
             }
             .rh-btn {
                 flex: 1 1 auto;
@@ -1425,18 +1426,18 @@
                 transition: all 0.2s;
             }
             .rh-btn-primary {
-                background: #0284c7;
+                background: #2f7d3e;
                 color: #fff;
                 border-color: #38bdf8;
             }
-            .rh-btn-primary:hover { background: #0369a1; }
+            .rh-btn-primary:hover { background: #276a35; }
             .rh-btn-outline {
-                background: #0f172a;
+                background: #06100b;
                 color: #cbd5e1;
-                border-color: #334155;
+                border-color: rgba(127, 217, 154, 0.18);
             }
             .rh-btn-outline:hover {
-                background: #1e293b;
+                background: #0f1d17;
                 color: #fff;
                 border-color: #64748b;
             }
@@ -1465,7 +1466,7 @@
         .rep-kpi-clickable:hover, .rh-kpi-clickable:hover {
             transform: translateY(-2px) !important;
             border-color: #38bdf8 !important;
-            background: #1e293b !important;
+            background: #0f1d17 !important;
             box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5) !important;
         }
         .rep-kpi-clickable:active, .rh-kpi-clickable:active {
@@ -1493,7 +1494,7 @@
             left: 0;
             width: 100vw;
             height: 100vh;
-            background: rgba(11, 17, 32, 0.88);
+            background: rgba(6, 14, 10, 0.88);
             backdrop-filter: blur(8px);
             z-index: 99999;
             display: none;
@@ -1503,8 +1504,8 @@
             box-sizing: border-box;
         }
         .drawer-box {
-            background: #1e293b;
-            border: 1px solid #334155;
+            background: #0f1d17;
+            border: 1px solid rgba(127, 217, 154, 0.18);
             border-radius: 12px;
             width: 100%;
             max-width: 1280px;
@@ -1521,8 +1522,8 @@
         }
         .drawer-header {
             padding: 16px 24px;
-            background: #0f172a;
-            border-bottom: 1px solid #334155;
+            background: #06100b;
+            border-bottom: 1px solid rgba(127, 217, 154, 0.18);
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -1546,7 +1547,7 @@
         .drawer-filter-strip {
             background: #141f32;
             padding: 12px 24px;
-            border-bottom: 1px solid #334155;
+            border-bottom: 1px solid rgba(127, 217, 154, 0.18);
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -1560,9 +1561,9 @@
             align-items: center;
         }
         .drawer-pill {
-            background: #0f172a;
+            background: #06100b;
             color: #cbd5e1;
-            border: 1px solid #334155;
+            border: 1px solid rgba(127, 217, 154, 0.18);
             border-radius: 6px;
             padding: 5px 12px;
             font-size: 12px;
@@ -1578,7 +1579,7 @@
             color: #fff;
         }
         .drawer-pill.active {
-            background: #0284c7;
+            background: #2f7d3e;
             color: #fff;
             border-color: #38bdf8;
             box-shadow: 0 0 10px rgba(2, 132, 199, 0.4);
@@ -1588,8 +1589,8 @@
         .drawer-pill-block.active { background: #d97706; border-color: #f59e0b; }
 
         .drawer-search-input {
-            background: #0f172a;
-            border: 1px solid #334155;
+            background: #06100b;
+            border: 1px solid rgba(127, 217, 154, 0.18);
             border-radius: 6px;
             padding: 7px 12px;
             color: #fff;
@@ -1613,12 +1614,12 @@
         .drawer-table th {
             position: sticky;
             top: 0;
-            background: #0f172a;
+            background: #06100b;
             color: #94a3b8;
             text-align: left;
             padding: 10px 12px;
             font-weight: 600;
-            border-bottom: 2px solid #334155;
+            border-bottom: 2px solid rgba(127, 217, 154, 0.18);
             text-transform: uppercase;
             font-size: 11px;
             letter-spacing: 0.5px;
@@ -1626,7 +1627,7 @@
         }
         .drawer-table td {
             padding: 11px 12px;
-            border-bottom: 1px solid #334155;
+            border-bottom: 1px solid rgba(127, 217, 154, 0.18);
             vertical-align: top;
         }
         .drawer-table tr:hover {
@@ -1634,7 +1635,7 @@
         }
 
         .drawer-close-btn {
-            background: #334155;
+            background: #1b2f25;
             color: #fff;
             border: none;
             padding: 6px 14px;
@@ -1654,7 +1655,7 @@
    Awesome Design Skills: Clean, Modern, High-Contrast Dashboard Styles
    ========================================================================== */
 .dash-hero-banner {
-    background: linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.75) 100%);
+    background: linear-gradient(135deg, rgba(6, 14, 10, 0.95) 0%, rgba(15, 29, 23, 0.75) 100%);
     border: 1px solid rgba(56, 189, 248, 0.25);
     border-radius: 14px;
     padding: 24px 30px;
@@ -1704,7 +1705,7 @@
     flex-wrap: wrap;
 }
 .btn-hero-primary {
-    background: linear-gradient(135deg, #0284c7, #38bdf8);
+    background: linear-gradient(135deg, #2f7d3e, #38bdf8);
     color: #ffffff;
     border: none;
     border-radius: 8px;
@@ -1723,7 +1724,7 @@
     box-shadow: 0 6px 20px rgba(14, 165, 233, 0.5);
 }
 .btn-hero-secondary {
-    background: rgba(15, 23, 42, 0.85);
+    background: rgba(6, 14, 10, 0.85);
     color: #f8fafc;
     border: 1px solid rgba(255, 255, 255, 0.15);
     border-radius: 8px;
@@ -1737,7 +1738,7 @@
     transition: all 0.2s ease;
 }
 .btn-hero-secondary:hover {
-    background: rgba(30, 41, 59, 0.95);
+    background: rgba(15, 29, 23, 0.95);
     border-color: rgba(56, 189, 248, 0.4);
     transform: translateY(-2px);
 }
@@ -1774,7 +1775,7 @@
     gap: 16px;
 }
 .dash-action-card {
-    background: #0f172a;
+    background: #06100b;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 12px;
     padding: 20px;
@@ -1857,7 +1858,7 @@
     gap: 10px;
 }
 .dash-env-item {
-    background: rgba(15, 23, 42, 0.6);
+    background: rgba(6, 14, 10, 0.6);
     border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 8px;
     padding: 10px 14px;
@@ -2267,7 +2268,7 @@
             <button class="modal-close" onclick="closeDeviceOfflineModal()">✕</button>
         </div>
         <div class="modal-body" style="padding: 20px;">
-            <div style="background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 14px 16px; margin-bottom: 16px;">
+            <div style="background: rgba(6, 14, 10, 0.8); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 14px 16px; margin-bottom: 16px;">
                 <div style="font-weight: 700; color: #f8fafc; font-size: 13.5px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
                     <span>🔧</span> Troubleshooting Checklist:
                 </div>
@@ -2280,8 +2281,8 @@
             </div>
             <div id="deviceScanFeedback" style="display: none; padding: 10px 14px; border-radius: 8px; font-size: 12.5px; font-family: var(--font-mono); margin-bottom: 12px;"></div>
         </div>
-        <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; background: rgba(10, 15, 29, 0.6); border-top: 1px solid var(--border-color);">
-            <button class="btn-run-master" id="btnRescanDevices" onclick="rescanAttachedDevices()" style="background: linear-gradient(135deg, #0284c7, #0369a1); font-size: 13px; padding: 8px 18px;">
+        <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; background: rgba(5, 12, 9, 0.6); border-top: 1px solid var(--border-color);">
+            <button class="btn-run-master" id="btnRescanDevices" onclick="rescanAttachedDevices()" style="background: linear-gradient(135deg, #2f7d3e, #276a35); font-size: 13px; padding: 8px 18px;">
                 <span>🔄</span> Re-scan Attached Devices
             </button>
             <button class="btn-secondary" onclick="closeDeviceOfflineModal()" style="font-size: 13px; padding: 8px 18px;">

@@ -181,6 +181,13 @@
     .form-input:focus { border-color: var(--green-2); background: rgba(3, 10, 7, .85); box-shadow: 0 0 0 4px rgba(127, 217, 154, .14), 0 0 30px -6px rgba(127, 217, 154, .5); }
     .form-input:focus + .lead-ic, .field:focus-within .lead-ic { color: var(--green-2); }
     .modal-card .form-input { padding-left: 16px; }
+    /* Chrome autofill paints fields white: keep them dark */
+    .form-input:-webkit-autofill, .form-input:-webkit-autofill:hover, .form-input:-webkit-autofill:focus {
+      -webkit-text-fill-color: var(--ink) !important;
+      -webkit-box-shadow: 0 0 0 1000px #07120d inset !important;
+      caret-color: var(--ink);
+      transition: background-color 9999s ease-out 0s;
+    }
     .toggle-pw {
       position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
       width: 38px; height: 38px; border-radius: 10px; border: none; background: transparent;
