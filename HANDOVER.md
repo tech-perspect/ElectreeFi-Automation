@@ -375,6 +375,12 @@ Both roles log in at `/login` and land in the Operations Hub (`/super-admin`).
   - The flow is now 1. Client pills, 2. Run on (Android App / iOS App / Web CMS, with test counts), 3. phone picker for Android/iOS (green "connected", or red "Go to Device Lab" with the Run button disabled) or browser mode for Web, 4. test data (see below), 5. modules filtered by platform.
   - The run sends `platform` and only the selected platform's device.
   - Fixed an old race: the module list was drawn before `/api/admin/modules` returned, which showed "0 of 0 modules". `loadModules()` now redraws it.
+- **Orchestrator test modules panel (2026-12-02).**
+  - The list fills the column height. Rows are large clickable cards with a test-count badge, and a summary bar shows "N test cases will be executed (M modules)".
+  - `/api/admin/modules` now also returns `runnable_count`: active Robot/web tests plus Appium tests that have a `pytest_nodeid`.
+  - The Orchestrator lists only modules with `runnable_count > 0`, so E2E-only modules no longer appear. The platform pill counts use the same number.
+  - A module run (`module_ids`) executes only runnable tests, so the total matches the count shown.
+  - The Cron module picker hides modules that have 0 tests.
 - **Pre-requisite test data (step 4 of the Orchestrator, 2026-12-02).**
   - One profile per client and platform in the new table `test_data_profiles (project_key, platform web|android|ios, data_json, updated_by/at, verified_by/at)`:
     - web: Portal URL, User ID, Password, 2FA, Notes

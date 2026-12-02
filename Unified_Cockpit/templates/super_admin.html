@@ -901,6 +901,23 @@
     .ex-device-status.ok { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
     .ex-device-status.bad { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
     .ex-device-status.warn { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .ex-mods { display: flex; flex-direction: column; }
+    .ex-mods-wrap { flex: 1; position: relative; min-height: 420px; }
+    .ex-mods-list { position: absolute; inset: 0; overflow-y: auto; background: #f8fafc; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .ex-mod { display: flex; align-items: center; gap: 12px; padding: 11px 14px; background: #fff; border: 1px solid var(--border-subtle); border-radius: 8px; cursor: pointer; transition: border-color .12s, background .12s; flex: 0 0 auto; }
+    .ex-mod:hover { border-color: #7dd3fc; }
+    .ex-mod.checked { border-color: #0284c7; background: #f0f9ff; box-shadow: 0 0 0 1px #0284c7 inset; }
+    .ex-mod input { width: 17px; height: 17px; accent-color: var(--primary); cursor: pointer; flex: 0 0 auto; }
+    .ex-mod-name { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; color: #0f172a; line-height: 1.35; }
+    .ex-mod-sub { display: block; font-size: 11.5px; font-weight: 500; color: var(--text-dim); margin-top: 2px; }
+    .ex-mod-count { flex: 0 0 auto; font-size: 12px; font-weight: 700; color: #334155; background: #f1f5f9; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+    .ex-mod.checked .ex-mod-count { background: #0284c7; color: #fff; }
+    .ex-mods-summary { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 14px; border-radius: 8px; background: #0f172a; color: #fff; font-size: 14px; }
+    .ex-mods-summary b { font-size: 20px; color: #38bdf8; }
+    .ex-mods-summary a { color: #7dd3fc; font-size: 12.5px; font-weight: 700; }
+    .ex-mods-summary.empty { background: #f1f5f9; color: var(--text-dim); }
+    .ex-mods-summary.empty b { color: #64748b; }
+    .ex-mods-summary.empty a { display: none; }
     .ex-td { border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #f8fafc; padding: 10px 12px; }
     .ex-td-grid { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 14px; font-size: 12.5px; align-items: center; }
     .ex-td-grid dt { color: var(--text-dim); font-weight: 600; }
@@ -1504,11 +1521,11 @@
                 </div>
               </div>
 
-              <!-- 4. Modules -->
-              <div class="ex-step" style="margin: 0;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+              <!-- 5. Modules -->
+              <div class="ex-step ex-mods" style="margin: 0;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                   <div class="ex-label" style="margin: 0;"><span class="ex-num">5</span> Test modules</div>
-                  <span id="execSelectionBadge" style="font-size: 11px; font-weight: 700; color: #0284c7; background: #e0f2fe; padding: 2px 8px; border-radius: 4px;">0 modules (0 tests)</span>
+                  <span id="execSelectionBadge" style="font-size: 11.5px; font-weight: 700; color: #0284c7; background: #e0f2fe; padding: 3px 10px; border-radius: 999px;">0 modules</span>
                 </div>
                 <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;">
                   <div style="position: relative; flex: 1;">
@@ -1520,7 +1537,14 @@
                     Select All
                   </label>
                 </div>
-                <div id="execModulesList" style="height: 292px; overflow-y: auto; background: #f8fafc; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px;"></div>
+                <div class="ex-mods-wrap">
+                  <div id="execModulesList" class="ex-mods-list"></div>
+                </div>
+                <div id="execSelectionSummary" class="ex-mods-summary empty">
+                  <div><b id="execSumTests">0</b> <span id="execSumTestsLbl">test cases selected</span>
+                    <span id="execSumModules" style="color: var(--text-dim); font-weight: 600;">(0 modules)</span></div>
+                  <a href="#" id="execSumClear" onclick="toggleSelectAllModules(false); document.getElementById('execSelectAllModules').checked = false; return false;">Clear</a>
+                </div>
               </div>
             </div>
 
@@ -4207,6 +4231,10 @@
       return '';
     }
     function modulePlatformKey(m) { return mobileModulePlatform(m) || 'web'; }
+    function runnableCount(m) {
+      const v = (m.runnable_count !== undefined && m.runnable_count !== null) ? m.runnable_count : m.test_count;
+      return parseInt(v) || 0;
+    }
 
     function renderExecClientPills() {
       const box = document.getElementById('execClientPills');
@@ -4247,9 +4275,10 @@
       const btnView = document.getElementById('btnViewExecutionReport');
       if (btnView && pKey) btnView.href = `/reports?project=${encodeURIComponent(pKey)}`;
 
-      const mods = pObj ? (globalState.modules || []).filter(m => m.project_id === pObj.id && (parseInt(m.test_count) || 0) > 0) : [];
+      // only modules with tests that can really run (E2E-only / unlinked modules would run 0 tests)
+      const mods = pObj ? (globalState.modules || []).filter(m => m.project_id === pObj.id && runnableCount(m) > 0) : [];
       const counts = { android: 0, ios: 0, web: 0 };
-      mods.forEach(m => { counts[modulePlatformKey(m)] += parseInt(m.test_count) || 0; });
+      mods.forEach(m => { counts[modulePlatformKey(m)] += runnableCount(m); });
       document.getElementById('execCountAndroid').textContent = counts.android;
       document.getElementById('execCountIos').textContent = counts.ios;
       document.getElementById('execCountWeb').textContent = counts.web;
@@ -4281,11 +4310,16 @@
       } else if (!shown.length) {
         container.innerHTML = '<div style="color: var(--text-dim); font-size: 12px;">No test modules for this client on this platform.</div>';
       } else {
-        container.innerHTML = shown.map(m => `
-          <label class="exec-module-row" data-name="${escapeHtml((m.name || '').toLowerCase())}" style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #0f172a; margin-bottom: 6px; cursor: pointer;">
-            <input type="checkbox" name="exec_module" value="${parseInt(m.id) || 0}" data-tests="${parseInt(m.test_count) || 0}" data-platform="${mobileModulePlatform(m)}" onchange="updateModuleSelectionStats()" style="accent-color: var(--primary); cursor: pointer;">
-            <span>${escapeHtml(m.name)} <span style="color: var(--text-dim); font-size: 11.5px;">(${parseInt(m.test_count) || 0} tests)</span></span>
-          </label>`).join('');
+        container.innerHTML = shown.map(m => {
+          const n = runnableCount(m);
+          const notAuto = (parseInt(m.test_count) || 0) - n;
+          return `
+          <label class="ex-mod exec-module-row" data-name="${escapeHtml((m.name || '').toLowerCase())}">
+            <input type="checkbox" name="exec_module" value="${parseInt(m.id) || 0}" data-tests="${n}" data-platform="${mobileModulePlatform(m)}" onchange="updateModuleSelectionStats()">
+            <span class="ex-mod-name">${escapeHtml(m.name)}${notAuto > 0 ? `<span class="ex-mod-sub">${notAuto} more not automated yet (not counted)</span>` : ''}</span>
+            <span class="ex-mod-count">${n} test${n === 1 ? '' : 's'}</span>
+          </label>`;
+        }).join('');
       }
       updateModuleSelectionStats();
       loadExecTestData();
@@ -4537,7 +4571,17 @@
 
       const badge = document.getElementById('execSelectionBadge');
       if (badge) {
-        badge.innerText = `${checkedCbs.length} of ${allCbs.length} modules (${totalSelectedTests} tests)`;
+        badge.innerText = `${checkedCbs.length} of ${allCbs.length} modules selected`;
+      }
+      allCbs.forEach(cb => { const row = cb.closest('.ex-mod'); if (row) row.classList.toggle('checked', cb.checked); });
+      const sum = document.getElementById('execSelectionSummary');
+      if (sum) {
+        sum.classList.toggle('empty', !checkedCbs.length);
+        document.getElementById('execSumTests').textContent = totalSelectedTests;
+        document.getElementById('execSumTestsLbl').textContent =
+          checkedCbs.length ? `test case${totalSelectedTests === 1 ? '' : 's'} will be executed` : 'test cases selected';
+        document.getElementById('execSumModules').textContent =
+          `(${checkedCbs.length} module${checkedCbs.length === 1 ? '' : 's'})`;
       }
       updateTriggerState();
 
@@ -5162,7 +5206,7 @@
       if (!pId) return;
       const proj = cronProjects.find(p => p.id === pId);
       if (proj && proj.modules && proj.modules.length) {
-        modSelect.innerHTML += proj.modules.map(m =>
+        modSelect.innerHTML += proj.modules.filter(m => (parseInt(m.test_count) || 0) > 0).map(m =>
           `<option value="${m.id}">${m.icon || '📁'} ${escapeHtml(m.name)} (${m.test_count} tests)</option>`
         ).join('');
       }

@@ -590,7 +590,10 @@ def api_admin_list_modules():
     c = conn.cursor()
     base_sql = """
     SELECT tm.*, p.name as project_name,
-           (SELECT count(*) FROM test_cases tc WHERE tc.module_id = tm.id AND tc.is_active = 1) as test_count
+           (SELECT count(*) FROM test_cases tc WHERE tc.module_id = tm.id AND tc.is_active = 1) as test_count,
+           (SELECT count(*) FROM test_cases tc WHERE tc.module_id = tm.id AND tc.is_active = 1
+               AND (LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web')
+                    OR (LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL))) as runnable_count
     FROM test_modules tm
     JOIN projects p ON tm.project_id = p.id
     WHERE (EXISTS (SELECT 1 FROM test_cases a WHERE a.module_id = tm.id AND a.is_active = 1)

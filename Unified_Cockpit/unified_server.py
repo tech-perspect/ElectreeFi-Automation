@@ -1098,6 +1098,9 @@ def api_unified_execution_run():
         placeholders = ",".join(["?"] * len(selected_module_ids))
         query += f" AND tc.module_id IN ({placeholders})"
         params.extend(selected_module_ids)
+        # same rule as the module list count: only tests with runnable code (Robot web / linked Appium)
+        query += """ AND (LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web')
+                          OR (LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL))"""
     elif category and category not in ["all", "all scenarios"]:
         query += " AND LOWER(tc.framework) = ?"
         params.append(category)
