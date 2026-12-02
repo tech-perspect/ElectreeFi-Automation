@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <script src="/static/js/ef-theme.js?v=1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TechPerspect Operations Hub</title>
   <link rel="icon" type="image/png" href="/static/img/tp_logo.png">
@@ -10,15 +11,15 @@
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Nunito+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-base: #0a1510;
-      --bg-surface: #0f1d17;
-      --bg-card: #0f1d17;
-      --bg-card-hover: #13241c;
-      --border-subtle: rgba(127, 217, 154, 0.14);
+      --bg-base: var(--t-bg-inset);
+      --bg-surface: var(--t-bg-card);
+      --bg-card: var(--t-bg-card);
+      --bg-card-hover: var(--t-bg-sub);
+      --border-subtle: var(--t-bd1);
       --border-accent: rgba(76, 168, 91, 0.35);
-      --text-main: #eef7f1;
-      --text-muted: #b4c6bb;
-      --text-dim: #7d9187;
+      --text-main: var(--t-tx1);
+      --text-muted: var(--t-tx3);
+      --text-dim: var(--t-tx5);
       --primary: #4ca85b;
       --primary-hover: #3d8c4a;
       --primary-glow: rgba(76, 168, 91, 0.15);
@@ -55,14 +56,14 @@
       height: 8px;
     }
     ::-webkit-scrollbar-track {
-      background: #13241c;
+      background: var(--t-bg-sub);
     }
     ::-webkit-scrollbar-thumb {
-      background: #2a4034;
+      background: var(--t-bg-mute);
       border-radius: 4px;
     }
     ::-webkit-scrollbar-thumb:hover {
-      background: #3b5145;
+      background: var(--t-bg-mute2);
     }
 
     /* Sidebar */
@@ -99,7 +100,7 @@
       font-size: 17px;
       font-weight: 800;
       letter-spacing: -0.3px;
-      color: #eef7f1;
+      color: var(--t-tx1);
       line-height: 1.2;
     }
 
@@ -145,7 +146,7 @@
     }
 
     .nav-item:hover {
-      background: #13241c;
+      background: var(--t-bg-sub);
       color: var(--text-main);
     }
 
@@ -177,7 +178,7 @@
     .sidebar-footer {
       padding: 16px 14px;
       border-top: 1px solid var(--border-subtle);
-      background: #0a1510;
+      background: var(--t-bg-inset);
     }
 
     .user-profile-widget {
@@ -186,7 +187,7 @@
       gap: 12px;
       padding: 8px 10px;
       border-radius: var(--radius-sm);
-      background: #0f1d17;
+      background: var(--t-bg-card);
       border: 1px solid var(--border-subtle);
     }
 
@@ -248,7 +249,7 @@
       display: flex;
       flex-direction: column;
       min-height: 100vh;
-      background: #0a1510;
+      background: var(--t-bg-inset);
       min-width: 0;
       max-width: calc(100vw - 280px);
       overflow-x: hidden;
@@ -258,7 +259,7 @@
       height: 64px;
       padding: 0 32px;
       border-bottom: 1px solid var(--border-subtle);
-      background: #0f1d17;
+      background: var(--t-bg-card);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -270,7 +271,7 @@
     .topbar-title-group h1 {
       font-size: 18px;
       font-weight: 700;
-      color: #eef7f1;
+      color: var(--t-tx1);
       letter-spacing: -0.2px;
     }
 
@@ -314,14 +315,14 @@
     }
 
     .btn-secondary {
-      background: #0f1d17;
+      background: var(--t-bg-card);
       border: 1px solid var(--border-subtle);
       color: var(--text-muted);
     }
 
     .btn-secondary:hover {
-      background: #13241c;
-      border-color: rgba(127, 217, 154, 0.26);
+      background: var(--t-bg-sub);
+      border-color: var(--t-bd2);
       color: var(--text-main);
     }
 
@@ -466,7 +467,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      background: #0a1510;
+      background: var(--t-bg-inset);
     }
 
     .card-panel-title {
@@ -496,7 +497,7 @@
     }
 
     .data-table th {
-      background: #0a1510;
+      background: var(--t-bg-inset);
       color: var(--text-muted);
       font-size: 11px;
       text-transform: uppercase;
@@ -515,7 +516,7 @@
     }
 
     .data-table tr:hover td {
-      background: #13241c;
+      background: var(--t-bg-sub);
     }
 
     .data-table tr:last-child td {
@@ -535,7 +536,7 @@
       align-items: center;
       justify-content: center;
       border-radius: 6px;
-      background: #0f1d17;
+      background: var(--t-bg-card);
       border: 1px solid var(--border-subtle);
       color: var(--text-muted);
       cursor: pointer;
@@ -566,7 +567,7 @@
     .input-search {
       flex: 1;
       min-width: 240px;
-      background: #0f1d17;
+      background: var(--t-bg-card);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-sm);
       padding: 9px 14px;
@@ -583,7 +584,7 @@
     }
 
     .select-filter {
-      background: #0f1d17;
+      background: var(--t-bg-card);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-sm);
       padding: 9px 14px;
@@ -640,7 +641,7 @@
     }
 
     .azure-tier-item {
-      background: #0a1510;
+      background: var(--t-bg-inset);
       border: 1px solid var(--border-subtle);
       border-left: 3px solid var(--primary);
       border-radius: var(--radius-sm);
@@ -657,9 +658,9 @@
 
     .azure-code-pill {
       display: inline-block;
-      background: #0f1d17;
-      border: 1px solid rgba(127, 217, 154, 0.26);
-      color: #eef7f1;
+      background: var(--t-bg-card);
+      border: 1px solid var(--t-bd2);
+      color: var(--t-tx1);
       font-family: var(--font-mono);
       font-size: 11.5px;
       font-weight: 600;
@@ -696,7 +697,7 @@
     }
 
     .modal-dialog {
-      background: #0f1d17;
+      background: var(--t-bg-card);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-lg);
       width: 100%;
@@ -717,13 +718,13 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: #0a1510;
+      background: var(--t-bg-inset);
     }
 
     .modal-title {
       font-size: 16px;
       font-weight: 700;
-      color: #eef7f1;
+      color: var(--t-tx1);
     }
 
     .modal-close {
@@ -754,7 +755,7 @@
       align-items: center;
       justify-content: flex-end;
       gap: 12px;
-      background: #0a1510;
+      background: var(--t-bg-inset);
     }
 
     .form-group {
@@ -771,7 +772,7 @@
 
     .form-control {
       width: 100%;
-      background: #0f1d17;
+      background: var(--t-bg-card);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-sm);
       padding: 10px 14px;
@@ -806,7 +807,7 @@
       gap: 10px;
       padding: 10px 14px;
       border-radius: var(--radius-sm);
-      background: #0a1510;
+      background: var(--t-bg-inset);
       border: 1px solid var(--border-subtle);
       cursor: pointer;
       transition: all 0.2s;
@@ -870,18 +871,18 @@
       font-family: var(--font-mono);
       padding: 2px 7px;
       border-radius: 4px;
-      background: #13241c;
-      color: #b4c6bb;
-      border: 1px solid rgba(127, 217, 154, 0.14);
+      background: var(--t-bg-sub);
+      color: var(--t-tx3);
+      border: 1px solid var(--t-bd1);
       margin-right: 4px;
     }
 
     /* ---- Device Lab ---- */
     .dl-stepper { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 10px; }
-    .dl-step { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; background: #0f1d17; }
-    .dl-step > div > b { display: block; font-size: 13px; color: #eef7f1; }
+    .dl-step { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; background: var(--t-bg-card); }
+    .dl-step > div > b { display: block; font-size: 13px; color: var(--t-tx1); }
     .dl-step > div > span { display: block; font-size: 12px; color: var(--text-dim); line-height: 1.45; margin-top: 2px; }
-    .dl-step > div > span b { color: #cfe0d6; }
+    .dl-step > div > span b { color: var(--t-tx2); }
     /* ---- Overview dashboard ---- */
     :root { --st-pass: #16a34a; --st-fail: #dc2626; --st-skip: #d97706; }
     .dash-row { display: grid; gap: 24px; margin-bottom: 24px; }
@@ -892,135 +893,135 @@
     .dash-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
     .dash-chart { position: relative; width: 100%; }
     .dash-chart svg { display: block; width: 100%; height: 240px; overflow: visible; }
-    .dash-chart .grid { stroke: rgba(127, 217, 154, 0.14); stroke-width: 1; }
+    .dash-chart .grid { stroke: var(--t-bd1); stroke-width: 1; }
     .dash-chart .axis { font-size: 11px; fill: #64748b; font-family: inherit; }
     .dash-chart .hit { fill: transparent; cursor: default; }
     .dash-chart .hit:hover { fill: rgba(76, 168, 91, 0.06); }
     .dash-empty { display: flex; align-items: center; justify-content: center; height: 200px; color: var(--text-dim); font-size: 13px; text-align: center; padding: 0 20px; }
-    .dash-tip { position: fixed; z-index: 3000; pointer-events: none; background: #030806; color: #fff; border-radius: 8px; padding: 8px 11px; font-size: 12px; line-height: 1.6; box-shadow: 0 8px 24px rgba(15, 23, 42, .25); display: none; min-width: 140px; }
+    .dash-tip { position: fixed; z-index: 3000; pointer-events: none; background: var(--t-bg-deep); color: #fff; border-radius: 8px; padding: 8px 11px; font-size: 12px; line-height: 1.6; box-shadow: 0 8px 24px rgba(15, 23, 42, .25); display: none; min-width: 140px; }
     .dash-tip b { display: block; font-size: 12.5px; margin-bottom: 2px; }
     .dash-tip i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 6px; }
     .dash-tip span { float: right; margin-left: 14px; font-weight: 700; }
-    .dash-bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: #13241c; gap: 2px; }
+    .dash-bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: var(--t-bg-sub); gap: 2px; }
     .dash-bar > div { height: 100%; }
-    .dash-last-big { font-size: 34px; font-weight: 800; color: #eef7f1; line-height: 1; font-family: var(--font-mono); }
+    .dash-last-big { font-size: 34px; font-weight: 800; color: var(--t-tx1); line-height: 1; font-family: var(--font-mono); }
     .dash-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; font-size: 12.5px; margin-top: 14px; }
     .dash-kv dt { color: var(--text-dim); font-weight: 600; }
-    .dash-kv dd { margin: 0; color: #eef7f1; font-weight: 600; overflow-wrap: anywhere; }
+    .dash-kv dd { margin: 0; color: var(--t-tx1); font-weight: 600; overflow-wrap: anywhere; }
     .dash-counts { display: flex; gap: 14px; font-size: 12.5px; font-weight: 700; margin-top: 10px; flex-wrap: wrap; }
-    .dash-counts span { display: inline-flex; align-items: center; gap: 5px; color: #cfe0d6; }
+    .dash-counts span { display: inline-flex; align-items: center; gap: 5px; color: var(--t-tx2); }
     .dash-counts i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
     .dash-clients { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
-    .dash-client { border: 1px solid var(--border-subtle); border-radius: 10px; padding: 16px; background: #0f1d17; display: flex; flex-direction: column; gap: 12px; }
+    .dash-client { border: 1px solid var(--border-subtle); border-radius: 10px; padding: 16px; background: var(--t-bg-card); display: flex; flex-direction: column; gap: 12px; }
     .dash-client-head { display: flex; align-items: center; gap: 10px; }
     .dash-client-head .ic { font-size: 22px; }
-    .dash-client-head .nm { font-size: 15px; font-weight: 700; color: #eef7f1; }
+    .dash-client-head .nm { font-size: 15px; font-weight: 700; color: var(--t-tx1); }
     .dash-client-head .sub { font-size: 11.5px; color: var(--text-dim); }
     .dash-client-head .tot { margin-left: auto; text-align: right; }
     .dash-client-head .tot b { display: block; font-size: 22px; font-weight: 800; color: var(--primary); font-family: var(--font-mono); line-height: 1.1; }
     .dash-client-head .tot small { font-size: 11px; color: var(--text-dim); }
     .dash-plat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .dash-plat div { background: #0a1510; border: 1px solid rgba(127, 217, 154, 0.08); border-radius: 8px; padding: 8px 10px; }
-    .dash-plat b { display: block; font-size: 17px; font-weight: 800; color: #eef7f1; font-family: var(--font-mono); }
+    .dash-plat div { background: var(--t-bg-inset); border: 1px solid var(--t-bd0); border-radius: 8px; padding: 8px 10px; }
+    .dash-plat b { display: block; font-size: 17px; font-weight: 800; color: var(--t-tx1); font-family: var(--font-mono); }
     .dash-plat span { font-size: 11.5px; color: var(--text-dim); font-weight: 600; }
-    .dash-plat div.zero b { color: #8a9e93; }
+    .dash-plat div.zero b { color: var(--t-tx6); }
     .dash-client-last { font-size: 12px; color: var(--text-muted); border-top: 1px dashed var(--border-subtle); padding-top: 10px; }
     .dash-client-last .row { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
     .dash-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
-    .dash-pill.ok { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
-    .dash-pill.bad { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
-    .dash-pill.warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
-    .dash-pill.muted { background: #13241c; color: #b4c6bb; }
-    .dash-sched { display: flex; gap: 12px; padding: 11px 0; border-bottom: 1px solid rgba(127, 217, 154, 0.08); }
+    .dash-pill.ok { background: rgba(34, 197, 94, 0.16); color: var(--t-ok); }
+    .dash-pill.bad { background: rgba(239, 68, 68, 0.16); color: var(--t-bad2); }
+    .dash-pill.warn { background: rgba(245, 158, 11, 0.16); color: var(--t-warn2); }
+    .dash-pill.muted { background: var(--t-bg-sub); color: var(--t-tx3); }
+    .dash-sched { display: flex; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--t-bd0); }
     .dash-sched:last-child { border-bottom: none; }
-    .dash-sched .when { flex: 0 0 64px; text-align: center; background: rgba(76, 168, 91, 0.12); border-radius: 8px; padding: 6px 4px; color: #a7e9bb; }
+    .dash-sched .when { flex: 0 0 64px; text-align: center; background: rgba(76, 168, 91, 0.12); border-radius: 8px; padding: 6px 4px; color: var(--t-acc2); }
     .dash-sched .when b { display: block; font-size: 14px; font-weight: 800; }
     .dash-sched .when small { font-size: 10.5px; font-weight: 700; text-transform: uppercase; }
     .dash-sched .what { min-width: 0; font-size: 12.5px; color: var(--text-muted); line-height: 1.5; }
-    .dash-sched .what b { display: block; color: #eef7f1; font-size: 13px; overflow-wrap: anywhere; }
+    .dash-sched .what b { display: block; color: var(--t-tx1); font-size: 13px; overflow-wrap: anywhere; }
     /* ---- Execution Orchestrator ---- */
     .ex-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
     @media (max-width: 1000px) { .ex-grid { grid-template-columns: minmax(0, 1fr); } }
     .ex-step { margin-bottom: 16px; }
-    .ex-label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #eef7f1; margin-bottom: 8px; }
+    .ex-label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--t-tx1); margin-bottom: 8px; }
     .ex-num { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #2f7d3e; color: #fff; font-size: 11px; }
-    .ex-env { margin-left: 6px; font-size: 11px; font-weight: 700; color: #a7e9bb; background: rgba(76, 168, 91, 0.2); padding: 2px 8px; border-radius: 999px; }
+    .ex-env { margin-left: 6px; font-size: 11px; font-weight: 700; color: var(--t-acc2); background: rgba(76, 168, 91, 0.2); padding: 2px 8px; border-radius: 999px; }
     .ex-pills { display: flex; flex-wrap: wrap; gap: 8px; }
-    .ex-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: #0f1d17; font-size: 13px; font-weight: 600; color: #cfe0d6; cursor: pointer; }
-    .ex-pill:hover { border-color: rgba(127, 217, 154, 0.45); }
-    .ex-pill.active { border-color: #4ca85b; background: rgba(76, 168, 91, 0.2); color: #a7e9bb; box-shadow: 0 0 0 1px #4ca85b inset; }
+    .ex-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: var(--t-bg-card); font-size: 13px; font-weight: 600; color: var(--t-tx2); cursor: pointer; }
+    .ex-pill:hover { border-color: var(--t-bd3); }
+    .ex-pill.active { border-color: #4ca85b; background: rgba(76, 168, 91, 0.2); color: var(--t-acc2); box-shadow: 0 0 0 1px #4ca85b inset; }
     .ex-pill:disabled { opacity: 0.45; cursor: not-allowed; }
-    .ex-count { font-size: 11px; font-weight: 700; background: #13241c; color: #b4c6bb; padding: 1px 7px; border-radius: 999px; }
+    .ex-count { font-size: 11px; font-weight: 700; background: var(--t-bg-sub); color: var(--t-tx3); padding: 1px 7px; border-radius: 999px; }
     .ex-pill.active .ex-count { background: #2f7d3e; color: #fff; }
     #btnTriggerExecution:disabled { opacity: 0.5; cursor: not-allowed; filter: grayscale(30%); }
     .ex-device-status { margin-top: 8px; font-size: 12.5px; line-height: 1.5; border-radius: 6px; padding: 8px 10px; }
-    .ex-device-status.ok { background: rgba(34, 197, 94, 0.1); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.35); }
-    .ex-device-status.bad { background: rgba(239, 68, 68, 0.1); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.4); }
-    .ex-device-status.warn { background: rgba(245, 158, 11, 0.1); color: #fcd34d; border: 1px solid rgba(251, 191, 36, 0.4); }
+    .ex-device-status.ok { background: rgba(34, 197, 94, 0.1); color: var(--t-ok); border: 1px solid var(--t-bd-ok); }
+    .ex-device-status.bad { background: rgba(239, 68, 68, 0.1); color: var(--t-bad2); border: 1px solid var(--t-bd-bad); }
+    .ex-device-status.warn { background: rgba(245, 158, 11, 0.1); color: var(--t-warn2); border: 1px solid var(--t-bd-warn); }
     .ex-mods { display: flex; flex-direction: column; }
     .ex-mods-wrap { flex: 1; position: relative; min-height: 420px; }
-    .ex-mods-list { position: absolute; inset: 0; overflow-y: auto; background: #0a1510; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px; display: flex; flex-direction: column; gap: 6px; }
-    .ex-mod { display: flex; align-items: center; gap: 12px; padding: 11px 14px; background: #0f1d17; border: 1px solid var(--border-subtle); border-radius: 8px; cursor: pointer; transition: border-color .12s, background .12s; flex: 0 0 auto; }
-    .ex-mod:hover { border-color: rgba(127, 217, 154, 0.45); }
+    .ex-mods-list { position: absolute; inset: 0; overflow-y: auto; background: var(--t-bg-inset); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .ex-mod { display: flex; align-items: center; gap: 12px; padding: 11px 14px; background: var(--t-bg-card); border: 1px solid var(--border-subtle); border-radius: 8px; cursor: pointer; transition: border-color .12s, background .12s; flex: 0 0 auto; }
+    .ex-mod:hover { border-color: var(--t-bd3); }
     .ex-mod.checked { border-color: #4ca85b; background: rgba(76, 168, 91, 0.12); box-shadow: 0 0 0 1px #4ca85b inset; }
     .ex-mod input { width: 17px; height: 17px; accent-color: var(--primary); cursor: pointer; flex: 0 0 auto; }
-    .ex-mod-name { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; color: #eef7f1; line-height: 1.35; }
+    .ex-mod-name { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; color: var(--t-tx1); line-height: 1.35; }
     .ex-mod-sub { display: block; font-size: 11.5px; font-weight: 500; color: var(--text-dim); margin-top: 2px; }
-    .ex-mod-count { flex: 0 0 auto; font-size: 12px; font-weight: 700; color: #cfe0d6; background: #13241c; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+    .ex-mod-count { flex: 0 0 auto; font-size: 12px; font-weight: 700; color: var(--t-tx2); background: var(--t-bg-sub); padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
     .ex-mod.checked .ex-mod-count { background: #2f7d3e; color: #fff; }
-    .ex-mods-summary { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 14px; border-radius: 8px; background: #030806; color: #fff; font-size: 14px; }
-    .ex-mods-summary b { font-size: 20px; color: #38bdf8; }
-    .ex-mods-summary a { color: #7dd3fc; font-size: 12.5px; font-weight: 700; }
-    .ex-mods-summary.empty { background: #13241c; color: var(--text-dim); }
-    .ex-mods-summary.empty b { color: #93a89c; }
+    .ex-mods-summary { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 14px; border-radius: 8px; background: var(--t-bg-deep); color: #fff; font-size: 14px; }
+    .ex-mods-summary b { font-size: 20px; color: var(--t-blue); }
+    .ex-mods-summary a { color: var(--t-blue2); font-size: 12.5px; font-weight: 700; }
+    .ex-mods-summary.empty { background: var(--t-bg-sub); color: var(--text-dim); }
+    .ex-mods-summary.empty b { color: var(--t-tx4); }
     .ex-mods-summary.empty a { display: none; }
-    .ex-now { padding: 12px 16px; border-bottom: 1px solid rgba(127, 217, 154, 0.14); background: linear-gradient(90deg, rgba(76, 168, 91, 0.14), rgba(56, 189, 248, 0.06)); }
+    .ex-now { padding: 12px 16px; border-bottom: 1px solid var(--t-bd1); background: linear-gradient(90deg, rgba(76, 168, 91, 0.14), rgba(56, 189, 248, 0.06)); }
     .ex-now-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 9px; }
-    .ex-now-pulse { width: 10px; height: 10px; border-radius: 50%; background: #7fd99a; box-shadow: 0 0 0 0 rgba(127, 217, 154, .7); animation: exPulse 1.6s infinite; flex: 0 0 auto; }
+    .ex-now-pulse { width: 10px; height: 10px; border-radius: 50%; background: #7fd99a; box-shadow: 0 0 0 0 var(--t-bd3); animation: exPulse 1.6s infinite; flex: 0 0 auto; }
     .ex-now.idle .ex-now-pulse { animation: none; background: #7d9187; }
-    @keyframes exPulse { 70% { box-shadow: 0 0 0 9px rgba(127, 217, 154, 0); } 100% { box-shadow: 0 0 0 0 rgba(127, 217, 154, 0); } }
-    .ex-now-label { font-size: 11px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #7fd99a; }
-    .ex-now-test { font-size: 15px; font-weight: 700; color: #eef7f1; min-width: 0; overflow-wrap: anywhere; flex: 1; }
-    .ex-now-test code { font-family: var(--font-mono); font-size: 13px; color: #a7e9bb; background: rgba(127, 217, 154, 0.1); padding: 2px 7px; border-radius: 6px; margin-right: 6px; }
-    .ex-now-meta { font-size: 12.5px; font-weight: 700; color: #b4c6bb; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    @keyframes exPulse { 70% { box-shadow: 0 0 0 9px var(--t-bd0); } 100% { box-shadow: 0 0 0 0 var(--t-bd0); } }
+    .ex-now-label { font-size: 11px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--t-acc); }
+    .ex-now-test { font-size: 15px; font-weight: 700; color: var(--t-tx1); min-width: 0; overflow-wrap: anywhere; flex: 1; }
+    .ex-now-test code { font-family: var(--font-mono); font-size: 13px; color: var(--t-acc2); background: rgba(127, 217, 154, 0.1); padding: 2px 7px; border-radius: 6px; margin-right: 6px; }
+    .ex-now-meta { font-size: 12.5px; font-weight: 700; color: var(--t-tx3); white-space: nowrap; font-variant-numeric: tabular-nums; }
     .ex-now-bar { display: flex; gap: 2px; height: 8px; border-radius: 999px; overflow: hidden; background: rgba(127, 217, 154, 0.08); }
     .ex-now-bar > div { height: 100%; width: 0; transition: width .4s ease; }
     .ex-now-bar .p { background: #16a34a; } .ex-now-bar .f { background: #dc2626; } .ex-now-bar .s { background: #d97706; }
     @media (prefers-reduced-motion: reduce) { .ex-now-pulse { animation: none; } .ex-now-bar > div { transition: none; } }
-    .ex-td { border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0a1510; padding: 10px 12px; }
+    .ex-td { border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--t-bg-inset); padding: 10px 12px; }
     .ex-td-grid { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 14px; font-size: 12.5px; align-items: center; }
     .ex-td-grid dt { color: var(--text-dim); font-weight: 600; }
-    .ex-td-grid dd { margin: 0; color: #eef7f1; font-weight: 600; overflow-wrap: anywhere; display: flex; align-items: center; gap: 8px; }
-    .ex-td-grid dd.empty { color: #fca5a5; font-weight: 700; }
-    .ex-td-eye { border: none; background: none; color: #7fd99a; font-size: 11.5px; font-weight: 700; cursor: pointer; padding: 0; }
+    .ex-td-grid dd { margin: 0; color: var(--t-tx1); font-weight: 600; overflow-wrap: anywhere; display: flex; align-items: center; gap: 8px; }
+    .ex-td-grid dd.empty { color: var(--t-bad2); font-weight: 700; }
+    .ex-td-eye { border: none; background: none; color: var(--t-acc); font-size: 11.5px; font-weight: 700; cursor: pointer; padding: 0; }
     .ex-td-meta { margin-top: 8px; font-size: 11.5px; color: var(--text-dim); line-height: 1.5; }
-    .ex-td-missing { margin-top: 8px; font-size: 12.5px; border-radius: 6px; padding: 7px 10px; background: rgba(239, 68, 68, 0.1); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.4); }
-    .ex-td-confirm { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; font-size: 12.5px; font-weight: 600; color: #cfe0d6; cursor: pointer; border-radius: 6px; padding: 7px 10px; border: 1px solid transparent; }
+    .ex-td-missing { margin-top: 8px; font-size: 12.5px; border-radius: 6px; padding: 7px 10px; background: rgba(239, 68, 68, 0.1); color: var(--t-bad2); border: 1px solid var(--t-bd-bad); }
+    .ex-td-confirm { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; font-size: 12.5px; font-weight: 600; color: var(--t-tx2); cursor: pointer; border-radius: 6px; padding: 7px 10px; border: 1px solid transparent; }
     .ex-td-confirm input { margin-top: 2px; accent-color: var(--primary); }
-    .ex-td-confirm.need { border-color: rgba(251, 191, 36, 0.5); background: rgba(245, 158, 11, 0.1); color: #fcd34d; }
-    .dl-step.done { border-color: rgba(74, 222, 128, 0.45); background: rgba(34, 197, 94, 0.1); }
+    .ex-td-confirm.need { border-color: var(--t-bd-warn2); background: rgba(245, 158, 11, 0.1); color: var(--t-warn2); }
+    .dl-step.done { border-color: var(--t-bd-ok2); background: rgba(34, 197, 94, 0.1); }
     .dl-step-dot {
       flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
       width: 22px; height: 22px; border-radius: 50%;
       background: #2f7d3e; color: #fff; font-size: 12px; font-weight: 700;
     }
     .dl-step.done .dl-step-dot { background: #16a34a; }
-    .dl-nodes { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); background: #0a1510; }
-    .dl-node { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #0f1d17; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 12.5px; }
+    .dl-nodes { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); background: var(--t-bg-inset); }
+    .dl-node { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--t-bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 12.5px; }
     .dl-node .dl-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
     .dl-linkbtn { background: none; border: none; color: var(--primary); font-size: 12px; font-weight: 600; cursor: pointer; padding: 0; }
-    .dl-linkbtn.danger { color: #f87171; }
-    .dl-help-btn { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(127, 217, 154, 0.35); background: rgba(76, 168, 91, 0.12); color: #7fd99a; font-size: 11px; font-weight: 700; cursor: pointer; padding: 0; vertical-align: middle; }
-    .dl-help-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; position: sticky; top: -24px; background: #0f1d17; padding: 4px 0 8px; z-index: 1; }
-    .dl-help h4 { margin: 0 0 8px; font-size: 15px; color: #eef7f1; }
-    .dl-help h5 { margin: 14px 0 6px; font-size: 13px; color: #eef7f1; }
-    .dl-help p, .dl-help li { font-size: 13px; line-height: 1.65; color: #cfe0d6; }
+    .dl-linkbtn.danger { color: var(--t-bad); }
+    .dl-help-btn { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--t-bd3); background: rgba(76, 168, 91, 0.12); color: var(--t-acc); font-size: 11px; font-weight: 700; cursor: pointer; padding: 0; vertical-align: middle; }
+    .dl-help-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; position: sticky; top: -24px; background: var(--t-bg-card); padding: 4px 0 8px; z-index: 1; }
+    .dl-help h4 { margin: 0 0 8px; font-size: 15px; color: var(--t-tx1); }
+    .dl-help h5 { margin: 14px 0 6px; font-size: 13px; color: var(--t-tx1); }
+    .dl-help p, .dl-help li { font-size: 13px; line-height: 1.65; color: var(--t-tx2); }
     .dl-help ol, .dl-help ul { padding-left: 20px; margin: 0; }
     .dl-ok, .dl-warn, .dl-bad { font-weight: 700; padding: 1px 8px; border-radius: 999px; font-size: 12px; }
-    .dl-ok { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
-    .dl-warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
-    .dl-bad { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
-    .dl-check { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(127, 217, 154, 0.08); font-size: 13px; line-height: 1.5; }
+    .dl-ok { background: rgba(34, 197, 94, 0.16); color: var(--t-ok); }
+    .dl-warn { background: rgba(245, 158, 11, 0.16); color: var(--t-warn2); }
+    .dl-bad { background: rgba(239, 68, 68, 0.16); color: var(--t-bad2); }
+    .dl-check { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--t-bd0); font-size: 13px; line-height: 1.5; }
     .dl-check:last-child { border-bottom: none; }
     .toast-warning { border-left: 4px solid #f59e0b; }
     .cat-pill {
@@ -1028,14 +1029,14 @@
       font-size: 12.5px;
       font-weight: 600;
       border-radius: 999px;
-      background: #13241c;
+      background: var(--t-bg-sub);
       border: 1px solid var(--border-subtle);
       color: var(--text-muted);
       cursor: pointer;
       transition: all 0.2s;
     }
     .cat-pill:hover {
-      background: #1b2f25;
+      background: var(--t-bg-line);
       color: var(--text-main);
     }
     .cat-pill.active {
@@ -1076,14 +1077,14 @@
       padding: 16px;
       font-family: var(--font-mono);
       font-size: 12px;
-      color: #38bdf8;
+      color: var(--t-blue);
       max-height: 320px;
       overflow-y: auto;
       white-space: pre-wrap;
       line-height: 1.5;
     }
   </style>
-  <link rel="stylesheet" href="/static/css/ef-theme.css?v=1">
+  <link rel="stylesheet" href="/static/css/ef-theme.css?v=2">
 </head>
 <body>
 
@@ -1146,7 +1147,7 @@
         <a class="nav-item" onclick="switchTab('azuredevops')">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><polyline points="13 13 16 10 13 7"/><polyline points="8 11 11 14 8 17"/></svg>
           Azure DevOps CI/CD
-          <span class="nav-badge" style="background: rgba(76, 168, 91, 0.15); color: #7fd99a;">Active</span>
+          <span class="nav-badge" style="background: rgba(76, 168, 91, 0.15); color: var(--t-acc);">Active</span>
         </a>
       </li>
       <li class="admin-only">
@@ -1216,6 +1217,7 @@
       </div>
 
       <div class="topbar-actions">
+        <button type="button" class="ef-theme-btn" onclick="efToggleTheme()" title="Switch light / dark theme" aria-label="Switch light or dark theme"><svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></button>
         <button class="btn btn-secondary" onclick="refreshCurrentTab()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
           Refresh Data
@@ -1499,7 +1501,7 @@
             </div>
 
             <!-- Table Pagination & Page Size Toolbar -->
-            <div class="pagination-bar" style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding: 12px 18px; background: #0f1d17; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); flex-wrap: wrap; gap: 12px;">
+            <div class="pagination-bar" style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding: 12px 18px; background: var(--t-bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); flex-wrap: wrap; gap: 12px;">
               <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
                 <div style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-muted);">
                   <span>Show</span>
@@ -1600,11 +1602,11 @@
                   <button class="btn btn-danger" onclick="abortTestExecution()">Abort Run</button>
                 </div>
                 <div style="margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap;">
-                  <a id="btnViewExecutionReport" href="/reports?project=electreefi" target="_blank" class="btn" onclick="if (this.dataset.disabled === 'true') { event.preventDefault(); return false; }" style="display: inline-flex; background: #10b981; color: #ffffff; border: none; align-items: center; gap: 8px; font-weight: 700; text-decoration: none;">
+                  <a id="btnViewExecutionReport" href="/reports?project=electreefi" target="_blank" class="btn" onclick="if (this.dataset.disabled === 'true') { event.preventDefault(); return false; }" style="display: inline-flex; background: #047857; color: #ffffff; border: none; align-items: center; gap: 8px; font-weight: 700; text-decoration: none;">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                     View Report &nearr;
                   </a>
-                  <button id="btnSendReportEmailOrch" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 8px; color: #7fd99a; border-color: rgba(127, 217, 154, 0.35); background: rgba(76, 168, 91, 0.12); font-weight: 700;" onclick="openSendEmailFromOrchestrator()">
+                  <button id="btnSendReportEmailOrch" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 8px; color: var(--t-acc); border-color: var(--t-bd3); background: rgba(76, 168, 91, 0.12); font-weight: 700;" onclick="openSendEmailFromOrchestrator()">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
                     Send Report via Email
                   </button>
@@ -1615,14 +1617,14 @@
               <div class="ex-step ex-mods" style="margin: 0;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                   <div class="ex-label" style="margin: 0;"><span class="ex-num">5</span> Test modules</div>
-                  <span id="execSelectionBadge" style="font-size: 11.5px; font-weight: 700; color: #7fd99a; background: rgba(76, 168, 91, 0.2); padding: 3px 10px; border-radius: 999px;">0 modules</span>
+                  <span id="execSelectionBadge" style="font-size: 11.5px; font-weight: 700; color: var(--t-acc); background: rgba(76, 168, 91, 0.2); padding: 3px 10px; border-radius: 999px;">0 modules</span>
                 </div>
                 <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;">
                   <div style="position: relative; flex: 1;">
                     <input type="text" id="execModuleFilterInput" class="form-control" style="font-size: 12px; padding: 6px 10px 6px 28px; height: 32px;" placeholder="Filter modules by name..." oninput="filterExecutionModules()">
-                    <svg style="position: absolute; left: 8px; top: 9px; color: #7d9187;" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <svg style="position: absolute; left: 8px; top: 9px; color: var(--t-tx5);" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                   </div>
-                  <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #cfe0d6; cursor: pointer; white-space: nowrap; user-select: none; background: #13241c; padding: 6px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); height: 32px;">
+                  <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--t-tx2); cursor: pointer; white-space: nowrap; user-select: none; background: var(--t-bg-sub); padding: 6px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); height: 32px;">
                     <input type="checkbox" id="execSelectAllModules" onchange="toggleSelectAllModules(this.checked)" style="accent-color: var(--primary); cursor: pointer;">
                     Select All
                   </label>
@@ -1647,12 +1649,18 @@
                 </div>
                 <div style="display: flex; align-items: center; gap: 10px;">
                   <div style="display: flex; gap: 6px; font-size: 11.5px; font-weight: 700;">
-                    <span style="background: rgba(56, 189, 248, 0.15); color: #7fd99a; padding: 2px 8px; border-radius: 4px;">Total: <strong id="saLiveTotal">0</strong></span>
-                    <span style="background: rgba(34, 197, 94, 0.15); color: #4ade80; padding: 2px 8px; border-radius: 4px;">Passed: <strong id="saLivePassed">0</strong></span>
-                    <span style="background: rgba(239, 68, 68, 0.15); color: #f87171; padding: 2px 8px; border-radius: 4px;">Failed: <strong id="saLiveFailed">0</strong></span>
-                    <span style="background: rgba(234, 179, 8, 0.15); color: #fbbf24; padding: 2px 8px; border-radius: 4px;">Skipped: <strong id="saLiveSkipped">0</strong></span>
+                    <span style="background: rgba(56, 189, 248, 0.15); color: var(--t-acc); padding: 2px 8px; border-radius: 4px;">Total: <strong id="saLiveTotal">0</strong></span>
+                    <span style="background: rgba(34, 197, 94, 0.15); color: var(--t-ok); padding: 2px 8px; border-radius: 4px;">Passed: <strong id="saLivePassed">0</strong></span>
+                    <span style="background: rgba(239, 68, 68, 0.15); color: var(--t-bad); padding: 2px 8px; border-radius: 4px;">Failed: <strong id="saLiveFailed">0</strong></span>
+                    <span style="background: rgba(234, 179, 8, 0.15); color: var(--t-warn); padding: 2px 8px; border-radius: 4px;">Skipped: <strong id="saLiveSkipped">0</strong></span>
                   </div>
                   <div style="font-size: 11px; font-weight: 700; color: var(--text-dim);" id="execStatusIndicator">Idle</div>
+                  <button class="term-btn" onclick="copyExecLogs(this)" title="Copy the whole log to the clipboard">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <span>Copy logs</span></button>
+                  <button class="term-btn" onclick="clearExecLogs()" title="Clear the log window (does not stop a run)">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    <span>Clear logs</span></button>
                 </div>
               </div>
               <div id="execNowRunning" class="ex-now" style="display: none;">
@@ -1693,18 +1701,18 @@
               <div class="dl-step" data-step="3"><span class="dl-step-dot">3</span><div><b>Plug in the phone</b><span>USB debugging ON, connect the cable, tap <b>Allow</b>.</span></div></div>
             </div>
 
-            <div id="dlTokenPanel" style="display: none; margin-top: 12px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(251, 191, 36, 0.5); border-radius: var(--radius-sm); padding: 12px 14px;">
+            <div id="dlTokenPanel" style="display: none; margin-top: 12px; background: rgba(245, 158, 11, 0.1); border: 1px solid var(--t-bd-warn2); border-radius: var(--radius-sm); padding: 12px 14px;">
               <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
-                <b style="color: #fcd34d;">Step 2 for <span id="dlTokenNodeName">the computer</span>:</b>
+                <b style="color: var(--t-warn2);">Step 2 for <span id="dlTokenNodeName">the computer</span>:</b>
                 <button class="btn btn-primary" style="padding: 6px 12px;" onclick="downloadNodeSetup()">Download setup file (Windows)</button>
-                <span style="font-size: 12.5px; color: #fde68a;">Double-click it on the PC with the phone. Windows warning: <b>More info &rsaquo; Run anyway</b>.</span>
+                <span style="font-size: 12.5px; color: var(--t-warn3);">Double-click it on the PC with the phone. Windows warning: <b>More info &rsaquo; Run anyway</b>.</span>
                 <a href="#" style="margin-left: auto; font-size: 12px;" onclick="document.getElementById('dlTokenPanel').style.display='none'; return false;">Hide</a>
               </div>
-              <details style="margin-top: 8px; font-size: 12.5px; color: #fde68a;">
+              <details style="margin-top: 8px; font-size: 12.5px; color: var(--t-warn3);">
                 <summary style="cursor: pointer; font-weight: 600;">Advanced: manual setup (Linux server or existing repo)</summary>
                 <div style="margin-top: 6px;">The token is shown once. Put these lines in <code>Appium/device_agent/.env</code>, then run <code>run_agent.bat</code> or <code>bash Appium/device_agent/run_agent.sh</code>:</div>
                 <code id="dlTokenValue" style="display: none;"></code>
-                <pre id="dlTokenEnv" style="background: #030806; color: #e2e8f0; padding: 10px; border-radius: 6px; font-size: 12px; overflow-x: auto; margin: 6px 0 0;"></pre>
+                <pre id="dlTokenEnv" style="background: var(--t-bg-deep); color: #e2e8f0; padding: 10px; border-radius: 6px; font-size: 12px; overflow-x: auto; margin: 6px 0 0;"></pre>
               </details>
             </div>
           </div>
@@ -1850,7 +1858,7 @@
           <div class="kpi-card">
             <div class="kpi-header">
               <span class="kpi-title">Cloud Orchestrator</span>
-              <div class="kpi-icon-box" style="color: #7fd99a; background: rgba(76, 168, 91, 0.1);">
+              <div class="kpi-icon-box" style="color: var(--t-acc); background: rgba(76, 168, 91, 0.1);">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
               </div>
             </div>
@@ -1944,7 +1952,7 @@
 
                 <div class="form-group" style="margin-bottom: 0;">
                   <label class="form-label">Agent Pool &amp; Host</label>
-                  <input type="text" class="form-control" value="Default (build-server-01 @ 192.168.1.20)" readonly style="background: #0a1510; color: #b4c6bb; font-family: var(--font-mono); font-size: 12.5px;">
+                  <input type="text" class="form-control" value="Default (build-server-01 @ 192.168.1.20)" readonly style="background: var(--t-bg-inset); color: var(--t-tx3); font-family: var(--font-mono); font-size: 12.5px;">
                 </div>
               </div>
 
@@ -1977,7 +1985,7 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                 Refresh Runs
               </button>
-              <a href="https://dev.azure.com/electreefi/EVSP/_build" target="_blank" class="btn btn-secondary btn-sm" style="color: #7fd99a;">
+              <a href="https://dev.azure.com/electreefi/EVSP/_build" target="_blank" class="btn btn-secondary btn-sm" style="color: var(--t-acc);">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                 Open in Azure DevOps
               </a>
@@ -2131,7 +2139,7 @@
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
                 <!-- Left Column: Server Connection -->
                 <div>
-                  <h4 style="font-size: 14px; font-weight: 700; color: #eef7f1; margin-bottom: 16px; border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px;">
+                  <h4 style="font-size: 14px; font-weight: 700; color: var(--t-tx1); margin-bottom: 16px; border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px;">
                     1. Server Connection & Security
                   </h4>
 
@@ -2159,7 +2167,7 @@
                   <div class="checkbox-card" style="margin-top: 6px;">
                     <input type="checkbox" id="smtpAuthRequired" checked>
                     <div>
-                      <div style="font-size: 13px; font-weight: 600; color: #eef7f1;">Authentication Required</div>
+                      <div style="font-size: 13px; font-weight: 600; color: var(--t-tx1);">Authentication Required</div>
                       <div style="font-size: 11px; color: var(--text-dim);">Authenticate with outgoing server using username and password credentials</div>
                     </div>
                   </div>
@@ -2167,7 +2175,7 @@
                   <div class="checkbox-card" style="margin-top: 10px;">
                     <input type="checkbox" id="smtpIsActive" checked>
                     <div>
-                      <div style="font-size: 13px; font-weight: 600; color: #eef7f1;">Enable Outgoing Automated Emails</div>
+                      <div style="font-size: 13px; font-weight: 600; color: var(--t-tx1);">Enable Outgoing Automated Emails</div>
                       <div style="font-size: 11px; color: var(--text-dim);">Allows scheduled crons and manual runs to dispatch automated test reports</div>
                     </div>
                   </div>
@@ -2175,7 +2183,7 @@
 
                 <!-- Right Column: Authentication & Identity -->
                 <div>
-                  <h4 style="font-size: 14px; font-weight: 700; color: #eef7f1; margin-bottom: 16px; border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px;">
+                  <h4 style="font-size: 14px; font-weight: 700; color: var(--t-tx1); margin-bottom: 16px; border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px;">
                     2. Credentials & Sender Identity
                   </h4>
 
@@ -2211,7 +2219,7 @@
 
               <!-- Notification Templates & Default Recipients -->
               <div style="margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border-subtle);">
-                <h4 style="font-size: 14px; font-weight: 700; color: #eef7f1; margin-bottom: 16px;">
+                <h4 style="font-size: 14px; font-weight: 700; color: var(--t-tx1); margin-bottom: 16px;">
                   3. Default Subject Template & Target Recipients (To Email)
                 </h4>
 
@@ -2278,14 +2286,14 @@
             </div>
 
             <!-- Active Template Info Banner -->
-            <div id="templateInfoBanner" style="background: #0a1510; border: 1px solid var(--border-subtle); border-radius: 10px; padding: 14px 18px; margin-bottom: 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div id="templateInfoBanner" style="background: var(--t-bg-inset); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 14px 18px; margin-bottom: 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
               <div>
                 <div style="display: flex; align-items: center; gap: 10px;">
-                  <h3 id="infoTmplName" style="margin: 0; font-size: 16px; font-weight: 700; color: #eef7f1;"></h3>
+                  <h3 id="infoTmplName" style="margin: 0; font-size: 16px; font-weight: 700; color: var(--t-tx1);"></h3>
                   <span id="infoTmplBadge" class="badge-subtle badge-blue" style="font-weight: 700;"></span>
                 </div>
                 <div style="font-size: 12px; color: var(--text-dim); margin-top: 4px;">
-                  Client Account: <strong id="infoTmplClient" style="color: #eef7f1;"></strong> &bull; Target Project: <strong id="infoTmplProject" style="color: #eef7f1;"></strong>
+                  Client Account: <strong id="infoTmplClient" style="color: var(--t-tx1);"></strong> &bull; Target Project: <strong id="infoTmplProject" style="color: var(--t-tx1);"></strong>
                 </div>
               </div>
               <div style="text-align: right; font-size: 11px; color: var(--text-dim); font-family: var(--font-mono);">
@@ -2304,7 +2312,7 @@
 
             <!-- Clickable Token Badges -->
             <div style="margin-bottom: 20px;">
-              <div style="font-size: 11px; font-weight: 700; color: #93a89c; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">
+              <div style="font-size: 11px; font-weight: 700; color: var(--t-tx4); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">
                 Available Dynamic Tokens (Click to insert into active cursor):
               </div>
               <div id="tokenBadgesContainer" style="display: flex; flex-wrap: wrap; gap: 6px;">
@@ -2332,11 +2340,11 @@
             <!-- Code Editor Pane -->
             <div id="tmplCodePane">
               <div style="position: relative;">
-                <textarea id="tmplHtmlBody" class="form-control" rows="18" style="font-family: var(--font-mono); font-size: 12px; line-height: 1.5; background: #030806; color: #f8fafc; border: 1px solid #334155; border-radius: 8px; padding: 14px; tab-size: 2;" spellcheck="false"></textarea>
+                <textarea id="tmplHtmlBody" class="form-control" rows="18" style="font-family: var(--font-mono); font-size: 12px; line-height: 1.5; background: var(--t-bg-deep); color: #f8fafc; border: 1px solid #334155; border-radius: 8px; padding: 14px; tab-size: 2;" spellcheck="false"></textarea>
               </div>
               <!-- Text body fallback toggle -->
-              <details style="margin-top: 14px; background: #0a1510; border: 1px solid var(--border-subtle); border-radius: 8px; padding: 10px 14px;">
-                <summary style="font-size: 12px; font-weight: 600; color: #93a89c; cursor: pointer;">
+              <details style="margin-top: 14px; background: var(--t-bg-inset); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 10px 14px;">
+                <summary style="font-size: 12px; font-weight: 600; color: var(--t-tx4); cursor: pointer;">
                   Plain Text Fallback Body (Optional)
                 </summary>
                 <div style="margin-top: 10px;">
@@ -2347,8 +2355,8 @@
 
             <!-- Live Rendered Preview Pane -->
             <div id="tmplPreviewPane" style="display: none;">
-              <div style="background: #1b2f25; border: 1px solid var(--border-subtle); border-radius: 10px; padding: 20px; min-height: 480px; display: flex; justify-content: center; align-items: flex-start;">
-                <iframe id="tmplPreviewFrame" style="width: 100%; max-width: 720px; height: 600px; border: none; border-radius: 12px; background: #0f1d17; box-shadow: 0 4px 16px rgba(0,0,0,0.1);"></iframe>
+              <div style="background: var(--t-bg-line); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 20px; min-height: 480px; display: flex; justify-content: center; align-items: flex-start;">
+                <iframe id="tmplPreviewFrame" style="width: 100%; max-width: 720px; height: 600px; border: none; border-radius: 12px; background: var(--t-bg-card); box-shadow: 0 4px 16px rgba(0,0,0,0.1);"></iframe>
               </div>
             </div>
 
@@ -2393,7 +2401,7 @@
             </div>
 
             <!-- Audit Trail Pagination Toolbar -->
-            <div class="pagination-bar" style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding: 12px 18px; background: #0f1d17; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); flex-wrap: wrap; gap: 12px;">
+            <div class="pagination-bar" style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding: 12px 18px; background: var(--t-bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); flex-wrap: wrap; gap: 12px;">
               <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
                 <div style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-muted);">
                   <span>Show</span>
@@ -2490,7 +2498,7 @@
   <div id="modalDeleteUserConfirm" class="modal-backdrop">
     <div class="modal-dialog" style="max-width: 460px;">
       <div class="modal-header" style="border-bottom: 1px solid rgba(239, 68, 68, 0.2);">
-        <div class="modal-title" style="color: #f87171; display: flex; align-items: center; gap: 8px;">
+        <div class="modal-title" style="color: var(--t-bad); display: flex; align-items: center; gap: 8px;">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
           Delete Team Member Account
         </div>
@@ -2498,14 +2506,14 @@
       </div>
       <div class="modal-body">
         <input type="hidden" id="deleteUserIdField">
-        <p style="font-size: 14px; color: #eef7f1; margin-bottom: 12px; line-height: 1.5;">
+        <p style="font-size: 14px; color: var(--t-tx1); margin-bottom: 12px; line-height: 1.5;">
           Are you sure you want to permanently delete user account:
-          <br><strong id="deleteUserTargetName" style="color: #eef7f1; font-size: 15px;"></strong>
+          <br><strong id="deleteUserTargetName" style="color: var(--t-tx1); font-size: 15px;"></strong>
           <br><span style="font-size: 12px; color: var(--text-dim);" id="deleteUserTargetEmail"></span>
         </p>
 
         <div style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 8px; padding: 12px 14px; margin-bottom: 18px;">
-          <div style="font-size: 12px; font-weight: 700; color: #f87171; margin-bottom: 4px;">Irreversible Action</div>
+          <div style="font-size: 12px; font-weight: 700; color: var(--t-bad); margin-bottom: 4px;">Irreversible Action</div>
           <div style="font-size: 12px; color: #991b1b; line-height: 1.4;">
             This user will be permanently removed from the system. All project assignments and permissions will be revoked immediately.
           </div>
@@ -2532,7 +2540,7 @@
         <form id="formResetPassword" onsubmit="handleResetPasswordSubmit(event)">
           <input type="hidden" id="resetUserIdField">
           <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
-            Resetting password for: <strong id="resetUserTargetEmail" style="color: #eef7f1;"></strong>
+            Resetting password for: <strong id="resetUserTargetEmail" style="color: var(--t-tx1);"></strong>
           </p>
 
           <div class="form-group">
@@ -2810,7 +2818,7 @@
         <div class="form-group">
           <label class="form-label">Computer (same Wi-Fi network as the phone)</label>
           <select id="dlPairNode" class="form-control" onchange="updatePairNodeWarning()"></select>
-          <div id="dlPairNodeWarn" style="display: none; margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: rgba(239, 68, 68, 0.1); color: #fca5a5; font-size: 12.5px; line-height: 1.5;">
+          <div id="dlPairNodeWarn" style="display: none; margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: rgba(239, 68, 68, 0.1); color: var(--t-bad2); font-size: 12.5px; line-height: 1.5;">
             This computer is <b>Offline</b>. Start the node on it first (run the setup file or the Desktop start file).
           </div>
         </div>
@@ -3035,9 +3043,9 @@
           </div>
 
           <!-- Email notification -->
-          <div style="background: #0a1510; border: 1px solid var(--border-subtle); border-radius: 8px; padding: 14px; margin-bottom: 14px;">
+          <div style="background: var(--t-bg-inset); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 14px; margin-bottom: 14px;">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-              <label style="font-size: 13px; font-weight: 600; color: #eef7f1; margin: 0; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+              <label style="font-size: 13px; font-weight: 600; color: var(--t-tx1); margin: 0; cursor: pointer; display: flex; align-items: center; gap: 8px;">
                 <input type="checkbox" id="cronEmailToggle" checked onchange="toggleEmailRecipientInput()">
                 Send Email Notification After Execution
               </label>
@@ -3143,8 +3151,8 @@
         <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
           Are you sure you want to trigger immediate automation execution for:
         </p>
-        <p style="font-size: 15px; font-weight: 700; color: #eef7f1; margin-bottom: 20px;" id="cronRunNowJobName"></p>
-        <div style="background: rgba(76, 168, 91, 0.12); border: 1px solid rgba(127, 217, 154, 0.35); border-radius: 8px; padding: 12px; font-size: 12px; color: #a7e9bb; margin-bottom: 20px;">
+        <p style="font-size: 15px; font-weight: 700; color: var(--t-tx1); margin-bottom: 20px;" id="cronRunNowJobName"></p>
+        <div style="background: rgba(76, 168, 91, 0.12); border: 1px solid var(--t-bd3); border-radius: 8px; padding: 12px; font-size: 12px; color: var(--t-acc2); margin-bottom: 20px;">
           ⚡ This will execute the selected suite immediately on the Staging environment without altering or resetting the configured cron schedule.
         </div>
         <div class="modal-footer" style="padding: 0;">
@@ -3239,8 +3247,8 @@
             </div>
           </div>
 
-          <div style="background: #0a1510; border: 1px solid var(--border-subtle); border-radius: 8px; padding: 12px; margin: 14px 0; font-size: 12px; color: #b4c6bb;">
-            <div style="font-weight: 700; color: #eef7f1; margin-bottom: 4px;">Excel (.xlsx) Format Specifications:</div>
+          <div style="background: var(--t-bg-inset); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 12px; margin: 14px 0; font-size: 12px; color: var(--t-tx3);">
+            <div style="font-weight: 700; color: var(--t-tx1); margin-bottom: 4px;">Excel (.xlsx) Format Specifications:</div>
             <div>&bull; 9 Columns: S.No, Test Case ID (TC001+), Module Name (&le;3 words), Title, Description, Steps (5-7 lines), Expected Result, Actual Result, Test Case Result</div>
             <div>&bull; Includes Module Summary sheet, All Test Cases sheet, and per-module tabs</div>
           </div>
@@ -3270,7 +3278,7 @@
       <div class="modal-body">
         <form onsubmit="event.preventDefault(); executeSampleTemplateEmail();">
           <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">
-            Send a sample rendering of <strong id="sampleTmplName" style="color: #eef7f1;"></strong> with mock execution metrics to your inbox to preview the actual layout in your mail client.
+            Send a sample rendering of <strong id="sampleTmplName" style="color: var(--t-tx1);"></strong> with mock execution metrics to your inbox to preview the actual layout in your mail client.
           </p>
 
           <div class="form-group">
@@ -3297,7 +3305,7 @@
   <div id="modalResetTemplateConfirm" class="modal-backdrop">
     <div class="modal-dialog" style="max-width: 440px;">
       <div class="modal-header">
-        <div class="modal-title" style="color: #fdba74; display: flex; align-items: center; gap: 8px;">
+        <div class="modal-title" style="color: var(--t-or); display: flex; align-items: center; gap: 8px;">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
           Reset Template to Default
         </div>
@@ -3305,7 +3313,7 @@
       </div>
       <div class="modal-body">
         <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">
-          Are you sure you want to restore the factory default HTML body and subject line for <strong id="resetTargetTmplName" style="color: #eef7f1;"></strong>?
+          Are you sure you want to restore the factory default HTML body and subject line for <strong id="resetTargetTmplName" style="color: var(--t-tx1);"></strong>?
         </p>
         <div style="background: rgba(234, 88, 12, 0.08); border: 1px solid rgba(234, 88, 12, 0.25); border-radius: 8px; padding: 10px 12px; margin-bottom: 16px; font-size: 12px; color: #9a3412;">
           Any custom styling or wording you have added will be replaced with the default TechPerspect layout.
@@ -3668,7 +3676,7 @@
         const plat = (n, label) => `<div class="${n ? '' : 'zero'}"><b>${(n || 0).toLocaleString()}</b><span>${label}</span></div>`;
         const lr = p.last_run;
         const last = lr ? `
-          <div class="row"><span>Last run: <b style="color: #eef7f1;">${dashWhen(lr.executed_at)}</b> (${lr.trigger === 'cron' ? 'Cron' : 'Manual'})</span>
+          <div class="row"><span>Last run: <b style="color: var(--t-tx1);">${dashWhen(lr.executed_at)}</b> (${lr.trigger === 'cron' ? 'Cron' : 'Manual'})</span>
             <span class="dash-pill ${dashRateClass(lr.pass_rate, lr.failed)}">${lr.pass_rate === null ? 'no result' : lr.pass_rate + '% pass'}</span></div>
           ${dashResultBar(lr)}
           <div class="row" style="margin: 6px 0 0;"><span>${lr.passed}/${lr.total} passed${lr.failed ? `, ${lr.failed} failed` : ''}${lr.skipped ? `, ${lr.skipped} skipped` : ''}</span>
@@ -3696,7 +3704,7 @@
           <td style="white-space: nowrap; font-size: 12.5px;">${dashWhen(r.executed_at)}</td>
           <td style="font-size: 12.5px;"><b>${escapeHtml(r.client_name || r.project_key)}</b>
             <div style="font-size: 11.5px; color: var(--text-dim); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(r.module_name)}">${escapeHtml(r.module_name)}</div></td>
-          <td><span class="dash-pill ${r.trigger === 'cron' ? 'muted' : 'ok'}" style="${r.trigger === 'cron' ? '' : 'background: rgba(76, 168, 91, 0.2); color: #a7e9bb;'}">${r.trigger === 'cron' ? 'Cron' : 'Manual'}</span></td>
+          <td><span class="dash-pill ${r.trigger === 'cron' ? 'muted' : 'ok'}" style="${r.trigger === 'cron' ? '' : 'background: rgba(76, 168, 91, 0.2); color: var(--t-acc2);'}">${r.trigger === 'cron' ? 'Cron' : 'Manual'}</span></td>
           <td style="min-width: 150px;">${dashResultBar(r)}<div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px;">${r.passed}/${r.total} passed${r.failed ? `, ${r.failed} failed` : ''}${r.skipped ? `, ${r.skipped} skipped` : ''}</div></td>
           <td style="text-align: right;"><span class="dash-pill ${dashRateClass(r.pass_rate, r.failed)}">${r.pass_rate === null ? '-' : r.pass_rate + '%'}</span></td>
           <td style="text-align: right;">${r.report_url ? `<a href="${escapeHtml(r.report_url)}" target="_blank" style="font-size: 12.5px; font-weight: 700;">Report &nearr;</a>` : ''}</td>
@@ -3720,7 +3728,7 @@
             <div class="when">${ok ? `<b>${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</b><small>${d.toDateString() === new Date().toDateString() ? 'Today' : d.toLocaleDateString([], { day: '2-digit', month: 'short' })}</small>` : '<b>-</b><small>not set</small>'}</div>
             <div class="what"><b>${escapeHtml(j.job_name)}</b>
               ${escapeHtml(j.icon || '')} ${escapeHtml(j.project_name || '')} &middot; ${escapeHtml(j.module_name || 'All modules')}
-              <div>${escapeHtml(j.frequency || '')}${j.email_dispatch_time ? ` &middot; email at ${escapeHtml(j.email_dispatch_time)}` : ''}${j.last_result ? ` &middot; last: <span style="color: ${lastBad ? '#fca5a5' : '#4ade80'}; font-weight: 700;">${escapeHtml(j.last_result)}</span>` : ''}</div>
+              <div>${escapeHtml(j.frequency || '')}${j.email_dispatch_time ? ` &middot; email at ${escapeHtml(j.email_dispatch_time)}` : ''}${j.last_result ? ` &middot; last: <span style="color: ${lastBad ? 'var(--t-bad2)' : 'var(--t-ok)'}; font-weight: 700;">${escapeHtml(j.last_result)}</span>` : ''}</div>
             </div>
           </div>`;
         }).join('');
@@ -3754,7 +3762,7 @@
 
       tbody.innerHTML = users.map(u => {
         const isSuperAdmin = isAdminRoleName(u.role_name);
-        const projectBadges = (u.assigned_projects || []).map(p => `<span class="tag-badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8;">${p.icon || ''} ${p.name}</span>`).join(' ') || '<span style="color: var(--text-dim); font-size: 11px;">None assigned</span>';
+        const projectBadges = (u.assigned_projects || []).map(p => `<span class="tag-badge" style="background: rgba(56, 189, 248, 0.15); color: var(--t-blue);">${p.icon || ''} ${p.name}</span>`).join(' ') || '<span style="color: var(--text-dim); font-size: 11px;">None assigned</span>';
 
         return `
           <tr>
@@ -3764,7 +3772,7 @@
                   ${u.name.charAt(0).toUpperCase()}
                 </div>
                 <div>
-                  <div style="font-weight: 600; color: #eef7f1;">${u.name}</div>
+                  <div style="font-weight: 600; color: var(--t-tx1);">${u.name}</div>
                   <div style="font-size: 11px; color: var(--text-dim);">${u.department || 'QA'}</div>
                 </div>
               </div>
@@ -3868,7 +3876,7 @@
         <label class="checkbox-card">
           <input type="checkbox" name="project_assignment" value="${p.id}" ${selectedIds.includes(p.id) ? 'checked' : ''}>
           <div>
-            <div style="font-weight: 600; font-size: 13px; color: #eef7f1;">${p.icon || '🚀'} ${p.name}</div>
+            <div style="font-weight: 600; font-size: 13px; color: var(--t-tx1);">${p.icon || '🚀'} ${p.name}</div>
             <div style="font-size: 11px; color: var(--text-dim);">${p.key}</div>
           </div>
         </label>
@@ -4061,7 +4069,7 @@
         <tr>
           <td style="font-size: 20px;">${p.icon || '🚀'}</td>
           <td style="font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--primary);">${p.key}</td>
-          <td style="font-weight: 600; color: #eef7f1;">${p.name}</td>
+          <td style="font-weight: 600; color: var(--t-tx1);">${p.name}</td>
           <td style="color: var(--text-muted);">${p.client_name || 'N/A'}</td>
           <td style="font-family: var(--font-mono);">${p.module_count || 0}</td>
           <td style="font-family: var(--font-mono); font-weight: 700; color: var(--primary);">${p.test_case_count || 0}</td>
@@ -4370,8 +4378,8 @@
       tbody.innerHTML = cases.map(tc => `
         <tr>
           <td style="font-family: var(--font-mono); font-weight: 700; color: var(--primary); font-size: 12px;">${tc.code}</td>
-          <td style="font-weight: 600; color: #eef7f1;">${tc.name}</td>
-          <td><span class="tag-badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8;">${tc.project_name}</span></td>
+          <td style="font-weight: 600; color: var(--t-tx1);">${tc.name}</td>
+          <td><span class="tag-badge" style="background: rgba(56, 189, 248, 0.15); color: var(--t-blue);">${tc.project_name}</span></td>
           <td style="color: var(--text-muted); font-size: 12px;">${tc.module_name || 'General'}</td>
           <td><span class="badge-subtle badge-purple" style="font-size: 10px;">${tc.framework || 'Robot'}</span></td>
           <td>${(tc.target_tags || '').split(',').map(t => `<span class="tag-badge">${t.trim()}</span>`).join('')}</td>
@@ -4715,7 +4723,7 @@
       title.textContent = `Test data: ${what}${pObj ? ' for ' + pObj.name : ''}`;
       const prof = currentTestDataProfile();
       if (!prof) {
-        box.innerHTML = `<span style="color: #fca5a5;">${escapeHtml(execTestData.error || 'Loading test data...')}</span>`;
+        box.innerHTML = `<span style="color: var(--t-bad2);">${escapeHtml(execTestData.error || 'Loading test data...')}</span>`;
         updateTriggerState();
         return;
       }
@@ -4784,7 +4792,7 @@
           const numeric = f.key === 'login_mobile' ? ' inputmode="numeric" maxlength="13"' : '';
           input = `<input id="${id}" class="form-control" value="${escapeHtml(f.value)}" placeholder="${escapeHtml(f.hint || '')}"${numeric}>`;
         }
-        return `<div class="form-group"><label class="form-label">${escapeHtml(f.label)}${f.required ? ' <span style="color: #f87171;">*</span>' : ''}</label>${input}</div>`;
+        return `<div class="form-group"><label class="form-label">${escapeHtml(f.label)}${f.required ? ' <span style="color: var(--t-bad);">*</span>' : ''}</label>${input}</div>`;
       }).join('');
       openModal('modalTestData');
     }
@@ -4907,6 +4915,27 @@
       }
     }
 
+    // ---- Log window: copy / clear ----
+    async function copyExecLogs(btn) {
+      const text = document.getElementById('execTerminalOutput').innerText || '';
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {                                        // older browsers / http: fall back to a hidden textarea
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (e2) { showToast('Could not copy the logs.', 'error'); ta.remove(); return; }
+        ta.remove();
+      }
+      const lbl = btn.querySelector('span');
+      btn.classList.add('done'); lbl.textContent = `Copied ${text.split('\n').length} lines`;
+      setTimeout(() => { btn.classList.remove('done'); lbl.textContent = 'Copy logs'; }, 2000);
+    }
+
+    function clearExecLogs() {
+      document.getElementById('execTerminalOutput').innerText = `[${new Date().toLocaleTimeString()}] Log window cleared.\n`;
+    }
+
     // ---- "Now running" bar: which test is executing right now ----
     const nowRun = { current: '', since: 0, timer: null, poll: null, done: true };
 
@@ -4988,7 +5017,7 @@
           setViewReportButtonState(true);
           if (indicator) {
             indicator.innerText = 'RUNNING';
-            indicator.style.color = '#4ade80';
+            indicator.style.color = 'var(--t-ok)';
           }
         } else {
           setViewReportButtonState(false, st.report_url || null);
@@ -5039,11 +5068,11 @@
 
       terminal.innerText = `[${new Date().toLocaleTimeString()}] Initiating execution pipeline for project: ${pKey.toUpperCase()}...\n[CONFIG] Environment: ${env.toUpperCase()} | Mode: ${mode.toUpperCase()} | Tags: ${tags}\nConnecting to live orchestration streaming engine...\n`;
       indicator.innerText = 'RUNNING';
-      indicator.style.color = '#4ade80';
+      indicator.style.color = 'var(--t-ok)';
 
       try {
         if (activeEventSource) activeEventSource.close();
-        activeEventSource = new EventSource('/api/execution/stream');
+        activeEventSource = new EventSource('/api/execution/stream?backlog=0');   // no replay of the previous run
         activeEventSource.onmessage = (event) => {
           if (!event.data) return;
           try {
@@ -5062,7 +5091,7 @@
               if (dataObj.failed !== undefined) liveFailed.innerText = dataObj.failed;
               if (dataObj.skipped !== undefined) liveSkipped.innerText = dataObj.skipped;
               indicator.innerText = dataObj.status || 'COMPLETED';
-              indicator.style.color = dataObj.status === 'COMPLETED' ? '#7fd99a' : '#f87171';
+              indicator.style.color = dataObj.status === 'COMPLETED' ? 'var(--t-acc)' : 'var(--t-bad)';
 
               latestExecutionData = dataObj;
               const targetReportUrl = dataObj.report_url || `/reports?project=${encodeURIComponent(dataObj.project_key || pKey)}`;
@@ -5086,6 +5115,13 @@
         };
 
         const selectedTestsCount = selectedModuleCbs.reduce((sum, cb) => sum + (parseInt(cb.getAttribute('data-tests')) || 0), 0);
+
+        // start the run only once the live stream is connected, so its first lines are not missed
+        await new Promise(resolve => {
+          if (activeEventSource.readyState === 1) return resolve();
+          activeEventSource.addEventListener('open', resolve, { once: true });
+          setTimeout(resolve, 3000);
+        });
 
         const res = await fetch('/api/execution/run', {
           method: 'POST',
@@ -5443,11 +5479,11 @@
 
         let statusBadge = '';
         if (isRunning) {
-          statusBadge = '<span class="badge-subtle badge-blue" style="background: rgba(76, 168, 91, 0.15); color: #7fd99a;">⏳ Running</span>';
+          statusBadge = '<span class="badge-subtle badge-blue" style="background: rgba(76, 168, 91, 0.15); color: var(--t-acc);">⏳ Running</span>';
         } else if (isAct) {
           statusBadge = '<span class="badge-subtle badge-green">Active</span>';
         } else {
-          statusBadge = '<span class="badge-subtle" style="background: #13241c; color: #93a89c;">Disabled</span>';
+          statusBadge = '<span class="badge-subtle" style="background: var(--t-bg-sub); color: var(--t-tx4);">Disabled</span>';
         }
 
         let resultBadge = '';
@@ -5472,7 +5508,7 @@
           lastResultCellContent = `
             <div style="display: flex; flex-direction: column; gap: 4px;">
               <div>${resultBadge}</div>
-              <div style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: #4ade80; background: rgba(22, 163, 74, 0.1); padding: 2px 7px; border-radius: 4px; border: 1px solid rgba(22, 163, 74, 0.25); width: fit-content;" title="Executed today at ${lastRunTimeOnly} IST">
+              <div style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--t-ok); background: rgba(22, 163, 74, 0.1); padding: 2px 7px; border-radius: 4px; border: 1px solid rgba(22, 163, 74, 0.25); width: fit-content;" title="Executed today at ${lastRunTimeOnly} IST">
                 <span style="font-size: 11px; font-weight: 900;">✓</span> Executed Today (${lastRunTimeOnly})
               </div>
             </div>
@@ -5497,28 +5533,28 @@
           <tr>
             <td>
               <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="font-weight: 700; color: #eef7f1; font-size: 13.5px;">${escapeHtml(j.job_name)}</span>
+                <span style="font-weight: 700; color: var(--t-tx1); font-size: 13.5px;">${escapeHtml(j.job_name)}</span>
                 ${isExecutedToday ? '<span title="Executed Today" style="display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%; background: #10b981; color: #ffffff; font-size: 10px; font-weight: bold; flex-shrink: 0;">✓</span>' : ''}
               </div>
               <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">ID #${j.id} &bull; IST Timezone</div>
             </td>
             <td>
-              <span class="tag-badge" style="background: rgba(76, 168, 91, 0.12); color: #7fd99a; border: 1px solid #bfdbfe; font-weight: 600;">
+              <span class="tag-badge" style="background: rgba(76, 168, 91, 0.12); color: var(--t-acc); border: 1px solid #bfdbfe; font-weight: 600;">
                 ${j.project_icon || '🚀'} ${escapeHtml(j.project_name)}
               </span>
             </td>
             <td>
-              <div style="font-weight: 600; color: #cfe0d6; font-size: 12.5px;">${escapeHtml(j.module_name)}</div>
+              <div style="font-weight: 600; color: var(--t-tx2); font-size: 12.5px;">${escapeHtml(j.module_name)}</div>
             </td>
             <td>
-              <div style="font-family: var(--font-mono); font-weight: 700; color: #eef7f1; font-size: 13px;">${formatIndianTime(j.execution_time)} IST</div>
+              <div style="font-family: var(--font-mono); font-weight: 700; color: var(--t-tx1); font-size: 13px;">${formatIndianTime(j.execution_time)} IST</div>
               <div style="font-size: 10.5px; color: var(--text-dim); font-family: var(--font-mono); margin-top: 1px;">${j.execution_time} (24h)</div>
             </td>
             <td>
               <span class="badge-subtle badge-blue" style="font-size: 10px;">${freqLabel}</span>
             </td>
             <td>
-              <div style="font-size: 12px; font-weight: 600; color: #7fd99a;">${nextRunDisplay}</div>
+              <div style="font-size: 12px; font-weight: 600; color: var(--t-acc);">${nextRunDisplay}</div>
             </td>
             <td>${lastResultCellContent}</td>
             <td>${statusBadge}</td>
@@ -5823,10 +5859,10 @@
 
           const triggerBadge = h.trigger_type === 'manual'
             ? '<span class="badge-subtle badge-blue" style="font-size: 10px;">Manual (Run Now)</span>'
-            : '<span class="badge-subtle" style="font-size: 10px; background: rgba(76, 168, 91, 0.12); color: #7fd99a;">Scheduled (Daemon)</span>';
+            : '<span class="badge-subtle" style="font-size: 10px; background: rgba(76, 168, 91, 0.12); color: var(--t-acc);">Scheduled (Daemon)</span>';
 
           const reportLink = h.report_url
-            ? `<a href="${h.report_url}" target="_blank" style="color: #7fd99a; font-weight: 600; text-decoration: none;">View Report &nearr;</a>`
+            ? `<a href="${h.report_url}" target="_blank" style="color: var(--t-acc); font-weight: 600; text-decoration: none;">View Report &nearr;</a>`
             : '<span style="color: var(--text-dim);">--</span>';
 
           return `
@@ -5989,7 +6025,7 @@
           <span class="dl-dot" style="background: ${n.online ? '#16a34a' : '#dc2626'};"></span>
           <b>${escapeHtml(n.name)}</b>
           <span style="color: var(--text-dim);">${n.online ? 'Online' : (waiting ? 'Waiting for setup file' : 'Offline, last seen ' + escapeHtml(timeAgo(n.last_seen_at)))}</span>
-          ${n.online ? `<span style="color: ${appiumOk ? '#4ade80' : '#fca5a5'};">Appium ${escapeHtml(n.appium_status || '?')}</span>` : ''}
+          ${n.online ? `<span style="color: ${appiumOk ? 'var(--t-ok)' : 'var(--t-bad2)'};">Appium ${escapeHtml(n.appium_status || '?')}</span>` : ''}
           <span style="color: var(--text-dim);">${parseInt(n.device_count) || 0} phone(s)</span>
           <button class="dl-linkbtn" onclick="sendDeviceCommand(${parseInt(n.id)}, 'refresh', '')">Rescan</button>
           <button class="dl-linkbtn" onclick="rotateNodeToken(${parseInt(n.id)})">${waiting ? 'Get setup file' : 'New token'}</button>
@@ -6003,8 +6039,8 @@
       const lvl = parseInt(d.battery_level);
       const charging = d.charging === 1;
       const low = !charging && lvl < 30;
-      const parts = [`<span style="color: ${low ? '#fca5a5' : (charging ? '#4ade80' : '#fcd34d')}; font-weight: 600;">${lvl}%${charging ? ' &#9889; charging' : ' not charging'}</span>`];
-      if (d.screen === 'off') parts.push('<span style="color: #fcd34d;">screen off</span>');
+      const parts = [`<span style="color: ${low ? 'var(--t-bad2)' : (charging ? 'var(--t-ok)' : 'var(--t-warn2)')}; font-weight: 600;">${lvl}%${charging ? ' &#9889; charging' : ' not charging'}</span>`];
+      if (d.screen === 'off') parts.push('<span style="color: var(--t-warn2);">screen off</span>');
       return `<div style="font-size: 11.5px; margin-top: 4px; line-height: 1.4;">${parts.join(' &middot; ')}</div>`;
     }
 
@@ -6016,7 +6052,7 @@
         tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--text-dim);">No phones yet. Plug a phone (USB debugging ON) into an online computer.</td></tr>';
         return;
       }
-      const statusStyle = { online: 'background:rgba(34, 197, 94, 0.16);color:#4ade80;', busy: 'background:rgba(245, 158, 11, 0.16);color:#fcd34d;', offline: 'background:rgba(239, 68, 68, 0.16);color:#fca5a5;' };
+      const statusStyle = { online: 'background:rgba(34, 197, 94, 0.16);color:var(--t-ok);', busy: 'background:rgba(245, 158, 11, 0.16);color:var(--t-warn2);', offline: 'background:rgba(239, 68, 68, 0.16);color:var(--t-bad2);' };
       const btn = 'class="btn btn-secondary" style="padding: 4px 10px; font-size: 12px;"';
       tbody.innerHTML = devs.map(d => {
         const nid = parseInt(d.node_id);
@@ -6033,6 +6069,8 @@
         } else if (online) {
           actions = `<button ${btn} onclick="sendDeviceCommand(${nid}, 'ios_prepare', '${udid}')">Prepare iOS (WDA)</button>`;
         }
+        actions += `<button class="btn btn-danger" style="padding: 4px 10px; font-size: 12px;" title="Remove this phone row completely"
+                     onclick="removeDevice(${did}, '${escapeJs(d.model || d.udid)}', '${d.connection === 'wifi' ? 'Wi-Fi' : 'USB'}', '${escapeJs(d.node_name || '')}', ${online})">Remove</button>`;
         const pinCell = isAndroid
           ? `${d.has_pin ? '<span class="dl-ok" style="font-weight: 600;">Saved</span>' : '<span style="color: var(--text-dim); font-size: 12px;">None</span>'}
              <button class="dl-linkbtn" style="margin-left: 6px;" onclick="openPinModal(${did}, '${escapeJs(d.model || d.udid)}')">${d.has_pin ? 'Change' : 'Set PIN'}</button>`
@@ -6048,6 +6086,22 @@
             <td style="text-align: right;"><div style="display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center;">${actions}</div></td>
           </tr>`;
       }).join('');
+    }
+
+    async function removeDevice(id, name, conn, node, online) {
+      const note = online
+        ? `\n\nIt is still connected to '${node}', so it will appear again as a fresh row within a minute. Unplug it first if you want it gone.`
+        : '';
+      if (!confirm(`Remove ${name} (${conn}) on ${node} from Device Lab?\n\nThis deletes the row, its saved unlock PIN and its run history. Test reports are kept.${note}`)) return;
+      try {
+        const res = await fetch(`/api/admin/devices/${parseInt(id)}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!data.success) { showToast(data.error || 'Could not remove the phone.', 'error'); return; }
+        showToast(`${name} (${conn}) removed.`, 'success');
+        loadDeviceLab();
+      } catch (e) {
+        showToast('Could not remove the phone.', 'error');
+      }
     }
 
     // ---- Help screen ----
@@ -6139,9 +6193,9 @@
       const label = { ok: 'Ready', warn: 'Ready with warnings', bad: 'Failed' }[state];
       const names = { android_stay_awake: 'Night mode', android_usb_to_wifi: 'Switch to Wi-Fi', android_wifi_pair: 'Wi-Fi pairing', ios_prepare: 'Prepare iOS' };
       document.getElementById('dlResultTitle').innerHTML = `${escapeHtml(names[type] || 'Result')} &nbsp;<span class="dl-${state}">${label}</span>`;
-      const icon = { ok: '<span style="color:#4ade80;font-weight:700;">&#10003;</span>', warn: '<span style="color:#fbbf24;font-weight:700;">!</span>', bad: '<span style="color:#f87171;font-weight:700;">&#10007;</span>' };
+      const icon = { ok: '<span style="color:var(--t-ok);font-weight:700;">&#10003;</span>', warn: '<span style="color:var(--t-warn);font-weight:700;">!</span>', bad: '<span style="color:var(--t-bad);font-weight:700;">&#10007;</span>' };
       let html = checks.length
-        ? checks.map(ch => `<div class="dl-check">${icon[ch.status] || icon.ok}<div><b>${escapeHtml(ch.name)}</b><div style="color: #b4c6bb;">${escapeHtml(ch.detail || '')}</div>${ch.fix ? `<div style="color:#fcd34d; margin-top:2px;">Fix: ${escapeHtml(ch.fix)}</div>` : ''}</div></div>`).join('')
+        ? checks.map(ch => `<div class="dl-check">${icon[ch.status] || icon.ok}<div><b>${escapeHtml(ch.name)}</b><div style="color: var(--t-tx3);">${escapeHtml(ch.detail || '')}</div>${ch.fix ? `<div style="color:var(--t-warn2); margin-top:2px;">Fix: ${escapeHtml(ch.fix)}</div>` : ''}</div></div>`).join('')
         : `<div style="white-space: pre-wrap; font-size: 13px;">${escapeHtml(r.message || c.status)}</div>`;
       document.getElementById('dlResultBody').innerHTML = html;
       document.getElementById('dlResultHelpBtn').style.display = type === 'android_stay_awake' || type === 'android_usb_to_wifi' ? '' : 'none';
@@ -6473,7 +6527,7 @@
       statusBox.style.display = 'block';
       statusBox.style.background = 'rgba(76, 168, 91, 0.12)';
       statusBox.style.border = '1px solid #bae6fd';
-      statusBox.style.color = '#a7e9bb';
+      statusBox.style.color = 'var(--t-acc2)';
       statusBox.innerHTML = 'Connecting to ' + document.getElementById('smtpHost').value + ':' + document.getElementById('smtpPort').value + ' and initiating TLS handshake...';
 
       try {
@@ -6487,21 +6541,21 @@
         if (data.success) {
           statusBox.style.background = 'rgba(16, 185, 129, 0.1)';
           statusBox.style.border = '1px solid rgba(16, 185, 129, 0.3)';
-          statusBox.style.color = '#6ee7b7';
+          statusBox.style.color = 'var(--t-ok4)';
           statusBox.innerHTML = '<strong>Success!</strong> Verification test email dispatched successfully to <strong>' + recipient + '</strong>.';
           showToast('Test email sent successfully!', 'success');
           loadSmtpSettings();
         } else {
           statusBox.style.background = 'rgba(244, 63, 94, 0.1)';
           statusBox.style.border = '1px solid rgba(244, 63, 94, 0.3)';
-          statusBox.style.color = '#fda4af';
+          statusBox.style.color = 'var(--t-bad3)';
           statusBox.innerHTML = '<strong>SMTP Error:</strong> ' + (data.error || 'Failed to send test email.');
           showToast('SMTP Test Failed: ' + (data.error || 'Check credentials'), 'error');
         }
       } catch (err) {
         statusBox.style.background = 'rgba(244, 63, 94, 0.1)';
         statusBox.style.border = '1px solid rgba(244, 63, 94, 0.3)';
-        statusBox.style.color = '#fda4af';
+        statusBox.style.color = 'var(--t-bad3)';
         statusBox.innerHTML = '<strong>Network Error:</strong> Failed to communicate with server.';
         showToast('Network error while testing SMTP.', 'error');
       } finally {
@@ -6550,7 +6604,7 @@
         const isSmtp = t.template_key === 'smtp_test';
         const isDefault = t.template_key === 'default';
         const pillBg = isSelected ? '#2f7d3e' : 'rgba(127, 217, 154, 0.06)';
-        const pillColor = isSelected ? '#ffffff' : '#eef7f1';
+        const pillColor = isSelected ? '#ffffff' : 'var(--t-tx1)';
         const pillBorder = isSelected ? '#7fd99a' : 'var(--border-subtle)';
 
         let tagColor = '#7fd99a';
@@ -6623,9 +6677,9 @@
       container.innerHTML = tokens.map(t => `
         <button type="button" class="btn-token-badge" onclick="insertTokenIntoTemplate('${t}')"
           title="Click to insert ${t} into email body"
-          style="background: #13241c; border: 1px solid rgba(127, 217, 154, 0.26); border-radius: 6px; padding: 4px 8px; font-size: 11px; font-family: var(--font-mono); color: #7fd99a; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: all 0.15s ease;">
+          style="background: var(--t-bg-sub); border: 1px solid var(--t-bd2); border-radius: 6px; padding: 4px 8px; font-size: 11px; font-family: var(--font-mono); color: var(--t-acc); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: all 0.15s ease;">
           <span>${escapeHtml(t)}</span>
-          <span style="color: #7d9187; font-size: 10px;">+</span>
+          <span style="color: var(--t-tx5); font-size: 10px;">+</span>
         </button>
       `).join('');
     }
@@ -6770,7 +6824,7 @@
       statusBox.style.display = 'block';
       statusBox.style.background = 'rgba(76, 168, 91, 0.12)';
       statusBox.style.border = '1px solid #bae6fd';
-      statusBox.style.color = '#a7e9bb';
+      statusBox.style.color = 'var(--t-acc2)';
       statusBox.innerHTML = `Rendering template with mock data and dispatching to <strong>${escapeHtml(recipient)}</strong>...`;
 
       try {
@@ -6788,20 +6842,20 @@
         if (data.success) {
           statusBox.style.background = 'rgba(16, 185, 129, 0.1)';
           statusBox.style.border = '1px solid rgba(16, 185, 129, 0.3)';
-          statusBox.style.color = '#6ee7b7';
+          statusBox.style.color = 'var(--t-ok4)';
           statusBox.innerHTML = `<strong>Success!</strong> Sample email successfully delivered to <strong>${escapeHtml(recipient)}</strong> via SMTP Gateway.`;
           showToast('Sample email sent successfully!', 'success');
         } else {
           statusBox.style.background = 'rgba(244, 63, 94, 0.1)';
           statusBox.style.border = '1px solid rgba(244, 63, 94, 0.3)';
-          statusBox.style.color = '#fda4af';
+          statusBox.style.color = 'var(--t-bad3)';
           statusBox.innerHTML = `<strong>Delivery Failed:</strong> ${escapeHtml(data.error || 'Failed to dispatch sample.')}`;
           showToast(data.error || 'Sample email dispatch failed.', 'error');
         }
       } catch (e) {
         statusBox.style.background = 'rgba(244, 63, 94, 0.1)';
         statusBox.style.border = '1px solid rgba(244, 63, 94, 0.3)';
-        statusBox.style.color = '#fda4af';
+        statusBox.style.color = 'var(--t-bad3)';
         statusBox.innerHTML = '<strong>Network Error:</strong> Failed to communicate with server.';
         showToast('Network error while dispatching sample.', 'error');
       } finally {
@@ -6864,9 +6918,9 @@
 
       document.getElementById('orchEmailReportTitle').innerText = `${pName} - Execution Report (${tot} Tests)`;
       document.getElementById('orchEmailReportPills').innerHTML = `
-        <span style="background: rgba(76, 168, 91, 0.2); color: #7fd99a; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">${pName}</span>
-        <span style="background: ${fail === 0 ? 'rgba(34, 197, 94, 0.16)' : 'rgba(239, 68, 68, 0.16)'}; color: ${fail === 0 ? '#4ade80' : '#f87171'}; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">${status}</span>
-        <span style="background: #13241c; color: #b4c6bb; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">Total: ${tot} | Pass: ${pass} | Fail: ${fail}</span>
+        <span style="background: rgba(76, 168, 91, 0.2); color: var(--t-acc); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">${pName}</span>
+        <span style="background: ${fail === 0 ? 'rgba(34, 197, 94, 0.16)' : 'rgba(239, 68, 68, 0.16)'}; color: ${fail === 0 ? 'var(--t-ok)' : 'var(--t-bad)'}; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">${status}</span>
+        <span style="background: var(--t-bg-sub); color: var(--t-tx3); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">Total: ${tot} | Pass: ${pass} | Fail: ${fail}</span>
       `;
       document.getElementById('orchEmailSubject').value = `[${pName}] Automated Test Execution Report: ${status}`;
       openModal('modalSendReportEmailOrch');
@@ -6960,10 +7014,10 @@
             return `
               <tr>
                 <td style="font-family: var(--font-mono); font-size: 12.5px; white-space: nowrap;">
-                  <strong style="color: #7fd99a;">#${escapeHtml(r.run_number)}</strong>
+                  <strong style="color: var(--t-acc);">#${escapeHtml(r.run_number)}</strong>
                 </td>
                 <td>
-                  <span class="tag-badge" style="background: rgba(76, 168, 91, 0.1); color: #7fd99a; font-weight: 700;">${escapeHtml(clientLabel)}</span>
+                  <span class="tag-badge" style="background: rgba(76, 168, 91, 0.1); color: var(--t-acc); font-weight: 700;">${escapeHtml(clientLabel)}</span>
                 </td>
                 <td style="font-size: 12.5px; color: var(--text-main); font-weight: 500; text-transform: capitalize;">
                   ${escapeHtml(scopeLabel)}
@@ -7060,7 +7114,7 @@
 
     async function testMahiStagingHealth() {
       const badge = document.getElementById('stagingHealthBadge');
-      badge.innerHTML = '<span style="color: #7fd99a;">Checking...</span>';
+      badge.innerHTML = '<span style="color: var(--t-acc);">Checking...</span>';
       try {
         const res = await fetch('https://ev.electreefi.com/Account/Login', { mode: 'no-cors' });
         badge.innerHTML = '<span class="badge-subtle badge-green">Mahi-Staging UP & Active</span>';
@@ -7083,27 +7137,27 @@
       </div>
       <form onsubmit="event.preventDefault(); submitSendReportEmailOrch();">
         <div class="modal-body" style="padding: 20px 24px;">
-          <div style="background: #0a1510; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 16px;">
-            <div style="font-size: 13px; font-weight: 700; color: #eef7f1; margin-bottom: 6px;" id="orchEmailReportTitle">Execution Report</div>
+          <div style="background: var(--t-bg-inset); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 16px;">
+            <div style="font-size: 13px; font-weight: 700; color: var(--t-tx1); margin-bottom: 6px;" id="orchEmailReportTitle">Execution Report</div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;" id="orchEmailReportPills"></div>
-            <div style="font-size: 11.5px; color: #93a89c; display: flex; align-items: center; gap: 6px;">
+            <div style="font-size: 11.5px; color: var(--t-tx4); display: flex; align-items: center; gap: 6px;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
               Attachment: <strong>report.html</strong> (New Format Interactive Report)
             </div>
           </div>
 
           <div style="margin-bottom: 14px;">
-            <label style="display: block; font-size: 12px; font-weight: 700; color: #cfe0d6; margin-bottom: 6px;">Recipient Email Address(es) *</label>
+            <label style="display: block; font-size: 12px; font-weight: 700; color: var(--t-tx2); margin-bottom: 6px;">Recipient Email Address(es) *</label>
             <input type="text" id="orchEmailRecipients" class="form-control" style="width: 100%; padding: 8px 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); font-size: 13px;" placeholder="e.g. techperspect.noida@gmail.com, amit.sheoran@techperspect.com" required value="techperspect.noida@gmail.com">
-            <div style="font-size: 11px; color: #7d9187; margin-top: 4px;">Enter recipient email address. Multiple recipients can be separated by commas.</div>
+            <div style="font-size: 11px; color: var(--t-tx5); margin-top: 4px;">Enter recipient email address. Multiple recipients can be separated by commas.</div>
           </div>
 
           <div style="margin-bottom: 14px;">
-            <label style="display: block; font-size: 12px; font-weight: 700; color: #cfe0d6; margin-bottom: 6px;">Email Subject</label>
+            <label style="display: block; font-size: 12px; font-weight: 700; color: var(--t-tx2); margin-bottom: 6px;">Email Subject</label>
             <input type="text" id="orchEmailSubject" class="form-control" style="width: 100%; padding: 8px 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); font-size: 13px;">
           </div>
         </div>
-        <div style="padding: 14px 24px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: flex-end; gap: 10px; background: #0a1510;">
+        <div style="padding: 14px 24px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: flex-end; gap: 10px; background: var(--t-bg-inset);">
           <button type="button" class="btn btn-secondary" onclick="closeModal('modalSendReportEmailOrch')">Cancel</button>
           <button type="submit" class="btn btn-primary" id="btnSubmitOrchEmail">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
@@ -7123,9 +7177,9 @@
       </div>
       <div class="modal-body" style="padding: 18px 24px;">
         <div id="azureLogsMeta" style="margin-bottom: 12px; font-size: 12px; color: var(--text-dim); display: flex; gap: 20px; flex-wrap: wrap;"></div>
-        <pre id="azureLogsContent" style="background: #030806; color: #38bdf8; padding: 16px; border-radius: 8px; font-family: monospace; font-size: 11px; max-height: 480px; overflow-y: auto; white-space: pre-wrap; line-height: 1.5; border: 1px solid #1e293b;"></pre>
+        <pre id="azureLogsContent" style="background: var(--t-bg-deep); color: var(--t-blue); padding: 16px; border-radius: 8px; font-family: monospace; font-size: 11px; max-height: 480px; overflow-y: auto; white-space: pre-wrap; line-height: 1.5; border: 1px solid #1e293b;"></pre>
       </div>
-      <div class="modal-footer" style="padding: 12px 24px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; background: #0a1510;">
+      <div class="modal-footer" style="padding: 12px 24px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; background: var(--t-bg-inset);">
         <button type="button" class="btn btn-secondary" onclick="closeModal('modalAzureLogs')">Close</button>
       </div>
     </div>

@@ -417,6 +417,32 @@ def available_devices():
          "platform": d["platform"], "status": d["status"], "node_name": d["node_name"]} for d in devs]})
 
 
+@device_bp.route("/api/admin/devices/<int:device_id>", methods=["DELETE"])
+@auth_service.super_admin_required
+def delete_device(device_id):
+    """Removes a phone row completely (and its job history). If the phone is still plugged into an
+    online node, the next heartbeat adds it back as a fresh row (new id, no PIN)."""
+    conn = db_manager.get_db_connection()
+    try:
+        dev = conn.execute("SELECT d.id, d.model, d.udid, d.connection, n.name AS node_name FROM devices d "
+                           "JOIN device_nodes n ON n.id = d.node_id WHERE d.id = ?", (device_id,)).fetchone()
+        if not dev:
+            return jsonify({"success": False, "error": "Device not found."}), 404
+        busy = conn.execute("SELECT COUNT(*) FROM device_jobs WHERE device_id = ? AND status IN "
+                            "('queued', 'running', 'abort_requested')", (device_id,)).fetchone()[0]
+        if busy:
+            return jsonify({"success": False, "error": "This phone has a test run in progress. Abort it or wait, then remove."}), 409
+        conn.execute("UPDATE cron_jobs SET device_id = NULL WHERE device_id = ?", (device_id,))
+        conn.execute("DELETE FROM devices WHERE id = ?", (device_id,))
+        conn.commit()
+    finally:
+        conn.close()
+    db_manager.log_audit("DEVICE_REMOVED", user=auth_service.get_current_user(), entity_type="device",
+                         entity_id=str(device_id), ip_address=request.remote_addr,
+                         details=f"{dev['model'] or dev['udid']} ({dev['connection']}) on {dev['node_name']}")
+    return jsonify({"success": True})
+
+
 @device_bp.route("/api/admin/devices/<int:device_id>/settings", methods=["POST"])
 @auth_service.super_admin_required
 def save_device_settings(device_id):

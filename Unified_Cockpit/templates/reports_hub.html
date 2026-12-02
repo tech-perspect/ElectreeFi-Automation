@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <script src="/static/js/ef-theme.js?v=1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Executive Test Reports & Execution Trail | TechPerspect</title>
   <link rel="icon" type="image/png" href="/static/img/favicon.png">
@@ -17,13 +18,13 @@
       --accent-emerald: #10b981;
       --accent-rose: #ef4444;
       --accent-amber: #f59e0b;
-      --bg-app: #0a1510;
-      --bg-surface: #0f1d17;
-      --border-subtle: rgba(127, 217, 154, 0.14);
+      --bg-app: var(--t-bg-inset);
+      --bg-surface: var(--t-bg-card);
+      --border-subtle: var(--t-bd1);
       --border-focus: #4ca85b;
-      --text-main: #eef7f1;
-      --text-muted: #93a89c;
-      --text-dim: #7d9187;
+      --text-main: var(--t-tx1);
+      --text-muted: var(--t-tx4);
+      --text-dim: var(--t-tx5);
       --radius-sm: 6px;
       --radius-md: 10px;
       --radius-lg: 16px;
@@ -114,14 +115,14 @@
     }
 
     .btn-secondary {
-      background: #0f1d17;
+      background: var(--t-bg-card);
       border-color: var(--border-subtle);
       color: var(--text-main);
     }
 
     .btn-secondary:hover {
-      background: #13241c;
-      border-color: rgba(127, 217, 154, 0.26);
+      background: var(--t-bg-sub);
+      border-color: var(--t-bd2);
     }
 
     .btn-primary {
@@ -144,7 +145,7 @@
 
     /* Hero Banner */
     .hero-banner {
-      background: #0f1d17;
+      background: var(--t-bg-card);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
       padding: 24px 28px;
@@ -174,8 +175,8 @@
       align-items: center;
       gap: 8px;
       background: rgba(34, 197, 94, 0.1);
-      color: #6ee7b7;
-      border: 1px solid rgba(74, 222, 128, 0.35);
+      color: var(--t-ok4);
+      border: 1px solid var(--t-bd-ok);
       padding: 6px 14px;
       border-radius: 999px;
       font-size: 12px;
@@ -199,7 +200,7 @@
     }
 
     .kpi-card {
-      background: #0f1d17;
+      background: var(--t-bg-card);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
       padding: 16px 20px;
@@ -224,7 +225,7 @@
 
     /* Filter Controls Panel */
     .controls-panel {
-      background: #0f1d17;
+      background: var(--t-bg-card);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
       padding: 18px 20px;
@@ -259,7 +260,7 @@
     }
 
     .pill-btn {
-      background: #13241c;
+      background: var(--t-bg-sub);
       border: 1px solid var(--border-subtle);
       color: var(--text-muted);
       padding: 5px 12px;
@@ -271,7 +272,7 @@
     }
 
     .pill-btn:hover {
-      background: #1b2f25;
+      background: var(--t-bg-line);
       color: var(--text-main);
     }
 
@@ -284,7 +285,7 @@
     .input-search {
       flex: 1;
       min-width: 260px;
-      background: #0f1d17;
+      background: var(--t-bg-card);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-sm);
       padding: 8px 14px;
@@ -301,7 +302,7 @@
 
     /* Reports Table List Card */
     .table-card {
-      background: #0f1d17;
+      background: var(--t-bg-card);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
       box-shadow: var(--shadow-sm);
@@ -323,7 +324,7 @@
 
     .reports-table th {
       padding: 12px 16px;
-      background: #0a1510;
+      background: var(--t-bg-inset);
       border-bottom: 1px solid var(--border-subtle);
       font-size: 11px;
       text-transform: uppercase;
@@ -341,7 +342,7 @@
     }
 
     .reports-table tr:hover td {
-      background: #0a1510;
+      background: var(--t-bg-inset);
     }
 
     .reports-table tr:last-child td {
@@ -357,21 +358,21 @@
       padding: 3px 8px;
       border-radius: 4px;
       background: rgba(76, 168, 91, 0.2);
-      color: #a7e9bb;
-      border: 1px solid rgba(127, 217, 154, 0.35);
+      color: var(--t-acc2);
+      border: 1px solid var(--t-bd3);
       white-space: nowrap;
     }
 
     .client-badge.mahindra {
       background: rgba(249, 115, 22, 0.16);
-      color: #fdba74;
-      border-color: rgba(253, 186, 116, 0.4);
+      color: var(--t-or);
+      border-color: var(--t-bd-or);
     }
 
     .client-badge.vida {
       background: rgba(245, 158, 11, 0.16);
-      color: #fcd34d;
-      border-color: rgba(251, 191, 36, 0.4);
+      color: var(--t-warn2);
+      border-color: var(--t-bd-warn);
     }
 
     .module-title {
@@ -416,29 +417,29 @@
 
     .status-passed {
       background: rgba(34, 197, 94, 0.16);
-      color: #4ade80;
-      border: 1px solid rgba(74, 222, 128, 0.35);
+      color: var(--t-ok);
+      border: 1px solid var(--t-bd-ok);
     }
 
     .status-failed {
       background: rgba(239, 68, 68, 0.16);
-      color: #fca5a5;
-      border: 1px solid rgba(248, 113, 113, 0.4);
+      color: var(--t-bad2);
+      border: 1px solid var(--t-bd-bad);
     }
 
     /* Server path display */
     .server-path-box {
       font-family: var(--font-mono);
       font-size: 11px;
-      color: #cfe0d6;
-      background: #13241c;
+      color: var(--t-tx2);
+      background: var(--t-bg-sub);
       padding: 5px 8px;
       border-radius: 4px;
       display: inline-flex;
       align-items: center;
       gap: 6px;
       max-width: 380px;
-      border: 1px solid rgba(127, 217, 154, 0.14);
+      border: 1px solid var(--t-bd1);
     }
 
     .server-path-text {
@@ -451,7 +452,7 @@
       background: none;
       border: none;
       cursor: pointer;
-      color: #93a89c;
+      color: var(--t-tx4);
       padding: 2px;
       display: inline-flex;
       align-items: center;
@@ -459,7 +460,7 @@
     }
 
     .btn-copy-path:hover {
-      color: #7fd99a;
+      color: var(--t-acc);
     }
 
     /* Action icon buttons in row */
@@ -478,7 +479,7 @@
       height: 32px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border-subtle);
-      background: #0f1d17;
+      background: var(--t-bg-card);
       color: var(--text-muted);
       cursor: pointer;
       text-decoration: none;
@@ -486,33 +487,33 @@
     }
 
     .action-icon-btn:hover {
-      background: #13241c;
+      background: var(--t-bg-sub);
       color: var(--text-main);
-      border-color: rgba(127, 217, 154, 0.26);
+      border-color: var(--t-bd2);
     }
 
     .action-icon-btn.btn-open:hover {
       background: rgba(76, 168, 91, 0.2);
-      color: #7fd99a;
-      border-color: rgba(127, 217, 154, 0.35);
+      color: var(--t-acc);
+      border-color: var(--t-bd3);
     }
 
     .action-icon-btn.btn-download:hover {
       background: rgba(34, 197, 94, 0.1);
-      color: #4ade80;
-      border-color: rgba(74, 222, 128, 0.35);
+      color: var(--t-ok);
+      border-color: var(--t-bd-ok);
     }
 
     .action-icon-btn.btn-email:hover {
       background: #ede9fe;
-      color: #c4b5fd;
+      color: var(--t-pu2);
       border-color: #ddd6fe;
     }
 
     .action-icon-btn.btn-scenarios:hover {
       background: rgba(245, 158, 11, 0.16);
-      color: #fbbf24;
-      border-color: rgba(251, 191, 36, 0.4);
+      color: var(--t-warn);
+      border-color: var(--t-bd-warn);
     }
 
     /* Pagination Footer */
@@ -521,7 +522,7 @@
       align-items: center;
       justify-content: space-between;
       padding: 14px 20px;
-      background: #0f1d17;
+      background: var(--t-bg-card);
       border-top: 1px solid var(--border-subtle);
       flex-wrap: wrap;
       gap: 12px;
@@ -540,7 +541,7 @@
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-sm);
       font-size: 12px;
-      background: #0f1d17;
+      background: var(--t-bg-card);
       color: var(--text-main);
       outline: none;
     }
@@ -557,7 +558,7 @@
       padding: 0 8px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border-subtle);
-      background: #0f1d17;
+      background: var(--t-bg-card);
       color: var(--text-main);
       font-size: 12px;
       font-weight: 600;
@@ -569,8 +570,8 @@
     }
 
     .page-btn:hover:not(:disabled) {
-      background: #13241c;
-      border-color: rgba(127, 217, 154, 0.26);
+      background: var(--t-bg-sub);
+      border-color: var(--t-bd2);
     }
 
     .page-btn.active {
@@ -605,7 +606,7 @@
     }
 
     .modal-dialog {
-      background: #0f1d17;
+      background: var(--t-bg-card);
       border-radius: var(--radius-md);
       box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
       width: 100%;
@@ -653,7 +654,7 @@
 
     .data-table th {
       padding: 10px 14px;
-      background: #0a1510;
+      background: var(--t-bg-inset);
       border-bottom: 1px solid var(--border-subtle);
       font-size: 11px;
       text-transform: uppercase;
@@ -667,7 +668,7 @@
       color: var(--text-main);
     }
   </style>
-  <link rel="stylesheet" href="/static/css/ef-theme.css?v=1">
+  <link rel="stylesheet" href="/static/css/ef-theme.css?v=2">
 </head>
 <body>
 
@@ -675,7 +676,7 @@
   <header class="topbar">
     <div class="brand-group">
       <img src="/static/img/tp_logo_trim.png" alt="TechPerspect Logo" class="brand-logo">
-      <img src="/static/img/electreefi_logo_light.png" alt="ElectreeFi" class="ef-header-logo" style="height: 34px; width: auto; margin-left: 6px; padding-left: 14px; border-left: 1px solid rgba(127, 217, 154, 0.25);">
+      <img src="/static/img/electreefi_logo_light.png" alt="ElectreeFi" class="ef-header-logo" style="height: 34px; width: auto; margin-left: 6px; padding-left: 14px; border-left: 1px solid var(--t-bd2);">
       <div>
         <div class="brand-title">TechPerspect Automation</div>
       </div>
@@ -683,6 +684,7 @@
     </div>
 
     <div class="topbar-actions">
+        <button type="button" class="ef-theme-btn" onclick="efToggleTheme()" title="Switch light / dark theme" aria-label="Switch light or dark theme"><svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></button>
       <a href="/super-admin" class="btn btn-secondary">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
         Back to Operations Hub
@@ -843,27 +845,27 @@
       </div>
       <form onsubmit="event.preventDefault(); submitSendReportEmail();">
         <div class="modal-body" style="padding: 20px 24px;">
-          <div style="background: #0a1510; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 16px;">
-            <div style="font-size: 13px; font-weight: 700; color: #eef7f1; margin-bottom: 6px;" id="hubEmailReportTitle">Execution Report</div>
+          <div style="background: var(--t-bg-inset); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 16px;">
+            <div style="font-size: 13px; font-weight: 700; color: var(--t-tx1); margin-bottom: 6px;" id="hubEmailReportTitle">Execution Report</div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;" id="hubEmailReportPills"></div>
-            <div style="font-size: 11.5px; color: #93a89c; display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
+            <div style="font-size: 11.5px; color: var(--t-tx4); display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
               Attachment: <strong>report.html</strong> (New Format Interactive Report)
             </div>
-            <div style="font-size: 11px; color: #93a89c; display: flex; align-items: center; gap: 6px; word-break: break-all;">
+            <div style="font-size: 11px; color: var(--t-tx4); display: flex; align-items: center; gap: 6px; word-break: break-all;">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-              Server Path: <code id="hubEmailServerPath" style="font-family: var(--font-mono); color: #7fd99a; background: rgba(76, 168, 91, 0.2); padding: 1px 5px; border-radius: 3px;"></code>
+              Server Path: <code id="hubEmailServerPath" style="font-family: var(--font-mono); color: var(--t-acc); background: rgba(76, 168, 91, 0.2); padding: 1px 5px; border-radius: 3px;"></code>
             </div>
           </div>
 
           <div style="margin-bottom: 14px;">
-            <label style="display: block; font-size: 12px; font-weight: 700; color: #cfe0d6; margin-bottom: 6px;">Recipient Email Address(es) *</label>
+            <label style="display: block; font-size: 12px; font-weight: 700; color: var(--t-tx2); margin-bottom: 6px;">Recipient Email Address(es) *</label>
             <input type="text" id="hubEmailRecipients" class="form-control" style="width: 100%; padding: 8px 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); font-size: 13px;" placeholder="e.g. techperspect.noida@gmail.com, amit.sheoran@techperspect.com" required value="techperspect.noida@gmail.com">
-            <div style="font-size: 11px; color: #7d9187; margin-top: 4px;">Enter recipient email address. Multiple recipients can be separated by commas.</div>
+            <div style="font-size: 11px; color: var(--t-tx5); margin-top: 4px;">Enter recipient email address. Multiple recipients can be separated by commas.</div>
           </div>
 
           <div style="margin-bottom: 14px;">
-            <label style="display: block; font-size: 12px; font-weight: 700; color: #cfe0d6; margin-bottom: 6px;">Email Subject</label>
+            <label style="display: block; font-size: 12px; font-weight: 700; color: var(--t-tx2); margin-bottom: 6px;">Email Subject</label>
             <input type="text" id="hubEmailSubject" class="form-control" style="width: 100%; padding: 8px 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); font-size: 13px;">
           </div>
 
@@ -875,7 +877,7 @@
           <input type="hidden" id="hubEmailFailed">
           <input type="hidden" id="hubEmailSkipped">
         </div>
-        <div style="padding: 14px 24px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: flex-end; gap: 10px; background: #0a1510;">
+        <div style="padding: 14px 24px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: flex-end; gap: 10px; background: var(--t-bg-inset);">
           <button type="button" class="btn btn-secondary" onclick="closeSendEmailModal()">Cancel</button>
           <button type="submit" class="btn btn-primary" id="btnSubmitHubEmail">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
@@ -1178,9 +1180,9 @@
 
       const isPass = parseInt(failed || 0) === 0;
       document.getElementById('hubEmailReportPills').innerHTML = `
-        <span style="background: rgba(76, 168, 91, 0.2); color: #7fd99a; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">${(projKey || 'electreefi').toUpperCase()}</span>
-        <span style="background: ${isPass ? 'rgba(34, 197, 94, 0.16)' : 'rgba(239, 68, 68, 0.16)'}; color: ${isPass ? '#4ade80' : '#f87171'}; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">${isPass ? 'PASSED (100%)' : 'HAS FAILURES'}</span>
-        <span style="background: #13241c; color: #b4c6bb; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">Total: ${total || 32} | Pass: ${passed || 32} | Fail: ${failed || 0}</span>
+        <span style="background: rgba(76, 168, 91, 0.2); color: var(--t-acc); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">${(projKey || 'electreefi').toUpperCase()}</span>
+        <span style="background: ${isPass ? 'rgba(34, 197, 94, 0.16)' : 'rgba(239, 68, 68, 0.16)'}; color: ${isPass ? 'var(--t-ok)' : 'var(--t-bad)'}; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">${isPass ? 'PASSED (100%)' : 'HAS FAILURES'}</span>
+        <span style="background: var(--t-bg-sub); color: var(--t-tx3); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">Total: ${total || 32} | Pass: ${passed || 32} | Fail: ${failed || 0}</span>
       `;
       document.getElementById('hubEmailSubject').value = `[${(projKey || 'ElectreeFi').toUpperCase()}] Automated Test Execution Report: ${isPass ? 'PASSED' : 'FAILED'}`;
       document.getElementById('modalSendReportEmail').classList.add('open');

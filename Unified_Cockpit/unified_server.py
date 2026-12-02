@@ -959,15 +959,21 @@ def notify_unified_subscribers(data):
 
 @app.route("/api/execution/stream")
 def api_execution_stream():
+    # backlog=0: a new run is about to start, so do not replay the previous run's lines/progress
+    replay = request.args.get("backlog", "1") != "0"
+
     def event_stream():
         q = queue.Queue()
         unified_subscribers.append(q)
         try:
+            if not replay:
+                yield ": connected\n\n"
             # Yield recent logs
-            for l in unified_exec_state["logs"][-300:]:
+            for l in (unified_exec_state["logs"][-300:] if replay else []):
                 yield f"data: {l}\n\n"
             # Yield current state progress
-            yield f"data: {json.dumps({'type': 'progress', 'total': unified_exec_state['total'], 'passed': unified_exec_state['passed'], 'failed': unified_exec_state['failed'], 'skipped': unified_exec_state['skipped'], 'status': unified_exec_state['status'], 'current': unified_exec_state['current_test']})}\n\n"
+            if replay:
+                yield f"data: {json.dumps({'type': 'progress', 'total': unified_exec_state['total'], 'passed': unified_exec_state['passed'], 'failed': unified_exec_state['failed'], 'skipped': unified_exec_state['skipped'], 'status': unified_exec_state['status'], 'current': unified_exec_state['current_test']})}\n\n"
             while True:
                 try:
                     msg = q.get(timeout=25)

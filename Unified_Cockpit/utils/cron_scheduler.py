@@ -228,9 +228,20 @@ def _query_cron_test_cases(cursor, project_id, module_id, module_name=""):
 def _resolve_cron_device_ids(job_dict):
     """{platform: devices.id} for the cron job's selected physical device (Appium tests)."""
     dev_id = job_dict.get("device_id")
+    platform = (job_dict.get("platform") or "").lower()
+    if not dev_id and platform in ("android", "ios"):
+        # Phone row was removed in Device Lab (it comes back with a new id): use any online phone of that platform
+        conn = db_manager.get_db_connection()
+        try:
+            row = conn.execute("""SELECT d.id FROM devices d JOIN device_nodes n ON n.id = d.node_id
+                                  WHERE n.is_active = 1 AND d.platform = ? AND d.status != 'offline'
+                                  ORDER BY CASE WHEN d.connection = 'usb' THEN 0 ELSE 1 END, n.last_seen_at DESC LIMIT 1""",
+                               (platform,)).fetchone()
+        finally:
+            conn.close()
+        return {platform: int(row["id"])} if row else {}
     if not dev_id:
         return {}
-    platform = (job_dict.get("platform") or "").lower()
     if platform not in ("android", "ios"):
         conn = db_manager.get_db_connection()
         try:

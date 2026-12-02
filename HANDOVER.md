@@ -375,6 +375,20 @@ Both roles log in at `/login` and land in the Operations Hub (`/super-admin`).
   - The flow is now 1. Client pills, 2. Run on (Android App / iOS App / Web CMS, with test counts), 3. phone picker for Android/iOS (green "connected", or red "Go to Device Lab" with the Run button disabled) or browser mode for Web, 4. test data (see below), 5. modules filtered by platform.
   - The run sends `platform` and only the selected platform's device.
   - Fixed an old race: the module list was drawn before `/api/admin/modules` returned, which showed "0 of 0 modules". `loadModules()` now redraws it.
+- **Light / dark theme, log tools and phone removal (2026-12-02).**
+  - **Theme:** the sun/moon button in each header (Operations Hub, team dashboard `/app`, Reports Hub) switches themes.
+    - `static/js/ef-theme.js` is loaded in `<head>` before the CSS. It sets `<html data-theme>` from `localStorage['ef-theme']` (dark by default), so the saved theme applies before the first paint.
+    - The page colours are tokens `var(--t-*)`, converted once from the dark palette. `ef-theme.css` defines dark values on `:root` and light values on `html[data-theme="light"]`.
+    - Light mode uses white surfaces, slate text, darker greens for text, and the full-colour ElectreeFi logo (swapped via CSS `content`).
+    - The log terminal, chart tooltip and selection summary stay dark in both themes; they re-declare the dark token values.
+    - New UI must use the `--t-*` / `--ef-*` variables rather than hex values, so both themes keep working.
+    - The login page and the legacy `/cockpit` stay dark.
+  - **Logs:** the Orchestrator terminal (and `/app`) has **Copy logs** and **Clear logs**.
+    - Cause of mixed logs: `/api/execution/stream` replayed the last 300 lines of the previous run on connect. New runs now connect with `?backlog=0` and start only after the stream is open.
+  - **Device Lab:** a **Remove** button on every phone row calls `DELETE /api/admin/devices/<id>` (admin only, audited `DEVICE_REMOVED`).
+    - It deletes the row, its PIN and its job history, and is refused (409) while a job is queued or running.
+    - Cron jobs pointing at the phone get `device_id = NULL`. `_resolve_cron_device_ids` then uses any online phone of the job's platform, preferring USB.
+    - A phone still plugged into an online node reappears as a fresh row on the next heartbeat.
 - **Report-ready test case specs and evidence screenshots, starting with Charge_IN Change PIN (2026-12-02, agent 1.2.3).**
   - Problem: the report's 9 fields came from `qa_case_formatter`, which generated the same template text for every Appium test (steps such as "balance update", boilerplate description, padded titles, generic actual result). Device-check rows also all shared one description.
   - New `Appium/utils/chargein_qa_specs.py` (`QA_SPECS`): a written spec per test id with tc_id, module, title, description, steps and expected_result, matching what `chargein_phase3_runner.check()` really does.
