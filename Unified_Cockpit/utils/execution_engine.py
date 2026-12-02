@@ -228,6 +228,17 @@ def _node_online(last_seen, within_sec=60):
         return False
 
 
+# App under test per project, sent with every device job so nodes need no local config.
+APP_ENV = {
+    "chargein": {
+        "ANDROID_APP_PACKAGE": "com.mahendra.chargin",
+        "ANDROID_APP_ACTIVITY": "com.mahendra.chargin.ui.splash.SplashScreenActivity",
+        "IOS_BUNDLE_ID": "com.chargein.techperspect",
+        "ANDROID_APP": "",          # use the app already installed on the phone
+    },
+}
+
+
 def _mobile_env():
     try:
         try:
@@ -244,7 +255,8 @@ def _mobile_env():
     return env
 
 
-def _run_appium(platform, tests, device_id, run_id, report_dir, log, is_aborted, source, cron_history_id):
+def _run_appium(platform, tests, device_id, run_id, report_dir, log, is_aborted, source, cron_history_id,
+                project_key="chargein"):
     def skip_all(reason):
         for tc in tests:
             tc.update(status="SKIP", error_msg=reason, duration="0s")
@@ -274,7 +286,7 @@ def _run_appium(platform, tests, device_id, run_id, report_dir, log, is_aborted,
     payload = {
         "nodeids": [tc["pytest_nodeid"] for tc in tests],
         "report_folder": report_dir.resolve().relative_to(reports_root).as_posix(),
-        "env": _mobile_env(),
+        "env": {**APP_ENV.get(project_key, {}), **_mobile_env()},
         "timeout_sec": CONFIG["appium_job_timeout_sec"],
         "per_test_timeout": CONFIG["appium_per_test_timeout_sec"],
         "reruns": CONFIG["appium_reruns"],
@@ -422,7 +434,7 @@ def run_tests(project_key, project_name, client_name, tests, *, mode="headless",
         if is_aborted():
             break
         info = _run_appium(plat, group, device_ids.get(plat), run_id, report_dir, log, is_aborted,
-                           "cron" if trigger == "cron" else "orchestrator", cron_history_id)
+                           "cron" if trigger == "cron" else "orchestrator", cron_history_id, project_key)
         if info.get("device"):
             d = info["device"]
             devices_used.append(f"{d['model'] or d['udid']} ({plat}, {d['connection']})")

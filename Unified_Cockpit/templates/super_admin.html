@@ -876,6 +876,11 @@
       margin-right: 4px;
     }
 
+    .dl-step-dot {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 22px; height: 22px; border-radius: 50%; margin-right: 6px;
+      background: #0284c7; color: #fff; font-size: 12px; font-weight: 700;
+    }
     .cat-pill {
       padding: 6px 14px;
       font-size: 12.5px;
@@ -1493,6 +1498,29 @@
       <!-- ==================================================================== -->
       <section id="tab-devicelab" class="tab-pane">
         <div class="card-panel">
+          <div class="card-panel-header">
+            <div class="card-panel-title">Connect a phone in 3 steps</div>
+          </div>
+          <div class="card-panel-body">
+            <div id="dlSteps" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px;">
+              <div class="dl-step" data-step="1" style="border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 14px; background: #fff;">
+                <div style="font-weight: 700; margin-bottom: 6px;"><span class="dl-step-dot">1</span> Add the computer</div>
+                <div style="font-size: 12.5px; color: var(--text-dim); line-height: 1.55; margin-bottom: 10px;">The phone is plugged into this computer (your PC or the server). Click <b>Add Node</b> and give it a name.</div>
+                <button class="btn btn-primary" style="padding: 6px 12px; font-size: 12.5px;" onclick="createDeviceNode()">+ Add Node</button>
+              </div>
+              <div class="dl-step" data-step="2" style="border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 14px; background: #fff;">
+                <div style="font-weight: 700; margin-bottom: 6px;"><span class="dl-step-dot">2</span> Run the setup file on that computer</div>
+                <div style="font-size: 12.5px; color: var(--text-dim); line-height: 1.55;">After Add Node, click <b>Download setup file</b> and double-click it <b>on the computer with the phone</b>. It installs everything (about 5 minutes the first time). The node then shows <b>Online</b>.</div>
+              </div>
+              <div class="dl-step" data-step="3" style="border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 14px; background: #fff;">
+                <div style="font-weight: 700; margin-bottom: 6px;"><span class="dl-step-dot">3</span> Plug in the phone</div>
+                <div style="font-size: 12.5px; color: var(--text-dim); line-height: 1.55;">Turn on <b>USB debugging</b> on the phone, connect the USB cable and tap <b>Allow</b>. The phone appears under <b>Connected Devices</b>. You can then switch it to Wi-Fi.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-panel">
           <div class="card-panel-header" style="flex-wrap: wrap; gap: 10px;">
             <div class="card-panel-title">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
@@ -1505,13 +1533,21 @@
           </div>
           <div class="card-panel-body">
             <div id="dlTokenPanel" style="display: none; margin-bottom: 16px; background: #fffbeb; border: 1px solid #fcd34d; border-radius: var(--radius-sm); padding: 14px;">
-              <div style="font-weight: 700; color: #92400e; margin-bottom: 6px;">Node created. Copy this token now, it is shown only once.</div>
-              <code id="dlTokenValue" style="display: block; word-break: break-all; background: #fff; border: 1px solid #fde68a; padding: 8px 10px; border-radius: 6px; font-size: 12.5px;"></code>
-              <div style="font-size: 12.5px; color: #78350f; margin-top: 10px; line-height: 1.6;">
-                On the machine where the phone is connected, put these lines in <code>Appium/device_agent/.env</code>, then start the agent:
-                <pre id="dlTokenEnv" style="background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 6px; font-size: 12px; overflow-x: auto; margin: 6px 0;"></pre>
-                Windows PC: double-click <code>Appium\device_agent\run_agent.bat</code> &nbsp;|&nbsp; Linux server: <code>bash Appium/device_agent/run_agent.sh</code>
+              <div style="font-weight: 700; color: #92400e; margin-bottom: 8px;">Step 2: run the setup file on <span id="dlTokenNodeName">the computer</span></div>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px;">
+                <button class="btn btn-primary" onclick="downloadNodeSetup()">Download setup file (Windows)</button>
+                <span style="font-size: 12.5px; color: #78350f;">Copy it to the PC with the phone and double-click it. If Windows warns "protected your PC", click <b>More info &rsaquo; Run anyway</b>.</span>
               </div>
+              <div style="font-size: 12.5px; color: #78350f; line-height: 1.6;">
+                The file contains this node's secret token. It works only for this node and is shown once. If you lose it, click <b>New token</b>.
+              </div>
+              <details style="margin-top: 10px; font-size: 12.5px; color: #78350f;">
+                <summary style="cursor: pointer; font-weight: 600;">Advanced: manual setup (Linux server or existing repo)</summary>
+                <div style="margin-top: 6px;">Token:</div>
+                <code id="dlTokenValue" style="display: block; word-break: break-all; background: #fff; border: 1px solid #fde68a; padding: 8px 10px; border-radius: 6px; font-size: 12.5px;"></code>
+                <div style="margin-top: 8px;">Put these lines in <code>Appium/device_agent/.env</code>, then run <code>run_agent.bat</code> (Windows) or <code>bash Appium/device_agent/run_agent.sh</code> (Linux):</div>
+                <pre id="dlTokenEnv" style="background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 6px; font-size: 12px; overflow-x: auto; margin: 6px 0;"></pre>
+              </details>
             </div>
             <div id="dlNodesGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 12px;">
               <div style="color: var(--text-dim); font-size: 13px;">Loading device nodes...</div>
@@ -1548,7 +1584,10 @@
             <div class="card-panel-body">
               <div class="form-group">
                 <label class="form-label">Device Node (same Wi-Fi network as the phone)</label>
-                <select id="dlPairNode" class="form-control"></select>
+                <select id="dlPairNode" class="form-control" onchange="updatePairNodeWarning()"></select>
+                <div id="dlPairNodeWarn" style="display: none; margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: #fef2f2; color: #b91c1c; font-size: 12.5px; line-height: 1.5;">
+                  This node is <b>Offline</b>, so it cannot reach the phone yet. Finish <b>Step 2</b> first: run the setup file on that computer and wait until the node shows <b>Online</b>.
+                </div>
               </div>
               <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 10px;">
                 <div class="form-group">
@@ -1570,7 +1609,11 @@
                   <input id="dlConnectPort" class="form-control" placeholder="41853" inputmode="numeric">
                 </div>
               </div>
-              <div class="form-hint" style="margin-bottom: 10px;">On the phone: Settings &rsaquo; Developer options &rsaquo; Wireless debugging &rsaquo; <b>Pair device with pairing code</b>. The connect port is shown on the main Wireless debugging screen.</div>
+              <div class="form-hint" style="margin-bottom: 10px; line-height: 1.6;">
+                On the phone, open Developer options &rsaquo; tap the words <b>Wireless debugging</b> (not just the switch):<br>
+                &bull; <b>Pairing port + code</b>: tap <b>Pair device with pairing code</b>. The popup shows a 6-digit code and <i>IP address &amp; Port</i>, for example <code>10.158.57.75:37281</code>. Keep the popup open while you click Pair.<br>
+                &bull; <b>Connect port</b>: the main Wireless debugging screen shows <i>IP address &amp; Port</i>, for example <code>10.158.57.75:41853</code>. It is a <b>different</b> number from the pairing port.
+              </div>
               <button class="btn btn-primary" onclick="pairAndroidWifi()">Pair &amp; Connect</button>
               <div id="dlPairResult" class="form-hint" style="margin-top: 10px; white-space: pre-wrap;"></div>
             </div>
@@ -1608,11 +1651,10 @@
                 <li>Click <b>Prepare iOS (WDA)</b> on the iPhone row. When it succeeds, iOS tests can run on it. No Mac is needed.</li>
               </ol>
               <ol class="dl-guide" data-guide="node" style="display: none; font-size: 13px; line-height: 1.7; padding-left: 18px; margin: 0;">
-                <li>Install Node.js 20, then <code>npm i -g appium</code> and <code>appium driver install uiautomator2</code> (add <code>xcuitest</code> for iOS).</li>
-                <li>Install Android platform-tools (<code>adb</code>) and make sure <code>adb devices</code> works.</li>
-                <li>Install Python packages: <code>pip install -r Appium/requirements.txt</code>.</li>
-                <li>Click <b>+ Add Node</b> above, copy the token into <code>Appium/device_agent/.env</code> and start <code>run_agent.bat</code> (Windows) or <code>run_agent.sh</code> (Linux).</li>
-                <li>Full guide: <code>Appium/docs/DEVICE_LAB_SETUP.md</code>.</li>
+                <li>Click <b>+ Add Node</b>, then <b>Download setup file (Windows)</b>.</li>
+                <li>Double-click the file on the PC that has the phone. It installs Python, Node.js + Appium and adb if missing, downloads the test code and starts the node. A window stays open; keep it open while tests run.</li>
+                <li>Next time just double-click <b>Start-ElectreeFi-Device-Node.bat</b> on that PC's Desktop.</li>
+                <li>Linux server or developers with the repo: see <b>Advanced: manual setup</b> after Add Node, and <code>Appium/docs/DEVICE_LAB_SETUP.md</code>.</li>
               </ol>
             </div>
           </div>
@@ -5043,8 +5085,11 @@
         const nData = await nRes.json();
         const dData = await dRes.json();
         deviceLabNodes = (nData && nData.nodes) || [];
+        const devList = (dData && dData.devices) || [];
         renderDeviceNodes(deviceLabNodes);
-        renderDevices((dData && dData.devices) || []);
+        renderDevices(devList);
+        updateDlSteps(deviceLabNodes, devList);
+        updatePairNodeWarning();
       } catch (e) {
         showToast('Could not load Device Lab.', 'error');
       }
@@ -5073,6 +5118,8 @@
             <strong style="font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(n.name)}</strong>
             <span class="badge-subtle ${n.online ? 'badge-green' : ''}" style="${n.online ? '' : 'background:#fee2e2;color:#b91c1c;'}">${n.online ? 'Online' : 'Offline'}</span>
           </div>
+          ${!n.last_seen_at ? `<div style="margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: #fffbeb; color: #92400e; font-size: 12px; line-height: 1.5;">
+            Waiting for this computer. Run the setup file on it (Step 2). Lost the file? Click <b>New token</b> to get a new one.</div>` : ''}
           <div style="font-size: 12px; color: var(--text-dim); margin-top: 6px; line-height: 1.6;">
             ${escapeHtml(n.host_os || 'Agent not connected yet')}<br>
             Appium: <b style="color: ${appiumOk ? '#16a34a' : '#b91c1c'};">${escapeHtml(n.appium_status || 'unknown')}</b> &middot; Devices: <b>${parseInt(n.device_count) || 0}</b><br>
@@ -5132,7 +5179,65 @@
       }
     }
 
+    let lastNodeSetup = null;
+
+    function updateDlSteps(nodes, devs) {
+      const done = {
+        1: nodes.length > 0,
+        2: nodes.some(n => n.online),
+        3: devs.some(d => d.status !== 'offline')
+      };
+      document.querySelectorAll('#dlSteps .dl-step').forEach(el => {
+        const ok = done[el.dataset.step];
+        el.style.borderColor = ok ? '#86efac' : 'var(--border-subtle)';
+        el.style.background = ok ? '#f0fdf4' : '#fff';
+        const dot = el.querySelector('.dl-step-dot');
+        if (dot) {
+          dot.textContent = ok ? '✓' : el.dataset.step;
+          dot.style.background = ok ? '#16a34a' : '#0284c7';
+        }
+      });
+    }
+
+    function updatePairNodeWarning() {
+      const sel = document.getElementById('dlPairNode');
+      const warn = document.getElementById('dlPairNodeWarn');
+      if (!sel || !warn) return;
+      const node = deviceLabNodes.find(n => String(n.id) === sel.value);
+      warn.style.display = node && !node.online ? 'block' : 'none';
+    }
+
+    function downloadNodeSetup() {
+      if (!lastNodeSetup) { showToast('Click Add Node (or New token) first.', 'error'); return; }
+      const safeName = String(lastNodeSetup.name).replace(/[^A-Za-z0-9 _.\-]/g, '').trim() || 'Device-Node';
+      const token = String(lastNodeSetup.token).replace(/[^A-Za-z0-9_.\-]/g, '');
+      const origin = location.origin;
+      const ps = "$ErrorActionPreference='Stop'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; " +
+                 "$f=Join-Path $env:TEMP 'electreefi-node-setup.ps1'; " +
+                 `Invoke-WebRequest -UseBasicParsing '${origin}/device-agent/setup.ps1' -OutFile $f; ` +
+                 `& $f -Cockpit '${origin}' -Token '${token}' -Name '${safeName}'`;
+      const bat = [
+        '@echo off',
+        'title ElectreeFi Device Node Setup',
+        'echo Setting up this PC as ElectreeFi device node "' + safeName + '" ...',
+        'echo Keep this window open until it says Done.',
+        'powershell -NoProfile -ExecutionPolicy Bypass -Command "' + ps + '"',
+        'pause'
+      ].join('\r\n') + '\r\n';
+      const blob = new Blob([bat], { type: 'application/octet-stream' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `ElectreeFi-Node-Setup-${safeName.replace(/\s+/g, '-')}.bat`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      showToast('Setup file downloaded. Run it on the computer that has the phone.', 'success');
+    }
+
     function showNodeToken(name, token) {
+      lastNodeSetup = { name, token };
+      const nm = document.getElementById('dlTokenNodeName');
+      if (nm) nm.textContent = name;
       document.getElementById('dlTokenPanel').style.display = 'block';
       document.getElementById('dlTokenValue').textContent = token;
       document.getElementById('dlTokenEnv').textContent =
@@ -5190,6 +5295,12 @@
         port: document.getElementById('dlConnectPort').value.trim()
       };
       if (!nodeId) { showToast('Add and start a device node first.', 'error'); return; }
+      const node = deviceLabNodes.find(n => n.id === nodeId);
+      if (node && !node.online) {
+        updatePairNodeWarning();
+        showToast('This node is Offline. Run the setup file on that computer first (Step 2), then try again.', 'error');
+        return;
+      }
       if (!args.ip || !args.pair_port || !args.code) { showToast('IP, pairing port and pairing code are required.', 'error'); return; }
       const out = document.getElementById('dlPairResult');
       out.textContent = 'Pairing...';

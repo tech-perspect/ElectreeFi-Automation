@@ -448,6 +448,58 @@ def get_device_command(cmd_id):
     return jsonify({"success": True, "command": d})
 
 
+# ------------------------------------------------------------------------------
+# One-click node setup: public setup script + token-protected agent code bundle
+# ------------------------------------------------------------------------------
+_APPIUM_DIR = Path(__file__).resolve().parent.parent.parent / "Appium"
+_BUNDLE_DIRS = ["config", "utils", "pages", "tests", "device_agent", "tools"]
+_BUNDLE_FILES = ["pytest.ini", "requirements.txt", "docs/DEVICE_LAB_SETUP.md"]
+_BUNDLE_SKIP_DIRS = {"__pycache__", ".pytest_cache", ".agent_runs", "archive_drafts", "live"}
+
+
+@device_bp.route("/device-agent/setup.ps1", methods=["GET"])
+def device_agent_setup_script():
+    """Windows node installer (no secrets inside; the token is passed by the downloaded .bat)."""
+    p = _APPIUM_DIR / "device_agent" / "setup.ps1"
+    if not p.exists():
+        return jsonify({"success": False, "error": "setup.ps1 not deployed"}), 404
+    from flask import Response
+    return Response(p.read_text(encoding="utf-8"), mimetype="text/plain; charset=utf-8")
+
+
+@device_bp.route("/api/agent/bundle.zip", methods=["GET"])
+def device_agent_bundle():
+    """Agent + Appium test code for a node. Requires a valid node token or an admin session."""
+    if not _authenticate_agent():
+        user = auth_service.get_current_user()
+        if not (user and auth_service.is_admin_role(user)):
+            return jsonify({"success": False, "error": "Valid agent token required."}), 401
+    from flask import send_file
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for d in _BUNDLE_DIRS:
+            base = _APPIUM_DIR / d
+            if not base.exists():
+                continue
+            for f in base.rglob("*"):
+                rel_parts = f.relative_to(_APPIUM_DIR).parts
+                if not f.is_file() or _BUNDLE_SKIP_DIRS.intersection(rel_parts):
+                    continue
+                if f.name == ".env" or f.suffix in (".pyc", ".log", ".png", ".apk", ".ipa", ".zip"):
+                    continue
+                if rel_parts[0] == "tools" and (len(rel_parts) != 2 or f.suffix != ".py"):
+                    continue    # only top-level helper scripts (no go-ios/wda binaries, no venvs)
+                if f.stat().st_size > 5 * 1024 * 1024:
+                    continue
+                zf.write(f, "/".join(rel_parts))
+        for rel in _BUNDLE_FILES:
+            f = _APPIUM_DIR / rel
+            if f.exists():
+                zf.write(f, rel)
+    buf.seek(0)
+    return send_file(buf, mimetype="application/zip", as_attachment=True, download_name="electreefi-device-agent.zip")
+
+
 @device_bp.route("/api/admin/test-cases/sync-appium", methods=["POST"])
 @auth_service.super_admin_required
 def sync_appium_catalog():

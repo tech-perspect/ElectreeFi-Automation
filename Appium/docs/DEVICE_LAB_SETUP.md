@@ -1,5 +1,42 @@
 # Device Lab Setup (Real Appium Runs on Physical Phones)
 
+## Quick start: connect a phone in 3 steps (Windows PC)
+
+You only need: a Windows 10/11 PC, an Android phone, a USB data cable, and admin access to the Cockpit.
+
+**Step 1: Add the computer**
+1. Open https://automation.electreefi.com and go to **Device Lab**.
+2. Click **+ Add Node** and type a name, for example `QA-Desk-Amit`.
+
+**Step 2: Run the setup file on that computer**
+1. Click **Download setup file (Windows)**. You get `ElectreeFi-Node-Setup-<name>.bat`.
+2. Copy it to the PC the phone will be plugged into, if that's a different PC, and **double-click it**.
+   - If Windows says "Windows protected your PC", click **More info > Run anyway**.
+3. Wait until the window says **Done**. The first time takes about 5 minutes; it installs Python, Node.js + Appium and adb if they are missing.
+4. A second window, **ElectreeFi Device Node**, stays open. Keep it open while tests run.
+5. In Device Lab the node now shows **Online**.
+
+**Step 3: Plug in the phone**
+1. On the phone, open **Settings > About phone** and tap **Build number** 7 times.
+2. Open **Settings > Developer options** and turn on **USB debugging** and **Stay awake**.
+3. Connect the USB cable and tap **Allow** on the phone ("Always allow from this computer").
+4. Within 15 seconds the phone appears under **Connected Devices**.
+
+Done. Pick the phone in **Execution Orchestrator** or in a **Cron** job.
+
+**Next time:** just double-click **Start-ElectreeFi-Device-Node.bat** on that PC's Desktop.
+
+**Optional, go wireless:** click **Switch to Wi-Fi** on the phone's row, then unplug the cable.
+
+| Problem | Fix |
+|---|---|
+| Node stays **Offline** | The setup file was not run, or the "ElectreeFi Device Node" window was closed. Double-click the Desktop start file. |
+| Lost the setup file / "token" error | Click **New token** on the node card and download the setup file again. |
+| Phone not listed | Check that USB debugging is ON, use a data cable (not charge-only), and tap **Allow** on the phone. |
+| "Pair & Connect" does nothing | The node must be **Online** first (Step 2). The pairing port and the connect port are **different** numbers. |
+
+The rest of this document is the detailed reference: Linux server nodes, iPhone, and troubleshooting.
+
 This guide sets up a **Device Node**: a machine with Android or iOS phones attached that runs real Appium tests for the Unified Cockpit.
 
 A node can be:

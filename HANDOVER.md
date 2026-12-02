@@ -321,6 +321,14 @@ Both roles log in at `/login` and land in the Operations Hub (`/super-admin`).
   - Server collection shows 444 tests.
   - Pre-deploy backup: `~/deploy_backups/pre_f9ea8ad_20261202_123500.tgz` (files plus DB).
 - **Still to install on 192.168.1.20 for real device runs:** Node 20 is present. Still missing: Appium 2 with uiautomator2 (and xcuitest), platform-tools `adb`, Java 17, udev rules and `plugdev`, and go-ios for iOS. These need sudo. See `Appium/docs/DEVICE_LAB_SETUP.md` for the systemd user units (`appium.service`, `device-agent.service`).
+- **One-click Windows node setup (added 2026-12-02).**
+  - After **Add Node**, the UI generates `ElectreeFi-Node-Setup-<name>.bat` in the browser. It contains the node token.
+  - Running it downloads `GET /device-agent/setup.ps1` (public, no secrets) and runs it with PowerShell 5.1.
+  - `setup.ps1` checks and installs Python 3.9+ (winget), Node.js LTS and Appium with uiautomator2, and Google platform-tools `adb` (into `%USERPROFILE%\ElectreeFi-DeviceNode\android-sdk`).
+  - It then downloads the agent and test code from `GET /api/agent/bundle.zip` (needs a node token or an admin session; about 1.7 MB, with no `.env`, binaries, venvs or `tests/android/live`).
+  - Finally it creates a venv, writes `device_agent/.env`, puts `Start-ElectreeFi-Device-Node.bat` on the Desktop, and starts the node.
+  - The installation folder is `%USERPROFILE%\ElectreeFi-DeviceNode`.
+  - Each device job carries the app settings (`APP_ENV` in `execution_engine.py`: Charge_IN package, activity and iOS bundle), so nodes need no local Appium `.env`.
 - **Server restart helper:** `~/restart_cockpit.sh <old_pid>` kills that exact PID, clears `__pycache__`, and starts the server with `setsid nohup`. Get the PID with `ps -eo pid,args | grep "[u]nified_server.py"`.
 - **Deploy from Windows:** the deploy SSH key is `%USERPROFILE%\.ssh\id_ed25519` (`cockpit-deploy@TPCOMP55`). Use `git -c core.autocrlf=false archive` and `scp`, then run `sed -i 's/\r$//'` on the uploaded files, because Windows checkouts are CRLF.
 
