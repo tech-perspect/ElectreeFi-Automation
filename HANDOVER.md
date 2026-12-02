@@ -314,7 +314,15 @@ Both roles log in at `/login` and land in the Operations Hub (`/super-admin`).
   - The dispatcher waits up to 60 minutes if the run is still going, and warns when there was no run in the last 24 h or when tests were skipped (yellow banner in the email).
   - Legacy "10 AM Morning Dispatch" job names still work.
 - **iOS without a Mac.** go-ios starts WebDriverAgent on the phone (`ensure_tunnel` / `ensure_wda`). `caps.py` sets `appium:webDriverAgentUrl` to `IOS_WDA_URL` (default `http://127.0.0.1:8100`). WDA must be re-signed every 7 days with a free Apple ID.
-- **Server prerequisites (not yet installed on 192.168.1.20):** Node 20, Appium 2 with uiautomator2 (and xcuitest), platform-tools `adb`, Java 17, udev rules and `plugdev`, go-ios for iOS, and `pip install -r Appium/requirements.txt` into the server venv. The catalog sync also needs this, because collection imports the Appium client. See `Appium/docs/DEVICE_LAB_SETUP.md` for the systemd user units (`appium.service`, `device-agent.service`).
+- **Deployed 2026-12-02 (commits `f9ea8ad`, `e87ead7`).**
+  - The server DB was migrated to 19 tables.
+  - `Appium/utils/` (34 files) was copied to the server; it had never been deployed there.
+  - `Appium-Python-Client 6.7.0`, `pytest-timeout` and `pytest-rerunfailures` were installed into the server venv. A dry run confirmed Selenium 4.54.0 and SeleniumLibrary were unchanged.
+  - Server collection shows 444 tests.
+  - Pre-deploy backup: `~/deploy_backups/pre_f9ea8ad_20261202_123500.tgz` (files plus DB).
+- **Still to install on 192.168.1.20 for real device runs:** Node 20 is present. Still missing: Appium 2 with uiautomator2 (and xcuitest), platform-tools `adb`, Java 17, udev rules and `plugdev`, and go-ios for iOS. These need sudo. See `Appium/docs/DEVICE_LAB_SETUP.md` for the systemd user units (`appium.service`, `device-agent.service`).
+- **Server restart helper:** `~/restart_cockpit.sh <old_pid>` kills that exact PID, clears `__pycache__`, and starts the server with `setsid nohup`. Get the PID with `ps -eo pid,args | grep "[u]nified_server.py"`.
+- **Deploy from Windows:** the deploy SSH key is `%USERPROFILE%\.ssh\id_ed25519` (`cockpit-deploy@TPCOMP55`). Use `git -c core.autocrlf=false archive` and `scp`, then run `sed -i 's/\r$//'` on the uploaded files, because Windows checkouts are CRLF.
 
 ## 9. Known Limitations & Technical Backlog (Verified 2026-12-01, updated 2026-12-02)
 
