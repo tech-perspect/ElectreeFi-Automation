@@ -392,6 +392,9 @@ def init_database():
                 t_data.get("available_tokens", ""), now_iso, now_iso
             ))
 
+    # 16-19. Device Lab (real Appium execution on physical devices) + column migrations
+    migrate_device_lab_schema(cursor)
+
     conn.commit()
 
     # Seed Default Roles
@@ -462,6 +465,87 @@ def init_database():
     conn.commit()
     conn.close()
     print("[DB INIT] Database successfully initialized and seeded with Super Admins and Projects.")
+
+def _add_column_if_missing(cursor, table, column, ddl):
+    cols = {r[1] for r in cursor.execute(f"PRAGMA table_info({table})").fetchall()}
+    if column not in cols:
+        cursor.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+
+
+def migrate_device_lab_schema(cursor):
+    """Idempotent schema for the Device Lab (device nodes, devices, device jobs, commands)
+    plus additive columns on test_cases and cron_jobs. Safe to run on every boot."""
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS device_nodes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL UNIQUE,
+        token_hash TEXT NOT NULL,
+        host_os TEXT,
+        appium_status TEXT DEFAULT 'unknown',
+        agent_version TEXT,
+        last_seen_at TEXT,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        created_by TEXT,
+        created_at TEXT NOT NULL
+    )
+    """)
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS devices (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        node_id INTEGER NOT NULL,
+        udid TEXT NOT NULL,
+        platform TEXT NOT NULL,
+        model TEXT,
+        os_version TEXT,
+        connection TEXT DEFAULT 'usb',
+        status TEXT NOT NULL DEFAULT 'offline',
+        last_seen_at TEXT,
+        UNIQUE (node_id, udid),
+        FOREIGN KEY (node_id) REFERENCES device_nodes(id) ON DELETE CASCADE
+    )
+    """)
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS device_jobs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        run_id TEXT NOT NULL,
+        node_id INTEGER NOT NULL,
+        device_id INTEGER NOT NULL,
+        platform TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'queued',
+        source TEXT NOT NULL DEFAULT 'orchestrator',
+        cron_history_id INTEGER,
+        result_json TEXT,
+        log_text TEXT DEFAULT '',
+        error TEXT,
+        created_at TEXT NOT NULL,
+        started_at TEXT,
+        finished_at TEXT,
+        FOREIGN KEY (node_id) REFERENCES device_nodes(id) ON DELETE CASCADE,
+        FOREIGN KEY (device_id) REFERENCES devices(id) ON DELETE CASCADE
+    )
+    """)
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS device_commands (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        node_id INTEGER NOT NULL,
+        device_udid TEXT,
+        type TEXT NOT NULL,
+        args_json TEXT DEFAULT '{}',
+        status TEXT NOT NULL DEFAULT 'pending',
+        result_json TEXT,
+        created_by TEXT,
+        created_at TEXT NOT NULL,
+        finished_at TEXT,
+        FOREIGN KEY (node_id) REFERENCES device_nodes(id) ON DELETE CASCADE
+    )
+    """)
+    _add_column_if_missing(cursor, "test_cases", "pytest_nodeid", "TEXT")
+    _add_column_if_missing(cursor, "test_cases", "platform", "TEXT")
+    _add_column_if_missing(cursor, "cron_jobs", "device_id", "INTEGER")
+    _add_column_if_missing(cursor, "cron_jobs", "platform", "TEXT")
+    _add_column_if_missing(cursor, "cron_jobs", "email_dispatch_time", "TEXT")
+
 
 # Helper queries for auth & RBAC
 def get_user_by_email(email):

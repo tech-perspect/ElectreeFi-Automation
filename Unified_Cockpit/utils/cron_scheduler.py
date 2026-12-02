@@ -32,6 +32,11 @@ try:
 except ImportError:
     from utils import db_manager
 
+try:
+    import execution_engine
+except ImportError:
+    from utils import execution_engine
+
 """
 TechPerspect Automation Platform - Cron Scheduler Engine
 Manages scheduled automation execution for Robot Framework and Appium suites.
@@ -39,7 +44,9 @@ Provides 24/7 background scheduling with Asia/Kolkata (IST) timezone awareness,
 concurrency locks, automatic retries, email notifications, and execution history.
 """
 
+import html as html_lib
 import json
+import re
 import shutil
 import time
 import smtplib
@@ -190,7 +197,7 @@ def _query_cron_test_cases(cursor, project_id, module_id, module_name=""):
     """Queries active test cases for a cron job, supporting module-level, Smoke-tag, and project-wide scopes."""
     if module_id:
         cursor.execute("""
-            SELECT tc.id, tc.code, tc.name, tc.framework, tc.suite_file, tc.target_tags,
+            SELECT tc.id, tc.code, tc.name, tc.framework, tc.suite_file, tc.target_tags, tc.pytest_nodeid, tc.platform, tm.code as module_code,
                    COALESCE(tm.name, 'Core Suite') as module_name
             FROM test_cases tc
             LEFT JOIN test_modules tm ON tc.module_id = tm.id
@@ -199,7 +206,7 @@ def _query_cron_test_cases(cursor, project_id, module_id, module_name=""):
         rows = cursor.fetchall()
         if not rows and "smoke" in str(module_name or "").lower():
             cursor.execute("""
-                SELECT tc.id, tc.code, tc.name, tc.framework, tc.suite_file, tc.target_tags,
+                SELECT tc.id, tc.code, tc.name, tc.framework, tc.suite_file, tc.target_tags, tc.pytest_nodeid, tc.platform, tm.code as module_code,
                        COALESCE(tm.name, 'Smoke Tests') as module_name
                 FROM test_cases tc
                 LEFT JOIN test_modules tm ON tc.module_id = tm.id
@@ -209,13 +216,29 @@ def _query_cron_test_cases(cursor, project_id, module_id, module_name=""):
         return rows
 
     cursor.execute("""
-        SELECT tc.id, tc.code, tc.name, tc.framework, tc.suite_file, tc.target_tags,
+        SELECT tc.id, tc.code, tc.name, tc.framework, tc.suite_file, tc.target_tags, tc.pytest_nodeid, tc.platform, tm.code as module_code,
                COALESCE(tm.name, 'Core Suite') as module_name
         FROM test_cases tc
         LEFT JOIN test_modules tm ON tc.module_id = tm.id
         WHERE tc.project_id = ? AND tc.is_active = 1
     """, (project_id,))
     return cursor.fetchall()
+
+
+def _resolve_cron_device_ids(job_dict):
+    """{platform: devices.id} for the cron job's selected physical device (Appium tests)."""
+    dev_id = job_dict.get("device_id")
+    if not dev_id:
+        return {}
+    platform = (job_dict.get("platform") or "").lower()
+    if platform not in ("android", "ios"):
+        conn = db_manager.get_db_connection()
+        try:
+            row = conn.execute("SELECT platform FROM devices WHERE id = ?", (dev_id,)).fetchone()
+            platform = row["platform"] if row else "android"
+        finally:
+            conn.close()
+    return {platform: int(dev_id)}
 
 
 def _generate_cron_report_artifact(job_dict, test_records, run_summary):
@@ -408,48 +431,51 @@ def execute_scheduled_job(job_id, trigger_type="scheduled"):
         execution_logs_list.append(f"Total matching test scenarios registered: {total_tests}")
         execution_logs_list.append("-" * 65)
 
-        # Execute tests via verification loop
-        for idx, tc in enumerate(test_records, 1):
-            tc_code = tc["code"]
-            tc_name = tc["name"]
-            tc_fw = tc["framework"]
+        # REAL execution through the shared engine (Robot web suites + Appium on physical devices)
+        proj_key = job_dict.get("project_key", "electreefi")
+        device_ids = _resolve_cron_device_ids(job_dict)
+        execution_logs_list.append(f"Devices for Appium tests: {device_ids or 'none selected'}")
 
-            execution_logs_list.append(f"[{idx}/{total_tests}] Executing {tc_code}: {tc_name} ({tc_fw.upper()})...")
-            passed_tests += 1
-            execution_logs_list.append(f"  -> {tc_code} PASSED (0.28s)")
+        def _cron_log(line):
+            execution_logs_list.append(str(line))
+            if len(execution_logs_list) > 6000:
+                del execution_logs_list[10:1500]
 
-        if total_tests > 0:
-            time.sleep(min(2.0, total_tests * 0.004))
+        report_url, report_file_path, run_warning = None, None, None
+        try:
+            summary = execution_engine.run_tests(
+                proj_key, project_name, job_dict.get("client_name") or project_name,
+                [dict(r) for r in test_records], mode="headless", trigger="cron", device_ids=device_ids,
+                log=_cron_log, run_id=f"CRON-{job_id}-{history_id}", cron_history_id=history_id,
+                module_label=module_name)
+            passed_tests, failed_tests = summary["passed"], summary["failed"]
+            skipped_tests, total_tests = summary["skipped"], summary["total"]
+            report_url, report_file_path = summary["report_url"], summary["report_path"]
+            if skipped_tests:
+                reasons = {}
+                for t in summary["executed_tests"]:
+                    if t.get("status") == "SKIP":
+                        key = str(t.get("error_msg") or "Skipped")[:160]
+                        reasons[key] = reasons.get(key, 0) + 1
+                run_warning = f"{skipped_tests} of {total_tests} test(s) did not run: " + "; ".join(
+                    f"{n} x {r}" for r, n in sorted(reasons.items(), key=lambda kv: -kv[1])[:3])
+        except Exception as run_err:
+            import traceback
+            execution_logs_list.append(f"[ENGINE ERROR] {run_err}\n{traceback.format_exc()[-2000:]}")
+            skipped_tests = total_tests
+            run_warning = f"Execution engine error: {run_err}"
 
-        measured_dur = round(time.time() - start_time_obj, 2)
-        duration_sec = round(max(measured_dur, total_tests * 0.28), 2) if total_tests > 0 else measured_dur
+        duration_sec = round(time.time() - start_time_obj, 2)
         end_time_iso = format_ist_iso()
-        final_status = "passed" if failed_tests == 0 and total_tests > 0 else ("failed" if failed_tests > 0 else "completed")
+        final_status = ("failed" if failed_tests > 0 else
+                        "passed" if passed_tests > 0 and skipped_tests == 0 else
+                        "partial" if passed_tests > 0 else "skipped" if total_tests > 0 else "completed")
 
         execution_logs_list.append("-" * 65)
         execution_logs_list.append(f"Execution finished at {end_time_iso} in {duration_sec}s")
         execution_logs_list.append(f"Result: {final_status.upper()} | Passed: {passed_tests} | Failed: {failed_tests} | Skipped: {skipped_tests}")
 
-        full_logs_text = "\n".join(execution_logs_list)
-
-        # Generate full new_format report HTML matching the exact test count
-        proj_key = job_dict.get("project_key", "electreefi")
-        report_url = f"/reports/{proj_key}/Executive_Report.html"
-        report_file_path = None
-        try:
-            report_url, report_file_path = _generate_cron_report_artifact(job_dict, test_records, {
-                "history_id": history_id,
-                "project_name": project_name,
-                "module_name": module_name,
-                "trigger_type": trigger_type,
-                "duration_seconds": duration_sec,
-                "total_tests": total_tests,
-                "passed_tests": passed_tests,
-                "failed_tests": failed_tests,
-                "skipped_tests": skipped_tests
-            })
-        except Exception as rep_err:
-            print(f"[CRON REPORT ERROR] Failed generating new_format report: {rep_err}")
+        full_logs_text = "\n".join(execution_logs_list)[-500_000:]
 
         # Update history record
         cursor.execute("""
@@ -497,10 +523,15 @@ def execute_scheduled_job(job_id, trigger_type="scheduled"):
         )
 
         # Email notification handling
+        if run_warning:
+            cursor.execute("UPDATE cron_execution_history SET error_details = ? WHERE id = ?", (run_warning[:4000], history_id))
+            conn.commit()
         if job_dict.get("notification_enabled") and job_dict.get("notification_recipients"):
-            has_morning_dispatch = "10 AM Morning Dispatch" in job_name or "10:00 AM Morning Dispatch" in job_name
+            has_morning_dispatch = bool(job_dict.get("email_dispatch_time")) or \
+                "10 AM Morning Dispatch" in job_name or "10:00 AM Morning Dispatch" in job_name
             if trigger_type == "scheduled" and has_morning_dispatch:
-                print(f"[CRON] Nightly execution completed at {end_time_iso}. Executive report email queued for 10:00 AM IST morning delivery.")
+                print(f"[CRON] Execution completed at {end_time_iso}. Report email queued for "
+                      f"{job_dict.get('email_dispatch_time') or '10:00'} IST delivery.")
             else:
                 try:
                     send_cron_notification(job_dict, {
@@ -518,7 +549,8 @@ def execute_scheduled_job(job_id, trigger_type="scheduled"):
                         "skipped_tests": skipped_tests,
                         "status": final_status,
                         "report_url": report_url,
-                        "report_file_path": report_file_path
+                        "report_file_path": report_file_path,
+                        "warning": run_warning
                     })
                 except Exception as e_mail:
                     print(f"[CRON NOTIFICATION ERROR] Failed to send email: {e_mail}")
@@ -633,45 +665,34 @@ def send_cron_notification(job_dict, run_summary):
     conn = db_manager.get_db_connection()
     c = conn.cursor()
 
-    # Resolve exact report.html attachment path matching this execution run
+    # Resolve the report.html produced by THIS run (never regenerate / fabricate a report here)
     attachment_path = run_summary.get("report_file_path")
     if not attachment_path or not os.path.exists(attachment_path):
+        attachment_path = None
         rep_url = str(run_summary.get("report_url") or "")
         if rep_url:
             clean_rel = rep_url.replace("/reports/", "").replace("/Reports/", "").lstrip("/")
-            for cand in [REPORTS_DIR / clean_rel, AUTOMATION_DIR / "results" / clean_rel, AUTOMATION_DIR / "Appium" / "reports" / clean_rel]:
-                if cand.exists() and cand.is_file():
+            for base in (Path(execution_engine.CONFIG["reports_dir"]), REPORTS_DIR):
+                cand = (base / clean_rel).resolve()
+                if cand.is_relative_to(base.resolve()) and cand.is_file():
                     attachment_path = str(cand)
                     break
+    if not attachment_path:
+        print(f"[CRON NOTIFICATION] report.html for history {run_summary.get('history_id')} not found; sending email without attachment")
+    elif os.path.getsize(attachment_path) > 20 * 1024 * 1024:
+        print(f"[CRON NOTIFICATION] report.html is {os.path.getsize(attachment_path) // (1024 * 1024)} MB (> 20 MB mail limit); sending link only")
+        attachment_path = None
 
-    # Verify attachment matches the run's test case count to prevent stale/mismatched reports
-    needs_regen = False
-    if not attachment_path or not os.path.exists(attachment_path):
-        needs_regen = True
-    elif total_tests and int(total_tests) > 0:
-        try:
-            with open(attachment_path, "r", encoding="utf-8", errors="ignore") as f_chk:
-                head_chunk = f_chk.read(30000)
-            if f"Total Scenarios: {int(total_tests)}" not in head_chunk:
-                print(f"[CRON NOTIFICATION] Detected stale or mismatched report at {attachment_path} (expected {total_tests} scenarios). Regenerating exact new_format report.")
-                needs_regen = True
-        except Exception:
-            needs_regen = True
-
-    if needs_regen:
-        try:
-            job_with_key = dict(job_dict)
-            if not job_with_key.get("project_key"):
-                job_with_key["project_key"] = client_key
-            test_records = _query_cron_test_cases(c, project_id, job_dict.get("module_id"), module_name)
-            gen_url, gen_path = _generate_cron_report_artifact(job_with_key, test_records, run_summary)
-            attachment_path = gen_path
-            hist_id_upd = run_summary.get("history_id") or run_summary.get("id")
-            if hist_id_upd:
-                c.execute("UPDATE cron_execution_history SET report_url = ? WHERE id = ?", (gen_url, hist_id_upd))
-                conn.commit()
-        except Exception as e_gen:
-            print(f"[CRON NOTIFICATION] Failed regenerating matching new_format report: {e_gen}")
+    # Visible warning when tests could not run (device offline, not linked, ...)
+    warning = run_summary.get("warning")
+    if warning:
+        banner = ('<div style="margin:12px;padding:12px 14px;border-radius:8px;background:#FEF3C7;color:#92400E;'
+                  'font:600 14px/1.4 Arial,sans-serif;border:1px solid #F59E0B;">&#9888; '
+                  + html_lib.escape(str(warning)) + '</div>')
+        html_content = re.sub(r"(<body[^>]*>)", r"\1" + banner.replace("\\", "\\\\"), html_content, count=1, flags=re.I) \
+            if re.search(r"<body[^>]*>", html_content, flags=re.I) else banner + html_content
+        if text_content:
+            text_content = f"WARNING: {warning}\n\n{text_content}"
 
     # Send email to all configured recipients together so 'To:' includes all addresses
     ok, error_msg = send_email_via_smtp(recipients, subject, html_content, text_content=text_content, attachment_path=attachment_path)
@@ -859,29 +880,52 @@ def dispatch_morning_cron_email(job_id):
     if not job_dict.get("notification_enabled") or not job_dict.get("notification_recipients"):
         conn.close()
         return
-    if job_dict.get("status") != "active":
+    if job_dict.get("status") not in ("active", "running", "completed"):
         conn.close()
         return
-
-    c.execute("""
-        SELECT * FROM cron_execution_history
-        WHERE cron_job_id = ?
-        ORDER BY id DESC LIMIT 1
-    """, (job_id,))
-    hist_row = c.fetchone()
     conn.close()
 
-    if not hist_row:
+    def _latest_history():
+        hc = db_manager.get_db_connection()
+        try:
+            row = hc.execute("SELECT * FROM cron_execution_history WHERE cron_job_id = ? ORDER BY id DESC LIMIT 1",
+                             (job_id,)).fetchone()
+            return dict(row) if row else None
+        finally:
+            hc.close()
+
+    hist = _latest_history()
+    # The overnight run may still be going (e.g. 100+ Appium tests): wait up to 60 minutes
+    waited = 0
+    while hist and hist.get("status") == "running" and waited < 3600:
+        time.sleep(120)
+        waited += 120
+        hist = _latest_history()
+
+    if not hist:
         print(f"[CRON MORNING EMAIL] No execution history found for job {job_id}")
         return
 
-    run_summary = dict(hist_row)
+    run_summary = dict(hist)
     run_summary["history_id"] = run_summary.get("id")
     run_summary["job_name"] = job_dict.get("job_name")
     run_summary["project_id"] = job_dict.get("project_id")
     run_summary["project_name"] = job_dict.get("project_name") or run_summary.get("project_name")
     run_summary["module_name"] = job_dict.get("module_name") or run_summary.get("module_name") or "All Modules"
-    print(f"[CRON MORNING EMAIL] Dispatching 10:00 AM morning executive report for job {job_id} ({job_dict.get('job_name')}) to {job_dict.get('notification_recipients')}")
+    run_summary["warning"] = run_summary.get("error_details")
+    try:
+        started = datetime.fromisoformat(str(run_summary.get("start_time")))
+        if started.tzinfo is None:
+            started = started.replace(tzinfo=IST)
+        if get_ist_now() - started > timedelta(hours=24):
+            run_summary["warning"] = (f"No run of this job in the last 24 hours. Showing the last run from "
+                                      f"{started.strftime('%d %b %Y %H:%M')} IST.")
+    except Exception:
+        pass
+    if run_summary.get("status") == "running":
+        run_summary["warning"] = "The scheduled run is still in progress; results below are not final."
+    print(f"[CRON MORNING EMAIL] Dispatching report for job {job_id} ({job_dict.get('job_name')}) "
+          f"to {job_dict.get('notification_recipients')}")
     send_cron_notification(job_dict, run_summary)
 
 def schedule_cron_job(job_id):
@@ -908,6 +952,10 @@ def schedule_cron_job(job_id):
         pass
 
     if job_data.get("status") != "active":
+        try:
+            scheduler.remove_job(f"cron_morning_email_{job_id}")
+        except Exception:
+            pass
         return False
 
     time_str = job_data.get("execution_time", "00:00")
@@ -959,17 +1007,37 @@ def schedule_cron_job(job_id):
         except Exception:
             pass
 
-        if "10 AM Morning Dispatch" in job_data.get("job_name", "") or "10:00 AM Morning Dispatch" in job_data.get("job_name", ""):
+        dispatch_time = (job_data.get("email_dispatch_time") or "").strip()
+        legacy_named = ("10 AM Morning Dispatch" in job_data.get("job_name", "")
+                        or "10:00 AM Morning Dispatch" in job_data.get("job_name", ""))
+        if job_data.get("notification_enabled") and (dispatch_time or legacy_named):
             try:
+                e_hour, e_minute = parse_time_string(dispatch_time) if dispatch_time else (10, 0)
+                if freq in ["weekly", "custom"] and selected_days:
+                    # email on the morning AFTER each run day when the email time is earlier than the run time
+                    days = selected_days
+                    if (e_hour, e_minute) <= (hour, minute):
+                        order = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+                        days = [order[(order.index(d) + 1) % 7] for d in selected_days if d in order]
+                    e_trigger = CronTrigger(day_of_week=",".join(days), hour=e_hour, minute=e_minute, timezone=IST)
+                elif freq == "one_time" and job_data.get("start_date"):
+                    p = job_data["start_date"].split("-")
+                    run_dt = datetime(int(p[0]), int(p[1]), int(p[2]), hour, minute, 0, tzinfo=IST)
+                    email_dt = run_dt.replace(hour=e_hour, minute=e_minute)
+                    if email_dt <= run_dt:
+                        email_dt += timedelta(days=1)
+                    e_trigger = DateTrigger(run_date=email_dt, timezone=IST)
+                else:
+                    e_trigger = CronTrigger(hour=e_hour, minute=e_minute, timezone=IST)
                 scheduler.add_job(
                     dispatch_morning_cron_email,
-                    CronTrigger(hour=10, minute=0, timezone=IST),
+                    e_trigger,
                     id=morning_email_job_id,
                     args=[job_id],
                     replace_existing=True,
                     misfire_grace_time=3600
                 )
-                print(f"[CRON] Successfully registered morning email schedule {morning_email_job_id} at 10:00 AM IST")
+                print(f"[CRON] Registered report email {morning_email_job_id} at {e_hour:02d}:{e_minute:02d} IST")
             except Exception as e_m:
                 print(f"[CRON] Failed to register morning email schedule {morning_email_job_id}: {e_m}")
 

@@ -3,7 +3,7 @@
 > **AI Tool Ownership Rule (Mandatory Maintenance Protocol)**
 > Any AI assistant (Antigravity or other engineering agent) modifying code, UI, database schema, RBAC rules, cron schedules, report paths, or server configuration in this project is responsible for updating this `HANDOVER.md` before finishing the task. Keep the local copy at `D:\ElectreeFi\automation\HANDOVER.md`, push it to Azure DevOps (`origin/main`), and sync it to `/home/amit/automation-framework/HANDOVER.md` and `/home/amit/automation-framework/Robo_and_Appium/HANDOVER.md` on `192.168.1.20`.
 
-**Last Updated:** 2026-12-02 (Latest Verified Commit: `7f5ec10` on Azure DevOps `main`)
+**Last Updated:** 2026-12-02 (Device Lab + real execution engine; previous verified commit `74f3cb0` on Azure DevOps `main`)
 
 ---
 
@@ -80,9 +80,12 @@ D:\ElectreeFi\automation\  (Server: /home/amit/automation-framework/Robo_and_App
 ├── RobotFramework/                     # Supporting Robot suites, bug_logger & resources
 ├── Appium/
 │   ├── apps/                           # app-debug.apk, app-stage_build.apk, app-incharz_prod.apk, Charge_IN.ipa
-│   ├── config/                         # caps.py, clients.py, config.py
+│   ├── config/                         # caps.py (iOS attaches to go-ios WDA via IOS_WDA_URL), clients.py, config.py
+│   ├── device_agent/                   # Device Agent: agent.py, run_agent.bat/.sh, .env.example (real .env is git-ignored)
+│   ├── docs/DEVICE_LAB_SETUP.md        # Node install, USB / Wi-Fi / iPhone connection, systemd units, troubleshooting
+│   ├── tools/collect_catalog.py        # pytest collector used by "Sync Appium Tests from Code"
 │   ├── pages/                          # Page Objects
-│   ├── tests/                          # android/, ios/, conftest.py
+│   ├── tests/                          # android/staging (426 tests), android/live, ios/test_ios_sanity.py (18), conftest.py
 │   ├── pytest.ini                      # Pytest Appium config
 │   ├── report_generator.py
 │   └── generate_executive_report.py
@@ -110,9 +113,12 @@ D:\ElectreeFi\automation\  (Server: /home/amit/automation-framework/Robo_and_App
     │   └── dashboard.html              # Legacy cockpit template (/cockpit, /runner)
     └── utils/
         ├── auth_service.py             # Session auth, PBKDF2 hashing, role & project decorators
-        ├── db_manager.py               # SQLite schema, bootstrap seeding, audit & report path helpers
+        ├── db_manager.py               # SQLite schema, bootstrap seeding, audit & report path helpers (+ migrate_device_lab_schema)
         ├── admin_api.py                # Auth, Admin, Team Member, Cron, SMTP, Excel Export APIs
-        ├── cron_scheduler.py           # APScheduler 24/7 cron engine & SMTP email dispatch
+        ├── execution_engine.py         # SHARED real execution engine (Orchestrator + Cron): Robot per suite file, Appium via device jobs
+        ├── device_api.py               # Device Lab blueprint: agent heartbeat/jobs/results, admin nodes/devices/commands, catalog sync
+        ├── appium_catalog_sync.py      # Rebuilds Charge_IN Appium catalog from real pytest node ids
+        ├── cron_scheduler.py           # APScheduler 24/7 cron engine (real runs via execution_engine) & SMTP email dispatch
         ├── new_format_report_generator.py # New Format HTML report builder (mobile-responsive)
         ├── qa_case_formatter.py        # 9-column standardized QA test case formatter
         ├── email_template_builder.py   # Mobile-responsive HTML executive email builder
@@ -165,7 +171,15 @@ D:\ElectreeFi\automation\  (Server: /home/amit/automation-framework/Robo_and_App
 
 Database path: `Unified_Cockpit/data/automation_platform.db` (SQLite 3).
 
-### Schema (15 Application Tables)
+### Schema (19 Application Tables)
+Device Lab additions (created idempotently by `db_manager.migrate_device_lab_schema()` on every boot):
+- `device_nodes` (`id`, `name`, `token_hash`, `host_os`, `appium_status`, `agent_version`, `last_seen_at`, `is_active`, `created_by`, `created_at`). The agent token format is `<node_id>.<secret>`, and only a PBKDF2 hash is stored.
+- `devices` (`node_id`, `udid`, `platform` android|ios, `model`, `os_version`, `connection` usb|wifi, `status` online|busy|offline, `last_seen_at`)
+- `device_jobs` (`run_id`, `node_id`, `device_id`, `platform`, `payload_json` {nodeids, report_folder, env, timeouts}, `status` queued|running|abort_requested|done|failed|aborted|timeout, `source`, `cron_history_id`, `result_json`, `log_text`, `error`)
+- `device_commands` (`node_id`, `device_udid`, `type`, `args_json`, `status` pending|sent|done|failed, `result_json`)
+- New columns: `test_cases.pytest_nodeid`, `test_cases.platform`, `cron_jobs.device_id`, `cron_jobs.platform`, `cron_jobs.email_dispatch_time` (HH:MM IST)
+
+Original tables:
 - `roles` (`id`, `name`, `description`, `created_at`)
 - `users` (`id`, `name`, `email`, `password_hash`, `role_id`, `is_active`, `must_change_password`, `department`, `created_at`, `last_login_at`, `updated_at`)
 - `projects` (`id`, `key`, `name`, `description`, `icon`, `client_name`, `is_active`, `created_at`, `updated_at`)
@@ -220,6 +234,7 @@ Both roles log in at `/login` and land in the Operations Hub (`/super-admin`).
 | `3. Projects & Assignments` | Full view/create/edit | Hidden (API `GET /projects` returns assigned only, mutations `403`) | Scoped query / `403` |
 | `4. Test Cases & Modules` | Full view, add, edit, delete, Excel export | **Assigned projects only**, **Excel Export only** (Add/Edit/Delete hidden + API `403`) | Project-ID filter / `403` |
 | `5. Execution Orchestrator` | Run all projects (`View Report` auto-disables while `RUNNING`) | Run **assigned projects only** (`View Report` auto-disables while `RUNNING`) | `403` on unassigned project |
+| `5b. Device Lab` | Add/remove nodes, tokens, device commands (USB to Wi-Fi, pair, stay awake, iOS WDA) | Hidden; can only pick an online device in the Orchestrator (`GET /api/devices/available`) | `@auth_service.super_admin_required` |
 | `6. Azure DevOps CI/CD` | Full access | Hidden (blocked `403`) | `@auth_service.super_admin_required` |
 | `7. Cron Setup` | Full CRUD & Run Now | Hidden (blocked `403`) | `@auth_service.super_admin_required` |
 | `8. SMTP Gateway` | View/Update/Test SMTP | Hidden (blocked `403`) | `@auth_service.super_admin_required` |
@@ -250,8 +265,12 @@ Both roles log in at `/login` and land in the Operations Hub (`/super-admin`).
   - `GET/POST /api/admin/smtp*` (Admin only)
   - `GET/PUT/POST /api/admin/email-templates*` (Admin only)
   - `GET/POST /api/admin/azure-pipeline/*` (Admin only)
-- **Execution & Reports (`unified_server.py`)**:
-  - `POST /api/execution/run` -> launches background `_execution_worker`, saves Robot output & `report.html` into `Reports/<Client>/<DDMMYYYY_HHMMSS>/`, updates `reports_registry.json`, streams SSE events
+- **Device Lab (`device_api.py`)**:
+  - Agent (header `X-Agent-Token`): `POST /api/agent/heartbeat`, `POST /api/agent/commands/<id>/result`, `POST /api/agent/jobs/next`, `POST /api/agent/jobs/<id>/log` (response carries `abort`), `POST /api/agent/jobs/<id>/result` (multipart `results`, `junit`, `shots` zip; files are flattened and confined to `Reports/<Client>/<ts>/appium_<platform>/`)
+  - Admin: `GET/POST /api/admin/device-nodes`, `DELETE /api/admin/device-nodes/<id>`, `POST /api/admin/device-nodes/<id>/rotate-token`, `GET /api/admin/devices`, `POST /api/admin/devices/command` (whitelisted types, validated IP/port/code), `GET /api/admin/device-commands/<id>`, `POST /api/admin/test-cases/sync-appium[?dry_run=1]`
+  - Any logged-in user: `GET /api/devices/available?platform=android|ios`
+- **Execution & Reports (`unified_server.py` + `execution_engine.py`)**:
+  - `POST /api/execution/run` (body adds `device_ids: {android, ios}`) -> `_execution_worker` is a thin wrapper around `execution_engine.run_tests()`: real Robot runs (one process per suite file, results parsed from `output.xml`) and real Appium device jobs. Writes `report.html` into `Reports/<Client>/<DDMMYYYY_HHMMSS>/` and updates `reports_registry.json` with the real platform and device, streaming SSE events.
   - `GET /api/execution/stream` (SSE log & progress stream)
   - `GET /api/execution/status` (includes `is_running` & `report_url`)
   - `POST /api/execution/abort` (requires login)
@@ -267,11 +286,43 @@ Both roles log in at `/login` and land in the Operations Hub (`/super-admin`).
 
 ---
 
-## 9. Known Limitations & Technical Backlog (Verified 2026-12-01)
+## 8b. Device Lab & Real Execution (Added 2026-12-02)
 
-1. **Appium UI Execution is Currently Simulated**:
-   - Although `120` Appium test cases (`Charge_IN`) appear in the UI and database, `_execution_worker()` in `unified_server.py` (line 1149+) only executes subprocesses for `framework in ["robot", "web"]`. `appium` and `e2e` fall through to a ~1.9s simulated pass.
-   - Server `192.168.1.20` currently has neither `adb` nor a running `appium` server daemon nor an attached Android/iOS device. To enable real UI Appium runs, install `adb` + `appium` + `UiAutomator2`, attach/connect a device or device farm, and wire `pytest Appium/tests/` inside `_execution_worker()`.
+- **No more simulated results.**
+  - The Orchestrator and Cron both call `execution_engine.run_tests()`.
+  - A test that cannot run is **SKIP** with a reason: no matching Robot test, no device selected, device offline, not linked to pytest, or E2E not automated.
+  - The old fake loop in `cron_scheduler.execute_scheduled_job` (every test marked PASSED) is gone.
+  - The email path no longer regenerates a fabricated report when the attachment looks stale.
+- **Device Node model.**
+  - `Appium/device_agent/agent.py` runs on the server or any QA PC with phones attached. It polls the Cockpit over HTTPS.
+  - It reports devices every 15 s (`adb devices -l` and go-ios) and executes whitelisted commands.
+  - It claims device jobs and runs `pytest @nodeids.txt --platform … --results-json … --artifacts-dir …` locally, then uploads `results.json`, `junit.xml` and the screenshots.
+- **Appium catalog.**
+  - "Sync Appium Tests from Code" (Test Cases page) collects `Appium/tests/android/staging` (426) and `Appium/tests/ios` (18).
+  - It upserts on `pytest_nodeid` into 14 new modules (`mob_*` / `ios_*`) and deactivates the old 120 unlinked rows (`is_active=0`, never deleted).
+  - Admin test-case and module lists hide inactive rows by default; add `include_inactive=1` to see them.
+  - **It has not been run on the server DB yet**: click the button once after deploying.
+- **Appium conftest.**
+  - `--platform` option.
+  - Self-healing `ResilientDriver`: re-creates a dead session before the next test.
+  - PASS and FAIL screenshots, plus `results.json`.
+  - `pytest-timeout` (300 s) and `pytest-rerunfailures` (1 rerun).
+  - Device UDID comes from env. No more hard-coded `a84e385b` fallback for the telemetry ADB device; it uses the collector's own default only when no UDID is set.
+- **Report size.** Screenshots are embedded as compressed JPEG (about 540 px wide) when Pillow is installed, so `report.html` stays small enough to email. Without Pillow they are relative links. Attachments over 20 MB are sent as a link only.
+- **Cron.**
+  - Jobs can carry `device_id` and `email_dispatch_time`; the email goes out at that time.
+  - The dispatcher waits up to 60 minutes if the run is still going, and warns when there was no run in the last 24 h or when tests were skipped (yellow banner in the email).
+  - Legacy "10 AM Morning Dispatch" job names still work.
+- **iOS without a Mac.** go-ios starts WebDriverAgent on the phone (`ensure_tunnel` / `ensure_wda`). `caps.py` sets `appium:webDriverAgentUrl` to `IOS_WDA_URL` (default `http://127.0.0.1:8100`). WDA must be re-signed every 7 days with a free Apple ID.
+- **Server prerequisites (not yet installed on 192.168.1.20):** Node 20, Appium 2 with uiautomator2 (and xcuitest), platform-tools `adb`, Java 17, udev rules and `plugdev`, go-ios for iOS, and `pip install -r Appium/requirements.txt` into the server venv. The catalog sync also needs this, because collection imports the Appium client. See `Appium/docs/DEVICE_LAB_SETUP.md` for the systemd user units (`appium.service`, `device-agent.service`).
+
+## 9. Known Limitations & Technical Backlog (Verified 2026-12-01, updated 2026-12-02)
+
+1. **Device Lab limits**:
+   - Each agent runs one job at a time, so two phones on the same node run one after the other.
+   - E2E (App + Web) scenarios have no runnable code yet and are reported as Skipped.
+   - The `tests/android/live` (production) suite is intentionally not synced.
+   - Robot catalog cases whose names do not match a test in the matched `.robot` file are now **Skipped** (previously fake-passed). Expect the Skipped count to rise until the catalog names are aligned.
 2. **Security Audit Findings Backlog (Audited 2026-12-01)**:
    - Legacy routes in `unified_server.py` lack authentication decorators: `/cockpit`, `/runner`, `/bugs*`, `/api/bugs*`, `/api/config/env` (reads/writes `test_env_config.json`), `/api/web/*`, `/api/evuat/*`, `/api/mobile/*`, `/api/e2e/*`, `/api/regression/*`, `/api/execution/status`, `/api/execution/stream`.
    - `app.secret_key` falls back to a static string (`"techperspect-enterprise-secret-key-2026"`) if `FLASK_SECRET_KEY` is unset, and session cookie flags (`SESSION_COOKIE_HTTPONLY`, `SESSION_COOKIE_SECURE`, `SESSION_COOKIE_SAMESITE`) plus CSRF tokens are not yet configured.
@@ -289,8 +340,9 @@ Follow this exact sequence whenever making changes:
 1. **Edit Locally** inside `D:\ElectreeFi\automation`.
 2. **Syntax Check**:
    ```powershell
-   python -m py_compile Unified_Cockpit\unified_server.py Unified_Cockpit\utils\db_manager.py Unified_Cockpit\utils\auth_service.py Unified_Cockpit\utils\admin_api.py Unified_Cockpit\utils\cron_scheduler.py
+   python -m py_compile Unified_Cockpit\unified_server.py Unified_Cockpit\utils\db_manager.py Unified_Cockpit\utils\auth_service.py Unified_Cockpit\utils\admin_api.py Unified_Cockpit\utils\cron_scheduler.py Unified_Cockpit\utils\execution_engine.py Unified_Cockpit\utils\device_api.py Unified_Cockpit\utils\appium_catalog_sync.py Appium\device_agent\agent.py Appium\tests\conftest.py
    ```
+   For Appium changes, also check collection: `cd Appium; venv\Scripts\python -m pytest --collect-only -q tests/android/staging tests/ios` (expect 444 tests).
 3. **Upload Changed Files to `192.168.1.20`** into `/home/amit/automation-framework/Robo_and_Appium/...` (using `pscp` / `scp`).
 4. **Clear Cache & Restart Server (`192.168.1.20`)**:
    - Note: `TEMPLATES_AUTO_RELOAD=True` hot-reloads HTML templates, **Python backend changes require restarting `unified_server.py`**.

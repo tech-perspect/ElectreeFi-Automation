@@ -439,6 +439,9 @@ def api_admin_list_test_cases():
     WHERE 1=1
     """
     params = []
+    # Deactivated rows (e.g. legacy Appium cases replaced by the pytest catalog sync) are hidden by default
+    if str(request.args.get("include_inactive", "")).lower() not in ("1", "true", "yes"):
+        query += " AND tc.is_active = 1"
     if not is_admin:
         placeholders = ",".join(["?"] * len(assigned_ids))
         query += f" AND tc.project_id IN ({placeholders})"
@@ -586,10 +589,12 @@ def api_admin_list_modules():
     conn = db_manager.get_db_connection()
     c = conn.cursor()
     base_sql = """
-    SELECT tm.*, p.name as project_name, (SELECT count(*) FROM test_cases tc WHERE tc.module_id = tm.id) as test_count
+    SELECT tm.*, p.name as project_name,
+           (SELECT count(*) FROM test_cases tc WHERE tc.module_id = tm.id AND tc.is_active = 1) as test_count
     FROM test_modules tm
     JOIN projects p ON tm.project_id = p.id
-    WHERE 1=1
+    WHERE (EXISTS (SELECT 1 FROM test_cases a WHERE a.module_id = tm.id AND a.is_active = 1)
+           OR NOT EXISTS (SELECT 1 FROM test_cases b WHERE b.module_id = tm.id))
     """
     params = []
     if not is_admin:
@@ -744,6 +749,35 @@ def api_admin_list_cron_jobs():
         }
     })
 
+def _parse_cron_device_fields(data):
+    """Validates the Appium device + morning email time fields of a cron job.
+    Returns (device_id, platform, email_dispatch_time, error)."""
+    raw_dev = data.get("device_id")
+    device_id = int(raw_dev) if str(raw_dev or "").isdigit() else None
+    platform = str(data.get("platform") or "").strip().lower() or None
+    if platform and platform not in ("android", "ios"):
+        return None, None, None, "Platform must be android or ios."
+    if device_id:
+        conn = db_manager.get_db_connection()
+        try:
+            row = conn.execute("SELECT platform FROM devices WHERE id = ?", (device_id,)).fetchone()
+        finally:
+            conn.close()
+        if not row:
+            return None, None, None, "Selected device does not exist."
+        platform = row["platform"]
+    raw_email_t = str(data.get("email_dispatch_time") or "").strip()
+    email_t = None
+    if raw_email_t:
+        if not re.fullmatch(r"\d{1,2}:\d{2}", raw_email_t):
+            return None, None, None, "Email report time must be HH:MM."
+        eh, em = (int(x) for x in raw_email_t.split(":"))
+        if not (0 <= eh <= 23 and 0 <= em <= 59):
+            return None, None, None, "Email report time must be a valid HH:MM."
+        email_t = f"{eh:02d}:{em:02d}"
+    return device_id, platform, email_t, None
+
+
 @admin_bp.route("/api/admin/cron/jobs", methods=["POST"])
 @auth_service.super_admin_required
 def api_admin_create_cron_job():
@@ -806,6 +840,10 @@ def api_admin_create_cron_job():
     raw_status = data.get("status")
     status = raw_status.strip().lower() if isinstance(raw_status, str) else "active"
 
+    device_id, dev_platform, email_dispatch_time, dev_err = _parse_cron_device_fields(data)
+    if dev_err:
+        return jsonify({"success": False, "error": dev_err}), 400
+
     if not job_name:
         return jsonify({"success": False, "error": "Cron Job Name is required."}), 400
     if not project_id:
@@ -837,13 +875,15 @@ def api_admin_create_cron_job():
             job_name, project_id, module_id, execution_time, frequency,
             execution_days, start_date, end_date, timezone,
             notification_enabled, notification_recipients, retry_enabled, retry_count,
-            status, next_execution_at, created_by, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            status, next_execution_at, created_by, created_at, updated_at,
+            device_id, platform, email_dispatch_time
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         job_name, int(project_id), module_id, normalized_time, frequency,
         execution_days, start_date, end_date, timezone,
         notification_enabled, notification_recipients, retry_enabled, retry_count,
-        status, next_run, user["email"], now_iso, now_iso
+        status, next_run, user["email"], now_iso, now_iso,
+        device_id, dev_platform, email_dispatch_time
     ))
     conn.commit()
     new_id = c.lastrowid
@@ -950,6 +990,10 @@ def api_admin_update_cron_job(job_id):
     if not job_name or not project_id or not execution_time:
         return jsonify({"success": False, "error": "Name, Project, and Time are required."}), 400
 
+    device_id, dev_platform, email_dispatch_time, dev_err = _parse_cron_device_fields(data)
+    if dev_err:
+        return jsonify({"success": False, "error": dev_err}), 400
+
     conn = db_manager.get_db_connection()
     c = conn.cursor()
 
@@ -969,14 +1013,14 @@ def api_admin_update_cron_job(job_id):
             frequency = ?, execution_days = ?, start_date = ?, end_date = ?,
             timezone = ?, notification_enabled = ?, notification_recipients = ?,
             retry_enabled = ?, retry_count = ?, status = ?, next_execution_at = ?,
-            updated_at = ?
+            updated_at = ?, device_id = ?, platform = ?, email_dispatch_time = ?
         WHERE id = ?
     """, (
         job_name, int(project_id), module_id, normalized_time,
         frequency, execution_days, start_date, end_date,
         timezone, notification_enabled, notification_recipients,
         retry_enabled, retry_count, status, next_run,
-        now_iso, job_id
+        now_iso, device_id, dev_platform, email_dispatch_time, job_id
     ))
     conn.commit()
     conn.close()

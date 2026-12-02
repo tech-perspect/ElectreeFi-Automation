@@ -987,6 +987,13 @@
         </a>
       </li>
       <li class="admin-only">
+        <a class="nav-item" onclick="switchTab('devicelab')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
+          Device Lab
+          <span class="nav-badge" id="badgeDeviceCount">0</span>
+        </a>
+      </li>
+      <li class="admin-only">
         <a class="nav-item" onclick="switchTab('azuredevops')">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><polyline points="13 13 16 10 13 7"/><polyline points="8 11 11 14 8 17"/></svg>
           Azure DevOps CI/CD
@@ -1278,6 +1285,10 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 Export Excel
               </button>
+              <button class="btn btn-secondary admin-only" id="btnSyncAppium" onclick="syncAppiumCatalog()" title="Rebuild the Appium catalog from the real pytest code in Appium/tests">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                Sync Appium Tests from Code
+              </button>
               <button class="btn btn-primary admin-only" id="btnAddTestCase" onclick="openCreateTestCaseModal()">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 Add Test Case
@@ -1380,11 +1391,29 @@
                 </div>
 
                 <div class="form-group">
-                  <label class="form-label">Execution Mode</label>
+                  <label class="form-label">Web Execution Mode (Robot / Chrome)</label>
                   <select id="execModeSelect" class="form-control">
-                    <option value="headed">Headed Mode (Real Device Screen / GUI Browser)</option>
+                    <option value="headed">Headed Mode (Visible Browser Window)</option>
                     <option value="headless">Headless Mode (Server Background Daemon)</option>
                   </select>
+                </div>
+
+                <div id="execDevicePanel" class="form-group" style="display: none; background: #f8fafc; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px;">
+                  <label class="form-label" style="display: flex; justify-content: space-between; align-items: center;">
+                    <span>Physical Devices for Mobile (Appium) Tests</span>
+                    <a href="#" onclick="refreshExecutionDevicePanel(); return false;" style="font-size: 11.5px; font-weight: 600;">Refresh</a>
+                  </label>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div>
+                      <div class="form-hint" style="margin: 0 0 4px;">Android device</div>
+                      <select id="execAndroidDevice" class="form-control"><option value="">No Android device</option></select>
+                    </div>
+                    <div>
+                      <div class="form-hint" style="margin: 0 0 4px;">iOS device</div>
+                      <select id="execIosDevice" class="form-control"><option value="">No iOS device</option></select>
+                    </div>
+                  </div>
+                  <div class="form-hint" id="execDeviceHint">Only online devices are listed. Mobile tests without a device are reported as Skipped.</div>
                 </div>
 
                 <div class="form-group">
@@ -1454,6 +1483,137 @@
                 </div>
               </div>
               <div class="terminal-body" id="execTerminalOutput">Ready. Select project, modules, and click 'Trigger Test Execution' to initiate automation suite...</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================================================================== -->
+      <!-- TAB 5.2: DEVICE LAB (physical Android / iOS devices for Appium) -->
+      <!-- ==================================================================== -->
+      <section id="tab-devicelab" class="tab-pane">
+        <div class="card-panel">
+          <div class="card-panel-header" style="flex-wrap: wrap; gap: 10px;">
+            <div class="card-panel-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              Device Nodes (machines with phones attached)
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-secondary" onclick="loadDeviceLab()">Refresh</button>
+              <button class="btn btn-primary" onclick="createDeviceNode()">+ Add Node</button>
+            </div>
+          </div>
+          <div class="card-panel-body">
+            <div id="dlTokenPanel" style="display: none; margin-bottom: 16px; background: #fffbeb; border: 1px solid #fcd34d; border-radius: var(--radius-sm); padding: 14px;">
+              <div style="font-weight: 700; color: #92400e; margin-bottom: 6px;">Node created. Copy this token now, it is shown only once.</div>
+              <code id="dlTokenValue" style="display: block; word-break: break-all; background: #fff; border: 1px solid #fde68a; padding: 8px 10px; border-radius: 6px; font-size: 12.5px;"></code>
+              <div style="font-size: 12.5px; color: #78350f; margin-top: 10px; line-height: 1.6;">
+                On the machine where the phone is connected, put these lines in <code>Appium/device_agent/.env</code>, then start the agent:
+                <pre id="dlTokenEnv" style="background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 6px; font-size: 12px; overflow-x: auto; margin: 6px 0;"></pre>
+                Windows PC: double-click <code>Appium\device_agent\run_agent.bat</code> &nbsp;|&nbsp; Linux server: <code>bash Appium/device_agent/run_agent.sh</code>
+              </div>
+            </div>
+            <div id="dlNodesGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 12px;">
+              <div style="color: var(--text-dim); font-size: 13px;">Loading device nodes...</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-panel">
+          <div class="card-panel-header">
+            <div class="card-panel-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
+              Connected Devices
+            </div>
+          </div>
+          <div class="card-panel-body" style="padding: 0;">
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Device</th><th>Platform</th><th>Connection</th><th>Node</th><th>Status</th><th style="text-align: right;">Actions</th></tr>
+                </thead>
+                <tbody id="dlDevicesTbody">
+                  <tr><td colspan="6" style="text-align: center; padding: 30px; color: var(--text-dim);">No devices reported yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 20px;">
+          <div class="card-panel">
+            <div class="card-panel-header">
+              <div class="card-panel-title">Connect Android over Wi-Fi (no cable, Android 11+)</div>
+            </div>
+            <div class="card-panel-body">
+              <div class="form-group">
+                <label class="form-label">Device Node (same Wi-Fi network as the phone)</label>
+                <select id="dlPairNode" class="form-control"></select>
+              </div>
+              <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 10px;">
+                <div class="form-group">
+                  <label class="form-label">Phone IP address</label>
+                  <input id="dlPairIp" class="form-control" placeholder="192.168.1.45" inputmode="decimal">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Pairing port</label>
+                  <input id="dlPairPort" class="form-control" placeholder="37281" inputmode="numeric">
+                </div>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="form-group">
+                  <label class="form-label">6-digit pairing code</label>
+                  <input id="dlPairCode" class="form-control" placeholder="123456" inputmode="numeric" maxlength="8">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Connect port</label>
+                  <input id="dlConnectPort" class="form-control" placeholder="41853" inputmode="numeric">
+                </div>
+              </div>
+              <div class="form-hint" style="margin-bottom: 10px;">On the phone: Settings &rsaquo; Developer options &rsaquo; Wireless debugging &rsaquo; <b>Pair device with pairing code</b>. The connect port is shown on the main Wireless debugging screen.</div>
+              <button class="btn btn-primary" onclick="pairAndroidWifi()">Pair &amp; Connect</button>
+              <div id="dlPairResult" class="form-hint" style="margin-top: 10px; white-space: pre-wrap;"></div>
+            </div>
+          </div>
+
+          <div class="card-panel">
+            <div class="card-panel-header">
+              <div class="card-panel-title">How to connect a device</div>
+            </div>
+            <div class="card-panel-body">
+              <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;">
+                <button class="cat-pill active" data-guide="usb" onclick="showDeviceGuide('usb')">Android USB</button>
+                <button class="cat-pill" data-guide="wifi" onclick="showDeviceGuide('wifi')">Android Wi-Fi</button>
+                <button class="cat-pill" data-guide="ios" onclick="showDeviceGuide('ios')">iPhone</button>
+                <button class="cat-pill" data-guide="node" onclick="showDeviceGuide('node')">Set up a node</button>
+              </div>
+              <ol class="dl-guide" data-guide="usb" style="font-size: 13px; line-height: 1.7; padding-left: 18px; margin: 0;">
+                <li>On the phone open <b>Settings &rsaquo; About phone</b> and tap <b>Build number</b> 7 times to unlock Developer options.</li>
+                <li>Open <b>Settings &rsaquo; Developer options</b> and turn on <b>USB debugging</b> (and <b>Stay awake</b>).</li>
+                <li>Connect the phone to the node machine (server or your PC) with a data USB cable.</li>
+                <li>Tap <b>Allow</b> on the "Allow USB debugging?" prompt and tick "Always allow from this computer".</li>
+                <li>Within 15 seconds the phone appears in <b>Connected Devices</b> above as <b>USB / online</b>.</li>
+              </ol>
+              <ol class="dl-guide" data-guide="wifi" style="display: none; font-size: 13px; line-height: 1.7; padding-left: 18px; margin: 0;">
+                <li><b>Easiest:</b> connect the phone by USB first, then click <b>Switch to Wi-Fi</b> on its row. When it shows a second Wi-Fi entry, unplug the cable.</li>
+                <li><b>No cable (Android 11+):</b> phone and node on the same Wi-Fi. On the phone: Developer options &rsaquo; <b>Wireless debugging</b> &rsaquo; ON.</li>
+                <li>Tap <b>Pair device with pairing code</b> and enter the IP, pairing port and code in the form on the left, plus the connect port from the main Wireless debugging screen.</li>
+                <li>Wi-Fi connections drop when the phone sleeps or changes network. Keep it on charge with <b>Stay awake</b> enabled for overnight runs.</li>
+              </ol>
+              <ol class="dl-guide" data-guide="ios" style="display: none; font-size: 13px; line-height: 1.7; padding-left: 18px; margin: 0;">
+                <li>The node needs <b>go-ios</b> installed and <code>GO_IOS_PATH</code> set in <code>Appium/device_agent/.env</code>.</li>
+                <li>Connect the iPhone by USB, unlock it and tap <b>Trust This Computer</b>.</li>
+                <li>Turn on <b>Settings &rsaquo; Privacy &amp; Security &rsaquo; Developer Mode</b> (iOS 16+), then restart the phone.</li>
+                <li>Install the signed <b>WebDriverAgent</b> IPA from the iOS team (free Apple account: re-sign every 7 days; paid: yearly).</li>
+                <li>Click <b>Prepare iOS (WDA)</b> on the iPhone row. When it succeeds, iOS tests can run on it. No Mac is needed.</li>
+              </ol>
+              <ol class="dl-guide" data-guide="node" style="display: none; font-size: 13px; line-height: 1.7; padding-left: 18px; margin: 0;">
+                <li>Install Node.js 20, then <code>npm i -g appium</code> and <code>appium driver install uiautomator2</code> (add <code>xcuitest</code> for iOS).</li>
+                <li>Install Android platform-tools (<code>adb</code>) and make sure <code>adb devices</code> works.</li>
+                <li>Install Python packages: <code>pip install -r Appium/requirements.txt</code>.</li>
+                <li>Click <b>+ Add Node</b> above, copy the token into <code>Appium/device_agent/.env</code> and start <code>run_agent.bat</code> (Windows) or <code>run_agent.sh</code> (Linux).</li>
+                <li>Full guide: <code>Appium/docs/DEVICE_LAB_SETUP.md</code>.</li>
+              </ol>
             </div>
           </div>
         </div>
@@ -2445,6 +2605,14 @@
             </div>
           </div>
 
+          <div class="form-group">
+            <label class="form-label">Physical Device for Mobile (Appium) Tests</label>
+            <select id="cronDeviceSelect" class="form-control">
+              <option value="">None (web tests only; mobile tests will be Skipped)</option>
+            </select>
+            <div class="form-hint">Pick the phone that stays connected overnight. Manage devices in Device Lab.</div>
+          </div>
+
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
             <div class="form-group">
               <label class="form-label">Execution Time (IST) *</label>
@@ -2517,6 +2685,9 @@
               <label class="form-label" style="font-size: 12px;">Notification Recipients (Comma separated)</label>
               <input type="text" id="cronRecipientsField" class="form-control" value="amit.sheoran@techperspect.com, anup.kumar@techperspect.com" placeholder="e.g. amit.sheoran@techperspect.com, anup.kumar@techperspect.com">
               <div class="form-hint">Executive report HTML link and test verdict will be mailed automatically upon completion.</div>
+              <label class="form-label" style="font-size: 12px; margin-top: 10px;">Email report at (IST, optional)</label>
+              <input type="time" id="cronEmailTimeField" class="form-control" style="max-width: 180px;">
+              <div class="form-hint">Leave empty to email as soon as the run finishes. Example: run at 01:00, email at 09:00 the next morning.</div>
             </div>
           </div>
 
@@ -2801,7 +2972,7 @@
       activeTab: 'overview'
     };
 
-    const ADMIN_ONLY_TABS = ['overview', 'users', 'projects', 'azuredevops', 'cron', 'smtp', 'emailtemplates'];
+    const ADMIN_ONLY_TABS = ['overview', 'users', 'projects', 'devicelab', 'azuredevops', 'cron', 'smtp', 'emailtemplates'];
 
     function isAdminRoleName(roleName) {
       const r = String(roleName || '').trim().toLowerCase();
@@ -2909,6 +3080,10 @@
 
       if (tabId === 'execution') {
         syncExecutionOrchestratorState();
+        refreshExecutionDevicePanel();
+      }
+      if (tabId === 'devicelab') {
+        loadDeviceLab();
       }
 
       if (tabId === 'azuredevops') {
@@ -2933,6 +3108,7 @@
         projects: ['Projects & Assignments', 'Configure automated application scopes, assign teams, and monitor test coverage.'],
         testcases: ['Test Case Master Catalog', 'Repository of all automated Robot Framework and Appium test scenarios across platforms.'],
         execution: ['Execution Orchestrator & Live Runner', 'Trigger multi-platform suites with real-time log streaming and instant defect discovery.'],
+        devicelab: ['Device Lab', 'Physical Android & iOS devices connected to the server or to QA PCs, used for real Appium runs.'],
         azuredevops: ['Azure DevOps CI/CD Pipeline & Self-Hosted Runner', 'Cloud orchestration, dedicated Linux execution host (192.168.1.20), and automated nightly regression testing.'],
         cron: ['Cron Setup & Scheduled Automation', 'Configure automated test execution schedules during nighttime or off-hours with email notifications.'],
         smtp: ['Email & SMTP Gateway Configuration', 'Configure outgoing mail server credentials, authentication, and recipient templates for automated test cron alerts.'],
@@ -3799,13 +3975,49 @@
         updateModuleSelectionStats();
         return;
       }
-      container.innerHTML = mods.map(m => `
-        <label class="exec-module-row" data-name="${(m.name || '').toLowerCase()}" style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #0f172a; margin-bottom: 6px; cursor: pointer;">
-          <input type="checkbox" name="exec_module" value="${m.id}" data-tests="${m.test_count || 0}" checked onchange="updateModuleSelectionStats()" style="accent-color: var(--primary); cursor: pointer;">
-          <span>${m.name} <span style="color: var(--text-dim); font-size: 11.5px;">(${m.test_count || 0} tests)</span></span>
-        </label>
-      `).join('');
+      container.innerHTML = mods.map(m => {
+        const plat = mobileModulePlatform(m);
+        const tag = plat ? `<span style="font-size: 10.5px; font-weight: 700; color: ${plat === 'ios' ? '#7c3aed' : '#0f766e'}; background: ${plat === 'ios' ? '#ede9fe' : '#ccfbf1'}; padding: 1px 6px; border-radius: 4px; margin-left: 4px;">${plat === 'ios' ? 'iOS' : 'Android'}</span>` : '';
+        return `
+        <label class="exec-module-row" data-name="${escapeHtml((m.name || '').toLowerCase())}" style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #0f172a; margin-bottom: 6px; cursor: pointer;">
+          <input type="checkbox" name="exec_module" value="${parseInt(m.id) || 0}" data-tests="${parseInt(m.test_count) || 0}" data-platform="${plat}" checked onchange="updateModuleSelectionStats()" style="accent-color: var(--primary); cursor: pointer;">
+          <span>${escapeHtml(m.name)}${tag} <span style="color: var(--text-dim); font-size: 11.5px;">(${parseInt(m.test_count) || 0} tests)</span></span>
+        </label>`;
+      }).join('');
       updateModuleSelectionStats();
+    }
+
+    // Module -> 'android' | 'ios' | '' (web). Synced Appium modules use codes mob_* / ios_*.
+    function mobileModulePlatform(m) {
+      const code = String(m.code || '').toLowerCase();
+      const name = String(m.name || '').toLowerCase();
+      if (code.startsWith('ios_') || name.startsWith('ios')) return 'ios';
+      if (code.startsWith('mob_') || name.startsWith('mobile')) return 'android';
+      return '';
+    }
+
+    async function refreshExecutionDevicePanel() {
+      const panel = document.getElementById('execDevicePanel');
+      if (!panel) return;
+      const checked = Array.from(document.querySelectorAll('#execModulesList input[name="exec_module"]:checked'));
+      const need = new Set(checked.map(cb => cb.getAttribute('data-platform')).filter(Boolean));
+      panel.style.display = need.size ? 'block' : 'none';
+      if (!need.size) return;
+      const fill = async (plat, selId) => {
+        const sel = document.getElementById(selId);
+        const prev = sel.value;
+        try {
+          const res = await fetch(`/api/devices/available?platform=${plat}`);
+          const data = await res.json();
+          const devs = (data && data.devices) || [];
+          sel.innerHTML = `<option value="">${devs.length ? 'Select ' + (plat === 'ios' ? 'iOS' : 'Android') + ' device' : 'No online ' + (plat === 'ios' ? 'iOS' : 'Android') + ' device'}</option>` +
+            devs.map(d => `<option value="${parseInt(d.id) || 0}">${escapeHtml(d.label)}${d.status === 'busy' ? ' [busy, will queue]' : ''}</option>`).join('');
+          if (prev && devs.some(d => String(d.id) === prev)) sel.value = prev;
+          else if (devs.length === 1) sel.value = String(devs[0].id);
+        } catch (e) { /* keep previous options */ }
+        sel.disabled = !need.has(plat);
+      };
+      await Promise.all([fill('android', 'execAndroidDevice'), fill('ios', 'execIosDevice')]);
     }
 
     function filterExecutionModules() {
@@ -3841,6 +4053,7 @@
       if (badge) {
         badge.innerText = `${checkedCbs.length} of ${allCbs.length} modules (${totalSelectedTests} tests)`;
       }
+      refreshExecutionDevicePanel();
 
       const selectAll = document.getElementById('execSelectAllModules');
       if (selectAll) {
@@ -3924,6 +4137,12 @@
         return;
       }
 
+      const neededPlatforms = new Set(selectedModuleCbs.map(cb => cb.getAttribute('data-platform')).filter(Boolean));
+      const missingDevice = [...neededPlatforms].filter(p => !document.getElementById(p === 'ios' ? 'execIosDevice' : 'execAndroidDevice').value);
+      if (missingDevice.length && !confirm(`No ${missingDevice.map(p => p === 'ios' ? 'iOS' : 'Android').join(' / ')} device selected.\nThose mobile tests will be reported as Skipped. Continue?`)) {
+        return;
+      }
+
       // Disable View Report button while execution is in progress
       setViewReportButtonState(true);
 
@@ -3987,7 +4206,11 @@
             module_ids: selectedModuleIds,
             category: 'all',
             mode: mode,
-            tags: tags
+            tags: tags,
+            device_ids: {
+              android: document.getElementById('execAndroidDevice').value || null,
+              ios: document.getElementById('execIosDevice').value || null
+            }
           })
         });
 
@@ -4481,6 +4704,8 @@
       document.getElementById('cronFreqSelect').value = 'daily';
       handleCronFreqChange();
       toggleEmailRecipientInput();
+      document.getElementById('cronEmailTimeField').value = '';
+      loadCronDeviceOptions('');
 
       if (cronProjects.length > 0) {
         document.getElementById('cronProjectSelect').value = cronProjects[0].id;
@@ -4488,6 +4713,22 @@
       }
 
       openModal('modalCronJob');
+    }
+
+    async function loadCronDeviceOptions(selectedId) {
+      const sel = document.getElementById('cronDeviceSelect');
+      if (!sel) return;
+      try {
+        const res = await fetch('/api/admin/devices');
+        const data = await res.json();
+        const devs = (data && data.devices) || [];
+        sel.innerHTML = '<option value="">None (web tests only; mobile tests will be Skipped)</option>' + devs.map(d =>
+          `<option value="${d.id}">${escapeHtml(d.model || d.udid)} (${escapeHtml(d.platform)}, ${escapeHtml(d.connection)}) @ ${escapeHtml(d.node_name)} [${escapeHtml(d.status)}]</option>`
+        ).join('');
+        sel.value = selectedId ? String(selectedId) : '';
+      } catch (e) {
+        // Device Lab unavailable: keep "None"
+      }
     }
 
     async function openEditCronModal(jobId) {
@@ -4524,6 +4765,8 @@
         document.getElementById('cronEmailToggle').checked = Boolean(j.notification_enabled);
         toggleEmailRecipientInput();
         document.getElementById('cronRecipientsField').value = j.notification_recipients || '';
+        document.getElementById('cronEmailTimeField').value = j.email_dispatch_time || '';
+        await loadCronDeviceOptions(j.device_id || '');
 
         document.getElementById('cronRetrySelect').value = String(j.retry_count || '0');
         document.getElementById('cronStatusField').value = j.status || 'active';
@@ -4557,7 +4800,9 @@
         notification_recipients: document.getElementById('cronRecipientsField').value.trim(),
         retry_enabled: parseInt(document.getElementById('cronRetrySelect').value) > 0,
         retry_count: parseInt(document.getElementById('cronRetrySelect').value),
-        status: document.getElementById('cronStatusField').value
+        status: document.getElementById('cronStatusField').value,
+        device_id: document.getElementById('cronDeviceSelect').value || null,
+        email_dispatch_time: document.getElementById('cronEmailTimeField').value || null
       };
 
       try {
@@ -4775,6 +5020,206 @@
       const mm = String(istDate.getMonth() + 1).padStart(2, '0');
       const dd = String(istDate.getDate()).padStart(2, '0');
       return `${yyyy}-${mm}-${dd}`;
+    }
+
+    // ========================================================================
+    // DEVICE LAB (physical Android / iOS devices via Device Agents)
+    // ========================================================================
+    let deviceLabNodes = [];
+    let deviceLabTimer = null;
+
+    function timeAgo(iso) {
+      if (!iso) return 'never';
+      const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+      if (s < 60) return `${s}s ago`;
+      if (s < 3600) return `${Math.round(s / 60)} min ago`;
+      if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+      return `${Math.round(s / 86400)} d ago`;
+    }
+
+    async function loadDeviceLab() {
+      try {
+        const [nRes, dRes] = await Promise.all([fetch('/api/admin/device-nodes'), fetch('/api/admin/devices')]);
+        const nData = await nRes.json();
+        const dData = await dRes.json();
+        deviceLabNodes = (nData && nData.nodes) || [];
+        renderDeviceNodes(deviceLabNodes);
+        renderDevices((dData && dData.devices) || []);
+      } catch (e) {
+        showToast('Could not load Device Lab.', 'error');
+      }
+      clearTimeout(deviceLabTimer);
+      if (globalState.activeTab === 'devicelab') deviceLabTimer = setTimeout(loadDeviceLab, 15000);
+    }
+
+    function renderDeviceNodes(nodes) {
+      const grid = document.getElementById('dlNodesGrid');
+      const pairSel = document.getElementById('dlPairNode');
+      if (pairSel) {
+        const prev = pairSel.value;
+        pairSel.innerHTML = nodes.length ? nodes.map(n => `<option value="${parseInt(n.id)}">${escapeHtml(n.name)}${n.online ? '' : ' (offline)'}</option>`).join('')
+                                         : '<option value="">Add a node first</option>';
+        if (prev) pairSel.value = prev;
+      }
+      if (!nodes.length) {
+        grid.innerHTML = '<div style="color: var(--text-dim); font-size: 13px;">No device nodes yet. Click <b>+ Add Node</b> to register the server or a QA PC.</div>';
+        return;
+      }
+      grid.innerHTML = nodes.map(n => {
+        const appiumOk = n.appium_status === 'ready';
+        return `
+        <div style="border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px 14px; background: #fff;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+            <strong style="font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(n.name)}</strong>
+            <span class="badge-subtle ${n.online ? 'badge-green' : ''}" style="${n.online ? '' : 'background:#fee2e2;color:#b91c1c;'}">${n.online ? 'Online' : 'Offline'}</span>
+          </div>
+          <div style="font-size: 12px; color: var(--text-dim); margin-top: 6px; line-height: 1.6;">
+            ${escapeHtml(n.host_os || 'Agent not connected yet')}<br>
+            Appium: <b style="color: ${appiumOk ? '#16a34a' : '#b91c1c'};">${escapeHtml(n.appium_status || 'unknown')}</b> &middot; Devices: <b>${parseInt(n.device_count) || 0}</b><br>
+            Last seen: ${escapeHtml(timeAgo(n.last_seen_at))}
+          </div>
+          <div style="display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap;">
+            <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="sendDeviceCommand(${parseInt(n.id)}, 'refresh', '')">Rescan</button>
+            <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="rotateNodeToken(${parseInt(n.id)})">New token</button>
+            <button class="btn btn-danger" style="padding: 4px 10px; font-size: 12px;" onclick="deleteDeviceNode(${parseInt(n.id)})">Remove</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderDevices(devs) {
+      const tbody = document.getElementById('dlDevicesTbody');
+      const badge = document.getElementById('badgeDeviceCount');
+      if (badge) badge.innerText = devs.filter(d => d.status !== 'offline').length;
+      if (!devs.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 30px; color: var(--text-dim);">No devices reported yet. Connect a phone to a running node.</td></tr>';
+        return;
+      }
+      const statusStyle = { online: 'background:#dcfce7;color:#15803d;', busy: 'background:#fef3c7;color:#b45309;', offline: 'background:#fee2e2;color:#b91c1c;' };
+      tbody.innerHTML = devs.map(d => {
+        const nid = parseInt(d.node_id);
+        const udid = escapeJs(d.udid || '');
+        const isAndroid = d.platform === 'android';
+        const online = d.status !== 'offline';
+        const actions = !online ? '' : isAndroid ? `
+            ${d.connection === 'usb' ? `<button class="btn btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="sendDeviceCommand(${nid}, 'android_usb_to_wifi', '${udid}')">Switch to Wi-Fi</button>` : ''}
+            <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="sendDeviceCommand(${nid}, 'android_stay_awake', '${udid}')">Stay awake</button>
+            ${d.connection === 'wifi' ? `<button class="btn btn-danger" style="padding: 4px 10px; font-size: 12px;" onclick="sendDeviceCommand(${nid}, 'android_disconnect', '${udid}')">Disconnect</button>` : ''}`
+          : `<button class="btn btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="sendDeviceCommand(${nid}, 'ios_prepare', '${udid}')">Prepare iOS (WDA)</button>`;
+        return `
+          <tr>
+            <td><div style="font-weight: 600;">${escapeHtml(d.model || d.udid)}</div><div style="font-size: 11.5px; color: var(--text-dim); font-family: var(--font-mono, monospace);">${escapeHtml(d.udid)}</div></td>
+            <td>${isAndroid ? 'Android' : 'iOS'} ${escapeHtml(d.os_version || '')}</td>
+            <td>${d.connection === 'wifi' ? 'Wi-Fi' : 'USB'}</td>
+            <td>${escapeHtml(d.node_name)}</td>
+            <td><span class="badge-subtle" style="${statusStyle[d.status] || ''}">${escapeHtml(d.status)}</span></td>
+            <td style="text-align: right;"><div style="display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;">${actions}</div></td>
+          </tr>`;
+      }).join('');
+    }
+
+    async function createDeviceNode() {
+      const name = (prompt('Name this device node (e.g. "Linux-Server-192.168.1.20" or "QA-Desk-Amit"):') || '').trim();
+      if (!name) return;
+      try {
+        const res = await fetch('/api/admin/device-nodes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+        const data = await res.json();
+        if (!data.success) { showToast(escapeHtml(data.error || 'Could not create node.'), 'error'); return; }
+        showNodeToken(name, data.token);
+        loadDeviceLab();
+      } catch (e) {
+        showToast('Server error while creating node.', 'error');
+      }
+    }
+
+    function showNodeToken(name, token) {
+      document.getElementById('dlTokenPanel').style.display = 'block';
+      document.getElementById('dlTokenValue').textContent = token;
+      document.getElementById('dlTokenEnv').textContent =
+        `COCKPIT_URL=${location.origin}\nAGENT_TOKEN=${token}\nNODE_NAME=${name}\nAPPIUM_SERVER_URL=http://127.0.0.1:4723`;
+    }
+
+    async function rotateNodeToken(nodeId) {
+      if (!confirm('Issue a new token? The agent on that machine stops working until you update its .env.')) return;
+      const res = await fetch(`/api/admin/device-nodes/${nodeId}/rotate-token`, { method: 'POST' });
+      const data = await res.json();
+      if (!data.success) { showToast(escapeHtml(data.error || 'Failed.'), 'error'); return; }
+      const node = deviceLabNodes.find(n => n.id === nodeId);
+      showNodeToken(node ? node.name : 'node', data.token);
+    }
+
+    async function deleteDeviceNode(nodeId) {
+      if (!confirm('Remove this node and its devices from the Cockpit?')) return;
+      await fetch(`/api/admin/device-nodes/${nodeId}`, { method: 'DELETE' });
+      loadDeviceLab();
+    }
+
+    async function sendDeviceCommand(nodeId, type, udid, args) {
+      try {
+        const res = await fetch('/api/admin/devices/command', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ node_id: nodeId, type, udid: udid || null, args: args || {} })
+        });
+        const data = await res.json();
+        if (!data.success) { showToast(escapeHtml(data.error || 'Command rejected.'), 'error'); return null; }
+        showToast('Command sent to the node. Waiting for the agent (up to ~20s)...', 'info');
+        for (let i = 0; i < 30; i++) {
+          await new Promise(r => setTimeout(r, 2000));
+          const r2 = await fetch(`/api/admin/device-commands/${data.command_id}`);
+          const c = (await r2.json()).command;
+          if (c && (c.status === 'done' || c.status === 'failed')) {
+            const msg = (c.result && c.result.message) || c.status;
+            showToast(escapeHtml((c.status === 'done' ? 'Done: ' : 'Failed: ') + msg).replace(/\n/g, '<br>'), c.status === 'done' ? 'success' : 'error');
+            loadDeviceLab();
+            return c;
+          }
+        }
+        showToast('The node did not answer within 60s. Is the agent running?', 'error');
+      } catch (e) {
+        showToast('Server error while sending command.', 'error');
+      }
+      return null;
+    }
+
+    async function pairAndroidWifi() {
+      const nodeId = parseInt(document.getElementById('dlPairNode').value);
+      const args = {
+        ip: document.getElementById('dlPairIp').value.trim(),
+        pair_port: document.getElementById('dlPairPort').value.trim(),
+        code: document.getElementById('dlPairCode').value.trim(),
+        port: document.getElementById('dlConnectPort').value.trim()
+      };
+      if (!nodeId) { showToast('Add and start a device node first.', 'error'); return; }
+      if (!args.ip || !args.pair_port || !args.code) { showToast('IP, pairing port and pairing code are required.', 'error'); return; }
+      const out = document.getElementById('dlPairResult');
+      out.textContent = 'Pairing...';
+      const c = await sendDeviceCommand(nodeId, 'android_wifi_pair', '', args);
+      out.textContent = c ? ((c.result && c.result.message) || c.status) : 'No answer from the node.';
+    }
+
+    function showDeviceGuide(key) {
+      document.querySelectorAll('[data-guide]').forEach(el => {
+        if (el.classList.contains('dl-guide')) el.style.display = el.dataset.guide === key ? '' : 'none';
+        else el.classList.toggle('active', el.dataset.guide === key);
+      });
+    }
+
+    async function syncAppiumCatalog() {
+      if (!confirm('Rebuild the Charge_IN Appium catalog from the real pytest code?\nOld Appium cases that are not linked to code will be deactivated (not deleted).')) return;
+      const btn = document.getElementById('btnSyncAppium');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/admin/test-cases/sync-appium', { method: 'POST' });
+        const data = await res.json();
+        if (!data.success) { showToast(escapeHtml(data.error || 'Sync failed.'), 'error'); return; }
+        const s = data.summary;
+        showToast(`Appium catalog synced: ${parseInt(s.collected)} tests found (${parseInt(s.created)} new, ${parseInt(s.updated)} updated, ${parseInt(s.deactivated)} deactivated).`, 'success');
+        loadDashboardData();
+      } catch (e) {
+        showToast('Server error during sync.', 'error');
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     // ========================================================================

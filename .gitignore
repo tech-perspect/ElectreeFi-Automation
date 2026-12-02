@@ -50,3 +50,11 @@ Thumbs.db
 # Secrets
 .env
 *.env
+
+# SQLite WAL side files
+*.db-shm
+*.db-wal
+
+# Device Agent per-job working folders
+.agent_runs/
+*/.agent_runs/

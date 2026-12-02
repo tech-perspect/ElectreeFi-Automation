@@ -1,7 +1,11 @@
-import pytest
+import json
 import os
+import re
 import sys
+import time
 from pathlib import Path
+
+import pytest
 
 # Add project root to sys.path
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -12,39 +16,124 @@ from utils.driver_factory import DriverFactory
 from utils.api_logger import ApiTelemetryCollector
 from config import config
 
-@pytest.fixture(scope="session")
-def android_driver():
-    """Initializes Android driver once for the entire test run."""
-    driver = DriverFactory.create_driver(platform="android")
-    yield driver
-    if driver:
+
+# ------------------------------------------------------------------------------
+# CLI options (used by the Device Agent; all optional for local runs)
+# ------------------------------------------------------------------------------
+def pytest_addoption(parser):
+    g = parser.getgroup("electreefi")
+    g.addoption("--platform", default=os.getenv("PLATFORM", "android"), choices=["android", "ios"],
+                help="Target mobile platform for this run")
+    g.addoption("--results-json", default=os.getenv("RESULTS_JSON", ""),
+                help="Write per-test results (nodeid, outcome, duration, message, screenshot) to this file")
+    g.addoption("--artifacts-dir", default=os.getenv("ARTIFACTS_DIR", str(BASE_DIR / "reports" / "screenshots")),
+                help="Folder for per-test PASS/FAIL screenshots")
+
+
+def _slug(nodeid):
+    return re.sub(r"[^A-Za-z0-9_.-]+", "_", nodeid)[-150:]
+
+
+# ------------------------------------------------------------------------------
+# Self-healing driver proxy: if the Appium session dies (app crash, UiAutomator2
+# restart, Wi-Fi blip) the next test gets a fresh session instead of the remaining
+# overnight tests all failing.
+# ------------------------------------------------------------------------------
+class ResilientDriver:
+    def __init__(self, platform):
+        self._platform = platform
+        self._driver = None
+
+    @property
+    def raw(self):
+        if self._driver is None:
+            self._driver = DriverFactory.create_driver(platform=self._platform)
+        return self._driver
+
+    def is_alive(self):
+        if self._driver is None:
+            return False
         try:
-            driver.quit()
+            self._driver.get_window_size()
+            return True
+        except Exception:
+            return False
+
+    def recover(self):
+        try:
+            if self._driver is not None:
+                self._driver.quit()
         except Exception:
             pass
+        self._driver = None
+        for attempt in range(3):
+            try:
+                return self.raw
+            except Exception as e:
+                print(f"\n[Driver Recovery] attempt {attempt + 1} failed: {e}")
+                time.sleep(10)
+        raise RuntimeError("Could not re-create Appium session after 3 attempts")
+
+    def quit(self):
+        if self._driver is not None:
+            try:
+                self._driver.quit()
+            finally:
+                self._driver = None
+
+    def __getattr__(self, item):
+        return getattr(self.raw, item)
+
+
+_DRIVERS = {}
+
+
+def _driver_holder(platform):
+    if platform not in _DRIVERS:
+        _DRIVERS[platform] = ResilientDriver(platform)
+    return _DRIVERS[platform]
+
+
+@pytest.fixture(scope="session")
+def android_driver():
+    """Android driver shared by the whole run (self-healing)."""
+    holder = _driver_holder("android")
+    holder.raw
+    yield holder
+    holder.quit()
+
 
 @pytest.fixture(scope="session")
 def ios_driver():
-    """Initializes iOS driver once for the entire test run."""
-    driver = DriverFactory.create_driver(platform="ios")
-    yield driver
-    if driver:
-        try:
-            driver.quit()
-        except Exception:
-            pass
+    """iOS driver shared by the whole run (self-healing)."""
+    holder = _driver_holder("ios")
+    holder.raw
+    yield holder
+    holder.quit()
+
 
 @pytest.fixture(autouse=True)
-def ensure_app_foreground(android_driver):
-    """Ensures app is active in foreground, wakes screen, and dismisses any modal blocking the UI."""
+def ensure_app_foreground(request):
+    """Recovers a dead session, then makes sure the app is in the foreground and
+    dismisses the 'May be later' modal (Android)."""
+    platform = request.config.getoption("--platform")
+    fixture_name = "ios_driver" if platform == "ios" else "android_driver"
+    if fixture_name not in request.fixturenames:
+        return
+    holder = request.getfixturevalue(fixture_name)
+    if not holder.is_alive():
+        print(f"\n[Driver Recovery] Appium session lost before {request.node.name}; re-creating")
+        holder.recover()
+    if platform != "android":
+        return
     try:
         try:
-            android_driver.unlock()
+            holder.unlock()
         except Exception:
             pass
-        android_driver.activate_app(config.ANDROID_APP_PACKAGE)
+        holder.activate_app(config.ANDROID_APP_PACKAGE)
         from appium.webdriver.common.appiumby import AppiumBy
-        btns = android_driver.find_elements(AppiumBy.XPATH, "//*[contains(@resource-id, 'may_be_later_btn') or @text='May be later']")
+        btns = holder.find_elements(AppiumBy.XPATH, "//*[contains(@resource-id, 'may_be_later_btn') or @text='May be later']")
         if btns and btns[0].is_displayed():
             try:
                 btns[0].click()
@@ -56,32 +145,33 @@ def ensure_app_foreground(android_driver):
 
 from utils.screenshot_annotator import annotate_failure_screenshot
 
+
 @pytest.fixture(autouse=True)
 def capture_api_telemetry(request):
     """
-    Automated API & Network Telemetry Lifecycle Hook:
-    - Clears Logcat buffer before test
-    - Captures, parses, and persists API/System logs after test
-    - Automatically captures & annotates failure screenshots with red markup on failure
-    - Correlates telemetry artifacts with test name and execution ID
+    Android API & network telemetry (logcat) per test plus annotated failure screenshots.
+    Skipped on iOS (logcat is Android only).
     """
+    if request.config.getoption("--platform") != "android":
+        yield
+        return
     test_name = request.node.name
-    device_id = config.ANDROID_UDID or "a84e385b"
-    collector = ApiTelemetryCollector(test_name=test_name, base_dir=BASE_DIR, adb_device=device_id)
+    device_id = os.getenv("ANDROID_UDID") or config.ANDROID_UDID
+    collector = (ApiTelemetryCollector(test_name=test_name, base_dir=BASE_DIR, adb_device=device_id) if device_id
+                 else ApiTelemetryCollector(test_name=test_name, base_dir=BASE_DIR))
 
     collector.start_capture()
     yield
-    
-    # Determine execution outcome
+
     rep = getattr(request.node, "rep_call", None)
     status = "PASSED" if (rep and rep.passed) else "FAILED"
     error_msg = ""
     if rep and rep.failed:
         error_msg = str(rep.longreprtext or rep.longrepr or "")
         try:
-            driver = request.getfixturevalue("android_driver")
-            if driver:
-                annotated_shot = annotate_failure_screenshot(driver, test_name, error_msg)
+            holder = _DRIVERS.get("android")
+            if holder and holder.is_alive():
+                annotated_shot = annotate_failure_screenshot(holder.raw, test_name, error_msg)
                 if annotated_shot:
                     print(f"\n[Visual Defect Annotator] Marked defect screenshot in: {annotated_shot.name}")
         except Exception as e:
@@ -90,9 +180,63 @@ def capture_api_telemetry(request):
     summary_path = collector.stop_capture(test_status=status, error_message=error_msg)
     print(f"\n[API Telemetry] Correlated logs saved to: {summary_path}")
 
+
+# ------------------------------------------------------------------------------
+# PASS + FAIL screenshot per test, and results.json for the Device Agent
+# ------------------------------------------------------------------------------
+_RESULTS = {}
+
+
 @pytest.hookimpl(tryfirst=True, hookwrapper=True)
 def pytest_runtest_makereport(item, call):
-    """Hook to capture test result status for telemetry reporting."""
     outcome = yield
     rep = outcome.get_result()
     setattr(item, "rep_" + rep.when, rep)
+
+    # Screenshot after the test body (pass or fail), or after a setup failure
+    if (rep.when == "call") or (rep.when == "setup" and rep.failed):
+        platform = item.config.getoption("--platform")
+        holder = _DRIVERS.get(platform)
+        shot_name = ""
+        if holder is not None and holder._driver is not None:
+            try:
+                out_dir = Path(item.config.getoption("--artifacts-dir"))
+                out_dir.mkdir(parents=True, exist_ok=True)
+                shot_name = f"{_slug(item.nodeid)}__{'PASS' if rep.passed else 'FAIL'}.png"
+                holder._driver.get_screenshot_as_file(str(out_dir / shot_name))
+            except Exception as e:
+                print(f"\n[Screenshot] capture failed for {item.nodeid}: {e}")
+                shot_name = ""
+        rep.user_properties.append(("screenshot", shot_name))  # report keeps its own copy of the list
+
+
+def pytest_runtest_logreport(report):
+    entry = _RESULTS.setdefault(report.nodeid, {"nodeid": report.nodeid, "outcome": "passed",
+                                                "duration": 0.0, "message": "", "screenshot": ""})
+    entry["duration"] = round(entry["duration"] + float(report.duration or 0), 2)
+    for k, v in getattr(report, "user_properties", []) or []:
+        if k == "screenshot" and v:
+            entry["screenshot"] = v
+    if report.outcome == "rerun":
+        return
+    if report.failed:
+        entry["outcome"] = "failed" if report.when == "call" else "error"
+        entry["message"] = (report.longreprtext or "")[-4000:]
+    elif report.skipped and entry["outcome"] == "passed":
+        entry["outcome"] = "skipped"
+        entry["message"] = str(report.longrepr[-1] if isinstance(report.longrepr, tuple) else report.longrepr or "")[:1000]
+    elif report.passed and report.when == "call":
+        entry["outcome"] = "passed"
+        entry["message"] = ""
+
+
+def pytest_sessionfinish(session, exitstatus):
+    path = session.config.getoption("--results-json")
+    if not path:
+        return
+    try:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        Path(path).write_text(json.dumps({"exitstatus": int(exitstatus), "tests": list(_RESULTS.values())}, indent=1),
+                              encoding="utf-8")
+    except Exception as e:
+        print(f"[results-json] write failed: {e}")

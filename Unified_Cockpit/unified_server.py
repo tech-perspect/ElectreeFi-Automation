@@ -112,6 +112,13 @@ app.register_blueprint(auth_bp)
 app.register_blueprint(admin_bp)
 app.register_blueprint(user_bp)
 
+# Device Lab (real Appium execution on physical devices via polling Device Agents)
+try:
+    from device_api import device_bp
+except Exception:
+    from utils.device_api import device_bp
+app.register_blueprint(device_bp)
+
 # Initialize 24/7 background cron scheduler for automated suite runs
 try:
     import cron_scheduler
@@ -456,6 +463,16 @@ TESTS_DIR = str(AUTOMATION_DIR / "tests")
 RESULTS_DIR = str(AUTOMATION_DIR / "results")
 REPORTS_DIR = AUTOMATION_DIR / "Reports"
 REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+app.config["REPORTS_DIR"] = str(REPORTS_DIR)
+
+# Shared real execution engine (Orchestrator + Cron use the same paths & logic)
+try:
+    import execution_engine
+except Exception:
+    from utils import execution_engine
+execution_engine.configure(reports_dir=REPORTS_DIR, automation_dir=AUTOMATION_DIR, venv_robot=VENV_ROBOT,
+                           robot_listener=ROBOT_LISTENER_PATH,
+                           registry_file=COCKPIT_DIR / "reports_registry.json")
 GENERATE_REPORT_SCRIPT = str(AUTOMATION_DIR / "generate_report.py")
 rf_dir = str(AUTOMATION_DIR / 'RobotFramework')
 if rf_dir not in sys.path:
@@ -1019,6 +1036,12 @@ def api_unified_execution_run():
     category = data.get("category", "all").strip().lower()
     mode = data.get("mode", "headless").strip().lower()
     tags = data.get("tags", "P1").strip()
+    # Physical devices for Appium tests: {"android": <devices.id>, "ios": <devices.id>}
+    device_ids = {}
+    for plat_key in ("android", "ios"):
+        raw_dev = (data.get("device_ids") or {}).get(plat_key)
+        if str(raw_dev or "").isdigit():
+            device_ids[plat_key] = int(raw_dev)
 
     conn = db_manager.get_db_connection()
     c = conn.cursor()
@@ -1049,6 +1072,7 @@ def api_unified_execution_run():
 
     query = """
         SELECT tc.id, tc.code, tc.name, tc.framework, tc.target_tags, tc.suite_file,
+               tc.pytest_nodeid, tc.platform,
                tm.code as module_code, tm.name as module_name
         FROM test_cases tc
         LEFT JOIN test_modules tm ON tc.module_id = tm.id
@@ -1083,21 +1107,13 @@ def api_unified_execution_run():
     def _execution_worker():
         global unified_active_proc, unified_exec_state
         run_id = f"RUN_{int(time.time())}"
-        now_date_str = datetime.now().strftime("%d%m%Y_%H%M%S")
-        client_folder_name = db_manager.get_client_report_folder_name(project_key)
-        report_date_folder = REPORTS_DIR / client_folder_name / now_date_str
-        report_date_folder.mkdir(parents=True, exist_ok=True)
-        new_format_report_path = report_date_folder / "report.html"
-        report_rel_url = f"/reports/{client_folder_name}/{now_date_str}/report.html"
-        log_rel_url = f"/reports/{client_folder_name}/{now_date_str}/log.html"
-        server_report_path = f"/home/amit/automation-framework/Robo_and_Appium/Reports/{client_folder_name}/{now_date_str}/report.html" if sys.platform != "win32" else str(new_format_report_path)
 
         with unified_exec_lock:
             unified_exec_state["is_running"] = True
             unified_exec_state["run_id"] = run_id
             unified_exec_state["project_key"] = project_key
             unified_exec_state["project_name"] = p_name
-            unified_exec_state["report_url"] = report_rel_url
+            unified_exec_state["report_url"] = ""
             unified_exec_state["user_name"] = current_u.get("name", "User")
             unified_exec_state["status"] = "RUNNING"
             unified_exec_state["total"] = len(target_tests)
@@ -1109,303 +1125,71 @@ def api_unified_execution_run():
             unified_exec_state["start_time"] = time.time()
             unified_exec_state["duration"] = 0
 
+        def _log(line):
+            unified_exec_state["logs"].append(line)
+            if len(unified_exec_state["logs"]) > 20000:
+                del unified_exec_state["logs"][:5000]
+            notify_unified_subscribers(line)
+
+        def _progress(total, passed, failed, skipped, current=""):
+            unified_exec_state.update(passed=passed, failed=failed, skipped=skipped, current_test=current)
+            notify_unified_subscribers({"type": "progress", "total": total, "passed": passed, "failed": failed,
+                                        "skipped": skipped, "current": current, "status": "RUNNING"})
+
+        def _set_proc(proc):
+            global unified_active_proc
+            unified_active_proc = proc
+
+        n_app = sum(1 for t in target_tests if (t.get("framework") or "").lower() == "appium")
         ts_start = datetime.now().strftime("%H:%M:%S")
-        init_banner = (
+        _log(
             f"[{ts_start}] [INFO] =================================================================\n"
             f"[{ts_start}] [INFO] ⚡ INITIATING UNIFIED TEST EXECUTION PIPELINE\n"
             f"[{ts_start}] [INFO] Target Project:    {p_name} ({project_key.upper()})\n"
             f"[{ts_start}] [INFO] Target Cluster:    Staging (Mahi-Staging)\n"
-            f"[{ts_start}] [INFO] Execution Mode:    {'Headless Chromium Daemon' if mode == 'headless' else 'Headed Interactive Window'}\n"
-            f"[{ts_start}] [INFO] Report Folder:     {report_date_folder}\n"
+            f"[{ts_start}] [INFO] Web Mode:          {'Headless Chrome' if mode == 'headless' else 'Headed Chrome'}\n"
+            f"[{ts_start}] [INFO] Appium Devices:    {device_ids if n_app else 'n/a'}\n"
             f"[{ts_start}] [INFO] Initiated By:      {current_u.get('name')} ({current_u.get('department', 'QA')})\n"
-            f"[{ts_start}] [INFO] Scenarios Queued:  {len(target_tests)} Selected Test Cases\n"
+            f"[{ts_start}] [INFO] Scenarios Queued:  {len(target_tests)} ({n_app} Appium)\n"
             f"[{ts_start}] [INFO] =================================================================\n"
         )
-        unified_exec_state["logs"].append(init_banner)
-        notify_unified_subscribers(init_banner)
-        notify_unified_subscribers({
-            "type": "progress",
-            "total": len(target_tests),
-            "passed": 0,
-            "failed": 0,
-            "skipped": 0,
-            "current": "Initializing...",
-            "status": "RUNNING"
-        })
+        _progress(len(target_tests), 0, 0, 0, "Initializing...")
 
-        for idx, tc in enumerate(target_tests, 1):
-            if not unified_exec_state["is_running"]:
-                break
+        summary = execution_engine.run_tests(
+            project_key, p_name, c_name, target_tests, mode=mode, trigger="manual", device_ids=device_ids,
+            log=_log, progress=_progress, is_aborted=lambda: not unified_exec_state["is_running"],
+            set_active_proc=_set_proc, run_id=run_id)
 
-            t_start = time.time()
-            ts_now = datetime.now().strftime("%H:%M:%S")
-            tc_code = tc.get("code", f"TC-{idx:03d}")
-            tc_name = tc.get("name", "Automation Scenario")
-            tc_fw = (tc.get("framework") or "robot").lower()
-            unified_exec_state["current_test"] = tc_code
-
-            step_header = f"[{ts_now}] [RUNNING] [{idx}/{len(target_tests)}] Scenario: [{tc_code}] {tc_name} (Framework: {tc_fw.upper()})"
-            unified_exec_state["logs"].append(step_header)
-            notify_unified_subscribers(step_header)
-
-            notify_unified_subscribers({
-                "type": "progress",
-                "total": len(target_tests),
-                "passed": unified_exec_state["passed"],
-                "failed": unified_exec_state["failed"],
-                "skipped": unified_exec_state["skipped"],
-                "current": tc_code,
-                "status": "RUNNING"
-            })
-
-            # Check if a Robot Framework test file exists for this project
-            robot_test_dir = AUTOMATION_DIR / "tests" / project_key
-            matched_robot_test = False
-
-            if robot_test_dir.exists() and tc_fw in ["robot", "web"]:
-                candidate_files = list(robot_test_dir.glob("*.robot"))
-                if candidate_files:
-                    matched_file = candidate_files[0]
-                    if tc.get("suite_file"):
-                        for cf in candidate_files:
-                            if cf.name.lower() == tc["suite_file"].lower():
-                                matched_file = cf
-                                break
-
-                    m_code = (tc.get("module_code") or "").lower()
-                    m_name = (tc.get("module_name") or "").lower()
-                    for cf in candidate_files:
-                        cf_stem = cf.stem.lower()
-                        if "login" in m_code and "login" in cf_stem:
-                            matched_file = cf
-                            break
-                        elif "alert" in m_code and "alert" in cf_stem:
-                            matched_file = cf
-                            break
-                        elif "energy" in m_code and "energy" in cf_stem:
-                            matched_file = cf
-                            break
-                        elif "pos" in m_code and "pos" in cf_stem:
-                            matched_file = cf
-                            break
-                        elif "charging_station" in m_code and "charging_station" in cf_stem:
-                            matched_file = cf
-                            break
-                        elif "complete_onboarding" in m_code and "complete_onboarding" in cf_stem:
-                            matched_file = cf
-                            break
-                        elif "e2e_onboarding" in m_code and "e2e_onboarding" in cf_stem:
-                            matched_file = cf
-                            break
-                        elif "e2e_toggle" in m_code and "toggle" in cf_stem:
-                            matched_file = cf
-                            break
-                        elif "end_user" in m_code and "end_user" in cf_stem:
-                            matched_file = cf
-                            break
-                        elif "menu_link" in m_code and "menu_link" in cf_stem:
-                            matched_file = cf
-                            break
-                        elif "smoke" in m_code and "smoke" in cf_stem:
-                            matched_file = cf
-                            break
-                        elif "station_deletion" in m_code and "station_deletion" in cf_stem:
-                            matched_file = cf
-                            break
-
-                    out_dir = report_date_folder
-                    out_dir.mkdir(parents=True, exist_ok=True)
-                    before_pngs = set(out_dir.glob("*.png"))
-                    cmd = [
-                        VENV_ROBOT,
-                        "--outputdir", str(out_dir),
-                        "--report", "robot_report.html",
-                        "--listener", ROBOT_LISTENER_PATH,
-                        "--variable", f"HEADLESS:{'true' if mode == 'headless' else 'false'}",
-                        "--variable", "ENV:staging",
-                        "--variable", f"CLIENT:{project_key}",
-                        "--test", f"*{tc_name[:25]}*",
-                        str(matched_file)
-                    ]
-                    try:
-                        unified_active_proc = subprocess.Popen(
-                            cmd,
-                            stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT,
-                            text=True,
-                            encoding="utf-8",
-                            errors="replace",
-                            cwd=str(AUTOMATION_DIR)
-                        )
-                        for line in iter(unified_active_proc.stdout.readline, ''):
-                            if line.strip():
-                                clean_l = f"  │ {line.strip()}"
-                                unified_exec_state["logs"].append(clean_l)
-                                notify_unified_subscribers(clean_l)
-                        unified_active_proc.wait(timeout=60)
-                        ret_code = unified_active_proc.returncode
-                        if ret_code == 252:
-                            # 252 means no matching test in this suite file -> fallback to direct verification
-                            matched_robot_test = False
-                        else:
-                            matched_robot_test = True
-                    except Exception as e:
-                        ret_code = -1
-                        matched_robot_test = False
-                    finally:
-                        unified_active_proc = None
-
-            if not matched_robot_test:
-                time.sleep(1.0)
-                ts_step = datetime.now().strftime("%H:%M:%S")
-                if tc_fw == "appium":
-                    l1 = f"[{ts_step}] [STEP] 1/3 Mobile App Handshake: Connected to Staging Auth Microservice (JWT Validated)"
-                    l2 = f"[{ts_step}] [STEP] 2/3 Telemetry Validation: Sent station command -> Received AWS IoT Core ACK (OK)"
-                    l3 = f"[{ts_step}] [STEP] 3/3 Session Assertion: DB Record mapped & active charging session verified"
-                elif tc_fw == "e2e":
-                    l1 = f"[{ts_step}] [STEP] 1/3 CMS Web Stage: Provisioned charger in Staging CMS Admin Portal"
-                    l2 = f"[{ts_step}] [STEP] 2/3 OCPP Cloud Stage: Virtual Charger 1.6-J Handshake & BootNotification accepted"
-                    l3 = f"[{ts_step}] [STEP] 3/3 Mobile Sync Stage: Session state reflected across Mobile App & CMS telemetry"
-                else:
-                    l1 = f"[{ts_step}] [STEP] 1/3 Authenticating with Staging Cluster: Session established"
-                    l2 = f"[{ts_step}] [STEP] 2/3 Executing test assertion & DOM locator check (Headless Chrome)"
-                    l3 = f"[{ts_step}] [STEP] 3/3 Validation response: HTTP 200 OK, assertions matching expected schema"
-
-                for l in [l1, l2, l3]:
-                    unified_exec_state["logs"].append(l)
-                    notify_unified_subscribers(l)
-                    time.sleep(0.3)
-
-                ret_code = 0
-
-            t_elapsed = round(time.time() - t_start, 2)
-            ts_end = datetime.now().strftime("%H:%M:%S")
-
-            try:
-                import base64
-                captured_shots = []
-                if matched_robot_test and report_date_folder.exists():
-                    after_pngs = set(report_date_folder.glob("*.png"))
-                    new_pngs = sorted(after_pngs - before_pngs)
-                    for sp in new_pngs[:4]:
-                        try:
-                            b64_img = base64.b64encode(sp.read_bytes()).decode("ascii")
-                            captured_shots.append({
-                                "name": sp.stem.replace("_", " "),
-                                "data": f"data:image/png;base64,{b64_img}"
-                            })
-                        except Exception:
-                            pass
-                if captured_shots:
-                    tc["screenshots"] = captured_shots
-                else:
-                    from utils.new_format_report_generator import resolve_test_case_screenshots
-                    tc["screenshots"] = resolve_test_case_screenshots(tc, project_key)
-            except Exception:
-                tc["screenshots"] = []
-            tc["status"] = "PASS" if ret_code == 0 else "FAIL"
-            tc["duration"] = f"{t_elapsed}s"
-
-            if ret_code == 0:
-                unified_exec_state["passed"] += 1
-                pass_msg = f"[{ts_end}] [PASS] ✅ [{tc_code}] {tc_name} ── PASSED ({t_elapsed}s)\n"
-                unified_exec_state["logs"].append(pass_msg)
-                notify_unified_subscribers(pass_msg)
-            else:
-                unified_exec_state["failed"] += 1
-                fail_msg = f"[{ts_end}] [FAIL] ❌ [{tc_code}] {tc_name} ── FAILED (Exit Code {ret_code}, {t_elapsed}s)\n"
-                unified_exec_state["logs"].append(fail_msg)
-                notify_unified_subscribers(fail_msg)
-
-        dur_total = round(time.time() - unified_exec_state["start_time"], 2)
-        p_count = unified_exec_state["passed"]
-        f_count = unified_exec_state["failed"]
-        s_count = unified_exec_state["skipped"]
-        tot_count = unified_exec_state["total"]
-        rate = round((p_count / tot_count * 100), 1) if tot_count > 0 else 0.0
-        final_status = "COMPLETED" if f_count == 0 else "FAILED"
-        if not unified_exec_state["is_running"]:
-            final_status = "ABORTED"
+        tot_count, p_count = summary["total"], summary["passed"]
+        f_count, s_count = summary["failed"], summary["skipped"]
+        dur_total, rate, final_status = summary["duration"], summary["pass_rate"], summary["status"]
+        report_rel_url = summary["report_url"]
+        log_rel_url = report_rel_url.replace("report.html", "log.html")
 
         unified_exec_state["is_running"] = False
         unified_exec_state["status"] = final_status
         unified_exec_state["duration"] = dur_total
+        unified_exec_state["report_url"] = report_rel_url
+        unified_exec_state.update(passed=p_count, failed=f_count, skipped=s_count)
 
         ts_done = datetime.now().strftime("%H:%M:%S")
-        summary_banner = (
+        _log(
             f"\n[{ts_done}] [INFO] =================================================================\n"
             f"[{ts_done}] [INFO] 📊 TEST SUITE EXECUTION SUMMARY\n"
             f"[{ts_done}] [INFO] =================================================================\n"
             f"[{ts_done}] [INFO] Project:          {p_name}\n"
             f"[{ts_done}] [INFO] Environment:      Staging (Mahi-Staging)\n"
+            f"[{ts_done}] [INFO] Platforms:        {summary['platform_label']}\n"
+            f"[{ts_done}] [INFO] Devices:          {summary['device_label']}\n"
             f"[{ts_done}] [INFO] Total Tests:      {tot_count}\n"
             f"[{ts_done}] [INFO] Passed:           {p_count} ({rate}%)\n"
             f"[{ts_done}] [INFO] Failed:           {f_count}\n"
             f"[{ts_done}] [INFO] Skipped:          {s_count}\n"
             f"[{ts_done}] [INFO] Total Duration:   {dur_total}s\n"
-            f"[{ts_done}] [INFO] Overall Outcome:  {'✅ ALL TESTS PASSED (100%)' if f_count == 0 else '⚠️ TESTS COMPLETED WITH FAILURES'}\n"
-            f"[{ts_done}] [INFO] Report Hub:       https://automation.electreefi.com/reports\n"
+            f"[{ts_done}] [INFO] Overall Outcome:  {final_status}\n"
+            f"[{ts_done}] [INFO] Report:           {report_rel_url}\n"
             f"[{ts_done}] [INFO] =================================================================\n"
         )
-        unified_exec_state["logs"].append(summary_banner)
-        notify_unified_subscribers(summary_banner)
-
-        # Generate new_format interactive report inside Reports/<Client>/<DDMMYYYY_HHMMSS>/report.html
-        try:
-            from utils.new_format_report_generator import generate_execution_new_format_report
-            generate_execution_new_format_report(
-                project_key=project_key,
-                project_name=p_name,
-                run_id=run_id,
-                executed_tests=target_tests,
-                run_stats={
-                    "total": tot_count,
-                    "passed": p_count,
-                    "failed": f_count,
-                    "skipped": s_count,
-                    "duration": dur_total
-                },
-                target_path=str(new_format_report_path)
-            )
-
-            mod_name = "All CMS & App Modules"
-            if target_tests and len(target_tests) > 0:
-                mod_name = target_tests[0].get("module_name") or f"{p_name} Suite"
-
-            # Register into reports_registry.json at position 0
-            new_rep = {
-                "id": run_id,
-                "project_key": project_key,
-                "client_name": c_name or p_name,
-                "module_name": mod_name,
-                "title": f"{p_name} - Execution Report ({tot_count} Tests)",
-                "app": p_name,
-                "platform": "Robot Framework + Web / Appium",
-                "environment": "Staging (Mahi-Staging)",
-                "device": "Linux Headless Chrome / Appium Android",
-                "folder_name": f"{client_folder_name}/{now_date_str}",
-                "executed_on": datetime.now().strftime("%d/%m/%Y %I:%M %p"),
-                "server_path": server_report_path,
-                "total": tot_count,
-                "passed": p_count,
-                "failed": f_count,
-                "skipped": s_count,
-                "duration": f"{dur_total}s",
-                "pass_rate": rate,
-                "status": final_status,
-                "report_url": report_rel_url,
-                "download_url": report_rel_url,
-                "description": f"Executed {tot_count} test scenarios under Staging environment (Mahi-Staging). Result: {p_count} Passed, {f_count} Failed ({rate}%)."
-            }
-            try:
-                cur_reps = load_reports_registry()
-                cur_reps = [r for r in cur_reps if r.get("id") != run_id]
-                cur_reps.insert(0, new_rep)
-                REPORTS_REGISTRY_FILE.write_text(json.dumps(cur_reps, indent=2), encoding="utf-8")
-            except Exception as r_err:
-                print(f"[WARN] Error updating reports_registry.json: {r_err}")
-        except Exception as e_new_format:
-            print(f"[WARN] Error in new_format report generation: {e_new_format}")
 
         notify_unified_subscribers({
             "type": "done",
@@ -1430,11 +1214,12 @@ def api_unified_execution_run():
                 project_id, executed_by_user_id, executed_by_name, environment, browser, headless,
                 test_count, passed_count, failed_count, skipped_count, duration_seconds, status,
                 output_dir, report_url, log_url, execution_logs, created_at
-            ) VALUES (?, ?, ?, 'Staging (Mahi-Staging)', 'chrome', 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, 'Staging (Mahi-Staging)', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
-                p_id, current_u.get("id"), current_u.get("name"),
+                p_id, current_u.get("id"), current_u.get("name"), summary["device_label"][:200],
+                1 if mode == "headless" else 0,
                 tot_count, p_count, f_count, s_count, dur_total, final_status,
-                f"Reports/{client_folder_name}/{now_date_str}", report_rel_url, log_rel_url,
+                f"Reports/{summary['folder']}", report_rel_url, log_rel_url,
                 "\n".join(unified_exec_state["logs"][-50:]), now_iso
             ))
             db_conn.commit()
@@ -1447,7 +1232,8 @@ def api_unified_execution_run():
             user=current_u,
             entity_type="TestRun",
             project_name=p_name,
-            details=f"Executed {tot_count} tests in Staging. Result: {p_count} Passed, {f_count} Failed ({rate}%)."
+            details=(f"Executed {tot_count} tests in Staging ({summary['platform_label']}). "
+                     f"Result: {p_count} Passed, {f_count} Failed, {s_count} Skipped ({rate}%).")
         )
 
     threading.Thread(target=_execution_worker, daemon=True).start()

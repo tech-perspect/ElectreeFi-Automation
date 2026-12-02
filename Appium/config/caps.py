@@ -83,6 +83,12 @@ def get_ios_options() -> XCUITestOptions:
     if config.IOS_BUNDLE_ID:
         options.bundle_id = config.IOS_BUNDLE_ID
 
+    # No Mac in the lab: WebDriverAgent is started on the phone by go-ios (`ios runwda` +
+    # `ios forward 8100`), so Appium must attach to it instead of trying to xcodebuild it.
+    if config.IOS_WDA_URL:
+        options.set_capability("appium:webDriverAgentUrl", config.IOS_WDA_URL)
+        options.set_capability("appium:usePreinstalledWDA", False)
+
     options.no_reset = True
     options.new_command_timeout = 300
     return options

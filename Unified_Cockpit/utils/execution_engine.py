@@ -1,0 +1,481 @@
+"""
+Shared Execution Engine
+=======================
+One entry point, `run_tests()`, used by BOTH the Execution Orchestrator (manual runs,
+live SSE) and the Cron Scheduler (nightly runs + morning email). Nothing is simulated:
+
+  * robot / web : one `robot` process per matched .robot suite file (several --test
+                  patterns), per-test status parsed from output.xml, PASS+FAIL screenshots
+                  from ScreenshotOnPassListener.
+  * appium      : a `device_jobs` row is queued for the selected physical device; the
+                  Device Agent on that node runs pytest and uploads results (see
+                  device_api.py / Appium/device_agent/agent.py). Results are mapped back by
+                  pytest node id.
+  * e2e / other : reported as SKIPPED ("not automated yet"), never as a fake PASS.
+
+Output: new_format report at Reports/<Client>/<DDMMYYYY_HHMMSS>/report.html + an entry in
+reports_registry.json. Returns a summary dict with real counts.
+"""
+
+import base64
+import fnmatch
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+import threading
+import time
+from datetime import datetime, timedelta
+from pathlib import Path
+
+# Keep a single module instance whether imported as 'execution_engine' or 'utils.execution_engine'
+if "execution_engine" in sys.modules and "utils.execution_engine" not in sys.modules:
+    sys.modules["utils.execution_engine"] = sys.modules["execution_engine"]
+elif "utils.execution_engine" in sys.modules and "execution_engine" not in sys.modules:
+    sys.modules["execution_engine"] = sys.modules["utils.execution_engine"]
+
+try:
+    import db_manager
+except Exception:  # pragma: no cover
+    from utils import db_manager
+
+try:
+    from new_format_report_generator import generate_execution_new_format_report
+except Exception:  # pragma: no cover
+    from utils.new_format_report_generator import generate_execution_new_format_report
+
+_REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+CONFIG = {
+    "reports_dir": _REPO_ROOT / "Reports",
+    "automation_dir": _REPO_ROOT,
+    "venv_robot": "robot",
+    "robot_listener": str(_REPO_ROOT / "resources" / "ScreenshotOnPassListener.py"),
+    "registry_file": Path(__file__).resolve().parent.parent / "reports_registry.json",
+    "appium_job_timeout_sec": int(os.getenv("APPIUM_JOB_TIMEOUT_SEC", str(8 * 3600))),
+    "appium_per_test_timeout_sec": int(os.getenv("APPIUM_PER_TEST_TIMEOUT_SEC", "300")),
+    "appium_reruns": int(os.getenv("APPIUM_RERUNS", "1")),
+    "node_lost_after_sec": 600,
+}
+_registry_lock = threading.Lock()
+
+
+def configure(**kwargs):
+    """Called once by unified_server so manual and cron runs share identical paths."""
+    for k, v in kwargs.items():
+        if v is not None:
+            CONFIG[k] = Path(v) if k in ("reports_dir", "automation_dir", "registry_file") else v
+
+
+# ------------------------------------------------------------------------------
+# Helpers
+# ------------------------------------------------------------------------------
+def _ts():
+    return datetime.now().strftime("%H:%M:%S")
+
+
+def _shot_entry(path: Path, name: str, report_dir: Path):
+    """Screenshot for the report. Compressed JPEG data-URI when Pillow is available (keeps
+    report.html small enough to email); otherwise a relative link to the file."""
+    try:
+        from PIL import Image
+        with Image.open(path) as im:
+            im = im.convert("RGB")
+            im.thumbnail((540, 1170))
+            buf = io.BytesIO()
+            im.save(buf, "JPEG", quality=62, optimize=True)
+        return {"name": name, "data": "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")}
+    except Exception:
+        try:
+            rel = path.resolve().relative_to(report_dir.resolve()).as_posix()
+            return {"name": name, "data": rel}
+        except Exception:
+            return None
+
+
+def _match_robot_file(tc, candidate_files):
+    """Same matching rules the orchestrator has always used (suite_file, then module code)."""
+    matched = candidate_files[0]
+    if tc.get("suite_file"):
+        for cf in candidate_files:
+            if cf.name.lower() == str(tc["suite_file"]).lower():
+                matched = cf
+                break
+    m_code = (tc.get("module_code") or "").lower()
+    rules = [("login", "login"), ("alert", "alert"), ("energy", "energy"), ("pos", "pos"),
+             ("charging_station", "charging_station"), ("complete_onboarding", "complete_onboarding"),
+             ("e2e_onboarding", "e2e_onboarding"), ("e2e_toggle", "toggle"), ("end_user", "end_user"),
+             ("menu_link", "menu_link"), ("smoke", "smoke"), ("station_deletion", "station_deletion")]
+    for cf in candidate_files:
+        stem = cf.stem.lower()
+        if any(key in m_code and frag in stem for key, frag in rules):
+            return cf
+    return matched
+
+
+def _norm(s):
+    return re.sub(r"\s+", "", str(s or "")).lower()
+
+
+# ------------------------------------------------------------------------------
+# Robot Framework (web CMS)
+# ------------------------------------------------------------------------------
+def _run_robot(project_key, tests, mode, report_dir, log, is_aborted, set_active_proc):
+    robot_dir = Path(CONFIG["automation_dir"]) / "tests" / project_key
+    files = sorted(robot_dir.glob("*.robot")) if robot_dir.exists() else []
+    if not files:
+        for tc in tests:
+            tc.update(status="SKIP", error_msg=f"No Robot suites found in tests/{project_key}/", duration="0s")
+        log(f"[{_ts()}] [WARN] No .robot suites in tests/{project_key}/ -> {len(tests)} web test(s) SKIPPED")
+        return
+
+    groups = {}
+    for tc in tests:
+        groups.setdefault(_match_robot_file(tc, files), []).append(tc)
+
+    try:
+        from robot.api import ExecutionResult
+    except Exception:
+        ExecutionResult = None
+
+    for gi, (suite_file, group) in enumerate(groups.items(), 1):
+        if is_aborted():
+            break
+        out_dir = report_dir / f"robot_{gi:02d}_{suite_file.stem}"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        patterns = {tc["code"]: f"*{tc['name'][:25]}*" for tc in group}
+        cmd = [CONFIG["venv_robot"], "--outputdir", str(out_dir), "--output", "output.xml",
+               "--log", "log.html", "--report", "robot_report.html",
+               "--listener", CONFIG["robot_listener"],
+               "--variable", f"HEADLESS:{'true' if mode == 'headless' else 'false'}",
+               "--variable", "ENV:staging", "--variable", f"CLIENT:{project_key}"]
+        for p in dict.fromkeys(patterns.values()):
+            cmd += ["--test", p]
+        cmd.append(str(suite_file))
+        log(f"[{_ts()}] [ROBOT] Suite {suite_file.name}: {len(group)} test(s)")
+        timeout = 900 + 240 * len(group)
+        t0 = time.time()
+        rc = None
+        try:
+            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                    encoding="utf-8", errors="replace", cwd=str(CONFIG["automation_dir"]))
+            set_active_proc(proc)
+            for line in iter(proc.stdout.readline, ""):
+                if line.strip():
+                    log(f"  │ {line.rstrip()}")
+                if is_aborted() or time.time() - t0 > timeout:
+                    proc.terminate()
+            rc = proc.wait(timeout=60)
+        except Exception as e:
+            log(f"[{_ts()}] [ERROR] robot failed to start: {e}")
+        finally:
+            set_active_proc(None)
+
+        results = []
+        out_xml = out_dir / "output.xml"
+        if ExecutionResult and out_xml.exists():
+            try:
+                res = ExecutionResult(str(out_xml))
+
+                class _V:
+                    def visit_suite(self, s):
+                        for t in s.tests:
+                            results.append(t)
+                        for ch in s.suites:
+                            self.visit_suite(ch)
+                _V().visit_suite(res.suite)
+            except Exception as e:
+                log(f"[{_ts()}] [WARN] Could not parse {out_xml.name}: {e}")
+
+        shots = sorted(out_dir.glob("evidence_*.png"))
+        for tc in group:
+            pat = _norm(patterns[tc["code"]])
+            hit = next((t for t in results if fnmatch.fnmatch(_norm(t.name), pat)), None)
+            if hit is None:
+                reason = ("Run aborted" if is_aborted() else
+                          "No Robot test in this suite matches the catalog name (exit code 252)" if rc == 252 else
+                          f"Robot produced no result for this test (exit code {rc})")
+                tc.update(status="SKIP", error_msg=reason, duration="0s")
+                continue
+            st = {"PASS": "PASS", "FAIL": "FAIL"}.get(hit.status, "SKIP")
+            tc.update(status=st, error_msg=hit.message or "", duration=f"{round(hit.elapsedtime / 1000, 2)}s"
+                      if hasattr(hit, "elapsedtime") else f"{round(hit.elapsed_time.total_seconds(), 2)}s")
+            safe = re.sub(r"[^A-Za-z0-9_-]+", "_", hit.name).strip("_")[:48]
+            tc_shots = [s for s in shots if s.stem.endswith(safe)]
+            tc["screenshots"] = [e for e in (_shot_entry(s, s.stem.replace("_", " "), report_dir) for s in tc_shots[:3]) if e]
+        log(f"[{_ts()}] [ROBOT] {suite_file.name} done (exit {rc})")
+
+
+# ------------------------------------------------------------------------------
+# Appium (physical devices through the Device Agent)
+# ------------------------------------------------------------------------------
+def _device_row(device_id):
+    conn = db_manager.get_db_connection()
+    try:
+        r = conn.execute("""SELECT d.*, n.name AS node_name, n.last_seen_at AS node_last_seen
+                            FROM devices d JOIN device_nodes n ON n.id = d.node_id
+                            WHERE d.id = ? AND n.is_active = 1""", (device_id,)).fetchone()
+        return dict(r) if r else None
+    finally:
+        conn.close()
+
+
+def _node_online(last_seen, within_sec=60):
+    try:
+        return datetime.now() - datetime.fromisoformat(last_seen) < timedelta(seconds=within_sec)
+    except Exception:
+        return False
+
+
+def _mobile_env():
+    try:
+        try:
+            import test_env_helper
+        except Exception:
+            from utils import test_env_helper
+        creds = test_env_helper.get_mobile_credentials("android") or {}
+    except Exception:
+        creds = {}
+    mobile, pin = str(creds.get("login_number", "")), str(creds.get("login_pin", ""))
+    env = {}
+    if mobile and pin:
+        env.update(EF_USER_MOBILE=mobile, EF_USER_PIN=pin, CIA_USER_MOBILE=mobile, CIA_USER_PIN=pin)
+    return env
+
+
+def _run_appium(platform, tests, device_id, run_id, report_dir, log, is_aborted, source, cron_history_id):
+    def skip_all(reason):
+        for tc in tests:
+            tc.update(status="SKIP", error_msg=reason, duration="0s")
+        log(f"[{_ts()}] [WARN] {len(tests)} {platform} test(s) SKIPPED: {reason}")
+
+    no_nodeid = [tc for tc in tests if not tc.get("pytest_nodeid")]
+    for tc in no_nodeid:
+        tc.update(status="SKIP", duration="0s",
+                  error_msg="Not linked to runnable pytest code. Run 'Sync Appium tests from code' in Test Cases.")
+    tests = [tc for tc in tests if tc.get("pytest_nodeid")]
+    if no_nodeid:
+        log(f"[{_ts()}] [WARN] {len(no_nodeid)} Appium case(s) have no pytest link -> SKIPPED")
+    if not tests:
+        return {}
+    if not device_id:
+        skip_all(f"No {platform} device selected for this run")
+        return {}
+    dev = _device_row(device_id)
+    if not dev or dev["platform"] != platform:
+        skip_all(f"Selected device #{device_id} is not a registered {platform} device")
+        return {}
+    if dev["status"] == "offline" or not _node_online(dev["node_last_seen"]):
+        skip_all(f"Device {dev['model'] or dev['udid']} on node '{dev['node_name']}' is offline")
+        return {"device": dev}
+
+    reports_root = Path(CONFIG["reports_dir"]).resolve()
+    payload = {
+        "nodeids": [tc["pytest_nodeid"] for tc in tests],
+        "report_folder": report_dir.resolve().relative_to(reports_root).as_posix(),
+        "env": _mobile_env(),
+        "timeout_sec": CONFIG["appium_job_timeout_sec"],
+        "per_test_timeout": CONFIG["appium_per_test_timeout_sec"],
+        "reruns": CONFIG["appium_reruns"],
+    }
+    conn = db_manager.get_db_connection()
+    try:
+        cur = conn.execute("""INSERT INTO device_jobs (run_id, node_id, device_id, platform, payload_json, status, source,
+                              cron_history_id, created_at) VALUES (?, ?, ?, ?, ?, 'queued', ?, ?, ?)""",
+                           (run_id, dev["node_id"], dev["id"], platform, json.dumps(payload), source, cron_history_id,
+                            datetime.now().isoformat(timespec="seconds")))
+        conn.commit()
+        job_id = cur.lastrowid
+    finally:
+        conn.close()
+    log(f"[{_ts()}] [APPIUM] Job #{job_id} queued: {len(tests)} {platform} test(s) on "
+        f"{dev['model'] or dev['udid']} @ {dev['node_name']}")
+
+    offset, started, deadline = 0, time.time(), time.time() + CONFIG["appium_job_timeout_sec"] + 1800
+    abort_sent = False
+    job = None
+    while True:
+        time.sleep(3)
+        conn = db_manager.get_db_connection()
+        try:
+            job = dict(conn.execute("SELECT * FROM device_jobs WHERE id = ?", (job_id,)).fetchone())
+            node_seen = conn.execute("SELECT last_seen_at FROM device_nodes WHERE id = ?", (dev["node_id"],)).fetchone()[0]
+            text = job["log_text"] or ""
+            if len(text) > offset:
+                for line in text[offset:].splitlines():
+                    if line.strip():
+                        log(f"  │ {line.rstrip()}")
+                offset = len(text)
+            if job["status"] in ("done", "failed", "aborted", "timeout"):
+                break
+            new_status = None
+            if is_aborted() and not abort_sent:
+                new_status = "abort_requested" if job["status"] == "running" else "aborted"
+                abort_sent = True
+            elif job["status"] == "queued" and time.time() - started > 900:
+                new_status = "timeout"
+                job["error"] = "Device Agent did not pick up the job within 15 minutes"
+            elif job["status"] in ("running", "abort_requested") and not _node_online(node_seen, CONFIG["node_lost_after_sec"]):
+                new_status = "failed"
+                job["error"] = f"Lost contact with node '{dev['node_name']}' for more than 10 minutes"
+            elif time.time() > deadline:
+                new_status = "timeout"
+                job["error"] = "Appium job exceeded the maximum run time"
+            if new_status:
+                conn.execute("UPDATE device_jobs SET status = ?, error = COALESCE(?, error), finished_at = CASE WHEN ? != 'abort_requested' THEN ? ELSE finished_at END WHERE id = ?",
+                             (new_status, job.get("error"), new_status, datetime.now().isoformat(timespec="seconds"), job_id))
+                if new_status != "abort_requested":
+                    conn.execute("UPDATE devices SET status = 'online' WHERE id = ? AND status = 'busy'", (dev["id"],))
+                conn.commit()
+                job["status"] = new_status
+                if new_status in ("aborted", "timeout", "failed"):
+                    break
+        finally:
+            conn.close()
+
+    results = {}
+    try:
+        results = {r["nodeid"]: r for r in (json.loads(job.get("result_json") or "{}").get("tests") or [])}
+    except Exception:
+        pass
+    shots_dir = report_dir / f"appium_{platform}"
+    for tc in tests:
+        r = results.get(tc["pytest_nodeid"])
+        if not r:
+            tc.update(status="SKIP", duration="0s",
+                      error_msg=job.get("error") or "Test did not run (no result from device agent)")
+            continue
+        tc["status"] = {"passed": "PASS", "failed": "FAIL", "error": "FAIL"}.get(r.get("outcome"), "SKIP")
+        tc["duration"] = f"{r.get('duration', 0)}s"
+        tc["error_msg"] = r.get("message", "")
+        shot = r.get("screenshot")
+        if shot and (shots_dir / shot).exists():
+            e = _shot_entry(shots_dir / shot, f"{dev['model'] or platform} - {tc['code']}", report_dir)
+            tc["screenshots"] = [e] if e else []
+        else:
+            tc["screenshots"] = []
+    log(f"[{_ts()}] [APPIUM] Job #{job_id} finished: {job['status'].upper()}"
+        + (f" ({job['error']})" if job.get("error") else ""))
+    return {"device": dev, "job_id": job_id}
+
+
+# ------------------------------------------------------------------------------
+# Public entry point
+# ------------------------------------------------------------------------------
+def run_tests(project_key, project_name, client_name, tests, *, mode="headless", trigger="manual",
+              device_ids=None, log=print, progress=None, is_aborted=lambda: False,
+              set_active_proc=lambda p: None, run_id=None, cron_history_id=None, module_label=None):
+    """
+    tests: list of dicts with id, code, name, framework, suite_file, module_code, module_name,
+           target_tags, pytest_nodeid, platform.
+    device_ids: {"android": <devices.id>, "ios": <devices.id>} for Appium tests.
+    Returns summary dict: run_id, total, passed, failed, skipped, duration, status, report_url,
+    report_path, folder, platform_label, device_label, executed_tests.
+    """
+    device_ids = device_ids or {}
+    progress = progress or (lambda **kw: None)
+    run_id = run_id or f"RUN_{int(time.time())}"
+    start = time.time()
+    now_str = datetime.now().strftime("%d%m%Y_%H%M%S")
+    client_folder = db_manager.get_client_report_folder_name(project_key)
+    report_dir = Path(CONFIG["reports_dir"]) / client_folder / now_str
+    report_dir.mkdir(parents=True, exist_ok=True)
+    report_path = report_dir / "report.html"
+    report_url = f"/reports/{client_folder}/{now_str}/report.html"
+
+    tests = [dict(t) for t in tests]
+    for t in tests:
+        t.setdefault("code", f"TC-{t.get('id')}")
+        t.setdefault("name", "Automation Scenario")
+        t["framework"] = (t.get("framework") or "robot").lower()
+
+    web = [t for t in tests if t["framework"] in ("robot", "web")]
+    mobile = [t for t in tests if t["framework"] == "appium"]
+    other = [t for t in tests if t not in web and t not in mobile]
+
+    log(f"[{_ts()}] [INFO] Run {run_id}: {len(web)} web, {len(mobile)} appium, {len(other)} other "
+        f"| report folder {report_dir}")
+
+    def push_progress(current=""):
+        done = [t for t in tests if t.get("status")]
+        progress(total=len(tests), passed=sum(t["status"] == "PASS" for t in done),
+                 failed=sum(t["status"] == "FAIL" for t in done),
+                 skipped=sum(t["status"] == "SKIP" for t in done), current=current)
+
+    for t in other:
+        t.update(status="SKIP", duration="0s",
+                 error_msg=f"'{t['framework']}' scenarios are not automated yet (no runnable code)")
+    if other:
+        log(f"[{_ts()}] [WARN] {len(other)} {other[0]['framework'].upper()} scenario(s) SKIPPED (not automated yet)")
+    push_progress()
+
+    if web and not is_aborted():
+        _run_robot(project_key, web, mode, report_dir, log, is_aborted, set_active_proc)
+        push_progress("Web suite complete")
+
+    devices_used = []
+    for plat in ("android", "ios"):
+        group = [t for t in mobile if (t.get("platform") or "android").lower() == plat]
+        if not group:
+            continue
+        if is_aborted():
+            break
+        info = _run_appium(plat, group, device_ids.get(plat), run_id, report_dir, log, is_aborted,
+                           "cron" if trigger == "cron" else "orchestrator", cron_history_id)
+        if info.get("device"):
+            d = info["device"]
+            devices_used.append(f"{d['model'] or d['udid']} ({plat}, {d['connection']})")
+        push_progress(f"{plat} suite complete")
+
+    for t in tests:
+        if not t.get("status"):
+            t.update(status="SKIP", duration="0s", error_msg="Run aborted before this test started")
+
+    passed = sum(t["status"] == "PASS" for t in tests)
+    failed = sum(t["status"] == "FAIL" for t in tests)
+    skipped = sum(t["status"] == "SKIP" for t in tests)
+    total = len(tests)
+    duration = round(time.time() - start, 2)
+    status = "ABORTED" if is_aborted() else ("COMPLETED" if failed == 0 else "FAILED")
+
+    platforms = [n for n, g in (("Robot Framework Web CMS", web), ("Appium Mobile", mobile)) if g]
+    platform_label = " + ".join(platforms) or "N/A"
+    device_label = ", ".join(([f"{'Headless' if mode == 'headless' else 'Headed'} Chrome"] if web else []) + devices_used) or "N/A"
+
+    try:
+        generate_execution_new_format_report(
+            project_key=project_key, project_name=project_name, run_id=run_id, executed_tests=tests,
+            run_stats={"total": total, "passed": passed, "failed": failed, "skipped": skipped, "duration": duration},
+            target_path=str(report_path), trigger_type="Auto via Cron" if trigger == "cron" else "Manual")
+    except Exception as e:
+        log(f"[{_ts()}] [WARN] new_format report generation failed: {e}")
+
+    rate = round(passed / total * 100, 1) if total else 0.0
+    mod_name = module_label or (tests[0].get("module_name") if tests else None) or f"{project_name} Suite"
+    entry = {
+        "id": run_id, "project_key": project_key, "client_name": client_name or project_name,
+        "module_name": mod_name, "title": f"{project_name} - Execution Report ({total} Tests)",
+        "app": project_name, "platform": platform_label, "environment": "Staging (Mahi-Staging)",
+        "device": device_label, "folder_name": f"{client_folder}/{now_str}",
+        "executed_on": datetime.now().strftime("%d/%m/%Y %I:%M %p"), "server_path": str(report_path),
+        "total": total, "passed": passed, "failed": failed, "skipped": skipped, "duration": f"{duration}s",
+        "pass_rate": rate, "status": status, "report_url": report_url, "download_url": report_url,
+        "trigger": trigger,
+        "description": (f"Executed {total} scenarios on Staging (Mahi-Staging): {passed} Passed, {failed} Failed, "
+                        f"{skipped} Skipped ({rate}%). Devices: {device_label}."),
+    }
+    try:
+        with _registry_lock:
+            reg = Path(CONFIG["registry_file"])
+            cur = json.loads(reg.read_text(encoding="utf-8")) if reg.exists() else []
+            cur = [r for r in cur if r.get("id") != run_id]
+            cur.insert(0, entry)
+            reg.write_text(json.dumps(cur, indent=2), encoding="utf-8")
+    except Exception as e:
+        log(f"[{_ts()}] [WARN] reports_registry.json update failed: {e}")
+
+    return {"run_id": run_id, "total": total, "passed": passed, "failed": failed, "skipped": skipped,
+            "duration": duration, "status": status, "pass_rate": rate, "report_url": report_url,
+            "report_path": str(report_path), "folder": f"{client_folder}/{now_str}",
+            "platform_label": platform_label, "device_label": device_label, "executed_tests": tests}
