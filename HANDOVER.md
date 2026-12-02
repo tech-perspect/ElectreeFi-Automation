@@ -172,7 +172,7 @@ D:\ElectreeFi\automation\  (Server: /home/amit/automation-framework/Robo_and_App
 Database path: `Unified_Cockpit/data/automation_platform.db` (SQLite 3).
 
 ### Schema (19 Application Tables)
-Device Lab additions (created idempotently by `db_manager.migrate_device_lab_schema()` on every boot):
+Device Lab additions (created idempotently by `db_manager.ensure_device_lab_schema()`, which `unified_server.py` calls at startup. Note that `init_database()` itself only runs when `db_manager.py` is executed directly):
 - `device_nodes` (`id`, `name`, `token_hash`, `host_os`, `appium_status`, `agent_version`, `last_seen_at`, `is_active`, `created_by`, `created_at`). The agent token format is `<node_id>.<secret>`, and only a PBKDF2 hash is stored.
 - `devices` (`node_id`, `udid`, `platform` android|ios, `model`, `os_version`, `connection` usb|wifi, `status` online|busy|offline, `last_seen_at`)
 - `device_jobs` (`run_id`, `node_id`, `device_id`, `platform`, `payload_json` {nodeids, report_folder, env, timeouts}, `status` queued|running|abort_requested|done|failed|aborted|timeout, `source`, `cron_history_id`, `result_json`, `log_text`, `error`)

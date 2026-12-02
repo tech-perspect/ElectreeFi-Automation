@@ -118,6 +118,10 @@ try:
 except Exception:
     from utils.device_api import device_bp
 app.register_blueprint(device_bp)
+try:
+    db_manager.ensure_device_lab_schema()
+except Exception as e:
+    print(f"[WARN] Device Lab schema migration failed: {e}")
 
 # Initialize 24/7 background cron scheduler for automated suite runs
 try:

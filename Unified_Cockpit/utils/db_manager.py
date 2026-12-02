@@ -547,6 +547,17 @@ def migrate_device_lab_schema(cursor):
     _add_column_if_missing(cursor, "cron_jobs", "email_dispatch_time", "TEXT")
 
 
+def ensure_device_lab_schema():
+    """Runs ONLY the additive Device Lab migration. Called by unified_server at startup
+    (init_database() itself is not run on boot)."""
+    conn = get_db_connection()
+    try:
+        migrate_device_lab_schema(conn.cursor())
+        conn.commit()
+    finally:
+        conn.close()
+
+
 # Helper queries for auth & RBAC
 def get_user_by_email(email):
     """Fetches user record along with role name by email."""
