@@ -162,16 +162,28 @@ Ok 'Requirements installed'
 # 6. Configuration + start file -----------------------------------------------------
 Step 6 'Writing configuration'
 $envFile = Join-Path $AppDir 'device_agent\.env'
-@(
+$managed = @('COCKPIT_URL', 'AGENT_TOKEN', 'NODE_NAME', 'APPIUM_SERVER_URL', 'ADB_PATH', 'GO_IOS_PATH', 'PYTHON_BIN', 'VERIFY_TLS')
+$keep = @()
+if (Test-Path $envFile) {
+    # keep settings the user added by hand (e.g. DEVICE_UNLOCK_PIN, KEEP_PC_AWAKE, GO_IOS_PATH)
+    foreach ($line in (Get-Content $envFile)) {
+        $k = ($line -split '=', 2)[0].Trim()
+        if ($k -eq 'GO_IOS_PATH' -and ($line -split '=', 2)[1]) { $keep += $line; continue }
+        if ($k -and -not $k.StartsWith('#') -and ($managed -notcontains $k)) { $keep += $line }
+    }
+}
+$lines = @(
     "COCKPIT_URL=$Cockpit",
     "AGENT_TOKEN=$Token",
     "NODE_NAME=$Name",
     'APPIUM_SERVER_URL=http://127.0.0.1:4723',
     "ADB_PATH=$Adb",
-    'GO_IOS_PATH=',
     "PYTHON_BIN=$VPy",
     'VERIFY_TLS=1'
-) | Set-Content -Encoding ASCII $envFile
+)
+if (-not ($keep | Where-Object { $_ -like 'GO_IOS_PATH=*' })) { $lines += 'GO_IOS_PATH=' }
+($lines + $keep) | Set-Content -Encoding ASCII $envFile
+if ($keep.Count) { Ok ("Kept your settings: " + (($keep | ForEach-Object { ($_ -split '=', 2)[0] }) -join ', ')) }
 
 $startBat = Join-Path $Root 'Start-ElectreeFi-Device-Node.bat'
 @(
