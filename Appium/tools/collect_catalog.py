@@ -12,7 +12,8 @@ from pathlib import Path
 import pytest
 
 APPIUM_DIR = Path(__file__).resolve().parent.parent
-SKIP_MARKS = {"parametrize", "usefixtures", "filterwarnings", "skip", "skipif", "xfail", "timeout", "flaky"}
+SKIP_MARKS = {"parametrize", "usefixtures", "filterwarnings", "skip", "skipif", "xfail", "timeout", "flaky",
+              "title", "module_name"}
 
 
 class _Collector:
@@ -24,7 +25,11 @@ class _Collector:
             fn = getattr(it, "function", None)
             doc = (getattr(fn, "__doc__", None) or "").strip()
             rel = Path(str(it.fspath)).resolve().relative_to(APPIUM_DIR).as_posix()
+            title_m = it.get_closest_marker("title")
+            module_m = it.get_closest_marker("module_name")
             self.items.append({
+                "title": str(title_m.args[0]) if title_m and title_m.args else "",
+                "module_name": str(module_m.args[0]) if module_m and module_m.args else "",
                 "nodeid": it.nodeid,
                 "file": rel,
                 "function": getattr(fn, "__name__", it.name),
@@ -36,7 +41,7 @@ class _Collector:
 
 if __name__ == "__main__":
     os.chdir(APPIUM_DIR)
-    paths = sys.argv[1:] or ["tests/android/staging", "tests/ios"]
+    paths = sys.argv[1:] or ["tests/android/device_checks", "tests/android/staging", "tests/ios"]
     c = _Collector()
     rc = pytest.main(["--collect-only", "-q", "-p", "no:cacheprovider", *paths], plugins=[c])
     print(json.dumps({"rc": int(rc), "items": c.items}))

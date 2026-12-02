@@ -19,7 +19,7 @@ try:
 except Exception:  # pragma: no cover
     from utils import db_manager
 
-SYNC_SCOPES = {"tests/android/staging": "android", "tests/ios": "ios"}
+SYNC_SCOPES = {"tests/android/device_checks": "android", "tests/android/staging": "android", "tests/ios": "ios"}
 PROJECT_KEY = "chargein"
 
 
@@ -70,8 +70,12 @@ def _code_from_name(func_name):
 
 
 def _module_for(item):
-    stem = Path(item["file"]).stem.replace("test_", "", 1)
     platform = item["platform"]
+    if item.get("module_name"):                       # explicit module (hand-written device checks)
+        slug = re.sub(r"[^a-z0-9]+", "_", item["module_name"].lower()).strip("_")[:40]
+        label = "iOS" if platform == "ios" else "Android"
+        return f"{'ios' if platform == 'ios' else 'mob'}_chk_{slug}", f"{label} - {item['module_name']}"
+    stem = Path(item["file"]).stem.replace("test_", "", 1)
     prefix = "ios" if platform == "ios" else "mob"
     label = "iOS" if platform == "ios" else "Mobile"
     return f"{prefix}_{stem}", f"{label} - {stem.replace('_', ' ').title()}"
@@ -121,6 +125,8 @@ def sync(dry_run=False, actor="system"):
             title = _humanize(it["function"])
             if it["name"] != it["function"]:                        # parametrized: keep the param id
                 title = f"{title} {it['name'][len(it['function']):]}".strip()
+            if it.get("title"):
+                title = it["title"]
             desc = it["doc"] or f"{title}. Automated Appium {it['platform']} scenario from {it['file']}."
             tags = ",".join(m for m in it["markers"] if m not in ("android", "ios")) or None
             seen_nodeids.add(it["nodeid"])

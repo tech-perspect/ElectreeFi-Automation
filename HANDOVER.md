@@ -359,6 +359,22 @@ Both roles log in at `/login` and land in the Operations Hub (`/super-admin`).
     - The setup steps collapse into a "Ready" bar.
     - Computers and phones share one card.
     - Wi-Fi pairing, Unlock PIN, Help & guides (with full explanations of Switch to Wi-Fi and Night mode) and the command result are pop-up screens, opened from **?** buttons next to the actions.
+- **Real Android tests: state on 2026-12-02 (agent 1.2.1).**
+  - **Verified on a real vivo V2143** through the node venv with the agent's exact environment:
+    - The Appium session, results.json and PASS/FAIL screenshots all work.
+    - `Pillow` was missing from `Appium/requirements.txt`; conftest imports it through `screenshot_annotator`. Fixed.
+  - **Warning: `tests/android/staging` (426 tests) was auto-converted from the old Java suite and many tests lack navigation and preconditions.**
+    - Static Pages tests tap "Contact Us" without opening the More tab first.
+    - Login tests assume a logged-out app, but test runs keep the app state (`noReset`).
+    - Expect many genuine FAILs from this suite until the tests are fixed.
+  - **New `tests/android/device_checks/test_chargein_device_checks.py`** (98 tests) wraps the hand-written, adb-driven checks implemented in `utils/chargein_phase3_runner.check()`: Change PIN, History, filters and more.
+    - Each test gets its title and module from `chargein_android_catalog.py` via pytest markers `title` and `module_name`. The sync creates `mob_chk_*` modules named "Android - <module>".
+    - On the vivo: CP-001, CP-002, HIST-002 and P3-001 PASSED; HIST-001 FAILED ("History tabs not found"), which may be a real app issue.
+    - **Use these modules for real Android runs.**
+- **Execution Orchestrator redesigned.**
+  - The flow is now 1. Client pills, 2. Run on (Android App / iOS App / Web CMS, with test counts), 3. phone picker for Android/iOS (green "connected", or red "Go to Device Lab" with the Run button disabled) or browser mode for Web, 4. modules filtered by platform.
+  - The run sends `platform` and only the selected platform's device.
+  - Fixed an old race: the module list was drawn before `/api/admin/modules` returned, which showed "0 of 0 modules". `loadModules()` now redraws it.
 - **Server restart helper:** `~/restart_cockpit.sh <old_pid>` kills that exact PID, clears `__pycache__`, and starts the server with `setsid nohup`. Get the PID with `ps -eo pid,args | grep "[u]nified_server.py"`.
 - **Deploy from Windows:** the deploy SSH key is `%USERPROFILE%\.ssh\id_ed25519` (`cockpit-deploy@TPCOMP55`). Use `git -c core.autocrlf=false archive` and `scp`, then run `sed -i 's/\r$//'` on the uploaded files, because Windows checkouts are CRLF.
 

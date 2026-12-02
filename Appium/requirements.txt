@@ -10,6 +10,7 @@ pytest-rerunfailures>=14.0
 
 # Configuration & Utilities
 python-dotenv>=1.0.0
+Pillow>=10.0.0          # failure-screenshot annotation (tests/conftest.py -> utils/screenshot_annotator.py)
 
 # Device Agent (Appium/device_agent/agent.py)
 requests>=2.31.0

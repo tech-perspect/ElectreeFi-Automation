@@ -879,8 +879,28 @@
     /* ---- Device Lab ---- */
     .dl-stepper { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 10px; }
     .dl-step { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; background: #fff; }
-    .dl-step b { display: block; font-size: 13px; color: #0f172a; }
-    .dl-step span:not(.dl-step-dot) { display: block; font-size: 12px; color: var(--text-dim); line-height: 1.45; margin-top: 2px; }
+    .dl-step > div > b { display: block; font-size: 13px; color: #0f172a; }
+    .dl-step > div > span { display: block; font-size: 12px; color: var(--text-dim); line-height: 1.45; margin-top: 2px; }
+    .dl-step > div > span b { color: #334155; }
+    /* ---- Execution Orchestrator ---- */
+    .ex-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+    @media (max-width: 1000px) { .ex-grid { grid-template-columns: minmax(0, 1fr); } }
+    .ex-step { margin-bottom: 16px; }
+    .ex-label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
+    .ex-num { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #0284c7; color: #fff; font-size: 11px; }
+    .ex-env { margin-left: 6px; font-size: 11px; font-weight: 700; color: #0369a1; background: #e0f2fe; padding: 2px 8px; border-radius: 999px; }
+    .ex-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ex-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: #fff; font-size: 13px; font-weight: 600; color: #334155; cursor: pointer; }
+    .ex-pill:hover { border-color: #7dd3fc; }
+    .ex-pill.active { border-color: #0284c7; background: #e0f2fe; color: #0369a1; box-shadow: 0 0 0 1px #0284c7 inset; }
+    .ex-pill:disabled { opacity: 0.45; cursor: not-allowed; }
+    .ex-count { font-size: 11px; font-weight: 700; background: #f1f5f9; color: #475569; padding: 1px 7px; border-radius: 999px; }
+    .ex-pill.active .ex-count { background: #0284c7; color: #fff; }
+    #btnTriggerExecution:disabled { opacity: 0.5; cursor: not-allowed; filter: grayscale(30%); }
+    .ex-device-status { margin-top: 8px; font-size: 12.5px; line-height: 1.5; border-radius: 6px; padding: 8px 10px; }
+    .ex-device-status.ok { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+    .ex-device-status.bad { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .ex-device-status.warn { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
     .dl-step.done { border-color: #86efac; background: #f0fdf4; }
     .dl-step-dot {
       flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
@@ -1402,68 +1422,57 @@
             <a href="/runner" target="_blank" id="btnOpenLegacyCockpit" class="btn btn-secondary admin-only">Open Legacy Cockpit &nearr;</a>
           </div>
           <div class="card-panel-body">
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+            <div class="ex-grid">
               <div>
-                <div class="form-group">
-                  <label class="form-label">Target Automation Project</label>
-                  <select id="execProjectSelect" class="form-control" onchange="updateExecutionModules()">
-                    <!-- Rendered via JS -->
-                  </select>
-                </div>
-
-                <div class="form-group">
-                  <label class="form-label">Target Execution Environment</label>
-                  <div style="padding: 10px 14px; background: #e0f2fe; border: 1px solid #bae6fd; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; color: #0369a1; display: flex; align-items: center; gap: 8px;">
-                    <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#0284c7;"></span>
-                    Staging Environment (Mahi-Staging)
-                  </div>
+                <!-- 1. Client -->
+                <div class="ex-step">
+                  <div class="ex-label"><span class="ex-num">1</span> Client</div>
+                  <div id="execClientPills" class="ex-pills"></div>
+                  <select id="execProjectSelect" style="display: none;" onchange="updateExecutionModules()"></select>
                   <input type="hidden" id="execEnvSelect" value="staging">
                 </div>
 
-                <div class="form-group">
-                  <label class="form-label">Web Execution Mode (Robot / Chrome)</label>
-                  <select id="execModeSelect" class="form-control">
-                    <option value="headed">Headed Mode (Visible Browser Window)</option>
-                    <option value="headless">Headless Mode (Server Background Daemon)</option>
-                  </select>
-                </div>
-
-                <div id="execDevicePanel" class="form-group" style="display: none; background: #f8fafc; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px;">
-                  <label class="form-label" style="display: flex; justify-content: space-between; align-items: center;">
-                    <span>Physical Devices for Mobile (Appium) Tests</span>
-                    <a href="#" onclick="refreshExecutionDevicePanel(); return false;" style="font-size: 11.5px; font-weight: 600;">Refresh</a>
-                  </label>
-                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                    <div>
-                      <div class="form-hint" style="margin: 0 0 4px;">Android device</div>
-                      <select id="execAndroidDevice" class="form-control"><option value="">No Android device</option></select>
-                    </div>
-                    <div>
-                      <div class="form-hint" style="margin: 0 0 4px;">iOS device</div>
-                      <select id="execIosDevice" class="form-control"><option value="">No iOS device</option></select>
-                    </div>
+                <!-- 2. Where to run -->
+                <div class="ex-step">
+                  <div class="ex-label"><span class="ex-num">2</span> Run on <span class="ex-env">Staging (Mahi-Staging)</span></div>
+                  <div id="execPlatformPills" class="ex-pills">
+                    <button class="ex-pill" data-platform="android" onclick="setExecPlatform('android')">&#128241; Android App <span class="ex-count" id="execCountAndroid">0</span></button>
+                    <button class="ex-pill" data-platform="ios" onclick="setExecPlatform('ios')">&#127823; iOS App <span class="ex-count" id="execCountIos">0</span></button>
+                    <button class="ex-pill" data-platform="web" onclick="setExecPlatform('web')">&#127760; Web (CMS) <span class="ex-count" id="execCountWeb">0</span></button>
                   </div>
-                  <div class="form-hint" id="execDeviceHint">Only online devices are listed. Mobile tests without a device are reported as Skipped.</div>
                 </div>
 
-                <div class="form-group">
-                  <label class="form-label">Tag Filter Expression</label>
-                  <input type="text" id="execTagsInput" class="form-control" value="Smoke OR P1" placeholder="e.g. Smoke OR P1">
-                  <div class="form-hint">Executes tests tagged with Robot Framework or Appium matchers.</div>
+                <!-- 3a. Device (Android / iOS) -->
+                <div class="ex-step" id="execDevicePanel" style="display: none;">
+                  <div class="ex-label"><span class="ex-num">3</span> Phone to run on
+                    <a href="#" style="margin-left: auto; font-size: 12px; font-weight: 600;" onclick="refreshExecutionDevicePanel(); return false;">Refresh</a></div>
+                  <select id="execAndroidDevice" class="form-control"><option value="">No Android phone</option></select>
+                  <select id="execIosDevice" class="form-control" style="display: none;"><option value="">No iPhone</option></select>
+                  <div id="execDeviceStatus" class="ex-device-status"></div>
                 </div>
 
-                <div style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap;">
-                  <button class="btn btn-primary" style="flex: 1; min-width: 180px;" onclick="triggerTestExecution()">
+                <!-- 3b. Browser mode (Web) -->
+                <div class="ex-step" id="execWebPanel" style="display: none;">
+                  <div class="ex-label"><span class="ex-num">3</span> Browser mode</div>
+                  <select id="execModeSelect" class="form-control">
+                    <option value="headless">Headless (server background, recommended)</option>
+                    <option value="headed">Headed (visible browser window)</option>
+                  </select>
+                  <input type="hidden" id="execTagsInput" value="">
+                </div>
+
+                <div style="margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap;">
+                  <button class="btn btn-primary" id="btnTriggerExecution" style="flex: 1; min-width: 200px;" onclick="triggerTestExecution()">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-                    Trigger Test Execution
+                    <span id="execTriggerLabel">Run selected tests</span>
                   </button>
                   <button class="btn btn-danger" onclick="abortTestExecution()">Abort Run</button>
-
+                </div>
+                <div style="margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap;">
                   <a id="btnViewExecutionReport" href="/reports?project=electreefi" target="_blank" class="btn" onclick="if (this.dataset.disabled === 'true') { event.preventDefault(); return false; }" style="display: inline-flex; background: #10b981; color: #ffffff; border: none; align-items: center; gap: 8px; font-weight: 700; text-decoration: none;">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                    View Report for this Execution &nearr;
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    View Report &nearr;
                   </a>
-
                   <button id="btnSendReportEmailOrch" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 8px; color: #0284c7; border-color: #bae6fd; background: #f0f9ff; font-weight: 700;" onclick="openSendEmailFromOrchestrator()">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
                     Send Report via Email
@@ -1471,13 +1480,12 @@
                 </div>
               </div>
 
-              <div>
+              <!-- 4. Modules -->
+              <div class="ex-step" style="margin: 0;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                  <label class="form-label" style="margin-bottom: 0;">Select Modules to Run</label>
+                  <div class="ex-label" style="margin: 0;"><span class="ex-num">4</span> Test modules</div>
                   <span id="execSelectionBadge" style="font-size: 11px; font-weight: 700; color: #0284c7; background: #e0f2fe; padding: 2px 8px; border-radius: 4px;">0 modules (0 tests)</span>
                 </div>
-
-                <!-- Module Search Filter and Select All Toggle -->
                 <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;">
                   <div style="position: relative; flex: 1;">
                     <input type="text" id="execModuleFilterInput" class="form-control" style="font-size: 12px; padding: 6px 10px 6px 28px; height: 32px;" placeholder="Filter modules by name..." oninput="filterExecutionModules()">
@@ -1488,10 +1496,7 @@
                     Select All
                   </label>
                 </div>
-
-                <div id="execModulesList" style="max-height: 236px; overflow-y: auto; background: #f8fafc; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px;">
-                  <!-- Rendered via JS -->
-                </div>
+                <div id="execModulesList" style="height: 292px; overflow-y: auto; background: #f8fafc; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px;"></div>
               </div>
             </div>
 
@@ -3682,10 +3687,12 @@
         }
 
         const execSelect = document.getElementById('execProjectSelect');
+        const prevExec = execSelect.value;
         if (data.projects.length === 0) {
           execSelect.innerHTML = '<option value="">No Projects Assigned</option>';
         } else {
-          execSelect.innerHTML = data.projects.map(p => `<option value="${p.key}">${p.icon || ''} ${escapeHtml(p.name)}</option>`).join('');
+          execSelect.innerHTML = data.projects.map(p => `<option value="${escapeHtml(p.key)}">${escapeHtml(p.name)}</option>`).join('');
+          if (prevExec && data.projects.some(p => p.key === prevExec)) execSelect.value = prevExec;
         }
         updateExecutionModules();
 
@@ -3799,6 +3806,7 @@
         const data = await res.json();
         if (data.success) {
           globalState.modules = data.modules;
+          updateExecutionModules();     // projects and modules load in parallel: redraw once modules arrive
         }
       } catch (e) {
         console.error('Error loading modules:', e);
@@ -4139,42 +4147,12 @@
     // ========================================================================
     // EXECUTION ORCHESTRATOR
     // ========================================================================
-    function updateExecutionModules() {
-      const pKey = document.getElementById('execProjectSelect').value;
-      const pObj = globalState.projects.find(p => p.key === pKey);
-      const container = document.getElementById('execModulesList');
-      const filterInput = document.getElementById('execModuleFilterInput');
-      if (filterInput) filterInput.value = '';
+    // ---- Orchestrator: client -> platform -> device/mode -> modules ----
+    let execPlatform = '';            // 'android' | 'ios' | 'web'
+    let execPlatformChosen = false;   // true once the user clicked a platform
+    let execDeviceState = { android: [], ios: [] };
 
-      const btnView = document.getElementById('btnViewExecutionReport');
-      if (btnView && pKey) {
-        btnView.href = `/reports?project=${encodeURIComponent(pKey)}`;
-      }
-
-      if (!pObj) {
-        container.innerHTML = '<div style="color: var(--text-dim); font-size: 12px;">Select a project above.</div>';
-        updateModuleSelectionStats();
-        return;
-      }
-      const mods = globalState.modules.filter(m => m.project_id === pObj.id);
-      if (!mods.length) {
-        container.innerHTML = '<div style="color: var(--text-dim); font-size: 12px;">All test modules are available for this project.</div>';
-        updateModuleSelectionStats();
-        return;
-      }
-      container.innerHTML = mods.map(m => {
-        const plat = mobileModulePlatform(m);
-        const tag = plat ? `<span style="font-size: 10.5px; font-weight: 700; color: ${plat === 'ios' ? '#7c3aed' : '#0f766e'}; background: ${plat === 'ios' ? '#ede9fe' : '#ccfbf1'}; padding: 1px 6px; border-radius: 4px; margin-left: 4px;">${plat === 'ios' ? 'iOS' : 'Android'}</span>` : '';
-        return `
-        <label class="exec-module-row" data-name="${escapeHtml((m.name || '').toLowerCase())}" style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #0f172a; margin-bottom: 6px; cursor: pointer;">
-          <input type="checkbox" name="exec_module" value="${parseInt(m.id) || 0}" data-tests="${parseInt(m.test_count) || 0}" data-platform="${plat}" checked onchange="updateModuleSelectionStats()" style="accent-color: var(--primary); cursor: pointer;">
-          <span>${escapeHtml(m.name)}${tag} <span style="color: var(--text-dim); font-size: 11.5px;">(${parseInt(m.test_count) || 0} tests)</span></span>
-        </label>`;
-      }).join('');
-      updateModuleSelectionStats();
-    }
-
-    // Module -> 'android' | 'ios' | '' (web). Synced Appium modules use codes mob_* / ios_*.
+    // Module -> 'android' | 'ios' | 'web'. Synced Appium modules use codes mob_* / ios_*.
     function mobileModulePlatform(m) {
       const code = String(m.code || '').toLowerCase();
       const name = String(m.name || '').toLowerCase();
@@ -4182,29 +4160,137 @@
       if (code.startsWith('mob_') || name.startsWith('mobile')) return 'android';
       return '';
     }
+    function modulePlatformKey(m) { return mobileModulePlatform(m) || 'web'; }
+
+    function renderExecClientPills() {
+      const box = document.getElementById('execClientPills');
+      const sel = document.getElementById('execProjectSelect');
+      if (!box || !sel) return;
+      const projects = globalState.projects || [];
+      if (!projects.length) { box.innerHTML = '<span style="color: var(--text-dim); font-size: 13px;">No client assigned to you.</span>'; return; }
+      if (!sel.value || !projects.some(p => p.key === sel.value)) sel.value = projects[0].key;
+      box.innerHTML = projects.map(p => `
+        <button class="ex-pill ${p.key === sel.value ? 'active' : ''}" onclick="selectExecClient('${escapeJs(p.key)}')">
+          ${escapeHtml(p.icon || '')} ${escapeHtml(p.name)}
+        </button>`).join('');
+    }
+
+    function selectExecClient(key) {
+      document.getElementById('execProjectSelect').value = key;
+      execPlatform = '';
+      execPlatformChosen = false;
+      renderExecClientPills();
+      updateExecutionModules();
+    }
+
+    function setExecPlatform(p) {
+      execPlatform = p;
+      execPlatformChosen = true;
+      updateExecutionModules();
+    }
+
+    function updateExecutionModules() {
+      renderExecClientPills();
+      const pKey = document.getElementById('execProjectSelect').value;
+      const pObj = (globalState.projects || []).find(p => p.key === pKey);
+      const container = document.getElementById('execModulesList');
+      const filterInput = document.getElementById('execModuleFilterInput');
+      if (filterInput) filterInput.value = '';
+      const btnView = document.getElementById('btnViewExecutionReport');
+      if (btnView && pKey) btnView.href = `/reports?project=${encodeURIComponent(pKey)}`;
+
+      const mods = pObj ? (globalState.modules || []).filter(m => m.project_id === pObj.id && (parseInt(m.test_count) || 0) > 0) : [];
+      const counts = { android: 0, ios: 0, web: 0 };
+      mods.forEach(m => { counts[modulePlatformKey(m)] += parseInt(m.test_count) || 0; });
+      document.getElementById('execCountAndroid').textContent = counts.android;
+      document.getElementById('execCountIos').textContent = counts.ios;
+      document.getElementById('execCountWeb').textContent = counts.web;
+
+      // pick a sensible platform once modules are loaded: keep the user's choice if it has tests
+      const modulesLoaded = (globalState.modules || []).length > 0;
+      if (modulesLoaded && (!execPlatformChosen || !counts[execPlatform])) {
+        if (!counts[execPlatform] || !execPlatformChosen) execPlatform = ['android', 'web', 'ios'].find(k => counts[k]) || 'web';
+      }
+      if (!execPlatform) execPlatform = 'android';
+      document.querySelectorAll('#execPlatformPills .ex-pill').forEach(b => {
+        const k = b.dataset.platform;
+        b.classList.toggle('active', k === execPlatform);
+        b.disabled = !counts[k];
+        b.title = counts[k] ? '' : 'No tests for this client on this platform yet';
+      });
+
+      const isMobile = execPlatform === 'android' || execPlatform === 'ios';
+      document.getElementById('execDevicePanel').style.display = isMobile ? '' : 'none';
+      document.getElementById('execWebPanel').style.display = isMobile ? 'none' : '';
+      document.getElementById('execAndroidDevice').style.display = execPlatform === 'android' ? '' : 'none';
+      document.getElementById('execIosDevice').style.display = execPlatform === 'ios' ? '' : 'none';
+
+      const shown = mods.filter(m => modulePlatformKey(m) === execPlatform);
+      if (!pObj) {
+        container.innerHTML = '<div style="color: var(--text-dim); font-size: 12px;">Select a client.</div>';
+      } else if (!(globalState.modules || []).length) {
+        container.innerHTML = '<div style="color: var(--text-dim); font-size: 12px;">Loading modules...</div>';
+      } else if (!shown.length) {
+        container.innerHTML = '<div style="color: var(--text-dim); font-size: 12px;">No test modules for this client on this platform.</div>';
+      } else {
+        container.innerHTML = shown.map(m => `
+          <label class="exec-module-row" data-name="${escapeHtml((m.name || '').toLowerCase())}" style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #0f172a; margin-bottom: 6px; cursor: pointer;">
+            <input type="checkbox" name="exec_module" value="${parseInt(m.id) || 0}" data-tests="${parseInt(m.test_count) || 0}" data-platform="${mobileModulePlatform(m)}" onchange="updateModuleSelectionStats()" style="accent-color: var(--primary); cursor: pointer;">
+            <span>${escapeHtml(m.name)} <span style="color: var(--text-dim); font-size: 11.5px;">(${parseInt(m.test_count) || 0} tests)</span></span>
+          </label>`).join('');
+      }
+      updateModuleSelectionStats();
+      if (isMobile) refreshExecutionDevicePanel();
+      else updateTriggerState();
+    }
 
     async function refreshExecutionDevicePanel() {
-      const panel = document.getElementById('execDevicePanel');
-      if (!panel) return;
+      if (execPlatform !== 'android' && execPlatform !== 'ios') { updateTriggerState(); return; }
+      const plat = execPlatform;
+      const sel = document.getElementById(plat === 'ios' ? 'execIosDevice' : 'execAndroidDevice');
+      const status = document.getElementById('execDeviceStatus');
+      const label = plat === 'ios' ? 'iPhone' : 'Android phone';
+      const prev = sel.value;
+      try {
+        const res = await fetch(`/api/devices/available?platform=${plat}`);
+        const data = await res.json();
+        execDeviceState[plat] = (data && data.devices) || [];
+      } catch (e) {
+        execDeviceState[plat] = [];
+      }
+      const devs = execDeviceState[plat];
+      sel.innerHTML = devs.length
+        ? devs.map(d => `<option value="${parseInt(d.id) || 0}">${escapeHtml(d.label)}${d.status === 'busy' ? ' [busy: runs after current job]' : ''}</option>`).join('')
+        : `<option value="">No ${label} connected</option>`;
+      if (prev && devs.some(d => String(d.id) === prev)) sel.value = prev;
+      const goLab = `<a href="#" onclick="switchTab('devicelab'); return false;" style="font-weight: 700;">Go to Device Lab</a>`;
+      if (!devs.length) {
+        status.className = 'ex-device-status bad';
+        status.innerHTML = isCurrentUserAdmin()
+          ? `No ${label} is connected right now. ${goLab} and connect the phone (USB debugging ON, node window open), then click Refresh.`
+          : `No ${label} is connected right now. Ask an admin to connect one in Device Lab.`;
+      } else {
+        const busy = devs.filter(d => d.status === 'busy').length;
+        status.className = 'ex-device-status ' + (busy === devs.length ? 'warn' : 'ok');
+        status.innerHTML = `&#10003; ${devs.length} ${label}${devs.length > 1 ? 's' : ''} connected` +
+          (busy ? ` (${busy} busy: a new run waits for the current one)` : '') +
+          `. Tip: run <b>Night mode</b> in ${isCurrentUserAdmin() ? goLab : 'Device Lab'} before long runs.`;
+      }
+      updateTriggerState();
+    }
+
+    function updateTriggerState() {
+      const btn = document.getElementById('btnTriggerExecution');
+      const lbl = document.getElementById('execTriggerLabel');
+      if (!btn) return;
       const checked = Array.from(document.querySelectorAll('#execModulesList input[name="exec_module"]:checked'));
-      const need = new Set(checked.map(cb => cb.getAttribute('data-platform')).filter(Boolean));
-      panel.style.display = need.size ? 'block' : 'none';
-      if (!need.size) return;
-      const fill = async (plat, selId) => {
-        const sel = document.getElementById(selId);
-        const prev = sel.value;
-        try {
-          const res = await fetch(`/api/devices/available?platform=${plat}`);
-          const data = await res.json();
-          const devs = (data && data.devices) || [];
-          sel.innerHTML = `<option value="">${devs.length ? 'Select ' + (plat === 'ios' ? 'iOS' : 'Android') + ' device' : 'No online ' + (plat === 'ios' ? 'iOS' : 'Android') + ' device'}</option>` +
-            devs.map(d => `<option value="${parseInt(d.id) || 0}">${escapeHtml(d.label)}${d.status === 'busy' ? ' [busy, will queue]' : ''}</option>`).join('');
-          if (prev && devs.some(d => String(d.id) === prev)) sel.value = prev;
-          else if (devs.length === 1) sel.value = String(devs[0].id);
-        } catch (e) { /* keep previous options */ }
-        sel.disabled = !need.has(plat);
-      };
-      await Promise.all([fill('android', 'execAndroidDevice'), fill('ios', 'execIosDevice')]);
+      const tests = checked.reduce((s, cb) => s + (parseInt(cb.getAttribute('data-tests')) || 0), 0);
+      const isMobile = execPlatform === 'android' || execPlatform === 'ios';
+      const noDevice = isMobile && !(execDeviceState[execPlatform] || []).length;
+      const where = { android: 'on Android phone', ios: 'on iPhone', web: 'on Web (CMS)' }[execPlatform] || '';
+      lbl.textContent = tests ? `Run ${tests} test${tests === 1 ? '' : 's'} ${where}` : 'Select modules to run';
+      btn.disabled = !tests || noDevice;
+      btn.title = noDevice ? 'Connect a phone in Device Lab first' : (!tests ? 'Select at least one module' : '');
     }
 
     function filterExecutionModules() {
@@ -4240,7 +4326,7 @@
       if (badge) {
         badge.innerText = `${checkedCbs.length} of ${allCbs.length} modules (${totalSelectedTests} tests)`;
       }
-      refreshExecutionDevicePanel();
+      updateTriggerState();
 
       const selectAll = document.getElementById('execSelectAllModules');
       if (selectAll) {
@@ -4324,9 +4410,10 @@
         return;
       }
 
-      const neededPlatforms = new Set(selectedModuleCbs.map(cb => cb.getAttribute('data-platform')).filter(Boolean));
-      const missingDevice = [...neededPlatforms].filter(p => !document.getElementById(p === 'ios' ? 'execIosDevice' : 'execAndroidDevice').value);
-      if (missingDevice.length && !confirm(`No ${missingDevice.map(p => p === 'ios' ? 'iOS' : 'Android').join(' / ')} device selected.\nThose mobile tests will be reported as Skipped. Continue?`)) {
+      const isMobileRun = execPlatform === 'android' || execPlatform === 'ios';
+      const runDeviceId = isMobileRun ? document.getElementById(execPlatform === 'ios' ? 'execIosDevice' : 'execAndroidDevice').value : '';
+      if (isMobileRun && !runDeviceId) {
+        showToast(`No ${execPlatform === 'ios' ? 'iPhone' : 'Android phone'} connected. Go to Device Lab and connect one first.`, 'error');
         return;
       }
 
@@ -4394,9 +4481,10 @@
             category: 'all',
             mode: mode,
             tags: tags,
+            platform: execPlatform,
             device_ids: {
-              android: document.getElementById('execAndroidDevice').value || null,
-              ios: document.getElementById('execIosDevice').value || null
+              android: execPlatform === 'android' ? (runDeviceId || null) : null,
+              ios: execPlatform === 'ios' ? (runDeviceId || null) : null
             }
           })
         });

@@ -1,0 +1,70 @@
+"""
+Charge_IN Android device checks (hand-written, verified against the real app screens).
+
+Wraps the implemented checks of utils/chargein_phase3_runner.py (adb + uiautomator, no Appium
+session needed) as pytest tests so the Device Agent / Cockpit can run them on a physical phone.
+Only check ids that are really implemented in check() are collected.
+
+    pytest tests/android/device_checks --platform android
+"""
+import os
+import re
+import time
+from pathlib import Path
+
+import pytest
+
+from utils import chargein_phase3_runner as p3
+
+try:
+    from utils.chargein_android_catalog import CHARGEIN_ANDROID_TESTS as _CATALOG
+except Exception:  # pragma: no cover
+    _CATALOG = []
+
+pytestmark = [pytest.mark.android, pytest.mark.smoke]
+
+_SRC = Path(p3.__file__).read_text(encoding="utf-8")
+IMPLEMENTED = sorted(set(re.findall(r"""tid\s*==\s*["']([A-Za-z0-9_-]+)["']""", _SRC)))
+_BY_ID = {t.get("id"): t for t in _CATALOG}
+
+
+def _param(tid):
+    meta = _BY_ID.get(tid, {})
+    return pytest.param(tid, id=tid, marks=[
+        pytest.mark.title(meta.get("name") or tid),
+        pytest.mark.module_name(meta.get("module") or "Device Checks"),
+    ])
+
+
+@pytest.fixture(scope="session")
+def device(request):
+    if request.config.getoption("--platform") != "android":
+        pytest.skip("Android device checks need --platform android")
+    serial = os.getenv("ANDROID_UDID") or p3.pick_device(print)
+    if not serial:
+        pytest.fail("No Android device connected (ANDROID_UDID not set and adb shows no device).")
+    dev = p3.Device(serial, print)
+    if not p3.ensure_logged_in(dev, print, timeout=90):
+        pytest.fail("Could not reach the Charge_IN home screen (login/PIN). Check CIA_USER_MOBILE / CIA_USER_PIN.")
+    return dev
+
+
+@pytest.mark.parametrize("tid", [_param(t) for t in IMPLEMENTED])
+def test_chargein_device_check(tid, device, request):
+    """Charge_IN Android device check (real app, adb-driven)."""
+    out_dir = Path(request.config.getoption("--artifacts-dir"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    slug = re.sub(r"[^A-Za-z0-9_.-]+", "_", request.node.nodeid)[-150:]
+    started = time.time()
+    status, result = "FAILED", ""
+    try:
+        status, result = p3.check(tid, device)
+    finally:
+        name = f"{slug}__{'PASS' if status == 'PASSED' else 'FAIL'}.png"
+        if device.screenshot(out_dir / name):
+            request.node.user_properties.append(("screenshot", name))
+    print(f"{tid} {status} in {time.time() - started:.1f}s: {result}")
+    if status == "BLOCKED":
+        pytest.skip(f"BLOCKED: {result}")
+    if status != "PASSED":
+        pytest.fail(result or "Check failed", pytrace=False)
