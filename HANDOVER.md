@@ -375,6 +375,14 @@ Both roles log in at `/login` and land in the Operations Hub (`/super-admin`).
   - The flow is now 1. Client pills, 2. Run on (Android App / iOS App / Web CMS, with test counts), 3. phone picker for Android/iOS (green "connected", or red "Go to Device Lab" with the Run button disabled) or browser mode for Web, 4. test data (see below), 5. modules filtered by platform.
   - The run sends `platform` and only the selected platform's device.
   - Fixed an old race: the module list was drawn before `/api/admin/modules` returned, which showed "0 of 0 modules". `loadModules()` now redraws it.
+- **Live "Now running" test (2026-12-02, agent 1.2.2).**
+  - The Appium conftest (`pytest_runtest_logstart` / `pytest_runtest_logreport`) and the new Robot listener `Unified_Cockpit/utils/robot_live_listener.py` print flushed markers:
+    - `[RUNNING] <nodeid | test name>`
+    - `[RESULT] PASSED|FAILED|ERROR|SKIPPED|RERUN <...> <secs>s` (Robot: `PASS|FAIL|SKIP`)
+  - `execution_engine._handle_live` turns the markers into readable log lines (▶ / ✓ / ✗ / ↻) and calls `on_live`. That updates `current` ("CODE · name") and the live pass/fail/skip counts through the existing SSE `progress` event. Final results still come from `output.xml` / `results.json`.
+  - The device-job log is consumed only in complete lines, so a marker split across two uploads is not lost.
+  - UI: a "Now running" bar above the Orchestrator terminal (test code and name, "Test N of M", per-test timer, segmented progress bar). If the page is opened mid-run it falls back to polling `/api/execution/status`. The team dashboard has a compact version.
+  - The team dashboard Run button now handles `TEST_DATA_REQUIRED`: it shows the test data (masked) in a confirm dialog and retries with `test_data_confirmed`.
 - **ElectreeFi dark theme on every page (2026-12-02).**
   - The login page was redesigned (dark night-green, TechPerspect and ElectreeFi logos, glass sign-in card). `/` now redirects to `/login`; `landing.html` is unused.
   - The inner pages (`super_admin`, `user_dashboard`, `reports_hub`, legacy `cockpit` with `unified.css`) were recoloured once, property by property, from the light slate/sky palette to the dark green palette.

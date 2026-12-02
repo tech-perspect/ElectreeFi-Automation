@@ -974,6 +974,19 @@
     .ex-mods-summary.empty { background: #13241c; color: var(--text-dim); }
     .ex-mods-summary.empty b { color: #93a89c; }
     .ex-mods-summary.empty a { display: none; }
+    .ex-now { padding: 12px 16px; border-bottom: 1px solid rgba(127, 217, 154, 0.14); background: linear-gradient(90deg, rgba(76, 168, 91, 0.14), rgba(56, 189, 248, 0.06)); }
+    .ex-now-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 9px; }
+    .ex-now-pulse { width: 10px; height: 10px; border-radius: 50%; background: #7fd99a; box-shadow: 0 0 0 0 rgba(127, 217, 154, .7); animation: exPulse 1.6s infinite; flex: 0 0 auto; }
+    .ex-now.idle .ex-now-pulse { animation: none; background: #7d9187; }
+    @keyframes exPulse { 70% { box-shadow: 0 0 0 9px rgba(127, 217, 154, 0); } 100% { box-shadow: 0 0 0 0 rgba(127, 217, 154, 0); } }
+    .ex-now-label { font-size: 11px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #7fd99a; }
+    .ex-now-test { font-size: 15px; font-weight: 700; color: #eef7f1; min-width: 0; overflow-wrap: anywhere; flex: 1; }
+    .ex-now-test code { font-family: var(--font-mono); font-size: 13px; color: #a7e9bb; background: rgba(127, 217, 154, 0.1); padding: 2px 7px; border-radius: 6px; margin-right: 6px; }
+    .ex-now-meta { font-size: 12.5px; font-weight: 700; color: #b4c6bb; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .ex-now-bar { display: flex; gap: 2px; height: 8px; border-radius: 999px; overflow: hidden; background: rgba(127, 217, 154, 0.08); }
+    .ex-now-bar > div { height: 100%; width: 0; transition: width .4s ease; }
+    .ex-now-bar .p { background: #16a34a; } .ex-now-bar .f { background: #dc2626; } .ex-now-bar .s { background: #d97706; }
+    @media (prefers-reduced-motion: reduce) { .ex-now-pulse { animation: none; } .ex-now-bar > div { transition: none; } }
     .ex-td { border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0a1510; padding: 10px 12px; }
     .ex-td-grid { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 14px; font-size: 12.5px; align-items: center; }
     .ex-td-grid dt { color: var(--text-dim); font-weight: 600; }
@@ -1640,6 +1653,17 @@
                     <span style="background: rgba(234, 179, 8, 0.15); color: #fbbf24; padding: 2px 8px; border-radius: 4px;">Skipped: <strong id="saLiveSkipped">0</strong></span>
                   </div>
                   <div style="font-size: 11px; font-weight: 700; color: var(--text-dim);" id="execStatusIndicator">Idle</div>
+                </div>
+              </div>
+              <div id="execNowRunning" class="ex-now" style="display: none;">
+                <div class="ex-now-top">
+                  <span class="ex-now-pulse" aria-hidden="true"></span>
+                  <span class="ex-now-label" id="execNowLabel">Now running</span>
+                  <span class="ex-now-test" id="execNowTest">-</span>
+                  <span class="ex-now-meta" id="execNowMeta"></span>
+                </div>
+                <div class="ex-now-bar" role="progressbar" aria-label="Run progress" aria-valuemin="0" aria-valuemax="100" id="execNowBar">
+                  <div class="p" id="execNowP"></div><div class="f" id="execNowF"></div><div class="s" id="execNowS"></div>
                 </div>
               </div>
               <div class="terminal-body" id="execTerminalOutput">Ready. Select project, modules, and click 'Trigger Test Execution' to initiate automation suite...</div>
@@ -4883,6 +4907,76 @@
       }
     }
 
+    // ---- "Now running" bar: which test is executing right now ----
+    const nowRun = { current: '', since: 0, timer: null, poll: null, done: true };
+
+    function fmtElapsed(ms) {
+      const s = Math.max(0, Math.floor(ms / 1000));
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function renderNowMeta(d) {
+      const meta = document.getElementById('execNowMeta');
+      const total = parseInt(d.total) || 0;
+      const finished = (parseInt(d.passed) || 0) + (parseInt(d.failed) || 0) + (parseInt(d.skipped) || 0);
+      const isTest = (nowRun.current || '').includes(' · ');
+      const parts = [];
+      if (total) parts.push(nowRun.done ? `${finished} of ${total} done` : `Test ${Math.min(finished + (isTest ? 1 : 0), total) || 1} of ${total}`);
+      if (!nowRun.done && isTest && nowRun.since) parts.push(`running ${fmtElapsed(Date.now() - nowRun.since)}`);
+      meta.textContent = parts.join(' · ');
+    }
+
+    function updateNowRunning(d, isDone, reset) {
+      const box = document.getElementById('execNowRunning');
+      if (!box) return;
+      if (reset) { nowRun.current = ''; nowRun.since = 0; }
+      box.style.display = '';
+      nowRun.done = !!isDone;
+      box.classList.toggle('idle', nowRun.done);
+      const cur = d.current || d.current_test || '';
+      if (cur && cur !== nowRun.current) { nowRun.current = cur; nowRun.since = Date.now(); }
+      const label = document.getElementById('execNowLabel');
+      const test = document.getElementById('execNowTest');
+      if (nowRun.done) {
+        label.textContent = 'Finished';
+        test.textContent = d.status ? String(d.status) : 'Run complete';
+      } else if (nowRun.current.includes(' · ')) {
+        const [code, ...rest] = nowRun.current.split(' · ');
+        label.textContent = 'Now running';
+        test.innerHTML = `<code>${escapeHtml(code)}</code>${escapeHtml(rest.join(' · '))}`;
+      } else {
+        label.textContent = 'Preparing';
+        test.textContent = nowRun.current || 'Starting the run... (phone runs wait for the device agent)';
+      }
+      const total = parseInt(d.total) || 0;
+      const pct = n => total ? `${(parseInt(n) || 0) / total * 100}%` : '0%';
+      document.getElementById('execNowP').style.width = pct(d.passed);
+      document.getElementById('execNowF').style.width = pct(d.failed);
+      document.getElementById('execNowS').style.width = pct(d.skipped);
+      const done = (parseInt(d.passed) || 0) + (parseInt(d.failed) || 0) + (parseInt(d.skipped) || 0);
+      document.getElementById('execNowBar').setAttribute('aria-valuenow', total ? Math.round(done / total * 100) : 0);
+      nowRun.last = d;
+      renderNowMeta(d);
+      clearInterval(nowRun.timer);
+      if (!nowRun.done) nowRun.timer = setInterval(() => renderNowMeta(nowRun.last || d), 1000);
+    }
+
+    // Page opened while a run is in progress (no SSE stream attached): poll the status instead
+    function startNowRunningPoll() {
+      if (nowRun.poll) return;
+      nowRun.poll = setInterval(async () => {
+        try {
+          const st = await (await fetch('/api/execution/status')).json();
+          ['Total', 'Passed', 'Failed', 'Skipped'].forEach(k => {
+            const v = st[k.toLowerCase()]; const el = document.getElementById('saLive' + k);
+            if (el && v !== undefined) el.innerText = v;
+          });
+          updateNowRunning(st, !st.is_running);
+          if (!st.is_running) { clearInterval(nowRun.poll); nowRun.poll = null; }
+        } catch (e) { /* keep polling */ }
+      }, 3000);
+    }
+
     async function syncExecutionOrchestratorState() {
       try {
         const res = await fetch('/api/execution/status');
@@ -4890,6 +4984,7 @@
         const st = await res.json();
         const indicator = document.getElementById('execStatusIndicator');
         if (st.is_running) {
+          if (!activeEventSource || activeEventSource.readyState === 2) { updateNowRunning(st, false); startNowRunningPoll(); }
           setViewReportButtonState(true);
           if (indicator) {
             indicator.innerText = 'RUNNING';
@@ -4940,6 +5035,7 @@
       livePassed.innerText = '0';
       liveFailed.innerText = '0';
       liveSkipped.innerText = '0';
+      updateNowRunning({ total: 0, passed: 0, failed: 0, skipped: 0, current: '' }, false, true);
 
       terminal.innerText = `[${new Date().toLocaleTimeString()}] Initiating execution pipeline for project: ${pKey.toUpperCase()}...\n[CONFIG] Environment: ${env.toUpperCase()} | Mode: ${mode.toUpperCase()} | Tags: ${tags}\nConnecting to live orchestration streaming engine...\n`;
       indicator.innerText = 'RUNNING';
@@ -4957,8 +5053,10 @@
               if (dataObj.passed !== undefined) livePassed.innerText = dataObj.passed;
               if (dataObj.failed !== undefined) liveFailed.innerText = dataObj.failed;
               if (dataObj.skipped !== undefined) liveSkipped.innerText = dataObj.skipped;
+              updateNowRunning(dataObj, false);
               return;
             } else if (dataObj.type === 'done') {
+              updateNowRunning(dataObj, true);
               if (dataObj.total !== undefined) liveTotal.innerText = dataObj.total;
               if (dataObj.passed !== undefined) livePassed.innerText = dataObj.passed;
               if (dataObj.failed !== undefined) liveFailed.innerText = dataObj.failed;

@@ -834,6 +834,11 @@
                 <div style="font-size: 11px; font-weight: 700; color: #7d9187;" id="userExecStatus">Ready</div>
               </div>
             </div>
+            <div id="userNowRunning" style="display: none; padding: 10px 16px; border-bottom: 1px solid rgba(127, 217, 154, 0.14); background: linear-gradient(90deg, rgba(76, 168, 91, 0.14), rgba(56, 189, 248, 0.06)); font-size: 14px; color: #eef7f1;">
+              <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #7fd99a; margin-right: 10px;" id="userNowLabel">Now running</span>
+              <b id="userNowTest">-</b>
+              <span id="userNowMeta" style="float: right; font-size: 12.5px; font-weight: 700; color: #b4c6bb;"></span>
+            </div>
             <div class="terminal-body" id="userTerminalOutput">Select test cases and click 'Run Selected' to trigger execution for this project in Staging...</div>
           </div>
         </div>
@@ -1228,6 +1233,29 @@
     }
 
     let activeEventSource = null;
+    const userNow = { current: '', since: 0, timer: null };
+
+    function showUserNowRunning(d, done) {
+      const box = document.getElementById('userNowRunning');
+      if (!box) return;
+      box.style.display = '';
+      const cur = d.current || '';
+      if (cur && cur !== userNow.current) { userNow.current = cur; userNow.since = Date.now(); }
+      const isTest = userNow.current.includes(' · ');
+      document.getElementById('userNowLabel').textContent = done ? 'Finished' : (isTest ? 'Now running' : 'Preparing');
+      document.getElementById('userNowTest').textContent = done ? (d.status || 'Run complete') : (userNow.current || 'Starting the run...');
+      const meta = () => {
+        const total = parseInt(d.total) || 0;
+        const fin = (parseInt(d.passed) || 0) + (parseInt(d.failed) || 0) + (parseInt(d.skipped) || 0);
+        const secs = Math.floor((Date.now() - userNow.since) / 1000);
+        document.getElementById('userNowMeta').textContent = done ? `${fin} of ${total} done`
+          : (total ? `Test ${Math.min(fin + (isTest ? 1 : 0), total) || 1} of ${total}` : '') +
+            (isTest && userNow.since ? ` · running ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : '');
+      };
+      meta();
+      clearInterval(userNow.timer);
+      if (!done) userNow.timer = setInterval(meta, 1000);
+    }
 
     async function triggerExecution() {
       const terminal = document.getElementById('userTerminalOutput');
@@ -1261,8 +1289,10 @@
               if (dataObj.passed !== undefined) livePassed.innerText = dataObj.passed;
               if (dataObj.failed !== undefined) liveFailed.innerText = dataObj.failed;
               if (dataObj.skipped !== undefined) liveSkipped.innerText = dataObj.skipped;
+              showUserNowRunning(dataObj, false);
               return;
             } else if (dataObj.type === 'done') {
+              showUserNowRunning(dataObj, true);
               if (dataObj.total !== undefined) liveTotal.innerText = dataObj.total;
               if (dataObj.passed !== undefined) livePassed.innerText = dataObj.passed;
               if (dataObj.failed !== undefined) liveFailed.innerText = dataObj.failed;
@@ -1282,19 +1312,37 @@
           activeEventSource.close();
         };
 
-        const res = await fetch('/api/execution/run', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            project_key: state.activeProjectKey,
-            test_ids: selectedList,
-            category: state.activeCategory,
-            headless: true,
-            env: 'staging'
-          })
-        });
+        const runBody = {
+          project_key: state.activeProjectKey,
+          test_ids: selectedList,
+          category: state.activeCategory,
+          headless: true,
+          env: 'staging'
+        };
+        const postRun = async () => (await fetch('/api/execution/run', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(runBody)
+        })).json();
 
-        const resData = await res.json();
+        let resData = await postRun();
+        // Pre-requisite test data must be confirmed before every run
+        if (!resData.success && resData.code === 'TEST_DATA_REQUIRED' && /tick|checked/i.test(resData.error || '')) {
+          let summary = '';
+          try {
+            const td = await (await fetch(`/api/test-data?project_key=${encodeURIComponent(state.activeProjectKey)}`)).json();
+            const names = { web: 'Web (CMS) login', android: 'Android app login', ios: 'iOS app login' };
+            summary = Object.entries(td.profiles || {}).filter(([, p]) => !(p.missing || []).length).map(([k, p]) =>
+              `${names[k]}: ` + p.fields.filter(f => f.key !== 'notes' && f.is_set).map(f => `${f.label} ${f.value}`).join(', ')).join('\n');
+          } catch (e) { /* show the dialog anyway */ }
+          if (!confirm(`This run uses the following test data:\n\n${summary || '(see Execution Orchestrator > Test data)'}\n\nIs it still correct (account exists, password / PIN not changed)?`)) {
+            terminal.innerText += '\n[CANCELLED] Test data not confirmed. Update it on the Execution Orchestrator (step 4) if it changed.\n';
+            status.innerText = 'IDLE';
+            status.style.color = 'var(--text-dim)';
+            if (activeEventSource) activeEventSource.close();
+            return;
+          }
+          runBody.test_data_confirmed = true;
+          resData = await postRun();
+        }
         if (!resData.success) {
           terminal.innerText += `\n[ERROR] ${resData.error || 'Execution dispatch failed.'}\n`;
           status.innerText = 'ERROR';

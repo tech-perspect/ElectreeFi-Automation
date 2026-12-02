@@ -210,7 +210,43 @@ def pytest_runtest_makereport(item, call):
         rep.user_properties.append(("screenshot", shot_name))  # report keeps its own copy of the list
 
 
+_LIVE = {"config": None}
+
+
+def pytest_configure(config):
+    _LIVE["config"] = config
+
+
+def _live_line(text):
+    """One flushed line per event, so the Cockpit can show which test is running right now."""
+    cfg = _LIVE["config"]
+    tr = cfg.pluginmanager.get_plugin("terminalreporter") if cfg else None
+    if tr:
+        tr.ensure_newline()
+        tr.write_line(text)
+        try:
+            tr._tw.flush()
+        except Exception:
+            pass
+    else:
+        print(text, flush=True)
+
+
+def pytest_runtest_logstart(nodeid, location):
+    _live_line(f"[RUNNING] {nodeid}")
+
+
+def _emit_result(report):
+    if report.outcome == "rerun":
+        _live_line(f"[RESULT] RERUN {report.nodeid}")
+    elif report.when == "call" or (report.when == "setup" and not report.passed):
+        state = ("FAILED" if report.when == "call" else "ERROR") if report.failed else \
+                "SKIPPED" if report.skipped else "PASSED"
+        _live_line(f"[RESULT] {state} {report.nodeid} {float(report.duration or 0):.1f}s")
+
+
 def pytest_runtest_logreport(report):
+    _emit_result(report)
     entry = _RESULTS.setdefault(report.nodeid, {"nodeid": report.nodeid, "outcome": "passed",
                                                 "duration": 0.0, "message": "", "screenshot": ""})
     entry["duration"] = round(entry["duration"] + float(report.duration or 0), 2)

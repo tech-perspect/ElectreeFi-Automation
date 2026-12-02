@@ -118,10 +118,46 @@ def _norm(s):
     return re.sub(r"\s+", "", str(s or "")).lower()
 
 
+# Live markers printed by Appium/tests/conftest.py and utils/robot_live_listener.py
+_RUN_RE = re.compile(r"^\s*\[RUNNING\]\s+(.+?)\s*$")
+_RES_RE = re.compile(r"^\s*\[RESULT\]\s+(PASSED|FAILED|ERROR|SKIPPED|RERUN|PASS|FAIL|SKIP|NOT RUN)\s+(.+?)(?:\s+([\d.]+)s)?\s*$")
+_LIVE_STATUS = {"PASSED": "PASS", "PASS": "PASS", "FAILED": "FAIL", "ERROR": "FAIL", "FAIL": "FAIL",
+                "SKIPPED": "SKIP", "SKIP": "SKIP", "NOT RUN": "SKIP"}
+
+
+def _handle_live(line, lookup, on_live, log):
+    """Turns a live marker into a readable log line + progress update. Returns True if handled."""
+    m = _RUN_RE.match(line)
+    if m:
+        tc = lookup(m.group(1))
+        if tc:
+            log(f"[{_ts()}] ▶ RUNNING   {tc['code']}  {tc['name']}")
+            if on_live:
+                on_live("start", tc)
+        else:
+            log(f"[{_ts()}] ▶ RUNNING   {m.group(1)}")
+        return True
+    m = _RES_RE.match(line)
+    if m:
+        raw, name, secs = m.group(1), m.group(2), m.group(3)
+        tc = lookup(name)
+        if raw == "RERUN":
+            log(f"[{_ts()}] ↻ RETRYING  {tc['code'] if tc else name} (failed once, running it again)")
+            return True
+        status = _LIVE_STATUS.get(raw, "SKIP")
+        icon = {"PASS": "✓", "FAIL": "✗"}.get(status, "•")
+        label = f"{tc['code']}  {tc['name']}" if tc else name
+        log(f"[{_ts()}] {icon} {status:<8} {label}" + (f"  ({secs}s)" if secs else ""))
+        if tc and on_live:
+            on_live("end", tc, status)
+        return True
+    return False
+
+
 # ------------------------------------------------------------------------------
 # Robot Framework (web CMS)
 # ------------------------------------------------------------------------------
-def _run_robot(project_key, tests, mode, report_dir, log, is_aborted, set_active_proc):
+def _run_robot(project_key, tests, mode, report_dir, log, is_aborted, set_active_proc, on_live=None):
     robot_dir = Path(CONFIG["automation_dir"]) / "tests" / project_key
     files = sorted(robot_dir.glob("*.robot")) if robot_dir.exists() else []
     if not files:
@@ -148,6 +184,7 @@ def _run_robot(project_key, tests, mode, report_dir, log, is_aborted, set_active
         cmd = [CONFIG["venv_robot"], "--outputdir", str(out_dir), "--output", "output.xml",
                "--log", "log.html", "--report", "robot_report.html",
                "--listener", CONFIG["robot_listener"],
+               "--listener", str(Path(__file__).resolve().parent / "robot_live_listener.py"),
                "--variable", f"HEADLESS:{'true' if mode == 'headless' else 'false'}",
                "--variable", "ENV:staging", "--variable", f"CLIENT:{project_key}",
                *_robot_login_variables(project_key)]
@@ -155,6 +192,10 @@ def _run_robot(project_key, tests, mode, report_dir, log, is_aborted, set_active
             cmd += ["--test", p]
         cmd.append(str(suite_file))
         log(f"[{_ts()}] [ROBOT] Suite {suite_file.name}: {len(group)} test(s)")
+
+        def lookup(name, _group=group, _patterns=patterns):
+            n = _norm(name)
+            return next((tc for tc in _group if fnmatch.fnmatch(n, _norm(_patterns[tc["code"]]))), None)
         timeout = 900 + 240 * len(group)
         t0 = time.time()
         rc = None
@@ -163,7 +204,7 @@ def _run_robot(project_key, tests, mode, report_dir, log, is_aborted, set_active
                                     encoding="utf-8", errors="replace", cwd=str(CONFIG["automation_dir"]))
             set_active_proc(proc)
             for line in iter(proc.stdout.readline, ""):
-                if line.strip():
+                if line.strip() and not _handle_live(line, lookup, on_live, log):
                     log(f"  │ {line.rstrip()}")
                 if is_aborted() or time.time() - t0 > timeout:
                     proc.terminate()
@@ -301,7 +342,7 @@ def _robot_login_variables(project_key):
 
 
 def _run_appium(platform, tests, device_id, run_id, report_dir, log, is_aborted, source, cron_history_id,
-                project_key="chargein"):
+                project_key="chargein", on_live=None):
     def skip_all(reason):
         for tc in tests:
             tc.update(status="SKIP", error_msg=reason, duration="0s")
@@ -354,6 +395,7 @@ def _run_appium(platform, tests, device_id, run_id, report_dir, log, is_aborted,
     log(f"[{_ts()}] [APPIUM] Job #{job_id} queued: {len(tests)} {platform} test(s) on "
         f"{dev['model'] or dev['udid']} @ {dev['node_name']}")
 
+    by_nodeid = {tc["pytest_nodeid"]: tc for tc in tests}
     offset, started, deadline = 0, time.time(), time.time() + CONFIG["appium_job_timeout_sec"] + 1800
     abort_sent = False
     job = None
@@ -365,10 +407,13 @@ def _run_appium(platform, tests, device_id, run_id, report_dir, log, is_aborted,
             node_seen = conn.execute("SELECT last_seen_at FROM device_nodes WHERE id = ?", (dev["node_id"],)).fetchone()[0]
             text = job["log_text"] or ""
             if len(text) > offset:
-                for line in text[offset:].splitlines():
-                    if line.strip():
+                # only consume complete lines, so a marker split across two uploads is not lost
+                chunk = text[offset:]
+                cut = chunk.rfind("\n") + 1 if job["status"] in ("queued", "running", "abort_requested") else len(chunk)
+                for line in chunk[:cut].splitlines():
+                    if line.strip() and not _handle_live(line, by_nodeid.get, on_live, log):
                         log(f"  │ {line.rstrip()}")
-                offset = len(text)
+                offset += cut
             if job["status"] in ("done", "failed", "aborted", "timeout"):
                 break
             new_status = None
@@ -470,6 +515,17 @@ def run_tests(project_key, project_name, client_name, tests, *, mode="headless",
                  failed=sum(t["status"] == "FAIL" for t in done),
                  skipped=sum(t["status"] == "SKIP" for t in done), current=current)
 
+    live = {"current": ""}
+
+    def on_live(kind, tc, status=None):
+        """Live per-test update from the Robot listener / pytest markers (final results still
+        come from output.xml / results.json and overwrite these)."""
+        if kind == "start":
+            live["current"] = f"{tc['code']} · {tc['name']}"
+        elif status:
+            tc["status"] = status
+        push_progress(live["current"])
+
     for t in other:
         t.update(status="SKIP", duration="0s",
                  error_msg=f"'{t['framework']}' scenarios are not automated yet (no runnable code)")
@@ -478,7 +534,7 @@ def run_tests(project_key, project_name, client_name, tests, *, mode="headless",
     push_progress()
 
     if web and not is_aborted():
-        _run_robot(project_key, web, mode, report_dir, log, is_aborted, set_active_proc)
+        _run_robot(project_key, web, mode, report_dir, log, is_aborted, set_active_proc, on_live)
         push_progress("Web suite complete")
 
     devices_used = []
@@ -489,7 +545,7 @@ def run_tests(project_key, project_name, client_name, tests, *, mode="headless",
         if is_aborted():
             break
         info = _run_appium(plat, group, device_ids.get(plat), run_id, report_dir, log, is_aborted,
-                           "cron" if trigger == "cron" else "orchestrator", cron_history_id, project_key)
+                           "cron" if trigger == "cron" else "orchestrator", cron_history_id, project_key, on_live)
         if info.get("device"):
             d = info["device"]
             devices_used.append(f"{d['model'] or d['udid']} ({plat}, {d['connection']})")
