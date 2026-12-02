@@ -253,6 +253,8 @@ def pytest_runtest_logreport(report):
     for k, v in getattr(report, "user_properties", []) or []:
         if k == "screenshot" and v:
             entry["screenshot"] = v
+        elif k == "observation" and v:
+            entry["observation"] = str(v)[:500]
     if report.outcome == "rerun":
         return
     if report.failed:

@@ -28,12 +28,21 @@ IMPLEMENTED = sorted(set(re.findall(r"""tid\s*==\s*["']([A-Za-z0-9_-]+)["']""", 
 _BY_ID = {t.get("id"): t for t in _CATALOG}
 
 
+try:
+    from utils.chargein_qa_specs import QA_SPECS
+except Exception:  # pragma: no cover
+    QA_SPECS = {}
+
+
 def _param(tid):
-    meta = _BY_ID.get(tid, {})
-    return pytest.param(tid, id=tid, marks=[
-        pytest.mark.title(meta.get("name") or tid),
-        pytest.mark.module_name(meta.get("module") or "Device Checks"),
-    ])
+    meta = dict(_BY_ID.get(tid, {}))
+    if tid in QA_SPECS:
+        meta["qa"] = QA_SPECS[tid]
+    marks = [pytest.mark.title(meta.get("name") or tid),
+             pytest.mark.module_name(meta.get("module") or "Device Checks")]
+    if meta.get("qa"):                    # report-ready 9-field spec (synced to test_cases.qa_spec)
+        marks.append(pytest.mark.qa(meta["qa"]))
+    return pytest.param(tid, id=tid, marks=marks)
 
 
 @pytest.fixture(scope="session")
@@ -57,12 +66,23 @@ def test_chargein_device_check(tid, device, request):
     slug = re.sub(r"[^A-Za-z0-9_.-]+", "_", request.node.nodeid)[-150:]
     started = time.time()
     status, result = "FAILED", ""
+    device.evidence = None
     try:
         status, result = p3.check(tid, device)
     finally:
         name = f"{slug}__{'PASS' if status == 'PASSED' else 'FAIL'}.png"
-        if device.screenshot(out_dir / name):
+        # Prefer the screenshot the check took at its proof moment; otherwise capture the screen now
+        saved = False
+        if getattr(device, "evidence", None):
+            try:
+                (out_dir / name).write_bytes(device.evidence)
+                saved = True
+            except Exception:
+                saved = False
+        if saved or device.screenshot(out_dir / name):
             request.node.user_properties.append(("screenshot", name))
+        if result:
+            request.node.user_properties.append(("observation", result))
     print(f"{tid} {status} in {time.time() - started:.1f}s: {result}")
     if status == "BLOCKED":
         pytest.skip(f"BLOCKED: {result}")

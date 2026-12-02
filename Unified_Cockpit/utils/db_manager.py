@@ -546,6 +546,7 @@ def migrate_device_lab_schema(cursor):
     _add_column_if_missing(cursor, "devices", "unlock_pin", "TEXT")   # test-phone screen PIN, never returned to the UI
     _add_column_if_missing(cursor, "test_cases", "pytest_nodeid", "TEXT")
     _add_column_if_missing(cursor, "test_cases", "platform", "TEXT")
+    _add_column_if_missing(cursor, "test_cases", "qa_spec", "TEXT")   # JSON: report-ready 9-field spec from the code catalog
     _add_column_if_missing(cursor, "cron_jobs", "device_id", "INTEGER")
     _add_column_if_missing(cursor, "cron_jobs", "platform", "TEXT")
     _add_column_if_missing(cursor, "cron_jobs", "email_dispatch_time", "TEXT")

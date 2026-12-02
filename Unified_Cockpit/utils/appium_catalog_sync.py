@@ -127,15 +127,17 @@ def sync(dry_run=False, actor="system"):
                 title = f"{title} {it['name'][len(it['function']):]}".strip()
             if it.get("title"):
                 title = it["title"]
-            desc = it["doc"] or f"{title}. Automated Appium {it['platform']} scenario from {it['file']}."
+            qa = it.get("qa") if isinstance(it.get("qa"), dict) else None
+            qa_json = json.dumps(qa, ensure_ascii=False) if qa else None
+            desc = (qa or {}).get("description") or it["doc"] or f"{title}. Automated Appium {it['platform']} scenario from {it['file']}."
             tags = ",".join(m for m in it["markers"] if m not in ("android", "ios")) or None
             seen_nodeids.add(it["nodeid"])
 
             existing = by_nodeid.get(it["nodeid"])
             if existing:
                 c.execute("""UPDATE test_cases SET module_id = ?, name = ?, description = ?, framework = 'appium',
-                             platform = ?, suite_file = ?, target_tags = ?, is_active = 1, updated_at = ? WHERE id = ?""",
-                          (module_id, title, desc, it["platform"], it["file"], tags, now, existing["id"]))
+                             platform = ?, suite_file = ?, target_tags = ?, is_active = 1, updated_at = ?, qa_spec = ? WHERE id = ?""",
+                          (module_id, title, desc, it["platform"], it["file"], tags, now, qa_json, existing["id"]))
                 summary["updated"] += 1
                 continue
 
@@ -147,9 +149,9 @@ def sync(dry_run=False, actor="system"):
                 n += 1
             used_codes[code] = it["nodeid"]
             c.execute("""INSERT INTO test_cases (project_id, module_id, code, name, description, framework, suite_file,
-                         target_tags, is_active, created_at, updated_at, pytest_nodeid, platform)
-                         VALUES (?, ?, ?, ?, ?, 'appium', ?, ?, 1, ?, ?, ?, ?)""",
-                      (pid, module_id, code, title, desc, it["file"], tags, now, now, it["nodeid"], it["platform"]))
+                         target_tags, is_active, created_at, updated_at, pytest_nodeid, platform, qa_spec)
+                         VALUES (?, ?, ?, ?, ?, 'appium', ?, ?, 1, ?, ?, ?, ?, ?)""",
+                      (pid, module_id, code, title, desc, it["file"], tags, now, now, it["nodeid"], it["platform"], qa_json))
             summary["created"] += 1
 
         # Deactivate Appium rows that are not runnable any more (incl. the legacy un-mapped catalog)

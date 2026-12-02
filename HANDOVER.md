@@ -375,6 +375,17 @@ Both roles log in at `/login` and land in the Operations Hub (`/super-admin`).
   - The flow is now 1. Client pills, 2. Run on (Android App / iOS App / Web CMS, with test counts), 3. phone picker for Android/iOS (green "connected", or red "Go to Device Lab" with the Run button disabled) or browser mode for Web, 4. test data (see below), 5. modules filtered by platform.
   - The run sends `platform` and only the selected platform's device.
   - Fixed an old race: the module list was drawn before `/api/admin/modules` returned, which showed "0 of 0 modules". `loadModules()` now redraws it.
+- **Report-ready test case specs and evidence screenshots, starting with Charge_IN Change PIN (2026-12-02, agent 1.2.3).**
+  - Problem: the report's 9 fields came from `qa_case_formatter`, which generated the same template text for every Appium test (steps such as "balance update", boilerplate description, padded titles, generic actual result). Device-check rows also all shared one description.
+  - New `Appium/utils/chargein_qa_specs.py` (`QA_SPECS`): a written spec per test id with tc_id, module, title, description, steps and expected_result, matching what `chargein_phase3_runner.check()` really does.
+    - `tests/android/device_checks` attaches it as a `qa` marker. `tools/collect_catalog.py` collects it, and `appium_catalog_sync` stores it in the new column `test_cases.qa_spec` (JSON) and uses its description.
+    - The run queries (Orchestrator and Cron) load `qa_spec`. `qa_case_formatter.build_structured_qa_case` uses it as-is when present; other tests keep the generated text.
+    - Actual Result comes from the run: each check's observation, recorded as a pytest `user_properties` "observation" and carried by `results.json` and the engine into the report, or from the failure reason.
+    - Check the rules with `python tools/validate_qa_specs.py`: title 10-15 words, description 100-120, steps 5-7 lines of at most 12 words, expected result 10-20, module at most 3 words, TC###.
+  - Screenshots: `Device.capture_evidence()` is called inside each check at the proof moment (validation message visible, digits typed or shown, landing screen). The wrapper saves that instead of a screenshot taken after cleanup. Server-reply messages (CP-010) are captured about 2 s after Submit.
+  - CP-011 used to tap fixed coordinates (987, y) that miss the eye icons on the vivo. It now taps them by id (`currentPasswordHideShow`, `pinPasswordHideShow`, `passwordHideShowReEnter`). Its previous failure was a test bug.
+  - The CP-003 to CP-010 result messages now state only what is verified (PIN unchanged, screen stays open). The CP-010 text no longer claims an API response that is not checked.
+  - Verified on the vivo V2143: 13/13 pass, and every screenshot shows its evidence. To add specs for other modules, add entries to `QA_SPECS`, run the validator, then run "Sync Appium tests from code".
 - **Live "Now running" test (2026-12-02, agent 1.2.2).**
   - The Appium conftest (`pytest_runtest_logstart` / `pytest_runtest_logreport`) and the new Robot listener `Unified_Cockpit/utils/robot_live_listener.py` print flushed markers:
     - `[RUNNING] <nodeid | test name>`

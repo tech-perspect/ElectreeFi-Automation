@@ -215,13 +215,79 @@ def normalize_result_label(status_val):
     return "Pass"
 
 
+def _load_spec(raw):
+    """test_cases.qa_spec (JSON written by the Appium catalog sync) -> dict or None."""
+    if isinstance(raw, dict):
+        return raw
+    if not raw:
+        return None
+    try:
+        import json
+        spec = json.loads(raw)
+        return spec if isinstance(spec, dict) and spec.get("title") else None
+    except Exception:
+        return None
+
+
+def _fit_words(text, lo=10, hi=20, tail=""):
+    """Keeps a sentence between lo and hi words without inventing content."""
+    words = str(text or "").replace("\n", " ").split()
+    if len(words) > hi:
+        words = words[:hi]
+        words[-1] = words[-1].rstrip(",;:") + ("" if words[-1].endswith(".") else ".")
+    if len(words) < lo and tail:
+        words = (" ".join(words).rstrip(".") + " " + tail).split()[:hi]
+    out = " ".join(words)
+    return out if out.endswith((".", "!", "?")) else out + "."
+
+
+def _actual_from_run(tc, result_label, spec):
+    """Actual Result = what really happened in this run (check observation / failure reason)."""
+    obs = str(tc.get("observation") or "").strip()
+    err = str(tc.get("error_msg") or tc.get("error") or "").strip()
+    err = next((l.strip() for l in err.splitlines() if l.strip()), "")
+    err = re.sub(r"^(Failed|BLOCKED|Skipped):\s*", "", err, flags=re.IGNORECASE)
+    tail = "during the automated run on the Android phone"
+    if result_label == "Fail":
+        return _fit_words(obs or err or "The check failed; see the error and screenshot below", tail=tail)
+    if result_label == "Skipped":
+        return _fit_words("Skipped: " + (err or obs or "the precondition for this test was not met"), tail=tail)
+    return _fit_words(obs or spec.get("actual_pass") or "All checks for this test passed as expected", tail=tail)
+
+
+def _spec_case(tc, spec, seq_no, res_label, fallback_tc_id, fallback_module):
+    steps = spec.get("steps") or []
+    if isinstance(steps, list):
+        num_prefix = re.compile(r"^\s*\d+[.)]\s*")
+        steps = "\n".join(f"{i}. {num_prefix.sub('', str(s))}" for i, s in enumerate(steps, 1))
+    return {
+        "sno": int(seq_no),
+        "tc_id": spec.get("tc_id") or fallback_tc_id,
+        "catalog_code": tc.get("code") or fallback_tc_id,
+        "module_name": clean_module_name(spec.get("module") or fallback_module),
+        "title": spec["title"],
+        "description": spec.get("description") or "",
+        "steps": steps,
+        "expected_result": spec.get("expected_result") or "",
+        "actual_result": _actual_from_run(tc, res_label, spec),
+        "result": res_label,
+    }
+
+
 def build_structured_qa_case(tc, seq_no=1, module_seq_no=None, client_name=None, status=None):
     """
     Returns complete 9-column standardized QA specification dict for any test case:
     sno, tc_id, catalog_code, module_name, title, description, steps,
     expected_result, actual_result, result.
+    Test cases with a written spec (test_cases.qa_spec) use it as-is; others get the generated text.
     """
     tc_dict = dict(tc) if not isinstance(tc, dict) else tc
+    spec = _load_spec(tc_dict.get("qa_spec"))
+    if spec:
+        id_num = module_seq_no if module_seq_no is not None else seq_no
+        res = normalize_result_label(status if status is not None else "Pass")
+        return _spec_case(tc_dict, spec, seq_no, res, f"TC{int(id_num):03d}",
+                          tc_dict.get("module_name") or "General Core")
     raw_mod = tc_dict.get("module_name") or tc_dict.get("suite_name") or tc_dict.get("suite") or "General Core"
     mod_name = clean_module_name(raw_mod)
     c_name = client_name or tc_dict.get("client_name") or tc_dict.get("project_name") or "ElectreeFi"

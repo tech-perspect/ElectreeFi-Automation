@@ -13,7 +13,7 @@ import pytest
 
 APPIUM_DIR = Path(__file__).resolve().parent.parent
 SKIP_MARKS = {"parametrize", "usefixtures", "filterwarnings", "skip", "skipif", "xfail", "timeout", "flaky",
-              "title", "module_name"}
+              "title", "module_name", "qa"}
 
 
 class _Collector:
@@ -27,7 +27,9 @@ class _Collector:
             rel = Path(str(it.fspath)).resolve().relative_to(APPIUM_DIR).as_posix()
             title_m = it.get_closest_marker("title")
             module_m = it.get_closest_marker("module_name")
+            qa_m = it.get_closest_marker("qa")
             self.items.append({
+                "qa": qa_m.args[0] if qa_m and qa_m.args and isinstance(qa_m.args[0], dict) else None,
                 "title": str(title_m.args[0]) if title_m and title_m.args else "",
                 "module_name": str(module_m.args[0]) if module_m and module_m.args else "",
                 "nodeid": it.nodeid,

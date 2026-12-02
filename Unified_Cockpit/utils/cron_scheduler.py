@@ -197,7 +197,7 @@ def _query_cron_test_cases(cursor, project_id, module_id, module_name=""):
     """Queries active test cases for a cron job, supporting module-level, Smoke-tag, and project-wide scopes."""
     if module_id:
         cursor.execute("""
-            SELECT tc.id, tc.code, tc.name, tc.framework, tc.suite_file, tc.target_tags, tc.pytest_nodeid, tc.platform, tm.code as module_code,
+            SELECT tc.id, tc.code, tc.name, tc.framework, tc.suite_file, tc.target_tags, tc.pytest_nodeid, tc.platform, tc.qa_spec, tm.code as module_code,
                    COALESCE(tm.name, 'Core Suite') as module_name
             FROM test_cases tc
             LEFT JOIN test_modules tm ON tc.module_id = tm.id
@@ -206,7 +206,7 @@ def _query_cron_test_cases(cursor, project_id, module_id, module_name=""):
         rows = cursor.fetchall()
         if not rows and "smoke" in str(module_name or "").lower():
             cursor.execute("""
-                SELECT tc.id, tc.code, tc.name, tc.framework, tc.suite_file, tc.target_tags, tc.pytest_nodeid, tc.platform, tm.code as module_code,
+                SELECT tc.id, tc.code, tc.name, tc.framework, tc.suite_file, tc.target_tags, tc.pytest_nodeid, tc.platform, tc.qa_spec, tm.code as module_code,
                        COALESCE(tm.name, 'Smoke Tests') as module_name
                 FROM test_cases tc
                 LEFT JOIN test_modules tm ON tc.module_id = tm.id
@@ -216,7 +216,7 @@ def _query_cron_test_cases(cursor, project_id, module_id, module_name=""):
         return rows
 
     cursor.execute("""
-        SELECT tc.id, tc.code, tc.name, tc.framework, tc.suite_file, tc.target_tags, tc.pytest_nodeid, tc.platform, tm.code as module_code,
+        SELECT tc.id, tc.code, tc.name, tc.framework, tc.suite_file, tc.target_tags, tc.pytest_nodeid, tc.platform, tc.qa_spec, tm.code as module_code,
                COALESCE(tm.name, 'Core Suite') as module_name
         FROM test_cases tc
         LEFT JOIN test_modules tm ON tc.module_id = tm.id

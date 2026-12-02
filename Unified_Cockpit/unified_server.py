@@ -1082,7 +1082,7 @@ def api_unified_execution_run():
 
     query = """
         SELECT tc.id, tc.code, tc.name, tc.framework, tc.target_tags, tc.suite_file,
-               tc.pytest_nodeid, tc.platform,
+               tc.pytest_nodeid, tc.platform, tc.qa_spec,
                tm.code as module_code, tm.name as module_name
         FROM test_cases tc
         LEFT JOIN test_modules tm ON tc.module_id = tm.id

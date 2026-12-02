@@ -456,6 +456,7 @@ def _run_appium(platform, tests, device_id, run_id, report_dir, log, is_aborted,
         tc["status"] = {"passed": "PASS", "failed": "FAIL", "error": "FAIL"}.get(r.get("outcome"), "SKIP")
         tc["duration"] = f"{r.get('duration', 0)}s"
         tc["error_msg"] = r.get("message", "")
+        tc["observation"] = r.get("observation", "")      # what the check saw (report 'Actual Result')
         shot = r.get("screenshot")
         if shot and (shots_dir / shot).exists():
             e = _shot_entry(shots_dir / shot, f"{dev['model'] or platform} - {tc['code']}", report_dir)

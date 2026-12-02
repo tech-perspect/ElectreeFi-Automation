@@ -35,6 +35,18 @@ class Device:
         self.serial = serial
         self.emit = emit
         self.active_run = active_run
+        self.evidence = None          # PNG bytes captured at the moment a check proves its result
+
+    def capture_evidence(self):
+        """Screenshot taken INSIDE a check at the proof moment (validation shown, digits typed...),
+        before the check cleans the form. The test wrapper saves it instead of a later screenshot."""
+        try:
+            data = subprocess.run(["adb", "-s", self.serial, "exec-out", "screencap", "-p"],
+                                  capture_output=True, timeout=15, check=False).stdout
+            if data:
+                self.evidence = data
+        except Exception:
+            pass
 
     def check_abort(self):
         if self.active_run and not self.active_run.get("is_running", True):
@@ -613,15 +625,27 @@ def check(tid, dev):
                 dev.sh("input", "keyevent", "111")
                 time.sleep(0.3)
 
-        def _submit():
+        def _submit(shot_after=0.4):
+            """Tap Submit and capture the screen while the message is still showing
+            (on-phone validation appears at once; a server reply needs about 2 seconds)."""
             sub = _find(dev.dump(), rid="submituserpinbtn")
             if sub and sub["cx"]:
                 dev.tap(sub["cx"], sub["cy"])
-                time.sleep(1.2)
+                time.sleep(shot_after)
+                dev.capture_evidence()
+                time.sleep(0.8)
+
+        def _blocked(what):
+            """Shared verdict for the validation checks: the PIN must not change and the form stays open."""
+            if "ChangePinActivity" in dev.focus():
+                _clear_pin()
+                return ("PASSED", f"Submitted {what}; the PIN stayed unchanged and Change PIN screen remained open.")
+            return ("FAILED", f"Submitted {what}, but the app left the Change PIN screen instead of blocking it.")
 
         # CP-001: Change PIN Form Structure & UI Elements
         if tid == "CP-001":
             xml = dev.dump()
+            dev.capture_evidence()
             hdr = _find(xml, rid="header_txt")
             c_fld = _find(xml, rid="current_pin_txt_one")
             n_fld = _find(xml, rid="pin_txt_one")
@@ -629,9 +653,10 @@ def check(tid, dev):
             clr = _find(xml, rid="clearuserpinbtn")
             sub = _find(xml, rid="submituserpinbtn")
             if hdr and c_fld and n_fld and r_fld and clr and sub:
-                return ("PASSED", f"Change PIN UI fully rendered: Header '{hdr.get('text', '')}', all 3 PIN inputs, Clear and Submit buttons active.")
-            missing = [k for k, v in [("header", hdr), ("current_pin", c_fld), ("new_pin", n_fld), ("re_enter_pin", r_fld), ("clear_btn", clr), ("submit_btn", sub)] if not v]
-            return ("FAILED", f"Missing Change PIN UI elements: {missing}")
+                return ("PASSED", f"Change PIN screen opened with header '{hdr.get('text', '')}', three PIN fields, Clear and Submit buttons visible.")
+            missing = [k for k, v in [("header", hdr), ("Current PIN field", c_fld), ("New PIN field", n_fld),
+                                      ("Re-enter PIN field", r_fld), ("Clear button", clr), ("Submit button", sub)] if not v]
+            return ("FAILED", f"Change PIN screen opened but these elements were missing: {', '.join(missing)}.")
 
         # CP-002: Clear Button Resets All Fields
         if tid == "CP-002":
@@ -641,40 +666,33 @@ def check(tid, dev):
             _set_field("re_enter_pin_txt_one", "5678")
             _clear_pin()
             xml = dev.dump()
+            dev.capture_evidence()
             c_txt = (_find(xml, rid="current_pin_txt_one") or {}).get("text", "")
             n_txt = (_find(xml, rid="pin_txt_one") or {}).get("text", "")
             r_txt = (_find(xml, rid="re_enter_pin_txt_one") or {}).get("text", "")
             if not c_txt and not n_txt and not r_txt:
-                return ("PASSED", "Clear button successfully reset all 3 PIN inputs to empty.")
-            return ("FAILED", f"Clear button did not reset all fields: current='{c_txt}', new='{n_txt}', re-enter='{r_txt}'")
+                return ("PASSED", "Entered 1234, 5678 and 5678, then tapped Clear; all three PIN fields were empty afterwards.")
+            return ("FAILED", f"Tapped Clear but fields still had text: Current {len(c_txt)}, New {len(n_txt)}, Re-enter {len(r_txt)} characters.")
 
         # CP-003: Mandatory Current PIN Validation (Empty Current PIN)
         if tid == "CP-003":
             _clear_pin()
             _submit()
-            if "ChangePinActivity" in dev.focus():
-                return ("PASSED", "Empty Current PIN correctly blocked: form submission halted and retained.")
-            return ("FAILED", "Empty Current PIN submission was not blocked.")
+            return _blocked("with all three PIN fields empty")
 
         # CP-004: Short Current PIN Validation (< 4 digits)
         if tid == "CP-004":
             _clear_pin()
             _set_field("current_pin_txt_one", "12")
             _submit()
-            if "ChangePinActivity" in dev.focus():
-                _clear_pin()
-                return ("PASSED", "Short Current PIN (<4 digits) correctly rejected by validation guard.")
-            return ("FAILED", "Short Current PIN submission was not blocked.")
+            return _blocked("a two-digit Current PIN (12)")
 
         # CP-005: Mandatory New PIN Validation (Empty New PIN)
         if tid == "CP-005":
             _clear_pin()
             _set_field("current_pin_txt_one", "1234")
             _submit()
-            if "ChangePinActivity" in dev.focus():
-                _clear_pin()
-                return ("PASSED", "Empty New PIN correctly blocked with validation rejection.")
-            return ("FAILED", "Empty New PIN submission was not blocked.")
+            return _blocked("Current PIN 1234 with New PIN empty")
 
         # CP-006: Short New PIN Validation (< 4 digits)
         if tid == "CP-006":
@@ -682,10 +700,7 @@ def check(tid, dev):
             _set_field("current_pin_txt_one", "1234")
             _set_field("pin_txt_one", "56")
             _submit()
-            if "ChangePinActivity" in dev.focus():
-                _clear_pin()
-                return ("PASSED", "Short New PIN (<4 digits) correctly blocked with validation rejection.")
-            return ("FAILED", "Short New PIN submission was not blocked.")
+            return _blocked("a two-digit New PIN (56)")
 
         # CP-007: Mandatory Re-enter PIN Validation (Empty Re-enter)
         if tid == "CP-007":
@@ -693,10 +708,7 @@ def check(tid, dev):
             _set_field("current_pin_txt_one", "1234")
             _set_field("pin_txt_one", "5678")
             _submit()
-            if "ChangePinActivity" in dev.focus():
-                _clear_pin()
-                return ("PASSED", "Empty Re-enter PIN correctly blocked with validation rejection.")
-            return ("FAILED", "Empty Re-enter PIN submission was not blocked.")
+            return _blocked("New PIN 5678 with Re-enter PIN empty")
 
         # CP-008: New PIN and Re-enter PIN Mismatch Validation
         if tid == "CP-008":
@@ -705,10 +717,7 @@ def check(tid, dev):
             _set_field("pin_txt_one", "5678")
             _set_field("re_enter_pin_txt_one", "8765")
             _submit()
-            if "ChangePinActivity" in dev.focus():
-                _clear_pin()
-                return ("PASSED", "Mismatched New and Re-enter PINs correctly rejected ('New PIN is not matching.').")
-            return ("FAILED", "Mismatched PINs were not blocked.")
+            return _blocked("New PIN 5678 with Re-enter PIN 8765")
 
         # CP-009: Same PIN Validation (New PIN == Current PIN)
         if tid == "CP-009":
@@ -717,52 +726,45 @@ def check(tid, dev):
             _set_field("pin_txt_one", "1234")
             _set_field("re_enter_pin_txt_one", "1234")
             _submit()
-            if "ChangePinActivity" in dev.focus():
-                _clear_pin()
-                return ("PASSED", "Same PIN policy enforced: New PIN identical to Current PIN rejected without server call.")
-            return ("FAILED", "Identical New and Current PIN submission was not blocked.")
+            return _blocked("New PIN 1234, same as Current PIN 1234")
 
-        # CP-010: Server Rejection on Incorrect Current PIN
+        # CP-010: Rejection on Incorrect Current PIN
         if tid == "CP-010":
             _clear_pin()
             _set_field("current_pin_txt_one", "9999")
             _set_field("pin_txt_one", "5678")
             _set_field("re_enter_pin_txt_one", "5678")
-            _submit()
-            time.sleep(1)
-            if "ChangePinActivity" in dev.focus():
-                _clear_pin()
-                return ("PASSED", "Server securely rejected incorrect Current PIN (ActionID: 0 / EmployeeId: -2).")
-            return ("FAILED", "Incorrect Current PIN was unexpectedly accepted or crashed.")
+            _submit(shot_after=2.0)
+            return _blocked("wrong Current PIN 9999 with New PIN 5678")
 
-        # CP-011: PIN Masking & Visibility Toggle (Eye Toggle)
+        # CP-011: PIN Masking & Visibility Toggle (Eye icons, found by resource id)
         if tid == "CP-011":
             _clear_pin()
             _set_field("current_pin_txt_one", "1234")
             _set_field("pin_txt_one", "5678")
             _set_field("re_enter_pin_txt_one", "5678")
-            # Tap eye icons to reveal
-            dev.tap(987, 715)
-            time.sleep(0.3)
-            dev.tap(987, 1069)
-            time.sleep(0.3)
-            dev.tap(987, 1423)
-            time.sleep(0.5)
+            eye_ids = ["currentPasswordHideShow", "pinPasswordHideShow", "passwordHideShowReEnter"]
             xml = dev.dump()
-            c_pw = (_find(xml, rid="current_pin_txt_one") or {}).get("password", "true")
-            n_pw = (_find(xml, rid="pin_txt_one") or {}).get("password", "true")
-            r_pw = (_find(xml, rid="re_enter_pin_txt_one") or {}).get("password", "true")
-            # Tap eye icons back to conceal
-            dev.tap(987, 715)
-            time.sleep(0.3)
-            dev.tap(987, 1069)
-            time.sleep(0.3)
-            dev.tap(987, 1423)
-            time.sleep(0.5)
+            eyes = [_find(xml, rid=e) for e in eye_ids]
+            if not all(e and e["cx"] for e in eyes):
+                missing = [eid for eid, e in zip(eye_ids, eyes) if not (e and e["cx"])]
+                _clear_pin()
+                return ("FAILED", f"Eye icon not found on the Change PIN screen: {', '.join(missing)}.")
+            for e in eyes:
+                dev.tap(e["cx"], e["cy"])
+                time.sleep(0.4)
+            xml = dev.dump()
+            dev.capture_evidence()
+            shown = [(_find(xml, rid=r) or {}).get("password", "true") == "false"
+                     for r in ("current_pin_txt_one", "pin_txt_one", "re_enter_pin_txt_one")]
+            for e in eyes:                       # hide the digits again
+                dev.tap(e["cx"], e["cy"])
+                time.sleep(0.3)
             _clear_pin()
-            if c_pw == "false" and n_pw == "false" and r_pw == "false":
-                return ("PASSED", "Eye toggle functional: all 3 PIN inputs successfully toggle visibility between masked and unmasked.")
-            return ("FAILED", f"Eye toggle did not unmask PINs: current={c_pw}, new={n_pw}, re_enter={r_pw}")
+            if all(shown):
+                return ("PASSED", "Tapped the eye icon on all three fields; every PIN field switched from hidden to visible digits.")
+            names = [n for n, ok in zip(("Current", "New", "Re-enter"), shown) if not ok]
+            return ("FAILED", f"Tapped the eye icons but these PIN fields stayed hidden: {', '.join(names)}.")
 
         # CP-012: PIN Length Boundary (4 Digits Cap)
         if tid == "CP-012":
@@ -771,20 +773,20 @@ def check(tid, dev):
             _set_field("pin_txt_one", "123456")
             _set_field("re_enter_pin_txt_one", "123456")
             xml = dev.dump()
+            dev.capture_evidence()
             c_txt = (_find(xml, rid="current_pin_txt_one") or {}).get("text", "")
             n_txt = (_find(xml, rid="pin_txt_one") or {}).get("text", "")
             r_txt = (_find(xml, rid="re_enter_pin_txt_one") or {}).get("text", "")
             _clear_pin()
             # Normalize bullet character length (• in utf-8 vs mojibake)
             def _real_len(t):
-                # If decoded as mojibake â€¢ (3 chars per bullet)
                 if "\xe2\x80\xa2" in t.encode("utf-8", errors="replace").decode("latin1", errors="replace"):
-                    t = t.replace("â¢", "*").replace("â€¢", "*")
+                    t = t.replace("â¢", "*").replace("â€¢", "*")
                 return len(t)
             cl, nl, rl = _real_len(c_txt), _real_len(n_txt), _real_len(r_txt)
             if cl <= 4 and nl <= 4 and rl <= 4:
-                return ("PASSED", f"PIN input strictly capped to 4 digits (recorded lengths: {cl}, {nl}, {rl}).")
-            return ("FAILED", f"Input length cap failed: current='{c_txt}' (len {cl}), new='{n_txt}' (len {nl}), re_enter='{r_txt}' (len {rl})")
+                return ("PASSED", f"Typed six digits into each PIN field; the fields kept only {cl}, {nl} and {rl} digits.")
+            return ("FAILED", f"Typed six digits; fields accepted more than four: Current {cl}, New {nl}, Re-enter {rl} digits.")
 
         # CP-013: Back Navigation to More Menu
         if tid == "CP-013":
@@ -794,9 +796,10 @@ def check(tid, dev):
             else:
                 dev.back()
             time.sleep(1.5)
+            dev.capture_evidence()
             if "BottomNavigationBarActivity" in dev.focus():
-                return ("PASSED", "Back button gracefully returned from Change PIN to More navigation menu.")
-            return ("FAILED", f"Back button did not return to BottomNavigationBarActivity (focus: {dev.focus()})")
+                return ("PASSED", "Tapped Back on the Change PIN screen; the app returned to the More menu without errors.")
+            return ("FAILED", f"Tapped Back, but the app did not return to the More menu (screen: {dev.focus().split('.')[-1]}).")
 
     # ----------------------------------------------------------------------- Legal Documents (LD-001 to LD-009)
     if tid.startswith("LD-"):
