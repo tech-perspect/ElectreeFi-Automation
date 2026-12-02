@@ -375,6 +375,23 @@ Both roles log in at `/login` and land in the Operations Hub (`/super-admin`).
   - The flow is now 1. Client pills, 2. Run on (Android App / iOS App / Web CMS, with test counts), 3. phone picker for Android/iOS (green "connected", or red "Go to Device Lab" with the Run button disabled) or browser mode for Web, 4. test data (see below), 5. modules filtered by platform.
   - The run sends `platform` and only the selected platform's device.
   - Fixed an old race: the module list was drawn before `/api/admin/modules` returned, which showed "0 of 0 modules". `loadModules()` now redraws it.
+- **Cron jobs moved to real execution (2026-12-02 evening).**
+  - All cron history before 2026-12-02 evening came from the old fake path: only `report.html`, no `robot_*` folders, impossible durations (483 "passed" in 1 s). Treat those rows as invalid.
+  - Schedule now (server, IST, daily):
+
+    | Job | Run | Email | Recipients |
+    |---|---|---|---|
+    | #4 ElectreeFi Web CMS Daily Full Regression | 01:00 | 10:00 | Amit, Anup |
+    | #3 Azure DevOps CI/CD Nightly Pipeline, ElectreeFi Smoke | 03:00 | 10:15 | Amit |
+    | #1 Charge_IN Nightly Automation Suite | 05:00 | 10:30 | Amit |
+
+    The emails are morning dispatches of the latest run (`email_dispatch_time`), so a scheduled run never emails at night.
+  - Job #1 pointed at "CMS Web Login & Browser Auth", which holds only two legacy placeholders (WEB-001/002) with no Robot test, so it could never run. It now uses Charge_IN "CMS Login & Authentication" (32 cases, 8 scripts). The Charge_IN portal has Google reCAPTCHA: on the headless server, login-dependent tests wait 120 s and then fail ("manual reCAPTCHA"). This needs captcha disabled or whitelisted for the automation account on staging.
+  - First real Smoke run: 51 cases, 28 pass / 4 fail / 19 skip (5 E2E without code, 14 Smoke-tagged cases with no matching Robot test), about 11 minutes. Chrome on the server comes from the Selenium Manager cache (`~/.cache/selenium`, Chrome 158).
+  - Engine fixes:
+    - Robot screenshots are now attached per test from `output.xml` `<img src>` messages. The suites name screenshots freely, and the old `evidence_<n>_<status>_<name>` match found almost none.
+    - Cases with no matching Robot test are skipped with "Not automated yet: no Robot test in <file> matches this test case name".
+  - To check that a cron job really runs without emailing, use `~/cron_verify.sh <job_id>` on the server. It runs the real cron path in a separate process with the scheduler stopped. The DB backup taken before rescheduling is `/home/amit/automation_platform.db.bak_*`.
 - **Light / dark theme, log tools and phone removal (2026-12-02).**
   - **Theme:** the sun/moon button in each header (Operations Hub, team dashboard `/app`, Reports Hub) switches themes.
     - `static/js/ef-theme.js` is loaded in `<head>` before the CSS. It sets `<html data-theme>` from `localStorage['ef-theme']` (dark by default), so the saved theme applies before the first paint.
