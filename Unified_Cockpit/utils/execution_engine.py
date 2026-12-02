@@ -118,6 +118,33 @@ def _norm(s):
     return re.sub(r"\s+", "", str(s or "")).lower()
 
 
+def _robot_test_shots(test, out_dir):
+    """Screenshot files a Robot test really took, in order, read from its logged <img src=...> messages
+    (works whatever the suite names its screenshots)."""
+    srcs = []
+
+    def walk(item, depth=0):
+        if item is None or depth > 40:
+            return
+        msg = getattr(item, "message", None)
+        if getattr(item, "html", False) and msg and "<img" in str(msg):
+            srcs.extend(re.findall(r'src="([^"]+\.(?:png|jpg|jpeg))"', str(msg), flags=re.IGNORECASE))
+        for child in (getattr(item, "body", None) or []):
+            walk(child, depth + 1)
+        for attr in ("setup", "teardown"):
+            sub = getattr(item, attr, None)
+            if sub is not None and sub is not item and getattr(sub, "name", None):
+                walk(sub, depth + 1)
+
+    walk(test)
+    files = []
+    for s in dict.fromkeys(srcs):
+        p = (out_dir / s)
+        if p.is_file() and p.resolve().is_relative_to(out_dir.resolve()):
+            files.append(p)
+    return files
+
+
 # Live markers printed by Appium/tests/conftest.py and utils/robot_live_listener.py
 _RUN_RE = re.compile(r"^\s*\[RUNNING\]\s+(.+?)\s*$")
 _RES_RE = re.compile(r"^\s*\[RESULT\]\s+(PASSED|FAILED|ERROR|SKIPPED|RERUN|PASS|FAIL|SKIP|NOT RUN)\s+(.+?)(?:\s+([\d.]+)s)?\s*$")
@@ -244,9 +271,12 @@ def _run_robot(project_key, tests, mode, report_dir, log, is_aborted, set_active
             st = {"PASS": "PASS", "FAIL": "FAIL"}.get(hit.status, "SKIP")
             tc.update(status=st, error_msg=hit.message or "", duration=f"{round(hit.elapsedtime / 1000, 2)}s"
                       if hasattr(hit, "elapsedtime") else f"{round(hit.elapsed_time.total_seconds(), 2)}s")
-            safe = re.sub(r"[^A-Za-z0-9_-]+", "_", hit.name).strip("_")[:48]
-            tc_shots = [s for s in shots if s.stem.endswith(safe)]
-            tc["screenshots"] = [e for e in (_shot_entry(s, s.stem.replace("_", " "), report_dir) for s in tc_shots[:3]) if e]
+            tc_shots = _robot_test_shots(hit, out_dir)[-3:]          # last 3 = up to and including the final state
+            if not tc_shots:                                          # fallback: listener naming convention
+                safe = re.sub(r"[^A-Za-z0-9_-]+", "_", hit.name).strip("_")[:48]
+                tc_shots = [s for s in shots if s.stem.endswith(safe)][:3]
+            tc["screenshots"] = [e for e in (_shot_entry(s, f"{tc['code']} - {s.stem.replace('_', ' ')}", report_dir)
+                                             for s in tc_shots) if e]
         log(f"[{_ts()}] [ROBOT] {suite_file.name} done (exit {rc})")
 
 
