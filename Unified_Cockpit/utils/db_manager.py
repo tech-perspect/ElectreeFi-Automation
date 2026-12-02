@@ -549,6 +549,20 @@ def migrate_device_lab_schema(cursor):
     _add_column_if_missing(cursor, "cron_jobs", "device_id", "INTEGER")
     _add_column_if_missing(cursor, "cron_jobs", "platform", "TEXT")
     _add_column_if_missing(cursor, "cron_jobs", "email_dispatch_time", "TEXT")
+    # Pre-requisite test data (web login / app login) per client + platform, used by every run
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS test_data_profiles (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        project_key TEXT NOT NULL,
+        platform TEXT NOT NULL,
+        data_json TEXT NOT NULL DEFAULT '{}',
+        updated_by TEXT,
+        updated_at TEXT,
+        verified_by TEXT,
+        verified_at TEXT,
+        UNIQUE(project_key, platform)
+    )
+    """)
 
 
 def ensure_device_lab_schema():

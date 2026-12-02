@@ -149,7 +149,8 @@ def _run_robot(project_key, tests, mode, report_dir, log, is_aborted, set_active
                "--log", "log.html", "--report", "robot_report.html",
                "--listener", CONFIG["robot_listener"],
                "--variable", f"HEADLESS:{'true' if mode == 'headless' else 'false'}",
-               "--variable", "ENV:staging", "--variable", f"CLIENT:{project_key}"]
+               "--variable", "ENV:staging", "--variable", f"CLIENT:{project_key}",
+               *_robot_login_variables(project_key)]
         for p in dict.fromkeys(patterns.values()):
             cmd += ["--test", p]
         cmd.append(str(suite_file))
@@ -239,20 +240,64 @@ APP_ENV = {
 }
 
 
-def _mobile_env():
+def _test_data(project_key, platform):
+    """Pre-requisite test data (Execution Orchestrator > Test data) for this client/platform."""
     try:
         try:
-            import test_env_helper
+            import test_data_profiles
         except Exception:
-            from utils import test_env_helper
-        creds = test_env_helper.get_mobile_credentials("android") or {}
+            from utils import test_data_profiles
+        return test_data_profiles.get_profile(project_key, platform)["data"] or {}
     except Exception:
-        creds = {}
-    mobile, pin = str(creds.get("login_number", "")), str(creds.get("login_pin", ""))
+        return {}
+
+
+def _test_data_line(project_key, platform):
+    try:
+        try:
+            import test_data_profiles
+        except Exception:
+            from utils import test_data_profiles
+        return test_data_profiles.summary_line(project_key, platform)
+    except Exception as e:
+        return f"{platform} test data unavailable ({e})"
+
+
+def _mobile_env(project_key="chargein", platform="android"):
+    d = _test_data(project_key, platform)
+    mobile, pin = str(d.get("login_mobile", "")), str(d.get("login_pin", ""))
     env = {}
     if mobile and pin:
         env.update(EF_USER_MOBILE=mobile, EF_USER_PIN=pin, CIA_USER_MOBILE=mobile, CIA_USER_PIN=pin)
+        if platform == "ios":
+            env.update(CHARGEIN_IOS_USER_MOBILE=mobile, CHARGEIN_IOS_USER_PIN=pin)
     return env
+
+
+def _robot_login_variables(project_key):
+    """--variable args that override config/clients.py with the confirmed web test data."""
+    d = _test_data(project_key, "web")
+    if not (d.get("url") and d.get("user_id") and d.get("password")):
+        return []
+    host = d["url"].rstrip("/")
+    login_url = f"{host}/Account/Login"
+    vals = {"BASE_HOST": host, "BASE_URL": login_url, "LOGIN_URL": login_url,
+            "LOGIN_USERNAME": d["user_id"], "LOGIN_PASSWORD": d["password"],
+            "ELECTREEFI_LOGIN_URL": login_url, "ELECTREEFI_USERNAME": d["user_id"],
+            "ELECTREEFI_PASSWORD": d["password"], "TWO_FA": d.get("two_factor_auth") or "No"}
+    try:   # page URLs are derived from the host in clients.py, so re-derive them for a changed URL
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("_robot_clients", Path(CONFIG["automation_dir"]) / "config" / "clients.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        for name, route in getattr(mod, "ROUTES", {}).items():
+            vals[f"{name}_URL"] = host + route
+    except Exception:
+        pass
+    args = []
+    for k, v in vals.items():
+        args += ["--variable", f"{k}:{v}"]
+    return args
 
 
 def _run_appium(platform, tests, device_id, run_id, report_dir, log, is_aborted, source, cron_history_id,
@@ -291,7 +336,7 @@ def _run_appium(platform, tests, device_id, run_id, report_dir, log, is_aborted,
     payload = {
         "nodeids": [tc["pytest_nodeid"] for tc in tests],
         "report_folder": report_dir.resolve().relative_to(reports_root).as_posix(),
-        "env": {**APP_ENV.get(project_key, {}), **_mobile_env()},
+        "env": {**APP_ENV.get(project_key, {}), **_mobile_env(project_key, platform)},
         "timeout_sec": CONFIG["appium_job_timeout_sec"],
         "per_test_timeout": CONFIG["appium_per_test_timeout_sec"],
         "reruns": CONFIG["appium_reruns"],
@@ -414,6 +459,11 @@ def run_tests(project_key, project_name, client_name, tests, *, mode="headless",
     log(f"[{_ts()}] [INFO] Run {run_id}: {len(web)} web, {len(mobile)} appium, {len(other)} other "
         f"| report folder {report_dir}")
 
+    data_platforms = (["web"] if web else []) + sorted({(t.get("platform") or "android").lower() for t in mobile})
+    test_data_used = [_test_data_line(project_key, p) for p in data_platforms]
+    for line in test_data_used:
+        log(f"[{_ts()}] [TEST DATA] {line}")
+
     def push_progress(current=""):
         done = [t for t in tests if t.get("status")]
         progress(total=len(tests), passed=sum(t["status"] == "PASS" for t in done),
@@ -478,7 +528,7 @@ def run_tests(project_key, project_name, client_name, tests, *, mode="headless",
         "executed_on": datetime.now().strftime("%d/%m/%Y %I:%M %p"), "server_path": str(report_path),
         "total": total, "passed": passed, "failed": failed, "skipped": skipped, "duration": f"{duration}s",
         "pass_rate": rate, "status": status, "report_url": report_url, "download_url": report_url,
-        "trigger": trigger,
+        "trigger": trigger, "test_data": test_data_used,
         "description": (f"Executed {total} scenarios on Staging (Mahi-Staging): {passed} Passed, {failed} Failed, "
                         f"{skipped} Skipped ({rate}%). Devices: {device_label}."),
     }
@@ -495,4 +545,5 @@ def run_tests(project_key, project_name, client_name, tests, *, mode="headless",
     return {"run_id": run_id, "total": total, "passed": passed, "failed": failed, "skipped": skipped,
             "duration": duration, "status": status, "pass_rate": rate, "report_url": report_url,
             "report_path": str(report_path), "folder": f"{client_folder}/{now_str}",
-            "platform_label": platform_label, "device_label": device_label, "executed_tests": tests}
+            "platform_label": platform_label, "device_label": device_label, "executed_tests": tests,
+            "test_data": test_data_used}

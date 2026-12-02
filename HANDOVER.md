@@ -372,9 +372,33 @@ Both roles log in at `/login` and land in the Operations Hub (`/super-admin`).
     - On the vivo: CP-001, CP-002, HIST-002 and P3-001 PASSED; HIST-001 FAILED ("History tabs not found"), which may be a real app issue.
     - **Use these modules for real Android runs.**
 - **Execution Orchestrator redesigned.**
-  - The flow is now 1. Client pills, 2. Run on (Android App / iOS App / Web CMS, with test counts), 3. phone picker for Android/iOS (green "connected", or red "Go to Device Lab" with the Run button disabled) or browser mode for Web, 4. modules filtered by platform.
+  - The flow is now 1. Client pills, 2. Run on (Android App / iOS App / Web CMS, with test counts), 3. phone picker for Android/iOS (green "connected", or red "Go to Device Lab" with the Run button disabled) or browser mode for Web, 4. test data (see below), 5. modules filtered by platform.
   - The run sends `platform` and only the selected platform's device.
   - Fixed an old race: the module list was drawn before `/api/admin/modules` returned, which showed "0 of 0 modules". `loadModules()` now redraws it.
+- **Pre-requisite test data (step 4 of the Orchestrator, 2026-12-02).**
+  - One profile per client and platform in the new table `test_data_profiles (project_key, platform web|android|ios, data_json, updated_by/at, verified_by/at)`:
+    - web: Portal URL, User ID, Password, 2FA, Notes
+    - android / ios: Login mobile number, Login PIN, Notes
+  - **Seeding and mirror.** Rows are seeded on first read from `test_env_config.json`:
+    - web: `chargein→chargein_web`, `electreefi→electreefi_cms`, `vida→vida_prod`
+    - Charge_IN mobile: `mobile_apps.android/ios`
+    - Every save is mirrored back into both `test_env_config.json` copies, so legacy runners and Robot `config/clients.py` see the same values.
+    - ElectreeFi and VIDA app logins start empty and must be filled in the UI.
+  - **The Orchestrator shows the data the run will use.** Secrets are masked, and **Show** calls `/api/test-data/reveal`, which is audited.
+    - **Edit test data** opens a form; a blank password or PIN keeps the stored value.
+    - The Run button stays disabled until required fields are filled and the user ticks "I have checked this test data".
+    - The tick resets on every client or platform change and after each run.
+  - **Server side.** `/api/execution/run` returns 400 `TEST_DATA_REQUIRED` if the data is incomplete or `test_data_confirmed` is missing, then records `verified_by/at`.
+  - **The engine injects the data.**
+    - Robot gets `--variable LOGIN_USERNAME/LOGIN_PASSWORD/BASE_URL/LOGIN_URL/...` plus the page URLs re-derived from the host.
+    - Device jobs get `CIA_USER_MOBILE/PIN` and `EF_USER_MOBILE/PIN` (iOS also gets `CHARGEIN_IOS_USER_*`).
+    - The run log prints a `[TEST DATA]` line (no secrets), and the report registry entry stores it.
+    - Cron uses the same stored data; missing data is added to the run warning in the email.
+  - **API** (logged-in users with access to the client):
+    - `GET /api/test-data?project_key=`
+    - `POST /api/test-data {project_key, platform, data}`
+    - `POST /api/test-data/reveal`
+    - Audit actions: `TEST_DATA_UPDATED`, `TEST_DATA_REVEALED`.
 - **Server restart helper:** `~/restart_cockpit.sh <old_pid>` kills that exact PID, clears `__pycache__`, and starts the server with `setsid nohup`. Get the PID with `ps -eo pid,args | grep "[u]nified_server.py"`.
 - **Deploy from Windows:** the deploy SSH key is `%USERPROFILE%\.ssh\id_ed25519` (`cockpit-deploy@TPCOMP55`). Use `git -c core.autocrlf=false archive` and `scp`, then run `sed -i 's/\r$//'` on the uploaded files, because Windows checkouts are CRLF.
 

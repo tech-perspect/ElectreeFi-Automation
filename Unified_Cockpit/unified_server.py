@@ -118,6 +118,12 @@ try:
 except Exception:
     from utils.device_api import device_bp
 app.register_blueprint(device_bp)
+# Pre-requisite test data (web / app logins) shown and confirmed on the Execution Orchestrator
+try:
+    import test_data_profiles
+except Exception:
+    from utils import test_data_profiles
+app.register_blueprint(test_data_profiles.test_data_bp)
 try:
     db_manager.ensure_device_lab_schema()
 except Exception as e:
@@ -1107,6 +1113,25 @@ def api_unified_execution_run():
 
     if not target_tests:
         return jsonify({"success": False, "error": "No test cases found for execution."}), 400
+
+    # Pre-requisite test data: must be complete and confirmed by the user for this run
+    needed_data = []
+    for t in target_tests:
+        fw = (t.get("framework") or "robot").lower()
+        plat = "web" if fw in ("robot", "web") else ((t.get("platform") or "android").lower() if fw == "appium" else None)
+        if plat and plat not in needed_data:
+            needed_data.append(plat)
+    incomplete = {p: test_data_profiles.missing_fields(p, test_data_profiles.get_profile(project_key, p)["data"])
+                  for p in needed_data}
+    incomplete = {p: m for p, m in incomplete.items() if m}
+    if incomplete:
+        what = "; ".join(f"{p}: {', '.join(m)}" for p, m in incomplete.items())
+        return jsonify({"success": False, "code": "TEST_DATA_REQUIRED",
+                        "error": f"Test data is missing ({what}). Fill it in step 'Test data' before running."}), 400
+    if needed_data and not data.get("test_data_confirmed"):
+        return jsonify({"success": False, "code": "TEST_DATA_REQUIRED",
+                        "error": "Please check the test data and tick 'I have checked this test data' before running."}), 400
+    test_data_profiles.mark_verified(project_key, needed_data, current_u.get("name") or current_u.get("email"))
 
     def _execution_worker():
         global unified_active_proc, unified_exec_state

@@ -459,6 +459,10 @@ def execute_scheduled_job(job_id, trigger_type="scheduled"):
                         reasons[key] = reasons.get(key, 0) + 1
                 run_warning = f"{skipped_tests} of {total_tests} test(s) did not run: " + "; ".join(
                     f"{n} x {r}" for r, n in sorted(reasons.items(), key=lambda kv: -kv[1])[:3])
+            missing_data = [l for l in (summary.get("test_data") or []) if "MISSING" in l]
+            if missing_data:
+                run_warning = ((run_warning + " | ") if run_warning else "") + \
+                    "Test data missing (update it on the Execution Orchestrator): " + "; ".join(missing_data)
         except Exception as run_err:
             import traceback
             execution_logs_list.append(f"[ENGINE ERROR] {run_err}\n{traceback.format_exc()[-2000:]}")

@@ -901,6 +901,17 @@
     .ex-device-status.ok { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
     .ex-device-status.bad { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
     .ex-device-status.warn { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .ex-td { border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #f8fafc; padding: 10px 12px; }
+    .ex-td-grid { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 14px; font-size: 12.5px; align-items: center; }
+    .ex-td-grid dt { color: var(--text-dim); font-weight: 600; }
+    .ex-td-grid dd { margin: 0; color: #0f172a; font-weight: 600; overflow-wrap: anywhere; display: flex; align-items: center; gap: 8px; }
+    .ex-td-grid dd.empty { color: #b91c1c; font-weight: 700; }
+    .ex-td-eye { border: none; background: none; color: #0284c7; font-size: 11.5px; font-weight: 700; cursor: pointer; padding: 0; }
+    .ex-td-meta { margin-top: 8px; font-size: 11.5px; color: var(--text-dim); line-height: 1.5; }
+    .ex-td-missing { margin-top: 8px; font-size: 12.5px; border-radius: 6px; padding: 7px 10px; background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .ex-td-confirm { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; font-size: 12.5px; font-weight: 600; color: #334155; cursor: pointer; border-radius: 6px; padding: 7px 10px; border: 1px solid transparent; }
+    .ex-td-confirm input { margin-top: 2px; accent-color: var(--primary); }
+    .ex-td-confirm.need { border-color: #fcd34d; background: #fffbeb; color: #92400e; }
     .dl-step.done { border-color: #86efac; background: #f0fdf4; }
     .dl-step-dot {
       flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
@@ -1461,6 +1472,19 @@
                   <input type="hidden" id="execTagsInput" value="">
                 </div>
 
+                <!-- 4. Pre-requisite test data -->
+                <div class="ex-step" id="execTestDataPanel">
+                  <div class="ex-label"><span class="ex-num">4</span> <span id="execTestDataTitle">Test data used in this run</span>
+                    <a href="#" style="margin-left: auto; font-size: 12px; font-weight: 600;" onclick="openTestDataModal(); return false;">Edit test data</a></div>
+                  <div class="ex-td">
+                    <div id="execTestDataBox" style="font-size: 12px; color: var(--text-dim);">Loading test data...</div>
+                  </div>
+                  <label class="ex-td-confirm" id="execTestDataConfirmRow">
+                    <input type="checkbox" id="execTestDataConfirm" onchange="updateTriggerState()">
+                    <span>I have checked this test data is correct for this run (account exists, password / PIN not changed).</span>
+                  </label>
+                </div>
+
                 <div style="margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap;">
                   <button class="btn btn-primary" id="btnTriggerExecution" style="flex: 1; min-width: 200px;" onclick="triggerTestExecution()">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
@@ -1483,7 +1507,7 @@
               <!-- 4. Modules -->
               <div class="ex-step" style="margin: 0;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                  <div class="ex-label" style="margin: 0;"><span class="ex-num">4</span> Test modules</div>
+                  <div class="ex-label" style="margin: 0;"><span class="ex-num">5</span> Test modules</div>
                   <span id="execSelectionBadge" style="font-size: 11px; font-weight: 700; color: #0284c7; background: #e0f2fe; padding: 2px 8px; border-radius: 4px;">0 modules (0 tests)</span>
                 </div>
                 <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;">
@@ -2624,6 +2648,28 @@
             <li>Click <b>Prepare iOS (WDA)</b> on the iPhone row. No Mac is needed.</li>
           </ol>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Pre-requisite test data -->
+  <div id="modalTestData" class="modal-backdrop">
+    <div class="modal-dialog" style="max-width: 520px;">
+      <div class="modal-header">
+        <div class="modal-title" id="tdModalTitle">Test data</div>
+        <button class="modal-close" onclick="closeModal('modalTestData')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-hint" style="margin-bottom: 12px; line-height: 1.6;">
+          These are the logins the automated tests use. Update them here whenever the account, password or PIN changes,
+          <b>before</b> you run tests. Every run (and the nightly Cron) uses the values saved here. Changes are recorded in the audit log.
+        </div>
+        <div id="tdModalFields"></div>
+        <div id="tdModalError" class="ex-td-missing" style="display: none;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modalTestData')">Cancel</button>
+        <button class="btn btn-primary" id="tdModalSave" onclick="saveTestData()">Save test data</button>
       </div>
     </div>
   </div>
@@ -4179,11 +4225,13 @@
       document.getElementById('execProjectSelect').value = key;
       execPlatform = '';
       execPlatformChosen = false;
+      resetTestDataConfirm();
       renderExecClientPills();
       updateExecutionModules();
     }
 
     function setExecPlatform(p) {
+      if (p !== execPlatform) resetTestDataConfirm();
       execPlatform = p;
       execPlatformChosen = true;
       updateExecutionModules();
@@ -4240,6 +4288,7 @@
           </label>`).join('');
       }
       updateModuleSelectionStats();
+      loadExecTestData();
       if (isMobile) refreshExecutionDevicePanel();
       else updateTriggerState();
     }
@@ -4288,9 +4337,173 @@
       const isMobile = execPlatform === 'android' || execPlatform === 'ios';
       const noDevice = isMobile && !(execDeviceState[execPlatform] || []).length;
       const where = { android: 'on Android phone', ios: 'on iPhone', web: 'on Web (CMS)' }[execPlatform] || '';
+      const td = currentTestDataProfile();
+      const tdMissing = !td || (td.missing || []).length > 0;
+      const confirmBox = document.getElementById('execTestDataConfirm');
+      const confirmed = !!(confirmBox && confirmBox.checked);
+      if (confirmBox) confirmBox.disabled = tdMissing;
+      const confirmRow = document.getElementById('execTestDataConfirmRow');
+      if (confirmRow) confirmRow.classList.toggle('need', !!tests && !tdMissing && !confirmed);
       lbl.textContent = tests ? `Run ${tests} test${tests === 1 ? '' : 's'} ${where}` : 'Select modules to run';
-      btn.disabled = !tests || noDevice;
-      btn.title = noDevice ? 'Connect a phone in Device Lab first' : (!tests ? 'Select at least one module' : '');
+      btn.disabled = !tests || noDevice || tdMissing || !confirmed;
+      btn.title = noDevice ? 'Connect a phone in Device Lab first'
+        : !tests ? 'Select at least one module'
+        : tdMissing ? 'Fill the missing test data first (Edit test data)'
+        : !confirmed ? "Tick 'I have checked this test data' first" : '';
+    }
+
+    // ---- Orchestrator: pre-requisite test data (web login / app login) ----
+    let execTestData = { projectKey: '', profiles: null, loading: false };
+
+    function currentTestDataProfile() {
+      return execTestData.profiles ? execTestData.profiles[execPlatform] : null;
+    }
+
+    function resetTestDataConfirm() {
+      const cb = document.getElementById('execTestDataConfirm');
+      if (cb) cb.checked = false;
+    }
+
+    async function loadExecTestData(force) {
+      const pKey = document.getElementById('execProjectSelect').value;
+      if (!pKey) return;
+      if (!force && execTestData.projectKey === pKey && execTestData.profiles) { renderExecTestData(); return; }
+      if (execTestData.loading === pKey) return;
+      execTestData.loading = pKey;
+      try {
+        const res = await fetch(`/api/test-data?project_key=${encodeURIComponent(pKey)}`);
+        const data = await res.json();
+        if (document.getElementById('execProjectSelect').value !== pKey) { if (execTestData.loading === pKey) execTestData.loading = false; return; }
+        execTestData = { projectKey: pKey, profiles: data.success ? data.profiles : null, loading: false,
+                         error: data.success ? '' : (data.error || 'Could not load test data') };
+      } catch (e) {
+        execTestData = { projectKey: pKey, profiles: null, loading: false, error: 'Could not load test data' };
+      }
+      renderExecTestData();
+    }
+
+    function fmtTdDate(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      return isNaN(d) ? iso : d.toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function renderExecTestData() {
+      const box = document.getElementById('execTestDataBox');
+      const title = document.getElementById('execTestDataTitle');
+      if (!box) return;
+      const pObj = (globalState.projects || []).find(p => p.key === execTestData.projectKey);
+      const what = { web: 'Web (CMS) login', android: 'Android app login', ios: 'iOS app login' }[execPlatform] || 'Test data';
+      title.textContent = `Test data: ${what}${pObj ? ' for ' + pObj.name : ''}`;
+      const prof = currentTestDataProfile();
+      if (!prof) {
+        box.innerHTML = `<span style="color: #b91c1c;">${escapeHtml(execTestData.error || 'Loading test data...')}</span>`;
+        updateTriggerState();
+        return;
+      }
+      const rows = prof.fields.filter(f => f.key !== 'notes' || f.value).map(f => {
+        const val = f.is_set
+          ? `<span id="tdVal_${escapeHtml(f.key)}">${escapeHtml(f.value)}</span>` +
+            (f.secret ? ` <button class="ex-td-eye" onclick="toggleTestDataSecret('${escapeJs(f.key)}', this)">Show</button>` : '')
+          : (f.required ? 'Missing' : '<span style="color: var(--text-dim); font-weight: 500;">-</span>');
+        return `<dt>${escapeHtml(f.label)}</dt><dd class="${!f.is_set && f.required ? 'empty' : ''}">${val}</dd>`;
+      }).join('');
+      const meta = [];
+      if (prof.updated_at) meta.push(`Updated by <b>${escapeHtml(prof.updated_by || '-')}</b> on ${escapeHtml(fmtTdDate(prof.updated_at))}`);
+      if (prof.verified_at) meta.push(`last confirmed by <b>${escapeHtml(prof.verified_by || '-')}</b> on ${escapeHtml(fmtTdDate(prof.verified_at))}`);
+      box.innerHTML = `<dl class="ex-td-grid" style="margin: 0;">${rows}</dl>` +
+        (meta.length ? `<div class="ex-td-meta">${meta.join(', ')}</div>` : '') +
+        ((prof.missing || []).length
+          ? `<div class="ex-td-missing">Missing: <b>${escapeHtml(prof.missing.join(', '))}</b>. <a href="#" onclick="openTestDataModal(); return false;" style="font-weight: 700;">Fill it in</a> before running.</div>`
+          : '');
+      updateTriggerState();
+    }
+
+    async function toggleTestDataSecret(key, btn) {
+      const span = document.getElementById(`tdVal_${key}`);
+      if (!span) return;
+      if (btn.dataset.shown === '1') {
+        span.textContent = span.dataset.masked;
+        btn.dataset.shown = '0';
+        btn.textContent = 'Show';
+        return;
+      }
+      try {
+        const res = await fetch('/api/test-data/reveal', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ project_key: execTestData.projectKey, platform: execPlatform })
+        });
+        const data = await res.json();
+        if (!data.success) { showToast(data.error || 'Could not show the value.', 'error'); return; }
+        span.dataset.masked = span.textContent;
+        span.textContent = (data.secrets || {})[key] || '';
+        btn.dataset.shown = '1';
+        btn.textContent = 'Hide';
+      } catch (e) {
+        showToast('Could not show the value.', 'error');
+      }
+    }
+
+    function openTestDataModal() {
+      const prof = currentTestDataProfile();
+      if (!prof) { showToast('Test data is still loading. Try again in a moment.', 'warning'); return; }
+      const pObj = (globalState.projects || []).find(p => p.key === execTestData.projectKey);
+      const what = { web: 'Web (CMS) login', android: 'Android app login', ios: 'iOS app login' }[execPlatform];
+      document.getElementById('tdModalTitle').textContent = `${what}: ${pObj ? pObj.name : execTestData.projectKey}`;
+      document.getElementById('tdModalError').style.display = 'none';
+      document.getElementById('tdModalFields').innerHTML = prof.fields.map(f => {
+        const id = `tdIn_${f.key}`;
+        let input;
+        if (f.key === 'two_factor_auth') {
+          const v = f.value === 'Yes' ? 'Yes' : 'No';
+          input = `<select id="${id}" class="form-control"><option ${v === 'No' ? 'selected' : ''}>No</option><option ${v === 'Yes' ? 'selected' : ''}>Yes</option></select>`;
+        } else if (f.secret) {
+          const ph = f.is_set ? 'Saved. Leave blank to keep it' : (f.hint || '');
+          const numeric = f.key === 'login_pin' ? ' inputmode="numeric" maxlength="6"' : '';
+          input = `<div style="display: flex; gap: 6px;"><input id="${id}" type="password" class="form-control" autocomplete="new-password" placeholder="${escapeHtml(ph)}"${numeric}>` +
+                  `<button type="button" class="btn btn-secondary" style="padding: 0 10px;" onclick="const i=document.getElementById('${id}'); i.type = i.type === 'password' ? 'text' : 'password';">&#128065;</button></div>`;
+        } else {
+          const numeric = f.key === 'login_mobile' ? ' inputmode="numeric" maxlength="13"' : '';
+          input = `<input id="${id}" class="form-control" value="${escapeHtml(f.value)}" placeholder="${escapeHtml(f.hint || '')}"${numeric}>`;
+        }
+        return `<div class="form-group"><label class="form-label">${escapeHtml(f.label)}${f.required ? ' <span style="color: #dc2626;">*</span>' : ''}</label>${input}</div>`;
+      }).join('');
+      openModal('modalTestData');
+    }
+
+    async function saveTestData() {
+      const prof = currentTestDataProfile();
+      if (!prof) return;
+      const payload = {};
+      prof.fields.forEach(f => {
+        const el = document.getElementById(`tdIn_${f.key}`);
+        if (el) payload[f.key] = el.value.trim();
+      });
+      const errBox = document.getElementById('tdModalError');
+      const btn = document.getElementById('tdModalSave');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/test-data', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ project_key: execTestData.projectKey, platform: execPlatform, data: payload })
+        });
+        const data = await res.json();
+        if (!data.success) {
+          errBox.textContent = data.error || 'Could not save the test data.';
+          errBox.style.display = '';
+          return;
+        }
+        execTestData.profiles[execPlatform] = data.profile;
+        resetTestDataConfirm();
+        closeModal('modalTestData');
+        renderExecTestData();
+        showToast('Test data saved. Tick the confirmation box, then run.', 'success');
+      } catch (e) {
+        errBox.textContent = 'Could not save the test data.';
+        errBox.style.display = '';
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     function filterExecutionModules() {
@@ -4482,6 +4695,7 @@
             mode: mode,
             tags: tags,
             platform: execPlatform,
+            test_data_confirmed: !!document.getElementById('execTestDataConfirm').checked,
             device_ids: {
               android: execPlatform === 'android' ? (runDeviceId || null) : null,
               ios: execPlatform === 'ios' ? (runDeviceId || null) : null
@@ -4500,6 +4714,8 @@
         }
 
         showToast(`Execution dispatched for ${pKey.toUpperCase()}`, 'success');
+        resetTestDataConfirm();          // every run needs a fresh confirmation
+        loadExecTestData(true);          // refresh "last confirmed by"
 
       } catch (e) {
         terminal.innerText += `\n[ERROR] Failed to dispatch test runner: ${e.message}\n`;
