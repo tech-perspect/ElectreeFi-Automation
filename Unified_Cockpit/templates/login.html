@@ -3,440 +3,404 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TechPerspect Sign In</title>
+  <title>Automation Hub Sign In</title>
   <link rel="icon" type="image/png" href="/static/img/tp_logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Nunito+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-page: #f8fafc;
-      --bg-card: #ffffff;
-      --border-subtle: #e2e8f0;
-      --border-focus: #0284c7;
-      --text-main: #0f172a;
-      --text-muted: #475569;
-      --text-dim: #94a3b8;
-      --primary: #0284c7;
-      --primary-hover: #0369a1;
-      --primary-light: #f0f9ff;
-      --accent-emerald: #10b981;
-      --accent-rose: #ef4444;
-      --radius-sm: 8px;
-      --radius-md: 12px;
-      --radius-lg: 20px;
-      --shadow-lg: 0 20px 45px -10px rgba(15, 23, 42, 0.08), 0 8px 16px -6px rgba(15, 23, 42, 0.04);
-      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-      --font-mono: 'JetBrains Mono', monospace;
+      /* ElectreeFi brand: green on deep night, electric blue accent (from electreefi.com + logo) */
+      --night: #050c09;
+      --night-2: #0b1712;
+      --ink: #eef7f1;
+      --ink-2: #b4c6bb;
+      --ink-3: #7d9187;
+      --green: #4ca85b;
+      --green-2: #7fd99a;
+      --green-3: #2f7d3e;
+      --blue: #38bdf8;
+      --orange: #f47b20;
+      --glass: rgba(14, 28, 21, 0.62);
+      --line: rgba(127, 217, 154, 0.16);
+      --line-2: rgba(127, 217, 154, 0.32);
+      --danger: #fb7185;
+      /* names used by the shared JS below */
+      --primary: #7fd99a;
+      --text-dim: #7d9187;
+      --font-head: 'Space Grotesk', 'Nunito Sans', system-ui, sans-serif;
+      --font-sans: 'Nunito Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
-    html, body {
-      height: 100%;
-      overflow: hidden;
-      background: radial-gradient(circle at 50% 0%, #f0f9ff 0%, #f8fafc 100%);
+    html, body { min-height: 100%; }
+    body {
+      background: var(--night);
+      color: var(--ink);
       font-family: var(--font-sans);
-      color: var(--text-main);
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
 
-    .portal-container {
-      width: 100%;
-      max-width: 1040px;
-      height: 600px;
-      max-height: 90vh;
-      margin: 20px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-lg);
+    /* ---------- Backdrop: perspective grid, glow orbs, energy lines ---------- */
+    .bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+    .bg::before {                     /* soft vignette */
+      content: ""; position: absolute; inset: 0;
+      background:
+        radial-gradient(1200px 700px at 15% 10%, rgba(76, 168, 91, 0.16), transparent 60%),
+        radial-gradient(900px 600px at 95% 90%, rgba(56, 189, 248, 0.12), transparent 60%),
+        linear-gradient(180deg, #06100b 0%, #040907 100%);
+    }
+    .grid-floor {
+      position: absolute; left: -50%; right: -50%; bottom: -10%; height: 70%;
+      background-image:
+        linear-gradient(rgba(127, 217, 154, 0.13) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(127, 217, 154, 0.13) 1px, transparent 1px);
+      background-size: 64px 64px;
+      transform: perspective(520px) rotateX(62deg);
+      transform-origin: center top;
+      mask-image: linear-gradient(to top, rgba(0,0,0,.9), transparent 85%);
+      -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,.9), transparent 85%);
+      animation: floor 14s linear infinite;
+    }
+    @keyframes floor { to { background-position: 0 64px, 0 0; } }
+    .orb { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .55; animation: drift 18s ease-in-out infinite alternate; }
+    .orb.g { width: 460px; height: 460px; background: #2f7d3e; top: -120px; left: -80px; }
+    .orb.b { width: 380px; height: 380px; background: #0e7490; bottom: -120px; right: -60px; animation-delay: -6s; }
+    @keyframes drift { to { transform: translate(60px, 40px) scale(1.1); } }
+    .circuit { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .3; }
+    .circuit path { fill: none; stroke: url(#cg); stroke-width: 1.4; stroke-dasharray: 6 14; animation: flow 6s linear infinite; }
+    .circuit path:nth-child(2) { animation-duration: 9s; }
+    .circuit path:nth-child(3) { animation-duration: 7.5s; animation-direction: reverse; }
+    @keyframes flow { to { stroke-dashoffset: -200; } }
+
+    /* ---------- Layout ---------- */
+    .shell {
+      position: relative; z-index: 1;
+      min-height: 100vh;
       display: grid;
-      grid-template-columns: 1.15fr 1fr;
-      overflow: hidden;
-    }
-
-    /* Left Brand Showcase Section */
-    .brand-section {
-      background: linear-gradient(145deg, #f8fafc 0%, #eff6ff 100%);
-      border-right: 1px solid var(--border-subtle);
-      padding: 44px 40px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      position: relative;
-    }
-
-    .brand-top {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-    }
-
-    .brand-logo-img {
-      height: 72px;
-      width: auto;
-      object-fit: contain;
-      margin-bottom: 24px;
-      filter: drop-shadow(0 4px 12px rgba(2, 132, 199, 0.12));
-    }
-
-    .brand-tag {
-      display: inline-flex;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
       align-items: center;
-      gap: 6px;
-      background: var(--primary-light);
-      border: 1px solid rgba(2, 132, 199, 0.2);
-      color: var(--primary);
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 999px;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      margin-bottom: 14px;
+      gap: clamp(32px, 5vw, 80px);
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: clamp(24px, 5vh, 56px) clamp(20px, 4vw, 56px);
     }
 
-    .brand-title {
-      font-size: 26px;
-      font-weight: 800;
-      color: var(--text-main);
-      line-height: 1.25;
-      letter-spacing: -0.5px;
-      margin-bottom: 10px;
-    }
+    /* ---------- Left: brand story ---------- */
+    .logos { display: flex; align-items: center; gap: 22px; margin-bottom: 34px; flex-wrap: wrap; }
+    .logos img { display: block; width: auto; object-fit: contain; }
+    .logo-tp { height: 92px; filter: drop-shadow(0 6px 24px rgba(244, 123, 32, 0.25)); }
+    .logo-ef { height: 92px; filter: drop-shadow(0 6px 24px rgba(127, 217, 154, 0.25)); }
+    .logos .x { width: 1px; height: 64px; background: linear-gradient(180deg, transparent, var(--line-2), transparent); }
 
-    .brand-desc {
-      font-size: 13.5px;
-      color: var(--text-muted);
-      line-height: 1.6;
+    .live {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; letter-spacing: 1.6px; text-transform: uppercase;
+      color: var(--green-2); background: rgba(76, 168, 91, 0.1); border: 1px solid var(--line-2);
+      padding: 7px 14px; border-radius: 999px; margin-bottom: 22px;
+    }
+    .live i { width: 8px; height: 8px; border-radius: 50%; background: var(--green-2); box-shadow: 0 0 0 0 rgba(127, 217, 154, .7); animation: ping 2s infinite; }
+    @keyframes ping { 70% { box-shadow: 0 0 0 10px rgba(127, 217, 154, 0); } 100% { box-shadow: 0 0 0 0 rgba(127, 217, 154, 0); } }
+
+    h1 {
+      font-family: var(--font-head);
+      font-size: clamp(40px, 5.2vw, 72px);
+      line-height: 1.02; letter-spacing: -2px; font-weight: 700;
       margin-bottom: 22px;
     }
-
-    .telemetry-badges {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      width: 100%;
-    }
-
-    .telemetry-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 12px;
-      background: #ffffff;
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--accent-emerald);
-      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
-    }
-
-    .brand-footer {
-      font-size: 11.5px;
-      color: var(--text-dim);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-top: 1px solid rgba(226, 232, 240, 0.7);
-      padding-top: 14px;
-    }
-
-    /* Right Sign In Form Section */
-    .form-section {
-      padding: 44px 40px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      background: #ffffff;
-    }
-
-    .form-header {
-      margin-bottom: 26px;
-    }
-
-    .form-title {
-      font-size: 22px;
-      font-weight: 800;
-      color: var(--text-main);
-      letter-spacing: -0.3px;
-      margin-bottom: 6px;
-    }
-
-    .form-subtitle {
-      font-size: 13px;
-      color: var(--text-muted);
-    }
-
-    .form-group {
-      margin-bottom: 18px;
-    }
-
-    .form-label {
+    h1 .glow {
       display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin-bottom: 6px;
+      background: linear-gradient(92deg, #b7f5c8 0%, var(--green-2) 30%, var(--green) 55%, var(--blue) 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      background-size: 200% 100%; animation: sheen 8s ease-in-out infinite alternate;
     }
+    @keyframes sheen { to { background-position: 100% 0; } }
+    .lead { font-size: clamp(16px, 1.35vw, 19px); line-height: 1.65; color: var(--ink-2); max-width: 600px; margin-bottom: 34px; }
 
-    .input-wrapper {
-      position: relative;
+    /* pipeline: Web / Android / iOS -> Report */
+    .pipe { display: flex; align-items: center; gap: 0; max-width: 620px; margin-bottom: 30px; }
+    .node {
+      flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 8px;
+      font-size: 12.5px; font-weight: 700; color: var(--ink-2); text-align: center; width: 92px;
     }
+    .node .ic {
+      width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center;
+      background: linear-gradient(160deg, rgba(127, 217, 154, .14), rgba(14, 28, 21, .8));
+      border: 1px solid var(--line-2); color: var(--green-2);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 10px 30px -12px rgba(76, 168, 91, .6);
+    }
+    .node.out .ic { color: var(--blue); border-color: rgba(56, 189, 248, .4); background: linear-gradient(160deg, rgba(56, 189, 248, .16), rgba(14, 28, 21, .8)); }
+    .link { flex: 1; height: 2px; background: var(--line-2); position: relative; margin-bottom: 26px; overflow: hidden; border-radius: 2px; }
+    .link::after {
+      content: ""; position: absolute; top: 0; left: -40%; width: 40%; height: 100%;
+      background: linear-gradient(90deg, transparent, var(--green-2), var(--blue), transparent);
+      animation: pulse 2.4s linear infinite;
+    }
+    .link:nth-of-type(2)::after { animation-delay: .6s; }
+    .link:nth-of-type(3)::after { animation-delay: 1.2s; }
+    @keyframes pulse { to { left: 100%; } }
 
+    .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 10px;
+      background: rgba(255, 255, 255, .035); border: 1px solid var(--line);
+      font-size: 13.5px; font-weight: 600; color: var(--ink);
+    }
+    .chip small { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); font-weight: 500; }
+
+    /* ---------- Right: glass sign-in card ---------- */
+    .card {
+      position: relative; border-radius: 26px; padding: 1px;
+      background: linear-gradient(150deg, rgba(127, 217, 154, .55), rgba(127, 217, 154, .06) 40%, rgba(56, 189, 248, .45));
+      box-shadow: 0 40px 120px -30px rgba(0, 0, 0, .8), 0 0 80px -30px rgba(76, 168, 91, .45);
+    }
+    .card-in {
+      border-radius: 25px; padding: clamp(28px, 3.4vw, 48px);
+      background: var(--glass);
+      backdrop-filter: blur(22px) saturate(140%); -webkit-backdrop-filter: blur(22px) saturate(140%);
+    }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 1.6px; text-transform: uppercase; color: var(--green-2); margin-bottom: 14px; }
+    .card h2 { font-family: var(--font-head); font-size: clamp(28px, 2.6vw, 36px); font-weight: 700; letter-spacing: -1px; margin-bottom: 8px; }
+    .card .sub { font-size: 15.5px; color: var(--ink-2); margin-bottom: 30px; line-height: 1.55; }
+
+    .form-group { margin-bottom: 20px; }
+    .form-label { display: block; font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 9px; }
+    .field { position: relative; }
+    .field .lead-ic { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--ink-3); pointer-events: none; display: flex; }
     .form-input {
-      width: 100%;
-      background: #ffffff;
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      padding: 10px 14px;
-      font-size: 13.5px;
-      color: var(--text-main);
-      font-family: inherit;
-      outline: none;
-      transition: all 0.2s;
+      width: 100%; height: 56px; padding: 0 52px 0 48px;
+      background: rgba(3, 10, 7, .6); color: var(--ink);
+      border: 1px solid rgba(127, 217, 154, .22); border-radius: 14px;
+      font-family: inherit; font-size: 16px; font-weight: 600; outline: none;
+      transition: border-color .2s, box-shadow .2s, background .2s;
     }
-
-    .form-input:focus {
-      border-color: var(--border-focus);
-      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
-    }
-
+    .form-input::placeholder { color: #5f7368; font-weight: 500; }
+    .form-input:focus { border-color: var(--green-2); background: rgba(3, 10, 7, .85); box-shadow: 0 0 0 4px rgba(127, 217, 154, .14), 0 0 30px -6px rgba(127, 217, 154, .5); }
+    .form-input:focus + .lead-ic, .field:focus-within .lead-ic { color: var(--green-2); }
+    .modal-card .form-input { padding-left: 16px; }
     .toggle-pw {
-      position: absolute;
-      right: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: none;
-      border: none;
-      color: var(--text-dim);
-      cursor: pointer;
-      padding: 4px;
-      font-size: 14px;
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      width: 38px; height: 38px; border-radius: 10px; border: none; background: transparent;
+      color: var(--text-dim); cursor: pointer; display: grid; place-items: center;
     }
-
-    .toggle-pw:hover {
-      color: var(--text-main);
-    }
-
-    .domain-badge {
-      display: inline-block;
-      font-size: 11px;
-      color: var(--primary);
-      font-weight: 600;
-      margin-top: 4px;
-    }
+    .toggle-pw:hover { background: rgba(127, 217, 154, .1); color: var(--ink); }
+    .hint { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--ink-3); }
+    .hint b { color: var(--green-2); font-family: var(--font-mono); font-weight: 600; font-size: 12.5px; }
 
     .btn-submit {
-      width: 100%;
-      background: var(--primary);
-      color: #ffffff;
-      border: none;
-      border-radius: var(--radius-sm);
-      padding: 12px 18px;
-      font-size: 14px;
-      font-weight: 700;
-      font-family: inherit;
-      cursor: pointer;
-      transition: all 0.2s;
-      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      margin-top: 8px;
+      position: relative; overflow: hidden;
+      width: 100%; height: 58px; margin-top: 10px;
+      border: none; border-radius: 14px; cursor: pointer;
+      background: linear-gradient(100deg, #2f7d3e 0%, #4ca85b 45%, #22b8a6 100%);
+      color: #fff; font-family: var(--font-head); font-size: 17px; font-weight: 700; letter-spacing: .3px;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      box-shadow: 0 14px 34px -10px rgba(76, 168, 91, .75), inset 0 1px 0 rgba(255,255,255,.25);
+      transition: transform .15s, box-shadow .2s, filter .2s;
     }
-
-    .btn-submit:hover {
-      background: var(--primary-hover);
-      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.35);
-      transform: translateY(-1px);
+    .btn-submit::before {
+      content: ""; position: absolute; top: 0; left: -60%; width: 40%; height: 100%;
+      background: linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent);
+      transform: skewX(-20deg); animation: shine 3.6s ease-in-out infinite;
     }
+    @keyframes shine { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+    .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 20px 44px -10px rgba(76, 168, 91, .9), inset 0 1px 0 rgba(255,255,255,.25); }
+    .btn-submit:active { transform: translateY(0); }
+    .btn-submit:disabled { cursor: progress; filter: saturate(.6) brightness(.9); transform: none; }
+    .btn-submit:focus-visible, .toggle-pw:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 
     .security-notice {
-      margin-top: 18px;
-      font-size: 11.5px;
-      color: var(--text-dim);
-      text-align: center;
-      line-height: 1.4;
+      display: flex; gap: 10px; align-items: flex-start;
+      margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line);
+      font-size: 13px; color: var(--ink-3); line-height: 1.55;
     }
+    .security-notice svg { flex: 0 0 auto; margin-top: 2px; color: var(--green-2); }
 
-    /* Modal for Password Rotation */
-    .modal-backdrop {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: rgba(15, 23, 42, 0.6);
-      backdrop-filter: blur(6px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 1000;
-      padding: 20px;
-    }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
-
-    .modal-card {
-      background: #ffffff;
-      border-radius: var(--radius-md);
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-      width: 100%;
-      max-width: 420px;
-      padding: 28px;
-      animation: modalPop 0.25s ease-out;
-    }
-
-    @keyframes modalPop {
-      from { opacity: 0; transform: scale(0.95); }
-      to { opacity: 1; transform: scale(1); }
-    }
-
-    .modal-title {
-      font-size: 17px;
-      font-weight: 700;
-      color: var(--text-main);
-      margin-bottom: 8px;
-    }
-
-    .modal-desc {
-      font-size: 12.5px;
-      color: var(--text-muted);
-      margin-bottom: 18px;
-      line-height: 1.5;
-    }
-
-    /* Alert / Error Box */
     .alert-error {
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      color: var(--accent-rose);
-      font-size: 12px;
-      padding: 10px 12px;
-      border-radius: var(--radius-sm);
-      margin-bottom: 16px;
-      display: none;
+      display: none; margin-bottom: 18px; padding: 12px 14px; border-radius: 12px;
+      background: rgba(251, 113, 133, .1); border: 1px solid rgba(251, 113, 133, .4);
+      color: #fecdd3; font-size: 14px; font-weight: 600; line-height: 1.5;
+    }
+
+    .foot { position: relative; z-index: 1; text-align: center; padding: 0 20px 22px; font-size: 12.5px; color: var(--ink-3); }
+    .foot b { color: var(--ink-2); font-weight: 700; }
+
+    /* ---------- Password rotation modal ---------- */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 4, .72); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 460px; padding: 32px; border-radius: 22px;
+      background: #0c1813; border: 1px solid var(--line-2);
+      box-shadow: 0 40px 100px -20px rgba(0, 0, 0, .9);
+      animation: modalPop .25s ease-out;
+    }
+    @keyframes modalPop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
+    .modal-title { font-family: var(--font-head); font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+    .modal-desc { font-size: 14px; color: var(--ink-2); margin-bottom: 20px; line-height: 1.55; }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 980px) {
+      .shell { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+      .lead { margin-bottom: 26px; }
+      .pipe { display: none; }
+    }
+    @media (max-width: 560px) {
+      .logo-tp { height: 64px; } .logo-ef { height: 64px; }
+      .logos { gap: 14px; margin-bottom: 22px; }
+      h1 { letter-spacing: -1px; margin-bottom: 0; }
+      .lead, .chips { display: none; }
+      .shell { gap: 28px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
     }
   </style>
 </head>
 <body>
 
-  <div class="portal-container">
-    <!-- Left: Brand Showcase -->
-    <div class="brand-section">
-      <div class="brand-top">
-        <img src="/static/img/tp_logo.png" alt="TechPerspect Logo" class="brand-logo-img">
-        <div class="brand-tag">
-          <span class="status-dot"></span>
-          Enterprise Test Automation
-        </div>
-        <h1 class="brand-title">TechPerspect Automation Hub</h1>
-        <p class="brand-desc">Centralized execution orchestration and quality intelligence for Mobile and Web applications.</p>
-
-        <div class="telemetry-badges">
-          <div class="telemetry-row">
-            <span>Execution Cluster: Appium + Robot Framework</span>
-            <span style="color: var(--accent-emerald); font-weight: 600;">Active</span>
-          </div>
-          <div class="telemetry-row">
-            <span>Supported Projects: Charge_IN, VIDA, ElectreeFi</span>
-            <span style="color: var(--primary); font-weight: 600;">Indexed</span>
-          </div>
-          <div class="telemetry-row">
-            <span>Access Authorization: Corporate Single Sign-On</span>
-            <span style="font-family: var(--font-mono); font-size: 11px;">@techperspect.com</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="brand-footer">
-        <span>&copy; 2026 TechPerspect</span>
-        <span>Internal Operations Hub</span>
-      </div>
-    </div>
-
-    <!-- Right: Single Sign In Form -->
-    <div class="form-section">
-      <div class="form-header">
-        <h2 class="form-title">Portal Access</h2>
-        <p class="form-subtitle">Enter your official TechPerspect credentials to continue.</p>
-      </div>
-
-      <div id="errorAlert" class="alert-error"></div>
-
-      <form id="loginForm" onsubmit="handleLogin(event)">
-        <div class="form-group">
-          <label class="form-label" for="emailInput">Corporate Email</label>
-          <input type="email" id="emailInput" class="form-input" required placeholder="username@techperspect.com" autocomplete="username">
-          <div class="domain-badge">Only official @techperspect.com accounts accepted</div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="passwordInput">Password</label>
-          <div class="input-wrapper">
-            <input type="password" id="passwordInput" class="form-input" required placeholder="Enter password" autocomplete="current-password">
-            <button type="button" class="toggle-pw" onclick="togglePasswordVisibility('passwordInput', this)" title="Show / Hide">👁</button>
-          </div>
-        </div>
-
-        <button type="submit" id="btnSubmit" class="btn-submit">
-          <span>Sign In to Hub</span>
-          <span>&rarr;</span>
-        </button>
-
-        <div class="security-notice">
-          Access is restricted to authorized TechPerspect engineers.<br>
-          Session activity is recorded in the immutable audit log.
-        </div>
-      </form>
-    </div>
+  <div class="bg" aria-hidden="true">
+    <div class="orb g"></div>
+    <div class="orb b"></div>
+    <svg class="circuit" viewBox="0 0 1440 900" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="cg" x1="0" x2="1">
+          <stop offset="0" stop-color="#7fd99a" stop-opacity="0"/>
+          <stop offset=".5" stop-color="#7fd99a"/>
+          <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <path d="M0 140 H260 L320 200 H620 L660 160 H1440"/>
+      <path d="M0 760 H180 L240 700 H540 L600 760 H900 L960 700 H1440"/>
+      <path d="M1440 420 H1180 L1120 480 H860"/>
+    </svg>
+    <div class="grid-floor"></div>
   </div>
+
+  <main class="shell">
+    <!-- Left: brand -->
+    <section>
+      <div class="logos">
+        <img src="/static/img/tp_logo_trim.png" alt="TechPerspect" class="logo-tp">
+        <span class="x" aria-hidden="true"></span>
+        <img src="/static/img/electreefi_logo_light.png" alt="ElectreeFi" class="logo-ef">
+      </div>
+
+      <div class="live"><i></i> QA Automation Platform &middot; Live</div>
+
+      <h1>Test Automation<span class="glow">Command Centre</span></h1>
+      <p class="lead">
+        Run Robot Framework suites on the Web CMS and Appium tests on real Android and iOS phones from one cockpit,
+        day or night, with reports delivered straight to your inbox.
+      </p>
+
+      <div class="pipe" aria-label="Web, Android and iOS runs feed one report">
+        <div class="node">
+          <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></span>
+          Web CMS
+        </div>
+        <span class="link"></span>
+        <div class="node">
+          <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg></span>
+          Android
+        </div>
+        <span class="link"></span>
+        <div class="node">
+          <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 4.5h4"/></svg></span>
+          iOS
+        </div>
+        <span class="link"></span>
+        <div class="node out">
+          <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4z"/><path d="M4 7l8 6 8-6"/></svg></span>
+          Report &amp; Email
+        </div>
+      </div>
+
+      <div class="chips">
+        <span class="chip">&#9889; Charge_IN <small>Mahindra</small></span>
+        <span class="chip">&#127760; ElectreeFi <small>CMS + App</small></span>
+        <span class="chip">&#128757; VIDA <small>Hero</small></span>
+      </div>
+    </section>
+
+    <!-- Right: sign in -->
+    <section class="card">
+      <div class="card-in">
+        <div class="eyebrow">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          Secure sign-in
+        </div>
+        <h2>Welcome back</h2>
+        <p class="sub">Sign in with your TechPerspect account to open the Automation Hub.</p>
+
+        <div id="errorAlert" class="alert-error" role="alert"></div>
+
+        <form id="loginForm" onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label class="form-label" for="emailInput">Work email</label>
+            <div class="field">
+              <input type="email" id="emailInput" class="form-input" required placeholder="name@techperspect.com" autocomplete="username">
+              <span class="lead-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>
+            </div>
+            <div class="hint">Only <b>@techperspect.com</b> accounts can sign in</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="passwordInput">Password</label>
+            <div class="field">
+              <input type="password" id="passwordInput" class="form-input" required placeholder="Enter your password" autocomplete="current-password">
+              <span class="lead-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+              <button type="button" class="toggle-pw" onclick="togglePasswordVisibility('passwordInput', this)" title="Show / hide password" aria-label="Show or hide password">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" id="btnSubmit" class="btn-submit"></button>
+
+          <div class="security-notice">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>Access is limited to authorised TechPerspect engineers. Every sign-in is recorded in the audit log.</span>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <div class="foot">&copy; 2026 <b>TechPerspect</b> &times; <b>ElectreeFi</b> &middot; Internal QA Automation Hub</div>
 
   <!-- Mandatory Password Rotation Modal -->
   <div id="rotationModal" class="modal-backdrop">
     <div class="modal-card">
-      <h3 class="modal-title">Set New Password</h3>
-      <p class="modal-desc">This is your initial sign-in. To maintain corporate security standards, please set a new password before proceeding.</p>
+      <h3 class="modal-title">Set a new password</h3>
+      <p class="modal-desc">This is your first sign-in. Please choose a new password before you continue.</p>
 
-      <div id="modalAlert" class="alert-error"></div>
+      <div id="modalAlert" class="alert-error" role="alert"></div>
 
       <form id="rotationForm" onsubmit="handleRotation(event)">
         <div class="form-group">
-          <label class="form-label">New Password</label>
-          <div class="input-wrapper">
-            <input type="password" id="modalNewPassword" class="form-input" required placeholder="Minimum 8 characters">
-            <button type="button" class="toggle-pw" onclick="togglePasswordVisibility('modalNewPassword', this)">👁</button>
+          <label class="form-label" for="modalNewPassword">New password</label>
+          <div class="field">
+            <input type="password" id="modalNewPassword" class="form-input" required placeholder="At least 8 characters">
+            <button type="button" class="toggle-pw" onclick="togglePasswordVisibility('modalNewPassword', this)" aria-label="Show or hide password">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Confirm New Password</label>
-          <div class="input-wrapper">
-            <input type="password" id="modalConfirmPassword" class="form-input" required placeholder="Re-enter new password">
-            <button type="button" class="toggle-pw" onclick="togglePasswordVisibility('modalConfirmPassword', this)">👁</button>
+          <label class="form-label" for="modalConfirmPassword">Confirm new password</label>
+          <div class="field">
+            <input type="password" id="modalConfirmPassword" class="form-input" required placeholder="Re-enter the new password">
+            <button type="button" class="toggle-pw" onclick="togglePasswordVisibility('modalConfirmPassword', this)" aria-label="Show or hide password">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
           </div>
         </div>
 
         <button type="submit" id="btnModalSubmit" class="btn-submit" style="margin-top: 14px;">
-          Update & Continue
+          Update &amp; Continue
         </button>
       </form>
     </div>
@@ -445,6 +409,8 @@
   <script>
     let tempCurrentPassword = '';
     let pendingRedirectUrl = '/app';
+    const SIGN_IN_HTML = '<span>Sign In to Hub</span> <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+    document.getElementById('btnSubmit').innerHTML = SIGN_IN_HTML;
 
     function togglePasswordVisibility(fieldId, btn) {
       const input = document.getElementById(fieldId);
@@ -487,7 +453,7 @@
           errorAlert.innerText = data.error || 'Authentication failed. Please verify your credentials.';
           errorAlert.style.display = 'block';
           btn.disabled = false;
-          btn.innerHTML = '<span>Sign In to Hub</span> <span>&rarr;</span>';
+          btn.innerHTML = SIGN_IN_HTML;
           return;
         }
 
@@ -497,7 +463,7 @@
           tempCurrentPassword = password;
           document.getElementById('rotationModal').classList.add('open');
           btn.disabled = false;
-          btn.innerHTML = '<span>Sign In to Hub</span> <span>&rarr;</span>';
+          btn.innerHTML = SIGN_IN_HTML;
           return;
         }
 
@@ -507,7 +473,7 @@
         errorAlert.innerText = 'Unable to connect to server. Please try again.';
         errorAlert.style.display = 'block';
         btn.disabled = false;
-        btn.innerHTML = '<span>Sign In to Hub</span> <span>&rarr;</span>';
+        btn.innerHTML = SIGN_IN_HTML;
       }
     }
 
