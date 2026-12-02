@@ -882,6 +882,62 @@
     .dl-step > div > b { display: block; font-size: 13px; color: #0f172a; }
     .dl-step > div > span { display: block; font-size: 12px; color: var(--text-dim); line-height: 1.45; margin-top: 2px; }
     .dl-step > div > span b { color: #334155; }
+    /* ---- Overview dashboard ---- */
+    :root { --st-pass: #16a34a; --st-fail: #dc2626; --st-skip: #d97706; }
+    .dash-row { display: grid; gap: 24px; margin-bottom: 24px; }
+    .dash-row-2-1 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+    @media (max-width: 1100px) { .dash-row-2-1 { grid-template-columns: minmax(0, 1fr); } }
+    .dash-legend { display: flex; gap: 14px; font-size: 12px; font-weight: 600; color: var(--text-muted); flex-wrap: wrap; }
+    .dash-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .dash-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+    .dash-chart { position: relative; width: 100%; }
+    .dash-chart svg { display: block; width: 100%; height: 240px; overflow: visible; }
+    .dash-chart .grid { stroke: #e2e8f0; stroke-width: 1; }
+    .dash-chart .axis { font-size: 11px; fill: #64748b; font-family: inherit; }
+    .dash-chart .hit { fill: transparent; cursor: default; }
+    .dash-chart .hit:hover { fill: rgba(2, 132, 199, 0.06); }
+    .dash-empty { display: flex; align-items: center; justify-content: center; height: 200px; color: var(--text-dim); font-size: 13px; text-align: center; padding: 0 20px; }
+    .dash-tip { position: fixed; z-index: 3000; pointer-events: none; background: #0f172a; color: #fff; border-radius: 8px; padding: 8px 11px; font-size: 12px; line-height: 1.6; box-shadow: 0 8px 24px rgba(15, 23, 42, .25); display: none; min-width: 140px; }
+    .dash-tip b { display: block; font-size: 12.5px; margin-bottom: 2px; }
+    .dash-tip i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 6px; }
+    .dash-tip span { float: right; margin-left: 14px; font-weight: 700; }
+    .dash-bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: #f1f5f9; gap: 2px; }
+    .dash-bar > div { height: 100%; }
+    .dash-last-big { font-size: 34px; font-weight: 800; color: #0f172a; line-height: 1; font-family: var(--font-mono); }
+    .dash-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; font-size: 12.5px; margin-top: 14px; }
+    .dash-kv dt { color: var(--text-dim); font-weight: 600; }
+    .dash-kv dd { margin: 0; color: #0f172a; font-weight: 600; overflow-wrap: anywhere; }
+    .dash-counts { display: flex; gap: 14px; font-size: 12.5px; font-weight: 700; margin-top: 10px; flex-wrap: wrap; }
+    .dash-counts span { display: inline-flex; align-items: center; gap: 5px; color: #334155; }
+    .dash-counts i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+    .dash-clients { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+    .dash-client { border: 1px solid var(--border-subtle); border-radius: 10px; padding: 16px; background: #fff; display: flex; flex-direction: column; gap: 12px; }
+    .dash-client-head { display: flex; align-items: center; gap: 10px; }
+    .dash-client-head .ic { font-size: 22px; }
+    .dash-client-head .nm { font-size: 15px; font-weight: 700; color: #0f172a; }
+    .dash-client-head .sub { font-size: 11.5px; color: var(--text-dim); }
+    .dash-client-head .tot { margin-left: auto; text-align: right; }
+    .dash-client-head .tot b { display: block; font-size: 22px; font-weight: 800; color: var(--primary); font-family: var(--font-mono); line-height: 1.1; }
+    .dash-client-head .tot small { font-size: 11px; color: var(--text-dim); }
+    .dash-plat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .dash-plat div { background: #f8fafc; border: 1px solid #eef2f7; border-radius: 8px; padding: 8px 10px; }
+    .dash-plat b { display: block; font-size: 17px; font-weight: 800; color: #0f172a; font-family: var(--font-mono); }
+    .dash-plat span { font-size: 11.5px; color: var(--text-dim); font-weight: 600; }
+    .dash-plat div.zero b { color: #cbd5e1; }
+    .dash-client-last { font-size: 12px; color: var(--text-muted); border-top: 1px dashed var(--border-subtle); padding-top: 10px; }
+    .dash-client-last .row { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+    .dash-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+    .dash-pill.ok { background: #dcfce7; color: #15803d; }
+    .dash-pill.bad { background: #fee2e2; color: #b91c1c; }
+    .dash-pill.warn { background: #fef3c7; color: #92400e; }
+    .dash-pill.muted { background: #f1f5f9; color: #475569; }
+    .dash-sched { display: flex; gap: 12px; padding: 11px 0; border-bottom: 1px solid #f1f5f9; }
+    .dash-sched:last-child { border-bottom: none; }
+    .dash-sched .when { flex: 0 0 64px; text-align: center; background: #f0f9ff; border-radius: 8px; padding: 6px 4px; color: #0369a1; }
+    .dash-sched .when b { display: block; font-size: 14px; font-weight: 800; }
+    .dash-sched .when small { font-size: 10.5px; font-weight: 700; text-transform: uppercase; }
+    .dash-sched .what { min-width: 0; font-size: 12.5px; color: var(--text-muted); line-height: 1.5; }
+    .dash-sched .what b { display: block; color: #0f172a; font-size: 13px; overflow-wrap: anywhere; }
     /* ---- Execution Orchestrator ---- */
     .ex-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
     @media (max-width: 1000px) { .ex-grid { grid-template-columns: minmax(0, 1fr); } }
@@ -1163,100 +1219,119 @@
       <!-- TAB 1: OVERVIEW & TELEMETRY -->
       <!-- ==================================================================== -->
       <section id="tab-overview" class="tab-pane active">
-        <!-- Metrics Grid -->
+        <!-- KPI tiles (real data: catalog, reports registry, cron, device lab) -->
         <div class="metrics-grid">
           <div class="kpi-card">
             <div class="kpi-header">
-              <span class="kpi-title">Active Projects</span>
-              <div class="kpi-icon-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></div>
-            </div>
-            <div class="kpi-value" id="statProjects">4</div>
-            <div class="kpi-caption">
-              <span class="badge-subtle badge-blue">100% Active</span>
-              <span>Centralized Hub</span>
-            </div>
-          </div>
-
-          <div class="kpi-card">
-            <div class="kpi-header">
-              <span class="kpi-title">Registered Users</span>
-              <div class="kpi-icon-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
-            </div>
-            <div class="kpi-value" id="statUsers">2</div>
-            <div class="kpi-caption">
-              <span class="badge-subtle badge-green" id="statActiveUsers">2 Active</span>
-              <span>@techperspect.com</span>
-            </div>
-          </div>
-
-          <div class="kpi-card">
-            <div class="kpi-header">
-              <span class="kpi-title">Test Cases Tracked</span>
+              <span class="kpi-title">Automated Test Cases</span>
               <div class="kpi-icon-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
             </div>
-            <div class="kpi-value" id="statTestCases">604</div>
-            <div class="kpi-caption">
-              <span class="badge-subtle badge-purple" id="statModules">36 Modules</span>
-              <span>Robot + Appium</span>
-            </div>
+            <div class="kpi-value" id="statTestCases">-</div>
+            <div class="kpi-caption" id="statAutomationSplit">Loading...</div>
           </div>
 
           <div class="kpi-card">
             <div class="kpi-header">
-              <span class="kpi-title">Execution Runs</span>
+              <span class="kpi-title">Runs (last 30 days)</span>
               <div class="kpi-icon-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
             </div>
-            <div class="kpi-value" id="statExecutions">142</div>
-            <div class="kpi-caption">
-              <span class="badge-subtle badge-green" id="statPassRate">94.2% Pass</span>
-              <span>Historical Agg.</span>
+            <div class="kpi-value" id="statExecutions">-</div>
+            <div class="kpi-caption" id="statRunsCaption">-</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-title">Pass Rate (last 30 days)</span>
+              <div class="kpi-icon-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
             </div>
+            <div class="kpi-value" id="statPassRate">-</div>
+            <div class="kpi-caption" id="statPassCaption">-</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-title">Device Lab</span>
+              <div class="kpi-icon-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
+            </div>
+            <div class="kpi-value" id="statPhones">-</div>
+            <div class="kpi-caption" id="statPhonesCaption">-</div>
           </div>
         </div>
 
-        <!-- Project Breakdown Grid -->
+        <!-- Results trend + last run -->
+        <div class="dash-row dash-row-2-1">
+          <div class="card-panel" style="margin: 0;">
+            <div class="card-panel-header">
+              <div class="card-panel-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                Test results, last 14 days
+              </div>
+              <div class="dash-legend">
+                <span><i style="background: var(--st-pass);"></i>Passed</span>
+                <span><i style="background: var(--st-fail);"></i>Failed</span>
+                <span><i style="background: var(--st-skip);"></i>Skipped</span>
+              </div>
+            </div>
+            <div class="card-panel-body">
+              <div id="dashTrend" class="dash-chart"></div>
+            </div>
+          </div>
+          <div class="card-panel" style="margin: 0;">
+            <div class="card-panel-header">
+              <div class="card-panel-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                Last run
+              </div>
+            </div>
+            <div class="card-panel-body" id="dashLastRun"></div>
+          </div>
+        </div>
+
+        <!-- Clients -->
         <div class="card-panel">
           <div class="card-panel-header">
             <div class="card-panel-title">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-              Project Inventory & Test Distribution
+              Clients: automation coverage &amp; latest result
             </div>
-            <button class="btn btn-secondary" onclick="switchTab('projects')">Manage Projects &rarr;</button>
+            <button class="btn btn-secondary" onclick="switchTab('execution')">Run tests &rarr;</button>
           </div>
           <div class="card-panel-body">
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;" id="overviewProjectCards">
-              <!-- Rendered via JS -->
-            </div>
+            <div class="dash-clients" id="overviewProjectCards"></div>
           </div>
         </div>
 
-        <!-- Recent Audit Stream Snapshot -->
-        <div class="card-panel">
-          <div class="card-panel-header">
-            <div class="card-panel-title">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-              Real-time Governance & Audit Activity
+        <!-- Recent runs + schedule -->
+        <div class="dash-row dash-row-2-1">
+          <div class="card-panel" style="margin: 0;">
+            <div class="card-panel-header">
+              <div class="card-panel-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                Recent runs
+              </div>
+              <a class="btn btn-secondary" href="/reports" target="_blank">All reports &nearr;</a>
             </div>
-            <button class="btn btn-secondary" onclick="switchTab('auditlogs')">View Full Audit Log &rarr;</button>
+            <div class="card-panel-body" style="padding: 0;">
+              <div class="table-container">
+                <table class="data-table">
+                  <thead><tr><th>When</th><th>Client</th><th>Type</th><th>Result</th><th style="text-align: right;">Pass rate</th><th></th></tr></thead>
+                  <tbody id="dashRecentRuns"></tbody>
+                </table>
+              </div>
+            </div>
           </div>
-          <div class="card-panel-body" style="padding: 0;">
-            <div class="table-container">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Timestamp</th>
-                    <th>User</th>
-                    <th>Action</th>
-                    <th>Details</th>
-                  </tr>
-                </thead>
-                <tbody id="overviewAuditTbody">
-                  <!-- Rendered via JS -->
-                </tbody>
-              </table>
+          <div class="card-panel" style="margin: 0;">
+            <div class="card-panel-header">
+              <div class="card-panel-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                Scheduled runs
+              </div>
+              <button class="btn btn-secondary" onclick="switchTab('cron')">Cron Setup &rarr;</button>
             </div>
+            <div class="card-panel-body" id="dashSchedules"></div>
           </div>
         </div>
+        <div id="dashTip" class="dash-tip" role="tooltip"></div>
       </section>
 
       <!-- ==================================================================== -->
@@ -3399,47 +3474,230 @@
         if (!data.success) return;
 
         const s = data.stats;
-        document.getElementById('statProjects').innerText = s.total_projects;
-        document.getElementById('statUsers').innerText = s.total_users;
-        document.getElementById('statActiveUsers').innerText = s.active_users + ' Active';
-        document.getElementById('statTestCases').innerText = s.total_test_cases;
-        document.getElementById('statModules').innerText = s.total_modules + ' Modules';
-        document.getElementById('statExecutions').innerText = s.total_executions || 142;
+        const fmtN = n => (parseInt(n) || 0).toLocaleString();
+        const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+        const a = s.automation || { web: 0, android: 0, ios: 0, not_automated: 0 };
+        const automated = a.web + a.android + a.ios;
+        const r = s.runs || {};
+        const dv = s.devices || {};
 
-        document.getElementById('badgeUserCount').innerText = s.total_users;
-        document.getElementById('badgeProjectCount').innerText = s.total_projects;
-        document.getElementById('badgeTestCount').innerText = s.total_test_cases;
+        // KPI tiles
+        set('statTestCases', fmtN(automated));
+        set('statAutomationSplit', `<span class="badge-subtle badge-blue">Web ${fmtN(a.web)}</span>
+          <span class="badge-subtle badge-purple">Android ${fmtN(a.android)}</span>
+          <span class="badge-subtle badge-amber">iOS ${fmtN(a.ios)}</span>`);
+        set('statExecutions', fmtN(r.last_30d));
+        set('statRunsCaption', `<span class="badge-subtle badge-blue">${fmtN(r.tests_30d)} tests run</span><span>${fmtN(r.total)} runs in total</span>`);
+        if (r.pass_rate_30d === null || r.pass_rate_30d === undefined) {
+          set('statPassRate', '-');
+          set('statPassCaption', '<span>No passed / failed tests in the last 30 days</span>');
+        } else {
+          set('statPassRate', `${r.pass_rate_30d}%`);
+          set('statPassCaption', `<span class="dash-pill ok">&#10003; ${fmtN(r.passed_30d)} passed</span>
+            <span class="dash-pill ${r.failed_30d ? 'bad' : 'muted'}">&#10007; ${fmtN(r.failed_30d)} failed</span>
+            ${r.skipped_30d ? `<span class="dash-pill warn">${fmtN(r.skipped_30d)} skipped</span>` : ''}`);
+        }
+        const phones = (dv.android_online || 0) + (dv.ios_online || 0);
+        set('statPhones', `${phones} <span style="font-size: 14px; font-weight: 600; color: var(--text-dim); font-family: var(--font-sans, inherit); letter-spacing: 0;">phone${phones === 1 ? '' : 's'} online</span>`);
+        set('statPhonesCaption', `<span class="dash-pill ${dv.nodes_online ? 'ok' : 'bad'}">${dv.nodes_online || 0} of ${dv.nodes_total || 0} computers online</span>
+          <span>Android ${dv.android_online || 0} &middot; iOS ${dv.ios_online || 0}</span>`);
 
-        // Render project breakdown cards
-        const container = document.getElementById('overviewProjectCards');
-        container.innerHTML = s.projects_breakdown.map(p => `
-          <div style="background: #ffffff; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 16px; display: flex; align-items: center; justify-content: space-between;">
-            <div>
-              <div style="font-size: 20px; margin-bottom: 4px;">${p.icon || '🚀'}</div>
-              <div style="font-size: 14px; font-weight: 700; color: #0f172a;">${p.name}</div>
-              <div style="font-size: 11px; color: var(--text-dim); font-family: var(--font-mono);">Key: ${p.key}</div>
-            </div>
-            <div style="text-align: right;">
-              <div style="font-size: 22px; font-weight: 800; font-family: var(--font-mono); color: var(--primary);">${p.test_count}</div>
-              <div style="font-size: 11px; color: var(--text-dim);">Test Cases</div>
-            </div>
-          </div>
-        `).join('');
+        const bu = document.getElementById('badgeUserCount'); if (bu) bu.innerText = s.total_users;
+        const bp = document.getElementById('badgeProjectCount'); if (bp) bp.innerText = s.total_projects;
+        const bt = document.getElementById('badgeTestCount'); if (bt) bt.innerText = s.active_test_cases;
 
-        // Render recent audit stream in overview
-        const auditTbody = document.getElementById('overviewAuditTbody');
-        auditTbody.innerHTML = s.recent_audits.map(a => `
-          <tr>
-            <td style="font-family: var(--font-mono); font-size: 11px; color: var(--text-dim);">${formatDate(a.created_at)}</td>
-            <td><strong>${a.user_name || 'System'}</strong> <span style="font-size: 11px; color: var(--text-dim);">(${a.user_email || 'N/A'})</span></td>
-            <td><span class="badge-subtle badge-blue">${a.action}</span></td>
-            <td style="color: var(--text-muted);">${a.details || ''}</td>
-          </tr>
-        `).join('');
-
+        // show the current client name for old runs recorded under a former name
+        const pName = {};
+        (s.projects_breakdown || []).forEach(p => { pName[p.key] = p.name; });
+        [r.last, ...(r.recent || []), ...(s.projects_breakdown || []).map(p => p.last_run)].forEach(x => {
+          if (x && pName[x.project_key]) x.client_name = pName[x.project_key];
+        });
+        renderDashTrend(r.daily || []);
+        renderDashLastRun(r.last);
+        renderDashClients(s.projects_breakdown || []);
+        renderDashRecentRuns(r.recent || []);
+        renderDashSchedules((s.schedules || {}).upcoming || [], s.schedules || {});
       } catch (e) {
         console.error('Error loading stats:', e);
       }
+    }
+
+    // ---- Overview dashboard renderers ----
+    function dashWhen(iso) {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      if (isNaN(d)) return escapeHtml(iso);
+      const today = new Date(); const y = new Date(); y.setDate(today.getDate() - 1);
+      const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      if (d.toDateString() === today.toDateString()) return `Today ${time}`;
+      if (d.toDateString() === y.toDateString()) return `Yesterday ${time}`;
+      return `${d.toLocaleDateString([], { day: '2-digit', month: 'short' })} ${time}`;
+    }
+    function dashRateClass(rate, failed) {
+      if (rate === null || rate === undefined) return 'muted';
+      return failed ? (rate >= 80 ? 'warn' : 'bad') : 'ok';
+    }
+    function dashResultBar(run) {
+      const t = (run.passed || 0) + (run.failed || 0) + (run.skipped || 0);
+      if (!t) return '<div class="dash-bar"></div>';
+      const seg = (n, c) => n ? `<div style="width: ${n / t * 100}%; background: var(${c});"></div>` : '';
+      return `<div class="dash-bar">${seg(run.passed, '--st-pass')}${seg(run.failed, '--st-fail')}${seg(run.skipped, '--st-skip')}</div>`;
+    }
+    function dashCounts(run) {
+      return `<div class="dash-counts">
+        <span><i style="background: var(--st-pass);"></i>${run.passed || 0} passed</span>
+        <span><i style="background: var(--st-fail);"></i>${run.failed || 0} failed</span>
+        <span><i style="background: var(--st-skip);"></i>${run.skipped || 0} skipped</span></div>`;
+    }
+
+    function renderDashTrend(days) {
+      const box = document.getElementById('dashTrend');
+      if (!box) return;
+      const totals = days.map(d => d.passed + d.failed + d.skipped);
+      const max = Math.max(0, ...totals);
+      if (!max) { box.innerHTML = '<div class="dash-empty">No test runs in the last 14 days. Start one from the Execution Orchestrator.</div>'; return; }
+      const W = 700, H = 240, L = 44, R = 8, T = 10, B = 26;
+      const step = (() => { const raw = max / 4; const p = Math.pow(10, Math.floor(Math.log10(raw))); return [1, 2, 5, 10].map(m => m * p).find(v => v >= raw); })();
+      const top = Math.ceil(max / step) * step;
+      const y = v => T + (H - T - B) * (1 - v / top);
+      const slot = (W - L - R) / days.length;
+      const bw = Math.min(28, slot * 0.6);
+      let svg = '';
+      for (let v = 0; v <= top; v += step) {
+        svg += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>` +
+               `<text class="axis" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v.toLocaleString()}</text>`;
+      }
+      days.forEach((d, i) => {
+        const cx = L + slot * i + slot / 2, x = cx - bw / 2;
+        const segs = [[d.passed, 'var(--st-pass)'], [d.failed, 'var(--st-fail)'], [d.skipped, 'var(--st-skip)']].filter(s => s[0] > 0);
+        let base = 0;
+        segs.forEach((sg, k) => {
+          const y0 = y(base), y1 = y(base + sg[0]);
+          const gap = k > 0 ? 2 : 0;                         // 2px surface gap between stacked segments
+          const hgt = Math.max(1, y0 - y1 - gap);
+          const yt = y0 - gap - hgt;
+          if (k === segs.length - 1) {                       // rounded data-end on the top segment only
+            const rr = Math.min(4, hgt, bw / 2);
+            svg += `<path fill="${sg[1]}" d="M${x},${yt + hgt} V${yt + rr} Q${x},${yt} ${x + rr},${yt} H${x + bw - rr} Q${x + bw},${yt} ${x + bw},${yt + rr} V${yt + hgt} Z"/>`;
+          } else {
+            svg += `<rect fill="${sg[1]}" x="${x}" y="${yt}" width="${bw}" height="${hgt}"/>`;
+          }
+          base += sg[0];
+        });
+        const dt = new Date(d.date + 'T00:00:00');
+        if (i % 2 === (days.length - 1) % 2) {
+          svg += `<text class="axis" x="${cx}" y="${H - 6}" text-anchor="middle">${dt.toLocaleDateString([], { day: '2-digit', month: 'short' })}</text>`;
+        }
+        svg += `<rect class="hit" x="${L + slot * i}" y="${T}" width="${slot}" height="${H - T - B}" data-i="${i}"/>`;
+      });
+      box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Passed, failed and skipped tests per day for the last 14 days">${svg}</svg>`;
+      const tip = document.getElementById('dashTip');
+      box.querySelectorAll('.hit').forEach(h => {
+        h.addEventListener('mousemove', ev => {
+          const d = days[parseInt(h.dataset.i)];
+          const dt = new Date(d.date + 'T00:00:00');
+          tip.innerHTML = `<b>${dt.toLocaleDateString([], { weekday: 'short', day: '2-digit', month: 'short' })}</b>` +
+            `<div>${d.runs} run${d.runs === 1 ? '' : 's'}</div>` +
+            `<div><i style="background: var(--st-pass);"></i>Passed<span>${d.passed}</span></div>` +
+            `<div><i style="background: var(--st-fail);"></i>Failed<span>${d.failed}</span></div>` +
+            `<div><i style="background: var(--st-skip);"></i>Skipped<span>${d.skipped}</span></div>`;
+          tip.style.display = 'block';
+          const rightHalf = parseInt(h.dataset.i) >= days.length / 2;   // flip so it never covers the next card
+          const tx = rightHalf ? ev.clientX - tip.offsetWidth - 14 : ev.clientX + 14;
+          tip.style.left = Math.max(8, Math.min(tx, window.innerWidth - tip.offsetWidth - 8)) + 'px';
+          tip.style.top = (ev.clientY - tip.offsetHeight - 12) + 'px';
+        });
+        h.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+      });
+    }
+
+    function renderDashLastRun(run) {
+      const box = document.getElementById('dashLastRun');
+      if (!box) return;
+      if (!run) { box.innerHTML = '<div class="dash-empty" style="height: 160px;">No runs yet.</div>'; return; }
+      const cls = dashRateClass(run.pass_rate, run.failed);
+      box.innerHTML = `
+        <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-bottom: 12px;">
+          <div><div class="dash-last-big">${run.pass_rate === null ? '-' : run.pass_rate + '%'}</div>
+            <div style="font-size: 12px; color: var(--text-dim); margin-top: 4px;">pass rate of ${run.total} tests</div></div>
+          <span class="dash-pill ${cls}">${run.failed ? '&#10007; ' + run.failed + ' failed' : (run.total ? '&#10003; All passed' : 'No tests')}</span>
+        </div>
+        ${dashResultBar(run)}
+        ${dashCounts(run)}
+        <dl class="dash-kv">
+          <dt>Client</dt><dd>${escapeHtml(run.client_name || run.project_key)}</dd>
+          <dt>When</dt><dd>${dashWhen(run.executed_at)} (${run.trigger === 'cron' ? 'Cron' : 'Manual'})</dd>
+          <dt>Ran on</dt><dd>${escapeHtml(run.device || run.platform || '-')}</dd>
+          <dt>Duration</dt><dd>${escapeHtml(run.duration || '-')}</dd>
+        </dl>
+        ${run.report_url ? `<a class="btn btn-secondary" style="margin-top: 14px; width: 100%; justify-content: center;" href="${escapeHtml(run.report_url)}" target="_blank">Open report &nearr;</a>` : ''}`;
+    }
+
+    function renderDashClients(projects) {
+      const box = document.getElementById('overviewProjectCards');
+      if (!box) return;
+      if (!projects.length) { box.innerHTML = '<div class="dash-empty">No active clients.</div>'; return; }
+      box.innerHTML = projects.map(p => {
+        const auto = p.web_count + p.android_count + p.ios_count;
+        const plat = (n, label) => `<div class="${n ? '' : 'zero'}"><b>${(n || 0).toLocaleString()}</b><span>${label}</span></div>`;
+        const lr = p.last_run;
+        const last = lr ? `
+          <div class="row"><span>Last run: <b style="color: #0f172a;">${dashWhen(lr.executed_at)}</b> (${lr.trigger === 'cron' ? 'Cron' : 'Manual'})</span>
+            <span class="dash-pill ${dashRateClass(lr.pass_rate, lr.failed)}">${lr.pass_rate === null ? 'no result' : lr.pass_rate + '% pass'}</span></div>
+          ${dashResultBar(lr)}
+          <div class="row" style="margin: 6px 0 0;"><span>${lr.passed}/${lr.total} passed${lr.failed ? `, ${lr.failed} failed` : ''}${lr.skipped ? `, ${lr.skipped} skipped` : ''}</span>
+            <span>${p.runs_30d} run${p.runs_30d === 1 ? '' : 's'} in 30 days</span></div>`
+          : '<div>No runs yet for this client.</div>';
+        return `
+          <div class="dash-client">
+            <div class="dash-client-head">
+              <span class="ic">${escapeHtml(p.icon || '🚀')}</span>
+              <div style="min-width: 0;"><div class="nm">${escapeHtml(p.name)}</div><div class="sub">${p.module_count} modules${p.not_automated ? ` &middot; ${p.not_automated} not automated yet` : ''}</div></div>
+              <div class="tot"><b>${auto.toLocaleString()}</b><small>automated tests</small></div>
+            </div>
+            <div class="dash-plat">${plat(p.web_count, 'Web (CMS)')}${plat(p.android_count, 'Android')}${plat(p.ios_count, 'iOS')}</div>
+            <div class="dash-client-last">${last}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderDashRecentRuns(runs) {
+      const tb = document.getElementById('dashRecentRuns');
+      if (!tb) return;
+      if (!runs.length) { tb.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-dim); padding: 24px;">No runs yet.</td></tr>'; return; }
+      tb.innerHTML = runs.map(r => `
+        <tr>
+          <td style="white-space: nowrap; font-size: 12.5px;">${dashWhen(r.executed_at)}</td>
+          <td style="font-size: 12.5px;"><b>${escapeHtml(r.client_name || r.project_key)}</b>
+            <div style="font-size: 11.5px; color: var(--text-dim); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(r.module_name)}">${escapeHtml(r.module_name)}</div></td>
+          <td><span class="dash-pill ${r.trigger === 'cron' ? 'muted' : 'ok'}" style="${r.trigger === 'cron' ? '' : 'background: #e0f2fe; color: #0369a1;'}">${r.trigger === 'cron' ? 'Cron' : 'Manual'}</span></td>
+          <td style="min-width: 150px;">${dashResultBar(r)}<div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px;">${r.passed}/${r.total} passed${r.failed ? `, ${r.failed} failed` : ''}${r.skipped ? `, ${r.skipped} skipped` : ''}</div></td>
+          <td style="text-align: right;"><span class="dash-pill ${dashRateClass(r.pass_rate, r.failed)}">${r.pass_rate === null ? '-' : r.pass_rate + '%'}</span></td>
+          <td style="text-align: right;">${r.report_url ? `<a href="${escapeHtml(r.report_url)}" target="_blank" style="font-size: 12.5px; font-weight: 700;">Report &nearr;</a>` : ''}</td>
+        </tr>`).join('');
+    }
+
+    function renderDashSchedules(list, meta) {
+      const box = document.getElementById('dashSchedules');
+      if (!box) return;
+      if (!list.length) {
+        box.innerHTML = `<div class="dash-empty" style="height: 160px;">No active scheduled runs.${meta.total ? ` (${meta.total} paused)` : ''}</div>`;
+        return;
+      }
+      box.innerHTML = `<div style="font-size: 12px; color: var(--text-dim); margin-bottom: 4px;">${meta.active} active job${meta.active === 1 ? '' : 's'}, next runs:</div>` +
+        list.map(j => {
+          const d = j.next_execution_at ? new Date(j.next_execution_at) : null;
+          const ok = d && !isNaN(d);
+          const lastBad = /fail/i.test(j.last_result || '');
+          return `
+          <div class="dash-sched">
+            <div class="when">${ok ? `<b>${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</b><small>${d.toDateString() === new Date().toDateString() ? 'Today' : d.toLocaleDateString([], { day: '2-digit', month: 'short' })}</small>` : '<b>-</b><small>not set</small>'}</div>
+            <div class="what"><b>${escapeHtml(j.job_name)}</b>
+              ${escapeHtml(j.icon || '')} ${escapeHtml(j.project_name || '')} &middot; ${escapeHtml(j.module_name || 'All modules')}
+              <div>${escapeHtml(j.frequency || '')}${j.email_dispatch_time ? ` &middot; email at ${escapeHtml(j.email_dispatch_time)}` : ''}${j.last_result ? ` &middot; last: <span style="color: ${lastBad ? '#b91c1c' : '#15803d'}; font-weight: 700;">${escapeHtml(j.last_result)}</span>` : ''}</div>
+            </div>
+          </div>`;
+        }).join('');
     }
 
     // ========================================================================

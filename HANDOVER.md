@@ -375,6 +375,20 @@ Both roles log in at `/login` and land in the Operations Hub (`/super-admin`).
   - The flow is now 1. Client pills, 2. Run on (Android App / iOS App / Web CMS, with test counts), 3. phone picker for Android/iOS (green "connected", or red "Go to Device Lab" with the Run button disabled) or browser mode for Web, 4. test data (see below), 5. modules filtered by platform.
   - The run sends `platform` and only the selected platform's device.
   - Fixed an old race: the module list was drawn before `/api/admin/modules` returned, which showed "0 of 0 modules". `loadModules()` now redraws it.
+- **Overview dashboard rebuilt (2026-12-02).**
+  - All numbers are real; the old hard-coded "142 runs / 94.2% pass" and the audit table are gone. The audit trail stays on its own page.
+  - `/api/admin/dashboard-stats` returns:
+    - `automation`: active, runnable tests per Web / Android / iOS
+    - `runs`: from `reports_registry.json` (Orchestrator and Cron): 30-day run count, test count and pass rate (passed / (passed + failed)), a 14-day daily series, the last 8 runs, and the last run
+    - per-client coverage plus that client's last run
+    - `schedules`: active cron jobs, ordered by `next_execution_at`
+    - `devices`: computers and phones online within the last 60 s
+  - The page shows:
+    - KPI tiles: automated tests, runs in 30 days, pass rate, Device Lab
+    - a 14-day stacked Passed/Failed/Skipped bar chart with a hover tooltip, next to a Last run card
+    - client coverage cards
+    - Recent runs next to Scheduled runs
+  - Registry runs from before 2026-12-02 include cron results from when cron still faked passes, so early history looks better than reality.
 - **Orchestrator test modules panel (2026-12-02).**
   - The list fills the column height. Rows are large clickable cards with a test-count badge, and a summary bar shows "N test cases will be executed (M modules)".
   - `/api/admin/modules` now also returns `runnable_count`: active Robot/web tests plus Appium tests that have a `pytest_nodeid`.

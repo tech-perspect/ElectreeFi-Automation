@@ -1,7 +1,8 @@
 import os
 import sys
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timedelta
+import json
 import re
 import csv
 import io
@@ -134,24 +135,75 @@ def api_admin_dashboard_stats():
     passed_executions = c.execute("SELECT COALESCE(sum(passed_count), 0) FROM test_execution_history").fetchone()[0]
     failed_executions = c.execute("SELECT COALESCE(sum(failed_count), 0) FROM test_execution_history").fetchone()[0]
 
-    # Project-wise test case breakdown
-    c.execute("""
-    SELECT p.id, p.key, p.name, p.icon, count(tc.id) as test_count
+    # Project-wise breakdown: active + runnable tests per platform
+    runnable_sql = """(LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web')
+                       OR (LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL))"""
+    c.execute(f"""
+    SELECT p.id, p.key, p.name, p.icon,
+           SUM(CASE WHEN tc.is_active = 1 THEN 1 ELSE 0 END) AS test_count,
+           SUM(CASE WHEN tc.is_active = 1 AND LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web') THEN 1 ELSE 0 END) AS web_count,
+           SUM(CASE WHEN tc.is_active = 1 AND LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL
+                     AND LOWER(COALESCE(tc.platform, 'android')) = 'android' THEN 1 ELSE 0 END) AS android_count,
+           SUM(CASE WHEN tc.is_active = 1 AND LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL
+                     AND LOWER(tc.platform) = 'ios' THEN 1 ELSE 0 END) AS ios_count,
+           SUM(CASE WHEN tc.is_active = 1 AND NOT {runnable_sql} THEN 1 ELSE 0 END) AS not_automated,
+           COUNT(DISTINCT CASE WHEN tc.is_active = 1 THEN tc.module_id END) AS module_count
     FROM projects p
     LEFT JOIN test_cases tc ON p.id = tc.project_id
+    WHERE p.is_active = 1
     GROUP BY p.id
     ORDER BY test_count DESC
     """)
-    projects_breakdown = [dict(row) for row in c.fetchall()]
+    projects_breakdown = [{k: (v or 0) if k.endswith("_count") or k == "not_automated" else v
+                           for k, v in dict(row).items()} for row in c.fetchall()]
+    automation = {k: sum(p[f"{k}_count"] for p in projects_breakdown) for k in ("web", "android", "ios")}
+    automation["not_automated"] = sum(p["not_automated"] for p in projects_breakdown)
+    active_modules = c.execute("SELECT COUNT(DISTINCT module_id) FROM test_cases WHERE is_active = 1").fetchone()[0]
 
-    # Recent 10 audit logs
-    c.execute("""
-    SELECT id, user_name, user_email, action, details, created_at
-    FROM audit_logs
-    ORDER BY id DESC
-    LIMIT 10
-    """)
-    recent_audits = [dict(row) for row in c.fetchall()]
+    # Real run history (Orchestrator + Cron both write reports_registry.json)
+    runs = _dashboard_runs()
+    now = datetime.now()
+    recent30 = [r for r in runs if r["ts"] and (now - r["ts"]).days < 30]
+    p30 = sum(r["passed"] for r in recent30)
+    f30 = sum(r["failed"] for r in recent30)
+    s30 = sum(r["skipped"] for r in recent30)
+    days = []
+    for i in range(13, -1, -1):
+        day = (now - timedelta(days=i)).date()
+        day_runs = [r for r in runs if r["ts"] and r["ts"].date() == day]
+        days.append({"date": day.isoformat(), "runs": len(day_runs),
+                     "passed": sum(r["passed"] for r in day_runs), "failed": sum(r["failed"] for r in day_runs),
+                     "skipped": sum(r["skipped"] for r in day_runs)})
+    for p in projects_breakdown:
+        pr = [r for r in runs if r["project_key"] == p["key"]]
+        p["runs_30d"] = sum(1 for r in pr if r["ts"] and (now - r["ts"]).days < 30)
+        p["last_run"] = _public_run(pr[0]) if pr else None
+
+    # Scheduled (cron) jobs
+    c.execute("""SELECT j.id, j.job_name, j.frequency, j.execution_time, j.execution_days, j.status, j.next_execution_at,
+                        j.last_execution_at, j.last_result, j.email_dispatch_time, j.platform, p.name AS project_name, p.icon,
+                        m.name AS module_name
+                 FROM cron_jobs j LEFT JOIN projects p ON p.id = j.project_id LEFT JOIN test_modules m ON m.id = j.module_id
+                 ORDER BY CASE WHEN j.next_execution_at IS NULL THEN 1 ELSE 0 END, j.next_execution_at ASC""")
+    schedules = [dict(r) for r in c.fetchall()]
+    active_schedules = [s for s in schedules if str(s.get("status") or "").lower() == "active"]
+
+    # Device Lab
+    devices = {"nodes_total": 0, "nodes_online": 0, "android_online": 0, "ios_online": 0, "phones": []}
+    try:
+        cutoff = (now - timedelta(seconds=60)).isoformat(timespec="seconds")
+        devices["nodes_total"] = c.execute("SELECT COUNT(*) FROM device_nodes WHERE is_active = 1").fetchone()[0]
+        devices["nodes_online"] = c.execute("SELECT COUNT(*) FROM device_nodes WHERE is_active = 1 AND last_seen_at >= ?",
+                                            (cutoff,)).fetchone()[0]
+        for d in c.execute("""SELECT d.platform, d.model, d.connection, d.status, d.battery_level, d.charging, n.name AS node_name
+                              FROM devices d JOIN device_nodes n ON n.id = d.node_id
+                              WHERE n.is_active = 1 AND n.last_seen_at >= ? AND d.status != 'offline'
+                              ORDER BY d.platform, d.model""", (cutoff,)).fetchall():
+            d = dict(d)
+            devices[f"{d['platform']}_online"] = devices.get(f"{d['platform']}_online", 0) + 1
+            devices["phones"].append(d)
+    except Exception:
+        pass
 
     conn.close()
 
@@ -169,10 +221,66 @@ def api_admin_dashboard_stats():
             "total_executions": total_executions,
             "passed_tests": passed_executions,
             "failed_tests": failed_executions,
+            "active_modules": active_modules,
             "projects_breakdown": projects_breakdown,
-            "recent_audits": recent_audits
+            "automation": automation,
+            "runs": {
+                "total": len(runs), "last_30d": len(recent30),
+                "tests_30d": p30 + f30 + s30, "passed_30d": p30, "failed_30d": f30, "skipped_30d": s30,
+                "pass_rate_30d": round(p30 / (p30 + f30) * 100, 1) if (p30 + f30) else None,
+                "daily": days,
+                "recent": [_public_run(r) for r in runs[:8]],
+                "last": _public_run(runs[0]) if runs else None,
+            },
+            "schedules": {"active": len(active_schedules), "total": len(schedules), "upcoming": active_schedules[:5]},
+            "devices": devices,
         }
     })
+
+
+def _dashboard_runs():
+    """Runs from reports_registry.json, newest first, with a parsed timestamp."""
+    try:
+        try:
+            import execution_engine
+        except Exception:
+            from utils import execution_engine
+        reg_path = Path(execution_engine.CONFIG.get("registry_file") or "")
+        raw = json.loads(reg_path.read_text(encoding="utf-8")) if reg_path.is_file() else []
+    except Exception:
+        raw = []
+    runs = []
+    for r in raw if isinstance(raw, list) else []:
+        ts = None
+        for fmt in ("%d/%m/%Y %I:%M %p", "%d/%m/%Y %H:%M", "%Y-%m-%dT%H:%M:%S"):
+            try:
+                ts = datetime.strptime(str(r.get("executed_on", "")).strip(), fmt)
+                break
+            except Exception:
+                continue
+
+        def _int(v):
+            try:
+                return int(v or 0)
+            except Exception:
+                return 0
+        runs.append({"id": r.get("id"), "project_key": str(r.get("project_key") or "").lower(),
+                     "client_name": r.get("client_name") or r.get("app") or "", "module_name": r.get("module_name") or "",
+                     "platform": r.get("platform") or "", "device": r.get("device") or "",
+                     "trigger": "cron" if str(r.get("trigger") or "").lower() == "cron" or str(r.get("id", "")).startswith("CRON-") else "manual",
+                     "total": _int(r.get("total")), "passed": _int(r.get("passed")), "failed": _int(r.get("failed")),
+                     "skipped": _int(r.get("skipped")), "duration": r.get("duration") or "",
+                     "report_url": r.get("report_url") or "", "ts": ts})
+    runs.sort(key=lambda r: r["ts"] or datetime.min, reverse=True)
+    return runs
+
+
+def _public_run(r):
+    out = {k: v for k, v in r.items() if k != "ts"}
+    out["executed_at"] = r["ts"].isoformat(timespec="minutes") if r["ts"] else None
+    decided = r["passed"] + r["failed"]
+    out["pass_rate"] = round(r["passed"] / decided * 100, 1) if decided else None
+    return out
 
 @admin_bp.route("/api/admin/users", methods=["GET"])
 @auth_service.super_admin_required
