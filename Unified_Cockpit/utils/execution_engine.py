@@ -236,7 +236,8 @@ def _run_robot(project_key, tests, mode, report_dir, log, is_aborted, set_active
             hit = next((t for t in results if fnmatch.fnmatch(_norm(t.name), pat)), None)
             if hit is None:
                 reason = ("Run aborted" if is_aborted() else
-                          "No Robot test in this suite matches the catalog name (exit code 252)" if rc == 252 else
+                          f"Not automated yet: no Robot test in {suite_file.name} matches this test case name"
+                          if rc == 252 or (rc is not None and rc <= 250 and out_xml.exists()) else
                           f"Robot produced no result for this test (exit code {rc})")
                 tc.update(status="SKIP", error_msg=reason, duration="0s")
                 continue
