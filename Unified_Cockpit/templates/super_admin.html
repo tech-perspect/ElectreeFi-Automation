@@ -1050,6 +1050,7 @@
     .tcx-mod:hover { background: var(--t-bg-line); }
     .tcx-mod.active { background: rgba(76, 168, 91, 0.16); box-shadow: inset 3px 0 0 #4ca85b; }
     .tcx-mod b { font-variant-numeric: tabular-nums; color: var(--t-tx1); }
+    .tcx-prio { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; margin-right: 8px; border-radius: 50%; background: #2f7d3e; color: #fff !important; font-size: 11px; }
     .tcx-bd-foot { display: flex; justify-content: space-between; padding: 11px 18px; border-top: 1px solid var(--border-subtle); font-size: 13.5px; font-weight: 700; }
     .tcx-scope { font-size: 13px; color: var(--text-muted); align-self: center; }
     .tcx-scope a { margin-left: 8px; font-weight: 700; color: var(--primary); cursor: pointer; }
@@ -4305,7 +4306,7 @@
         const mid = m.id == null ? '' : m.id;
         const active = st.moduleId !== '' && String(st.moduleId) === String(mid);
         return `<button type="button" class="tcx-mod ${active ? 'active' : ''}" ${mid === '' ? 'disabled' : ''} onclick="selectTcxModule('${mid}')" title="Show only this module in the table">
-            <span>${escapeHtml(m.name)}</span><b>${m.count}</b></button>`;
+            <span>${m.priority ? `<b class="tcx-prio">${m.priority}</b>` : ''}${escapeHtml(m.name)}</span><b>${m.count}</b></button>`;
       }).join('');
       document.getElementById('tcxBreakdown').innerHTML = `
         <div class="tcx-bd-head">
@@ -4777,7 +4778,7 @@
           return `
           <label class="ex-mod exec-module-row" data-name="${escapeHtml((m.name || '').toLowerCase())}">
             <input type="checkbox" name="exec_module" value="${parseInt(m.id) || 0}" data-tests="${n}" data-platform="${mobileModulePlatform(m)}" onchange="updateModuleSelectionStats()">
-            <span class="ex-mod-name">${escapeHtml(m.name)}${notAuto > 0 ? `<span class="ex-mod-sub">${notAuto} more not automated yet (not counted)</span>` : ''}</span>
+            <span class="ex-mod-name">${m.priority ? `<b class="tcx-prio">${parseInt(m.priority)}</b>` : ''}${escapeHtml(m.name)}${notAuto > 0 ? `<span class="ex-mod-sub">${notAuto} more not automated yet (not counted)</span>` : ''}</span>
             <span class="ex-mod-count">${n} test${n === 1 ? '' : 's'}</span>
           </label>`;
         }).join('');

@@ -24,8 +24,9 @@ except Exception:  # pragma: no cover
 pytestmark = [pytest.mark.android, pytest.mark.smoke]
 
 _SRC = Path(p3.__file__).read_text(encoding="utf-8")
+SKIPPED = {**getattr(p3, "NOT_APPLICABLE", {}), **getattr(p3, "SKIPPED_CHECKS", {})}   # reported as SKIPPED, no phone
 IMPLEMENTED = sorted(set(re.findall(r"""tid\s*==\s*["']([A-Za-z0-9_-]+)["']""", _SRC))
-                     | set(getattr(p3, "NOT_APPLICABLE", {})))
+                     | set(getattr(p3, "AUTH_CHECKS", ())) | set(SKIPPED))
 _BY_ID = {t.get("id"): t for t in _CATALOG}
 
 
@@ -39,7 +40,7 @@ def _param(tid):
     meta = dict(_BY_ID.get(tid, {}))
     if tid in QA_SPECS:
         meta["qa"] = QA_SPECS[tid]
-    marks = [pytest.mark.title(meta.get("name") or tid),
+    marks = [pytest.mark.title((meta.get("qa") or {}).get("title") or meta.get("name") or tid),
              pytest.mark.module_name(meta.get("module") or "Device Checks")]
     if meta.get("qa"):                    # report-ready 9-field spec (synced to test_cases.qa_spec)
         marks.append(pytest.mark.qa(meta["qa"]))
@@ -56,7 +57,12 @@ def device(request):
     dev = p3.Device(serial, print)
     if not p3.ensure_logged_in(dev, print, timeout=90):
         pytest.fail("Could not reach the Charge_IN home screen (login/PIN). Check CIA_USER_MOBILE / CIA_USER_PIN.")
-    return dev
+    yield dev
+    # Login / Sign Up checks log the app out: leave the phone logged in for the next run and for people
+    try:
+        p3.ensure_logged_in(dev, print, timeout=90)
+    except Exception:
+        pass
 
 
 @pytest.mark.parametrize("tid", [_param(t) for t in IMPLEMENTED])
@@ -66,8 +72,8 @@ def test_chargein_device_check(tid, request):
     out_dir.mkdir(parents=True, exist_ok=True)
     slug = re.sub(r"[^A-Za-z0-9_.-]+", "_", request.node.nodeid)[-150:]
     started = time.time()
-    if tid in getattr(p3, "NOT_APPLICABLE", {}):          # no phone action, no screenshot
-        reason = p3.NOT_APPLICABLE[tid]
+    if tid in SKIPPED:                                     # no phone action, no screenshot
+        reason = SKIPPED[tid]
         request.node.user_properties.append(("observation", reason))
         pytest.skip(reason)
     device = request.getfixturevalue("device")             # phone login only for real checks

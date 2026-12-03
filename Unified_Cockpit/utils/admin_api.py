@@ -715,9 +715,11 @@ def api_admin_list_modules():
     if project_id:
         base_sql += " AND tm.project_id = ?"
         params.append(project_id)
-    base_sql += " ORDER BY p.name ASC, tm.name ASC"
+    base_sql += f" ORDER BY p.name ASC, {_module_priority_sql('tm.code')}, tm.name ASC"
     c.execute(base_sql, params)
     mods = [dict(row) for row in c.fetchall()]
+    for m in mods:
+        m["priority"] = MODULE_PRIORITY.get(m.get("code"))
     conn.close()
     return jsonify({"success": True, "modules": mods})
 
@@ -1761,6 +1763,15 @@ def _write_formatted_excel_sheet(ws, rows_data, headers):
 
 _CATALOG_GROUPS = (("robot", "CMS Web"), ("appium", "Android / iOS App"), ("e2e", "Complete E2E"))
 
+# Modules the team is working on right now: listed first, in this order, in the catalog and the Orchestrator.
+MODULE_PRIORITY = {"mob_app_signup": 1, "mob_app_login": 2, "mob_app_change_pin": 3,
+                   "mob_app_vehicles": 4, "mob_app_legal": 5}
+
+
+def _module_priority_sql(col):
+    whens = " ".join(f"WHEN '{code}' THEN {n}" for code, n in MODULE_PRIORITY.items())
+    return f"CASE {col} {whens} ELSE 99 END"
+
 
 @admin_bp.route("/api/admin/test-cases/summary", methods=["GET"])
 @auth_service.login_required
@@ -1786,11 +1797,11 @@ def api_admin_test_case_summary():
         return jsonify({"success": False, "error": "Client not found."}), 404
     c.execute("""
     SELECT LOWER(COALESCE(tc.framework, 'robot')) AS fw, LOWER(COALESCE(tc.platform, '')) AS platform,
-           tc.module_id, COALESCE(tm.name, 'General') AS module_name, COUNT(*) AS n
+           tc.module_id, COALESCE(tm.name, 'General') AS module_name, tm.code AS module_code, COUNT(*) AS n
     FROM test_cases tc
     LEFT JOIN test_modules tm ON tc.module_id = tm.id
     WHERE tc.project_id = ? AND tc.is_active = 1
-    GROUP BY fw, platform, tc.module_id, module_name
+    GROUP BY fw, platform, tc.module_id, module_name, module_code
     """, (project_id,))
     rows = [dict(r) for r in c.fetchall()]
     conn.close()
@@ -1806,10 +1817,11 @@ def api_admin_test_case_summary():
             if key == "appium":
                 android += r["n"] if r["platform"] == "android" else 0
                 ios += r["n"] if r["platform"] == "ios" else 0
-            m = mods.setdefault(r["module_id"], {"id": r["module_id"], "name": r["module_name"], "count": 0})
+            m = mods.setdefault(r["module_id"], {"id": r["module_id"], "name": r["module_name"], "count": 0,
+                                                 "priority": MODULE_PRIORITY.get(r["module_code"])})
             m["count"] += r["n"]
         g = {"key": key, "label": label, "total": total,
-             "modules": sorted(mods.values(), key=lambda m: (-m["count"], m["name"].lower()))}
+             "modules": sorted(mods.values(), key=lambda m: (m["priority"] or 99, -m["count"], m["name"].lower()))}
         if key == "appium":
             g.update(android=android, ios=ios)
         groups[key] = g

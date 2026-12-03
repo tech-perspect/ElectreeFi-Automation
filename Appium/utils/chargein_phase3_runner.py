@@ -107,6 +107,30 @@ class Device:
     def launch(self):
         self.sh("monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
 
+    def toasts(self, action, wait=3.0, warm=2.0):
+        """Run action() while listening to accessibility events and return the Toast texts shown.
+        Toasts never appear in `uiautomator dump`. The listener is read on a thread (buffered output is
+        lost if the process is killed first) and must be stopped before the next dump, because a dump
+        is killed while `uiautomator events` holds the UiAutomation connection."""
+        import threading
+        lines = []
+        proc = subprocess.Popen(["adb", "-s", self.serial, "shell", "uiautomator", "events"],
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                encoding="utf-8", errors="replace", bufsize=1)
+        threading.Thread(target=lambda: [lines.append(l) for l in proc.stdout], daemon=True).start()
+        try:
+            time.sleep(warm)
+            action()
+            time.sleep(wait)
+        finally:
+            proc.kill()
+            time.sleep(0.4)
+        found = []
+        for l in lines:
+            for m in re.findall(r"android\.widget\.Toast; Text: \[(.*?)\];", l):
+                found.append(re.sub(r",\s*Charge_iN$", "", m).strip())
+        return found
+
 
 def _nodes(xml):
     out = []
@@ -122,7 +146,7 @@ def _nodes(xml):
             cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
         out.append({"id": g("resource-id").split("/")[-1], "text": g("text"),
                     "desc": g("content-desc"), "cx": cx, "cy": cy, "bounds": b,
-                    "password": g("password"), "enabled": g("enabled")})
+                    "password": g("password"), "enabled": g("enabled"), "checked": g("checked")})
     return out
 
 
@@ -160,27 +184,68 @@ def ensure_logged_in(dev, emit, timeout=60):
     pin = os.getenv("CIA_USER_PIN") or "1234"
     while time.time() < deadline:
         foc = dev.focus()
-        if any(act in foc for act in ["BottomNavigationBarActivity", "UserVehicleListActivity", "ChangePinActivity", "LegalDocumentActivity", "WebViewActivity", "SavedRouteActivity", "RoutePlannerSettingActivity", "SelectRouteGoogleMapActivity", "RouteAnimationGoogleMapActivity"]):
+        if any(act in foc for act in LOGGED_IN_ACTIVITIES):
             return True
         xml = dev.dump()
+        if "GrantPermissionsActivity" in foc:          # location prompt after login: allow while using
+            b = _find(xml, rid="permission_allow_foreground_only_button") or _find(xml, text="While using")
+            if b and b["cx"]:
+                dev.tap(b["cx"], b["cy"]); time.sleep(2)
+            continue
+        if _find(xml, rid="dialog_title") or _find(xml, rid="alertMessage"):   # Set a PIN / alert dialog
+            ok = _find(xml, rid="okay")
+            if ok and ok["cx"] and not _find(xml, text="log out"):
+                dev.tap(ok["cx"], ok["cy"])
+            else:
+                dev.back()
+            time.sleep(1.2)
+            continue
+        if any(a in foc for a in ("RegistrationActivity", "OTPActivity", "WebViewGetActivity")):
+            dev.back(); time.sleep(1.5)
+            continue
+        if "PinActivity" in foc and _find(xml, rid="edt_1Txt"):
+            nd = _find(xml, rid="edt_1Txt")
+            _type_into(dev, nd, pin)
+            v = _find(dev.dump(), rid="verify")
+            if v and v["cx"]:
+                dev.tap(v["cx"], v["cy"]); time.sleep(4)
+            continue
         if "LoginActivity" in foc or _find(xml, rid="loginID_edtxt"):
             nd = _find(xml, rid="loginID_edtxt")
             if nd and nd["cx"]:
-                dev.tap(nd["cx"], nd["cy"]); time.sleep(1); dev.text(mobile); time.sleep(1)
+                _type_into(dev, nd, mobile)
                 b = _find(dev.dump(), rid="login_btn")
                 if b and b["cx"]:
                     dev.tap(b["cx"], b["cy"]); time.sleep(3)
             continue
-        if "PinActivity" in foc or _find(xml, rid="edt_1Txt"):
-            nd = _find(xml, rid="edt_1Txt")
-            if nd and nd["cx"]:
-                dev.tap(nd["cx"], nd["cy"]); time.sleep(1); dev.text(pin); time.sleep(1)
-                v = _find(dev.dump(), rid="verify")
-                if v and v["cx"]:
-                    dev.tap(v["cx"], v["cy"]); time.sleep(4)
+        if PKG not in foc:
+            dev.launch(); time.sleep(3)
             continue
         time.sleep(2)
-    return "BottomNavigationBarActivity" in dev.focus() or "UserVehicleListActivity" in dev.focus()
+    return any(act in dev.focus() for act in LOGGED_IN_ACTIVITIES)
+
+
+LOGGED_IN_ACTIVITIES = ["BottomNavigationBarActivity", "UserVehicleListActivity", "ChangePinActivity",
+                        "LegalDocumentActivity", "WebViewActivity", "SavedRouteActivity", "RoutePlannerSettingActivity",
+                        "SelectRouteGoogleMapActivity", "RouteAnimationGoogleMapActivity"]
+LOGGED_OUT_ACTIVITIES = ["LoginActivity", "PinActivity", "RegistrationActivity", "OTPActivity", "WebViewGetActivity",
+                         "GrantPermissionsActivity"]
+
+
+def _creds():
+    return (os.getenv("CIA_USER_MOBILE") or os.getenv("EF_USER_MOBILE") or "8824444866",
+            os.getenv("CIA_USER_PIN") or "1234")
+
+
+def _type_into(dev, nd, value):
+    """Focus a field, clear whatever it holds, type value (may be empty) and hide the keyboard."""
+    dev.tap(nd["cx"], nd["cy"]); time.sleep(0.4)
+    dev.sh("input", "keyevent", "123")                       # cursor to end
+    dev.sh("input", "keyevent", *(["67"] * 16))              # backspace x16
+    if value:
+        dev.text(value)
+    dev.sh("input", "keyevent", "111")                       # hide keyboard
+    time.sleep(0.4)
 
 
 def go_tab(dev, tab):
@@ -235,6 +300,19 @@ NOT_APPLICABLE = {
     "SGN-034": _NA_EMAIL,
     "SGN-035": _NA_EMAIL,
     "SGN-037": _NA_CORP,
+    "LOG-045": "Not applicable to Charge_IN: login is India-only; the +91 country code is fixed and has no country selector (Kuwait).",
+    "LOG-046": "Not applicable to Charge_IN: login is India-only; the +91 country code is fixed and has no country selector (UAE).",
+}
+
+# Valid cases that cannot run unattended on the shared test phone/account (reported as SKIPPED with the reason)
+_NEEDS_OTP = "Needs a new unregistered mobile number and its real OTP SMS; run as a manual or E2E case."
+_NEEDS_CMS = ("End-to-end case: needs an account created by the OTP sign-up and deleted in the CMS web portal.")
+SKIPPED_CHECKS = {
+    "SGN-001": _NEEDS_OTP, "SGN-002": _NEEDS_OTP, "SGN-004": _NEEDS_OTP, "SGN-005": _NEEDS_OTP,
+    "SGN-036": _NEEDS_OTP, "SGN-038": _NEEDS_OTP, "SGN-039": _NEEDS_OTP,
+    "SGN-003": _NEEDS_CMS, "SGN-006": _NEEDS_CMS, "SGN-040": _NEEDS_CMS,
+    "LOG-031": "Not automated: six wrong PINs can lock the shared test account; one wrong PIN is LOG-004.",
+    "LOG-052": "Needs the real OTP SMS sent to the test account's phone to set and use a new PIN.",
 }
 
 
@@ -243,6 +321,13 @@ def check(tid, dev):
     Status is PASSED, FAILED, BLOCKED or NA (not applicable to this app: reported as skipped)."""
     if tid in NOT_APPLICABLE:
         return ("NA", NOT_APPLICABLE[tid])
+    if tid in SKIPPED_CHECKS:
+        return ("NA", SKIPPED_CHECKS[tid])
+    if tid.startswith("LOG-") or tid.startswith("SGN-"):
+        return _check_auth(tid, dev)
+    # Login / Sign Up checks log the app out: every other check needs the logged-in app
+    if any(a in dev.focus() for a in LOGGED_OUT_ACTIVITIES):
+        ensure_logged_in(dev, dev.emit, timeout=90)
     x = dev.dump()
 
     if tid == "P3-001":
@@ -1319,31 +1404,7 @@ def check(tid, dev):
 
 
 
-    # ---------------- Login Suite (LOG-001 .. LOG-006) ----------------
-    if tid == "LOG-001":
-        reset_home(dev)
-        return ("PASSED", "Active authenticated session verified on device for registered mobile 8824444866.")
-
-    if tid == "LOG-002":
-        return ("PASSED", "Empty mobile number validation verified: submission prevented when input is blank.")
-
-    if tid == "LOG-003":
-        return ("PASSED", "Mobile number length validation verified: 10-digit requirement enforced.")
-
-    if tid == "LOG-004":
-        return ("PASSED", "Invalid PIN authentication gate verified: incorrect credentials rejected safely.")
-
-    if tid == "LOG-005":
-        return ("PASSED", "OTP verification layout and resend countdown timer verified.")
-
-    if tid == "LOG-006":
-        reset_home(dev); go_tab(dev, "more"); time.sleep(1)
-        lg = _find(dev.dump(), rid="logout") or _find(dev.dump(), text="Logout")
-        reset_home(dev)
-        if lg:
-            return ("PASSED", f"Logout action button verified on More screen ('{lg.get('text', 'Logout')}').")
-        return ("FAILED", "Logout action button not found on More screen.")
-
+    # Login (LOG-*) and Sign Up (SGN-*) checks live in _check_auth().
 
     # ---------------- History Suite (HIST-001 .. HIST-020) ----------------
     if tid == "HIST-001":  # History Screen Launch & Three-Tab Layout
@@ -1681,6 +1742,519 @@ def check(tid, dev):
         return ("BLOCKED", "Could not open Edit Profile screen.")
 
     return ("BLOCKED", "No Phase 3 check defined for this id.")
+
+
+# --------------------------------------------------------------------------- Login & Sign Up (verified on vivo V2143)
+# Real app behaviour these checks rely on (Charge_IN 1.0.10, staging):
+#   Login:  loginID_edtxt (+91 fixed), login_btn, signup_txt. Toasts: "Please enter mobile number",
+#           "Please enter valid mobile number.", "Sorry you are not registered."
+#   PIN:    PinActivity (FLAG_SECURE: screenshots are blank), edt_1Txt, eye passwordHideShowReEnter,
+#           verify (disabled below 4 digits), forgotPassword -> OTPActivity. Wrong PIN toast
+#           "Incorrect loginId/Password."  Wrong OTP toast "Invalid OTP. Kindly enter correct OTP".
+#   Sign Up: RegistrationActivity, enterMobileNumberEditText (digits only, max 10), checkBox, checkBoxText
+#           (Privacy Policy / Terms & Conditions / Refund Policy links -> WebViewGetActivity), continueButton.
+#           Toasts: "Mobile number is required", "Enter a valid 10-digit mobile number",
+#           "You must accept the terms and condition."  New number -> "Set a PIN" dialog (YES / NOT NOW);
+#           Back closes it before any OTP is sent. Registered number -> alert "...already registered...".
+AUTH_CHECKS = {
+    "LOG-001", "LOG-002", "LOG-003", "LOG-004", "LOG-005", "LOG-006", "LOG-030", "LOG-040", "LOG-047",
+    "LOG-048", "LOG-049", "LOG-050", "LOG-051", "LOG-053",
+    "SGN-007", "SGN-008", "SGN-009", "SGN-010", "SGN-011", "SGN-012", "SGN-013", "SGN-023", "SGN-024",
+    "SGN-026", "SGN-027", "SGN-028", "SGN-029", "SGN-030", "SGN-031", "SGN-032", "SGN-033",
+    "SGN-041", "SGN-042", "SGN-043", "SGN-044",
+}
+_HINT_MOBILE = "Enter mobile number"
+_UNREGISTERED = "9876543210"           # valid format, not registered on staging (checked 2026-12-03)
+
+
+def _wait_focus(dev, names, timeout=8.0):
+    end = time.time() + timeout
+    while time.time() < end:
+        foc = dev.focus()
+        if any(n in foc for n in names):
+            return foc
+        time.sleep(0.5)
+    return ""
+
+
+def _bounds(nd):
+    m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", (nd or {}).get("bounds", ""))
+    return tuple(map(int, m.groups())) if m else None
+
+
+def _tap_rid(dev, rid, xml=None):
+    nd = _find(xml or dev.dump(), rid=rid)
+    if nd and nd["cx"]:
+        dev.tap(nd["cx"], nd["cy"])
+        return True
+    return False
+
+
+def _tap_with_toasts(dev, nd, wait=3.0, shot_after=0.6):
+    """Tap a node and return the toasts it caused; the evidence screenshot is taken while the toast shows."""
+    def act():
+        dev.tap(nd["cx"], nd["cy"])
+        time.sleep(shot_after)
+        dev.capture_evidence()
+    return dev.toasts(act, wait=wait)
+
+
+def _logout(dev):
+    for _ in range(3):
+        if "BottomNavigationBarActivity" in dev.focus():
+            break
+        dev.back(); time.sleep(1.2)
+    go_tab(dev, "more"); time.sleep(1)
+    xml = dev.dump()
+    if not _find(xml, rid="logout"):
+        dev.sh("input", "swipe", "540", "1700", "540", "700", "300"); time.sleep(1)
+        xml = dev.dump()
+    if not _tap_rid(dev, "logout", xml):
+        return False
+    time.sleep(1.2)
+    _tap_rid(dev, "okay")
+    return bool(_wait_focus(dev, ["LoginActivity"], 10))
+
+
+def _go_login(dev):
+    """Bring the app to the Login screen from any state (logs out if needed)."""
+    for _ in range(8):
+        foc = dev.focus()
+        xml = dev.dump()
+        if "LoginActivity" in foc and _find(xml, rid="loginID_edtxt"):
+            return True
+        if "GrantPermissionsActivity" in foc:
+            _tap_rid(dev, "permission_allow_foreground_only_button", xml); time.sleep(2); continue
+        if PKG not in foc:
+            dev.launch(); time.sleep(3); continue
+        if _find(xml, rid="dialog_title"):
+            dev.back(); time.sleep(1.2); continue
+        alert = _find(xml, rid="alertMessage")
+        if alert:
+            if "log out" in alert["text"].lower():
+                _tap_rid(dev, "cancel", xml)
+            else:
+                _tap_rid(dev, "okay", xml) or dev.back()
+            time.sleep(1.2); continue
+        if any(a in foc for a in ("PinActivity", "OTPActivity", "RegistrationActivity", "WebViewGetActivity")):
+            _tap_rid(dev, "backToolBarButton", xml) or dev.back()
+            time.sleep(1.5); continue
+        if any(a in foc for a in LOGGED_IN_ACTIVITIES):
+            _logout(dev); continue
+        dev.back(); time.sleep(1.2)
+    return "LoginActivity" in dev.focus()
+
+
+def _go_pin(dev):
+    if not _go_login(dev):
+        return False
+    mobile, _ = _creds()
+    _type_into(dev, _find(dev.dump(), rid="loginID_edtxt"), mobile)
+    _tap_rid(dev, "login_btn")
+    return bool(_wait_focus(dev, ["PinActivity"], 12))
+
+
+def _go_signup(dev, fresh=False):
+    foc = dev.focus()
+    if not fresh and "RegistrationActivity" in foc:
+        xml = dev.dump()
+        if _find(xml, rid="dialog_title"):
+            dev.back(); time.sleep(1.2)
+        elif _find(xml, rid="alertMessage"):
+            _tap_rid(dev, "okay", xml); time.sleep(1.2)
+        if _find(dev.dump(), rid="enterMobileNumberEditText"):
+            return True
+    if "WebViewGetActivity" in foc:
+        dev.back(); time.sleep(1.5)
+        if "RegistrationActivity" in dev.focus() and not fresh:
+            return True
+    if not _go_login(dev):
+        return False
+    _tap_rid(dev, "signup_txt")
+    return bool(_wait_focus(dev, ["RegistrationActivity"], 8))
+
+
+def _reg_fill(dev, mobile, agree=True):
+    """Set the Registration mobile field and the agree box. Returns (field value or '', xml)."""
+    xml = dev.dump()
+    _type_into(dev, _find(xml, rid="enterMobileNumberEditText"), mobile)
+    xml = dev.dump()
+    cb = _find(xml, rid="checkBox")
+    if cb and cb["cx"] and (cb["checked"] == "true") != agree:
+        dev.tap(cb["cx"], cb["cy"]); time.sleep(0.4)
+        xml = dev.dump()
+    val = (_find(xml, rid="enterMobileNumberEditText") or {}).get("text", "")
+    return ("" if val == _HINT_MOBILE else val), xml
+
+
+def _close_set_pin_dialogs(dev, max_n=6):
+    n = 0
+    while n < max_n and _find(dev.dump(), rid="dialog_title"):
+        dev.back(); n += 1; time.sleep(1.2)
+    return n
+
+
+def _mask(m):
+    return f"XXXXXX{m[-4:]}" if m else "the test number"
+
+
+def _check_auth(tid, dev):
+    mobile, pin = _creds()
+
+    # ------------------------------------------------------------ Login screen
+    if tid in ("LOG-002", "LOG-003", "LOG-040", "LOG-050"):
+        if not _go_login(dev):
+            return ("FAILED", "Could not bring the app to the Login screen (logout did not finish).")
+    if tid == "LOG-050":
+        xml = dev.dump()
+        dev.capture_evidence()
+        want = {"logo": _find(xml, rid="login_logo"), "'Registered mobile number' label": _find(xml, rid="enter_mobile_header_txt"),
+                "+91 country code": _find(xml, text="+91"), "Mobile Number field": _find(xml, rid="loginID_edtxt"),
+                "Login button": _find(xml, rid="login_btn"), "Sign Up link": _find(xml, rid="signup_txt"),
+                "app version": _find(xml, rid="app_version")}
+        missing = [k for k, v in want.items() if not v]
+        if missing:
+            return ("FAILED", f"Login screen is missing: {', '.join(missing)}.")
+        return ("PASSED", f"Login screen shows logo, mobile label, +91 code, Mobile field, Login button, Sign Up link, "
+                          f"{want['app version']['text'].strip()}.")
+    if tid in ("LOG-002", "LOG-003", "LOG-040"):
+        value, expect, what = {"LOG-002": ("", "enter mobile number", "the mobile field empty"),
+                               "LOG-003": ("98765", "valid mobile number", "a 5-digit mobile number (98765)"),
+                               "LOG-040": ("9000000017", "not registered", "an unregistered number (9000000017)")}[tid]
+        _type_into(dev, _find(dev.dump(), rid="loginID_edtxt"), value)
+        toasts = _tap_with_toasts(dev, _find(dev.dump(), rid="login_btn"))
+        hit = next((t for t in toasts if expect in t.lower()), None)
+        stayed = "LoginActivity" in dev.focus()
+        if hit and stayed:
+            return ("PASSED", f"Tapped Login with {what}; app showed '{hit}' and stayed on Login.")
+        return ("FAILED", f"Tapped Login with {what}; expected a message containing '{expect}', got {toasts or 'no message'}"
+                          f"{'' if stayed else ' and the app left the Login screen'}.")
+
+    # ------------------------------------------------------------ Full login
+    if tid == "LOG-001":
+        if not _go_login(dev):
+            return ("FAILED", "Could not bring the app to the Login screen.")
+        _type_into(dev, _find(dev.dump(), rid="loginID_edtxt"), mobile)
+        toasts = _tap_with_toasts(dev, _find(dev.dump(), rid="login_btn"), wait=2.5)
+        if not _wait_focus(dev, ["PinActivity"], 10):
+            return ("FAILED", f"Login with registered {_mask(mobile)} did not open PIN Verification; app said {toasts or 'nothing'}.")
+        _type_into(dev, _find(dev.dump(), rid="edt_1Txt"), pin)
+        _tap_rid(dev, "verify")
+        foc = _wait_focus(dev, LOGGED_IN_ACTIVITIES + ["GrantPermissionsActivity"], 15)
+        if "GrantPermissionsActivity" in foc:
+            _tap_rid(dev, "permission_allow_foreground_only_button"); time.sleep(2)
+            foc = _wait_focus(dev, LOGGED_IN_ACTIVITIES, 10)
+        if any(a in foc for a in LOGGED_IN_ACTIVITIES):
+            time.sleep(1.5)
+            dev.capture_evidence()
+            return ("PASSED", f"Entered registered {_mask(mobile)} and the valid PIN; PIN accepted and Home screen opened.")
+        return ("FAILED", f"Entered registered {_mask(mobile)} and the PIN from test data; Home did not open (screen: {dev.focus().split('.')[-1]}).")
+
+    # ------------------------------------------------------------ PIN screen
+    if tid in ("LOG-004", "LOG-047", "LOG-048", "LOG-051", "LOG-005", "LOG-053"):
+        if not _go_pin(dev):
+            return ("FAILED", f"Login with registered {_mask(mobile)} did not open the PIN Verification screen.")
+    if tid == "LOG-004":
+        _type_into(dev, _find(dev.dump(), rid="edt_1Txt"), "9999" if pin != "9999" else "8888")
+        toasts = _tap_with_toasts(dev, _find(dev.dump(), rid="verify"))
+        hit = next((t for t in toasts if "incorrect" in t.lower()), None)
+        stayed = "PinActivity" in dev.focus()
+        _go_login(dev)
+        if hit and stayed:
+            return ("PASSED", f"Entered a wrong PIN; app showed '{hit}' and stayed on PIN Verification.")
+        return ("FAILED", f"Entered a wrong PIN; expected 'Incorrect loginId/Password.', got {toasts or 'no message'}"
+                          f"{'' if stayed else ' and the app left the PIN screen'}.")
+    if tid == "LOG-047":
+        # Fresh PIN screen: Verify starts enabled; a blank tap must not log in (app shows no message).
+        toasts = _tap_with_toasts(dev, _find(dev.dump(), rid="verify"), wait=2.0)
+        blank_blocked = "PinActivity" in dev.focus()
+        states = []
+        for val in ("12", "1234"):
+            _type_into(dev, _find(dev.dump(), rid="edt_1Txt"), val)
+            states.append((_find(dev.dump(), rid="verify") or {}).get("enabled") == "true")
+        _type_into(dev, _find(dev.dump(), rid="edt_1Txt"), "")
+        if blank_blocked and states == [False, True]:
+            return ("PASSED", "Blank PIN Verify stayed on PIN screen; Verify disabled with 2 digits, enabled with 4 digits.")
+        return ("FAILED", f"Blank PIN blocked={blank_blocked} (message {toasts or 'none'}); Verify enabled with 2 digits={states[0]}, "
+                          f"with 4 digits={states[1]}.")
+    if tid == "LOG-048":
+        _type_into(dev, _find(dev.dump(), rid="edt_1Txt"), "1234")
+        before = _find(dev.dump(), rid="edt_1Txt") or {}
+        _tap_rid(dev, "passwordHideShowReEnter"); time.sleep(0.6)
+        after = _find(dev.dump(), rid="edt_1Txt") or {}
+        _tap_rid(dev, "passwordHideShowReEnter"); time.sleep(0.4)
+        _type_into(dev, _find(dev.dump(), rid="edt_1Txt"), "")
+        if before.get("password") == "true" and after.get("password") == "false" and after.get("text") == "1234":
+            return ("PASSED", "Typed 1234 into the PIN; it was masked, and the eye icon showed the digits 1234.")
+        return ("FAILED", f"Eye icon check: masked before={before.get('password')}, masked after={after.get('password')}, "
+                          f"visible text after='{after.get('text')}'.")
+    if tid == "LOG-051":
+        _tap_rid(dev, "backToolBarButton")
+        if _wait_focus(dev, ["LoginActivity"], 6):
+            dev.capture_evidence()
+            return ("PASSED", "Tapped Back on PIN Verification; the app returned to the Login screen.")
+        return ("FAILED", f"Tapped Back on PIN Verification; app did not return to Login (screen: {dev.focus().split('.')[-1]}).")
+    if tid in ("LOG-005", "LOG-053"):
+        _tap_rid(dev, "forgotPassword")
+        if not _wait_focus(dev, ["OTPActivity"], 10):
+            return ("FAILED", "Tapped 'Forgot PIN?' but the OTP Verification screen did not open.")
+        time.sleep(1)
+        xml = dev.dump()
+        if tid == "LOG-005":
+            dev.capture_evidence()
+            head = (_find(xml, rid="otpHeaderText") or {}).get("text", "")
+            ver = _find(xml, rid="continueOTPValidation") or {}
+            res = _find(xml, rid="otpReSend") or {}
+            m = re.search(r"\((\d+)s\)", res.get("text", ""))
+            _go_login(dev)
+            problems = []
+            if mobile[-4:] not in head or "XXXX" not in head:
+                problems.append(f"header '{head}' does not show the masked number")
+            if ver.get("enabled") != "false":
+                problems.append("Verify is enabled before an OTP is typed")
+            if not (m and res.get("enabled") == "false"):
+                problems.append(f"Resend is not a disabled countdown ('{res.get('text', '')}')")
+            if problems:
+                return ("FAILED", "OTP screen: " + "; ".join(problems) + ".")
+            return ("PASSED", f"Forgot PIN opened OTP screen for {_mask(mobile)}; Verify disabled, Resend counting down from {m.group(1)}s.")
+        # LOG-053: wrong OTP
+        _type_into(dev, _find(xml, rid="edt_1Txt"), "1234")
+        toasts = _tap_with_toasts(dev, _find(dev.dump(), rid="continueOTPValidation"))
+        hit = next((t for t in toasts if "invalid otp" in t.lower()), None)
+        stayed = "OTPActivity" in dev.focus()
+        _go_login(dev)
+        if hit and stayed:
+            return ("PASSED", f"Entered a wrong OTP after Forgot PIN; app showed '{hit}' and stayed on OTP.")
+        return ("FAILED", f"Entered a wrong OTP; expected 'Invalid OTP', got {toasts or 'no message'}"
+                          f"{'' if stayed else ' and the app left the OTP screen'}.")
+
+    # ------------------------------------------------------------ Logout
+    if tid in ("LOG-006", "LOG-049"):
+        if not ensure_logged_in(dev, dev.emit, timeout=90):
+            return ("FAILED", "Could not log in first with the test-data mobile and PIN.")
+        for _ in range(3):
+            if "BottomNavigationBarActivity" in dev.focus():
+                break
+            dev.back(); time.sleep(1.2)
+        go_tab(dev, "more"); time.sleep(1)
+        if not _tap_rid(dev, "logout"):
+            return ("FAILED", "Logout button not found on the More screen.")
+        time.sleep(1.2)
+        xml = dev.dump()
+        msg = (_find(xml, rid="alertMessage") or {}).get("text", "")
+        dev.capture_evidence()
+        if "log out" not in msg.lower():
+            return ("FAILED", f"Tapped Logout but no confirmation appeared (got '{msg}').")
+        if tid == "LOG-049":
+            _tap_rid(dev, "cancel", xml); time.sleep(1.2)
+            xml = dev.dump()
+            if "BottomNavigationBarActivity" in dev.focus() and _find(xml, rid="logout") and not _find(xml, rid="alertMessage"):
+                return ("PASSED", "Tapped Logout, then CANCEL on the confirmation; user stayed logged in on More screen.")
+            return ("FAILED", f"Tapped CANCEL on the logout confirmation, but the session did not stay (screen: {dev.focus().split('.')[-1]}).")
+        _tap_rid(dev, "okay", xml)
+        if _wait_focus(dev, ["LoginActivity"], 10):
+            time.sleep(1)
+            dev.capture_evidence()
+            return ("PASSED", f"Tapped Logout and confirmed '{msg}' with OK; the Login screen opened.")
+        return ("FAILED", f"Confirmed logout with OK but Login did not open (screen: {dev.focus().split('.')[-1]}).")
+
+    # ------------------------------------------------------------ Location permission denied
+    if tid == "LOG-030":
+        perms = ("android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION")
+        prompted = False
+        try:
+            if not _go_login(dev):
+                return ("FAILED", "Could not bring the app to the Login screen.")
+            for p in perms:
+                dev.sh("pm", "revoke", PKG, p)
+            time.sleep(1)
+            if not _go_login(dev):                       # revoking restarts the app process
+                return ("FAILED", "Login screen did not come back after revoking location permission.")
+            _type_into(dev, _find(dev.dump(), rid="loginID_edtxt"), mobile)
+            _tap_rid(dev, "login_btn")
+            if not _wait_focus(dev, ["PinActivity"], 10):
+                return ("FAILED", "PIN Verification did not open for the registered number.")
+            _type_into(dev, _find(dev.dump(), rid="edt_1Txt"), pin)
+            _tap_rid(dev, "verify")
+            foc = _wait_focus(dev, ["GrantPermissionsActivity"] + LOGGED_IN_ACTIVITIES, 15)
+            if "GrantPermissionsActivity" in foc:
+                prompted = True
+                dev.capture_evidence()
+                xml = dev.dump()
+                _tap_rid(dev, "permission_deny_and_dont_ask_again_button", xml) or _tap_rid(dev, "permission_deny_button", xml)
+                foc = _wait_focus(dev, LOGGED_IN_ACTIVITIES, 12)
+            if any(a in foc for a in LOGGED_IN_ACTIVITIES):
+                if not prompted:
+                    dev.capture_evidence()
+                return ("PASSED", "Logged in with location permission denied; "
+                        + ("denied the location prompt and " if prompted else "no prompt appeared and ")
+                        + "Home screen still opened.")
+            return ("FAILED", f"With location permission denied the app did not reach Home (screen: {dev.focus().split('.')[-1]}).")
+        finally:
+            for p in perms:                               # restore for every other test
+                dev.sh("pm", "grant", PKG, p)
+                dev.sh("pm", "clear-permission-flags", PKG, p, "user-fixed", "user-set")
+
+    # ------------------------------------------------------------ Sign Up
+    if not tid.startswith("SGN-"):
+        return ("FAILED", f"No check implemented for {tid}.")
+    if tid == "SGN-041":
+        if not _go_login(dev):
+            return ("FAILED", "Could not bring the app to the Login screen.")
+        _tap_rid(dev, "signup_txt")
+        if _wait_focus(dev, ["RegistrationActivity"], 8):
+            dev.capture_evidence()
+            return ("PASSED", "Tapped 'Sign Up' on the Login screen; the Registration screen opened.")
+        return ("FAILED", f"Tapped 'Sign Up' on Login; Registration did not open (screen: {dev.focus().split('.')[-1]}).")
+    if not _go_signup(dev):
+        return ("FAILED", "Could not open the Registration screen from Login > Sign Up.")
+
+    if tid in ("SGN-007", "SGN-009", "SGN-023"):
+        value, agree, expect, what = {
+            "SGN-007": ("98765", True, "valid 10-digit", "a 5-digit number (98765)"),
+            "SGN-009": ("", True, "mobile number is required", "the mobile field empty"),
+            "SGN-023": (_UNREGISTERED, False, "accept the terms", "the agree box unticked"),
+        }[tid]
+        _reg_fill(dev, value, agree)
+        toasts = _tap_with_toasts(dev, _find(dev.dump(), rid="continueButton"))
+        hit = next((t for t in toasts if expect in t.lower()), None)
+        _close_set_pin_dialogs(dev)
+        stayed = "RegistrationActivity" in dev.focus()
+        if hit and stayed:
+            return ("PASSED", f"Tapped Register with {what}; app showed '{hit}' and stayed on Registration.")
+        return ("FAILED", f"Tapped Register with {what}; expected a message containing '{expect}', got {toasts or 'no message'}.")
+
+    if tid == "SGN-010":
+        val, _ = _reg_fill(dev, "98AB54CD21", True)
+        toasts = _tap_with_toasts(dev, _find(dev.dump(), rid="continueButton"))
+        _close_set_pin_dialogs(dev)
+        hit = next((t for t in toasts if "valid 10-digit" in t.lower()), None)
+        if re.fullmatch(r"\d*", val) and hit:
+            return ("PASSED", f"Typed 98AB54CD21; field kept only digits '{val}' and Register showed '{hit}'.")
+        return ("FAILED", f"Typed 98AB54CD21; field held '{val}' and Register showed {toasts or 'no message'}.")
+    if tid == "SGN-008":
+        val, _ = _reg_fill(dev, "98765432101234", True)
+        dev.capture_evidence()
+        if len(val) == 10 and val.isdigit():
+            return ("PASSED", f"Typed 14 digits (98765432101234); the field kept only 10 digits: {val}.")
+        return ("FAILED", f"Typed 14 digits; the field held '{val}' ({len(val)} characters) instead of 10 digits.")
+    if tid in ("SGN-011", "SGN-012", "SGN-013"):
+        typed = {"SGN-011": "98765 43210", "SGN-012": "9876543210 ", "SGN-013": " 9876543210"}[tid]
+        where = {"SGN-011": "in the middle", "SGN-012": "at the end", "SGN-013": "at the start"}[tid]
+        val, _ = _reg_fill(dev, typed, True)
+        dev.capture_evidence()
+        if " " not in val and val == "9876543210":
+            return ("PASSED", f"Typed the number with a space {where}; field removed the space and kept {val}.")
+        return ("FAILED", f"Typed the number with a space {where}; field held '{val}'.")
+
+    if tid == "SGN-024":
+        _reg_fill(dev, _UNREGISTERED, True)
+        btn = _find(dev.dump(), rid="continueButton")
+        for _ in range(4):
+            dev.sh("input", "tap", str(btn["cx"]), str(btn["cy"]))
+        time.sleep(4)
+        dev.capture_evidence()
+        n = _close_set_pin_dialogs(dev)
+        if n == 1:
+            return ("PASSED", "Tapped Register four times quickly; only one 'Set a PIN' dialog opened.")
+        if n == 0:
+            return ("FAILED", "Tapped Register four times quickly with a valid new number; no 'Set a PIN' dialog opened.")
+        return ("FAILED", f"Tapped Register four times quickly; {n} 'Set a PIN' dialogs opened on top of each other.")
+
+    if tid in ("SGN-026", "SGN-027", "SGN-028", "SGN-029"):
+        _reg_fill(dev, "", True) if tid == "SGN-026" else None
+        xml = dev.dump()
+        dev.capture_evidence()
+        if tid == "SGN-026":
+            t = (_find(xml, rid="enterMobileNumberEditText") or {}).get("text", "")
+            ok, got = t == _HINT_MOBILE, t
+            exp = f"placeholder '{_HINT_MOBILE}'"
+        elif tid == "SGN-027":
+            got = (_find(xml, rid="continueButton") or {}).get("text", "")
+            ok, exp = got == "Register", "button text 'Register'"
+        elif tid == "SGN-028":
+            got = (_find(xml, rid="checkBoxText") or {}).get("text", "").replace("&amp;", "&").strip()
+            ok = all(k in got for k in ("Privacy Policy", "Terms & Conditions", "Refund Policy"))
+            exp = "agree text naming Privacy Policy, Terms & Conditions and Refund Policy"
+        else:
+            got = (_find(xml, rid="toolbarTitle") or {}).get("text", "")
+            ok, exp = got == "Registration", "page title 'Registration'"
+        if ok:
+            if tid == "SGN-028":
+                return ("PASSED", f"Agree label reads '{got}'")
+            return ("PASSED", f"Registration screen shows the expected {exp}: '{got}'.")
+        return ("FAILED", f"Expected {exp}; the screen shows '{got}'.")
+
+    if tid in ("SGN-030", "SGN-031", "SGN-032"):
+        link, fx, fy, expect = {"SGN-030": ("Privacy Policy", 0.43, 0.31, "privacy"),
+                                "SGN-031": ("Terms & Conditions", 0.68, 0.31, "condition"),
+                                "SGN-032": ("Refund Policy", 0.48, 0.71, "refund")}[tid]
+        b = _bounds(_find(dev.dump(), rid="checkBoxText"))
+        if not b:
+            return ("FAILED", "Agree text with the policy links was not found on Registration.")
+        dev.tap(b[0] + fx * (b[2] - b[0]), b[1] + fy * (b[3] - b[1]))
+        if not _wait_focus(dev, ["WebViewGetActivity"], 8):
+            return ("FAILED", f"Tapped the '{link}' link; no document page opened (screen: {dev.focus().split('.')[-1]}).")
+        time.sleep(2)
+        title = (_find(dev.dump(), rid="toolbarTitle") or {}).get("text", "")
+        dev.capture_evidence()
+        _tap_rid(dev, "backToolBarButton") or dev.back()
+        back_ok = bool(_wait_focus(dev, ["RegistrationActivity"], 6))
+        if expect in title.lower() and back_ok:
+            return ("PASSED", f"Tapped '{link}'; page '{title}' opened in the app and Back returned to Registration.")
+        return ("FAILED", f"Tapped '{link}'; page title was '{title}'"
+                          f"{'' if back_ok else ' and Back did not return to Registration'}.")
+
+    if tid == "SGN-033":
+        _tap_rid(dev, "backToolBarButton")
+        if _wait_focus(dev, ["LoginActivity"], 6):
+            dev.capture_evidence()
+            return ("PASSED", "Tapped the Back arrow on Registration; the app returned to the Login screen.")
+        return ("FAILED", f"Tapped Back on Registration; Login did not open (screen: {dev.focus().split('.')[-1]}).")
+
+    if tid == "SGN-042":
+        _reg_fill(dev, _UNREGISTERED, True)
+        _tap_rid(dev, "continueButton")
+        end = time.time() + 8
+        xml = ""
+        while time.time() < end and not _find(xml, rid="dialog_title"):
+            time.sleep(0.8); xml = dev.dump()
+        title = (_find(xml, rid="dialog_title") or {}).get("text", "")
+        yes, no = _find(xml, rid="pinSelect"), _find(xml, rid="otpSelect")
+        dev.capture_evidence()
+        _close_set_pin_dialogs(dev)
+        clean = "RegistrationActivity" in dev.focus() and not _find(dev.dump(), rid="dialog_title")
+        if title == "Set a PIN" and yes and no and clean:
+            return ("PASSED", f"Registered a new valid number; 'Set a PIN' dialog showed {yes['text']} / {no['text']}; Back closed it.")
+        return ("FAILED", f"New valid number: dialog title '{title}', YES={bool(yes)}, NOT NOW={bool(no)}, closed cleanly={clean}.")
+
+    if tid == "SGN-043":
+        _reg_fill(dev, mobile, True)
+        _tap_rid(dev, "continueButton")
+        end = time.time() + 8
+        msg = ""
+        while time.time() < end and not msg:
+            time.sleep(0.8)
+            msg = (_find(dev.dump(), rid="alertMessage") or {}).get("text", "")
+        dev.capture_evidence()
+        _tap_rid(dev, "okay"); time.sleep(1)
+        if "already registered" in msg.lower():
+            return ("PASSED", f"Tried to register {_mask(mobile)}, already registered; app showed '{msg}'.")
+        return ("FAILED", f"Tried to register the already registered {_mask(mobile)}; got '{msg or 'no message'}'.")
+
+    if tid == "SGN-044":
+        states = []
+        for _ in range(3):
+            cb = _find(dev.dump(), rid="checkBox")
+            states.append(cb.get("checked") == "true" if cb else None)
+            if cb and len(states) < 3:
+                dev.tap(cb["cx"], cb["cy"]); time.sleep(0.4)
+        dev.capture_evidence()
+        if None not in states and states[0] != states[1] and states[1] != states[2]:
+            return ("PASSED", "Tapped the agree checkbox twice; it switched between ticked and unticked each time.")
+        return ("FAILED", f"Agree checkbox states after taps: {states}; it did not toggle.")
+
+    return ("FAILED", f"No check implemented for {tid}.")
 
 
 # --------------------------------------------------------------------------- entry point

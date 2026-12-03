@@ -509,6 +509,31 @@ Both roles log in at `/login` and land in the Operations Hub (`/super-admin`).
     - MV-012 always fails: it reads `mfg_sp["node"]`, which `_find` never sets.
     - MV-006, MV-007, MV-008 and MV-012 tap menu items by fixed offsets.
     - LD-009 matches a hard-coded x=1082.
+- **Charge_IN Login and Sign Up rewritten as real device checks (2026-12-03).**
+  - Explored on vivo V2143 (app 1.0.10, staging). The screen IDs, toast texts and behaviour are documented at the top of `_check_auth()` in `chargein_phase3_runner.py`.
+  - **Toasts:** `Device.toasts(action)` reads Toast text from `adb shell uiautomator events` on a reader thread.
+    - Killing the process before reading loses the buffered output.
+    - The listener must be stopped before the next `uiautomator dump`, otherwise the dump is killed (exit 137).
+  - **The PIN screen is FLAG_SECURE**, so its screenshots are blank; those results rely on the toast text and screen state.
+  - **Login (18 cases).**
+    - LOG-001 to LOG-006 are rewritten; the old LOG-002 to LOG-005 were fake passes.
+    - Added: LOG-030 (location denied; the permission is restored in `finally`), LOG-040 (unregistered), LOG-047 (blank or short PIN), LOG-048 (eye icon), LOG-049 (logout cancel), LOG-050 (screen elements), LOG-051 (PIN back), LOG-053 (wrong OTP).
+    - Skipped with reason: LOG-031 (lockout risk), LOG-052 (needs OTP).
+    - Not applicable: LOG-045 and LOG-046 (India-only, +91 fixed).
+  - **Sign Up (44 cases).**
+    - Real checks: SGN-007 to 013, 023, 024, 026 to 033, plus new SGN-041 to 044 (Sign Up link, Set a PIN dialog, already registered, checkbox toggle).
+    - Skipped: OTP/CMS cases SGN-001 to 006, 036, 038 to 040.
+    - Not applicable: the 13 Name, Email and Corporate cases.
+  - `AUTH_CHECKS`, `SKIPPED_CHECKS` and `NOT_APPLICABLE` drive collection in `test_chargein_device_checks.py`. Skipped ones need no phone.
+  - Other checks re-login automatically when the app is logged out, and the phone fixture logs back in at teardown.
+  - Report specs: `utils/chargein_qa_specs_auth.py` (75 specs incl. Change PIN, validator clean).
+  - All converted staging Login and Sign Up tests are superseded. Login and Sign Up modules now contain only device checks.
+  - **App findings:**
+    - SGN-024: 4 quick taps on Register can stack 2 "Set a PIN" dialogs (no debounce, intermittent).
+    - The T&C page title reads "Term and Conditions".
+    - A fresh PIN screen enables Verify with an empty PIN and gives no message.
+  - `MODULE_PRIORITY` in `admin_api.py` lists Sign Up, Login, Change PIN, Manage Vehicles and Legal Documents first, with a number badge, in the catalog and the Orchestrator.
+  - The test account is from the test data (Android: 9025092760). LOG-005 and LOG-053 send a real OTP SMS to that phone on every run.
 - **Server restart helper:** `~/restart_cockpit.sh <old_pid>` kills that exact PID, clears `__pycache__`, and starts the server with `setsid nohup`. Get the PID with `ps -eo pid,args | grep "[u]nified_server.py"`.
 - **Deploy from Windows:** the deploy SSH key is `%USERPROFILE%\.ssh\id_ed25519` (`cockpit-deploy@TPCOMP55`). Use `git -c core.autocrlf=false archive` and `scp`, then run `sed -i 's/\r$//'` on the uploaded files, because Windows checkouts are CRLF.
 

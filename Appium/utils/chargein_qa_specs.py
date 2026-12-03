@@ -221,4 +221,9 @@ CHANGE_PIN_QA = {
     },
 }
 
-QA_SPECS = {**CHANGE_PIN_QA}
+try:
+    from utils.chargein_qa_specs_auth import AUTH_QA          # Sign Up + Login
+except ImportError:  # pragma: no cover - imported without the Appium root on sys.path
+    from chargein_qa_specs_auth import AUTH_QA
+
+QA_SPECS = {**CHANGE_PIN_QA, **AUTH_QA}
