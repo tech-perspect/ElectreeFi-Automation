@@ -176,8 +176,25 @@ NAV = {"home": "navigation_home", "history": "transactions", "scan": "navigation
        "wallet": "wallet", "more": "menu"}
 
 
+def wake_unlock(dev):
+    """Wake the phone, keep it awake while charging, and unlock a PIN lock screen (CIA_DEVICE_UNLOCK_PIN)."""
+    dev.sh("svc", "power", "stayon", "true"); dev.sh("input", "keyevent", "224"); time.sleep(0.4)
+    if "isKeyguardShowing=true" not in dev.sh("dumpsys", "window").replace(" ", ""):
+        return True
+    w, h = 1080, 2226
+    m = re.search(r"(\d+)x(\d+)", dev.sh("wm", "size"))
+    if m:
+        w, h = int(m.group(1)), int(m.group(2))
+    dev.sh("input", "swipe", str(w // 2), str(int(h * 0.85)), str(w // 2), str(int(h * 0.25)), "250"); time.sleep(1)
+    dev.sh("wm", "dismiss-keyguard")
+    lock_pin = os.getenv("CIA_DEVICE_UNLOCK_PIN", "")
+    if lock_pin and "isKeyguardShowing=true" in dev.sh("dumpsys", "window").replace(" ", ""):
+        dev.sh("input", "text", lock_pin); dev.sh("input", "keyevent", "66"); time.sleep(1.5)
+    return "isKeyguardShowing=true" not in dev.sh("dumpsys", "window").replace(" ", "")
+
+
 def ensure_logged_in(dev, emit, timeout=60):
-    dev.sh("svc", "power", "stayon", "true"); dev.sh("input", "keyevent", "224"); dev.sh("input", "swipe", "600", "2000", "600", "500", "200"); dev.sh("wm", "dismiss-keyguard"); time.sleep(0.5)
+    wake_unlock(dev)
     dev.launch(); time.sleep(3)
     deadline = time.time() + timeout
     mobile = os.getenv("CIA_USER_MOBILE") or os.getenv("EF_USER_MOBILE") or "8824444866"
@@ -289,28 +306,19 @@ def _apply_connector_filter(dev):
     return False
 
 
-# Sign Up cases converted from the ElectreeFi Java suite whose field does not exist on the Charge_IN
-# Registration screen (it has only Mobile Number, the agree checkbox and Register). They are reported
-# as SKIPPED with this reason - never as a pass.
-_NA_NAME = "Not applicable to Charge_IN: the Registration screen has no Name field (Mobile Number only)."
-_NA_EMAIL = "Not applicable to Charge_IN: the Registration screen has no Email field (Mobile Number only)."
-_NA_CORP = "Not applicable to Charge_IN: the Registration screen has no Corporate account type option."
-NOT_APPLICABLE = {
-    **{f"SGN-0{n}": _NA_NAME for n in (14, 15, 16, 17, 18, 19, 20, 21, 22, 25)},
-    "SGN-034": _NA_EMAIL,
-    "SGN-035": _NA_EMAIL,
-    "SGN-037": _NA_CORP,
-    "LOG-045": "Not applicable to Charge_IN: login is India-only; the +91 country code is fixed and has no country selector (Kuwait).",
-    "LOG-046": "Not applicable to Charge_IN: login is India-only; the +91 country code is fixed and has no country selector (UAE).",
-}
+# Cases that do not apply to the Charge_IN app are removed from the suite, not skipped.
+# Removed 2026-12-03: SGN-014..022 and 025 (no Name field), SGN-034/035 (no Email field),
+# SGN-037 (no Corporate account type), LOG-045/046 (login is India-only, +91 fixed).
+NOT_APPLICABLE = {}
 
 # Valid cases that cannot run unattended on the shared test phone/account (reported as SKIPPED with the reason)
-_NEEDS_OTP = "Needs a new unregistered mobile number and its real OTP SMS; run as a manual or E2E case."
-_NEEDS_CMS = ("End-to-end case: needs an account created by the OTP sign-up and deleted in the CMS web portal.")
+_E2E_PARKED = ("Parked: staging blocks re-sign-up of a deleted number (Register says already registered, "
+               "Login says not registered).")
 SKIPPED_CHECKS = {
-    "SGN-001": _NEEDS_OTP, "SGN-002": _NEEDS_OTP, "SGN-004": _NEEDS_OTP, "SGN-005": _NEEDS_OTP,
-    "SGN-036": _NEEDS_OTP, "SGN-038": _NEEDS_OTP, "SGN-039": _NEEDS_OTP,
-    "SGN-003": _NEEDS_CMS, "SGN-006": _NEEDS_CMS, "SGN-040": _NEEDS_CMS,
+    # Sign Up end to end (CMS delete + OTP) is implemented in _check_signup_e2e; parked on 2026-12-03 until
+    # the backend lets a CMS-deleted number register again. Remove these lines to run them.
+    **{t: _E2E_PARKED for t in ("SGN-001", "SGN-002", "SGN-003", "SGN-004", "SGN-005", "SGN-006",
+                                "SGN-036", "SGN-038", "SGN-039", "SGN-040")},
     "LOG-031": "Not automated: six wrong PINs can lock the shared test account; one wrong PIN is LOG-004.",
     "LOG-052": "Needs the real OTP SMS sent to the test account's phone to set and use a new PIN.",
 }
@@ -1762,6 +1770,8 @@ AUTH_CHECKS = {
     "SGN-007", "SGN-008", "SGN-009", "SGN-010", "SGN-011", "SGN-012", "SGN-013", "SGN-023", "SGN-024",
     "SGN-026", "SGN-027", "SGN-028", "SGN-029", "SGN-030", "SGN-031", "SGN-032", "SGN-033",
     "SGN-041", "SGN-042", "SGN-043", "SGN-044",
+    # end to end: CMS delete + OTP (see SIGNUP_E2E)
+    "SGN-001", "SGN-002", "SGN-003", "SGN-004", "SGN-005", "SGN-006", "SGN-036", "SGN-038", "SGN-039", "SGN-040",
 }
 _HINT_MOBILE = "Enter mobile number"
 _UNREGISTERED = "9876543210"           # valid format, not registered on staging (checked 2026-12-03)
@@ -1898,7 +1908,317 @@ def _mask(m):
     return f"XXXXXX{m[-4:]}" if m else "the test number"
 
 
+# ---------------------------------------------------------------- Sign Up end to end (CMS delete + OTP)
+# The sign-up number is the login account itself (QA decision 2026-12-03: 8824444866). Sign-up checks
+# delete it in the Web CMS (chargein_cms, reCAPTCHA ticked by a person) and register it again with the
+# same PIN; the session teardown re-registers it if a check left it deleted, so Login keeps working.
+# OTP: read from the phone's SMS inbox when that SIM is in the phone, otherwise a person types the OTP
+# (sent to their phone) on the test phone while the check waits. Verified on the app (1.0.10):
+#   Register > "Set a PIN" YES > GeneratePinActivity (edt_1Txt, reEnterPin1, verify "Continue") > toasts
+#   "PIN is set successfully", "OTP has been sent successfully..." > OTPActivity (edt_1Txt,
+#   continueOTPValidation "Verify", otpReSend). Leaving OTP unverified still creates the account: login
+#   with its PIN then asks for the OTP again (it never reaches Home without the OTP).
+SIGNUP_E2E = {"SGN-001", "SGN-002", "SGN-003", "SGN-004", "SGN-005", "SGN-006",
+              "SGN-036", "SGN-038", "SGN-039", "SGN-040"}
+OTP_WAIT = int(os.getenv("CIA_OTP_WAIT", "180"))
+_E2E = {"otp_gave_up": False, "touched": False}
+
+
+def _signup_creds():
+    mobile, pin = _creds()
+    return os.getenv("CIA_SIGNUP_MOBILE") or mobile, os.getenv("CIA_SIGNUP_PIN") or pin
+
+
+def _sms_otp(dev, since_ms):
+    """Newest 4-6 digit code in an SMS received after since_ms (needs that SIM in the test phone)."""
+    out = dev.sh("content query --uri content://sms/inbox --projection date:body --sort 'date DESC' | head -15")
+    for m in re.finditer(r"date=(\d+), body=(.*?)(?=\nRow: |\Z)", out, re.S):
+        if int(m.group(1)) < since_ms:
+            break
+        body = m.group(2)
+        if re.search(r"otp|one time|verification|charge", body, re.I):
+            code = re.search(r"(?<!\d)(\d{4,6})(?!\d)", body)
+            if code:
+                return code.group(1)
+    return ""
+
+
+def _phone_ms(dev):
+    try:
+        return int(dev.sh("date", "+%s").strip()) * 1000 - 5000
+    except ValueError:
+        return int(time.time() * 1000) - 60000
+
+
+def _complete_otp(dev, mobile, since_ms):
+    """On OTPActivity: enter the OTP (SMS inbox, else typed by a person). Returns (ok, how)."""
+    if _E2E["otp_gave_up"]:
+        return False, "skipped: an earlier OTP in this run was not entered in time"
+    dev.emit(f"OTP: type the OTP sent to {_mask(mobile)} on the test phone and tap Verify "
+             f"(waiting up to {OTP_WAIT}s; read automatically if that SIM is in the phone).")
+    end = time.time() + OTP_WAIT
+    while time.time() < end:
+        if "OTPActivity" not in dev.focus():
+            return True, "OTP entered on the phone"
+        code = _sms_otp(dev, since_ms)
+        if code:
+            _type_into(dev, _find(dev.dump(), rid="edt_1Txt"), code)
+            _tap_rid(dev, "continueOTPValidation")
+            if _wait_focus_away(dev, "OTPActivity", 15):
+                return True, "OTP read from the SMS inbox"
+        time.sleep(3)
+    _E2E["otp_gave_up"] = True
+    return False, f"no OTP entered within {OTP_WAIT}s"
+
+
+def _wait_focus_away(dev, name, timeout):
+    end = time.time() + timeout
+    while time.time() < end:
+        if name not in dev.focus():
+            return True
+        time.sleep(0.7)
+    return False
+
+
+def _after_login(dev, timeout=25):
+    """Wait for Home after OTP / PIN, allowing permission prompts. Returns (home_reached, texts seen)."""
+    seen = []
+    end = time.time() + timeout
+    while time.time() < end:
+        foc = dev.focus()
+        if "GrantPermissionsActivity" in foc:
+            _tap_rid(dev, "permission_allow_foreground_only_button") or _tap_rid(dev, "permission_allow_button")
+            time.sleep(1.5); continue
+        xml = dev.dump()
+        seen += [t for t in re.findall(r'text="([^"]+)"', xml) if t not in seen]
+        if any(a in foc for a in LOGGED_IN_ACTIVITIES):
+            return True, seen
+        time.sleep(1.5)
+    return False, seen
+
+
+def _reg_state(dev, mobile):
+    """'none' (not registered), 'pin' (PIN screen) or 'otp' (OTP screen) for this number on Login.
+    Leaves the app on that screen; 'none' stays on Login."""
+    if not _go_login(dev):
+        return "error"
+    _type_into(dev, _find(dev.dump(), rid="loginID_edtxt"), mobile)
+    toasts = _tap_with_toasts(dev, _find(dev.dump(), rid="login_btn"), wait=3)
+    foc = _wait_focus(dev, ["PinActivity", "OTPActivity"], 6)
+    if "PinActivity" in foc:
+        return "pin"
+    if "OTPActivity" in foc:
+        return "otp"
+    return "none" if any("not registered" in t.lower() for t in toasts) else "error"
+
+
+def _cms_delete(mobile):
+    try:
+        from utils import chargein_cms
+    except ImportError:
+        import chargein_cms
+    # Only the approved sign-up number may ever be deleted (owner's own number; CIA_SIGNUP_MOBILE)
+    try:
+        return chargein_cms.delete_end_user(mobile, allowed={_signup_creds()[0]})
+    except Exception as e:  # login/captcha/locator problems -> reported as BLOCKED by the caller
+        return False, f"CMS error: {e}", ""
+
+
+def _ensure_unregistered(dev, mobile):
+    """Returns (ok, note). Deletes the number in the CMS when it is registered."""
+    st = _reg_state(dev, mobile)
+    if st == "none":
+        return True, "number was not registered"
+    if st == "error":
+        return False, "could not read the registration state on the Login screen"
+    ok, msg, row = _cms_delete(mobile)
+    if not ok:
+        return False, msg
+    st = _reg_state(dev, mobile)
+    return (st == "none"), f"deleted in the CMS ({row.split(' | ')[0] or 'no name'})" if st == "none" \
+        else f"CMS said '{msg}' but the app still finds the number ({st})"
+
+
+def _signup(dev, mobile, pin, with_pin=True, verify_otp=True):
+    """Register mobile. Returns (state, note): state 'home', 'otp_screen' (verify_otp=False) or 'failed'."""
+    _E2E["touched"] = True
+    if not _go_signup(dev, fresh=True):
+        return "failed", "Registration screen did not open"
+    val, _ = _reg_fill(dev, mobile, True)
+    if val != mobile:
+        return "failed", f"mobile field holds '{val}'"
+    _tap_rid(dev, "continueButton"); time.sleep(2.5)
+    xml = dev.dump()
+    if _find(xml, rid="alertMessage"):
+        return "failed", f"app says: {_find(xml, rid='alertMessage')['text']}"
+    if not _find(xml, rid="dialog_title"):
+        return "failed", "Set a PIN dialog did not open after Register"
+    since = _phone_ms(dev)
+    if with_pin:
+        _tap_rid(dev, "pinSelect", xml)
+        if not _wait_focus(dev, ["GeneratePinActivity"], 8):
+            return "failed", "Set PIN screen did not open after YES"
+        _type_into(dev, _find(dev.dump(), rid="edt_1Txt"), pin)
+        _type_into(dev, _find(dev.dump(), rid="reEnterPin1"), pin)
+        toasts = _tap_with_toasts(dev, _find(dev.dump(), rid="verify"), wait=4)
+    else:
+        toasts = _tap_with_toasts(dev, _find(xml, rid="otpSelect"), wait=4)
+    if not _wait_focus(dev, ["OTPActivity"], 10):
+        return "failed", f"OTP screen did not open (toasts: {toasts})"
+    if not verify_otp:
+        return "otp_screen", f"toasts: {'; '.join(toasts)}"
+    ok, how = _complete_otp(dev, mobile, since)
+    if not ok:
+        return "blocked", how
+    home, _ = _after_login(dev)
+    return ("home", how) if home else ("failed", f"{how}, but Home did not open (screen {dev.focus().split('.')[-1]})")
+
+
+def _login_number(dev, mobile, pin):
+    """Log in from Login. Returns (state, note, path) with state 'home' / 'blocked' / 'failed'."""
+    st = _reg_state(dev, mobile)
+    path = []
+    if st == "none":
+        return "failed", "app says the number is not registered", path
+    if st == "pin":
+        path.append("PIN")
+        since = _phone_ms(dev)
+        _type_into(dev, _find(dev.dump(), rid="edt_1Txt"), pin)
+        _tap_rid(dev, "verify")
+        foc = _wait_focus(dev, ["OTPActivity"] + list(LOGGED_IN_ACTIVITIES), 12)
+        if "OTPActivity" in foc:
+            st = "otp_after_pin"
+        elif not foc:
+            return "failed", "PIN was not accepted", path
+    if st in ("otp", "otp_after_pin"):
+        path.append("OTP")
+        ok, how = _complete_otp(dev, mobile, since if st == "otp_after_pin" else _phone_ms(dev) - 20000)
+        if not ok:
+            return "blocked", how, path
+    home, _ = _after_login(dev)
+    return ("home", "Home opened", path) if home else ("failed", "Home did not open", path)
+
+
+def _check_signup_e2e(tid, dev):
+    mobile, pin = _signup_creds()
+    m = _mask(mobile)
+    try:
+        if tid in ("SGN-001", "SGN-004", "SGN-038"):
+            ok, note = _ensure_unregistered(dev, mobile)
+            if not ok:
+                return ("BLOCKED", f"Could not free {m} for sign-up: {note}.")
+            st, how = _signup(dev, mobile, pin, with_pin=(tid != "SGN-004"))
+            if st == "blocked":
+                return ("BLOCKED", f"Sign-up reached OTP Verification for {m}; {how}.")
+            if st != "home":
+                return ("FAILED", f"Sign-up of {m} failed: {how}.")
+            dev.capture_evidence()
+            if tid == "SGN-038":
+                home, seen = _after_login(dev, 8)
+                veh = [t for t in seen if "vehicle" in t.lower()]
+                if not veh:
+                    return ("FAILED", f"{m} registered and reached Home, but no add-vehicle prompt was shown.")
+                return ("PASSED", f"{m} registered; the app prompts to add a vehicle: '{veh[0]}'.")
+            kind = "with PIN" if tid == "SGN-001" else "with NOT NOW (no PIN)"
+            return ("PASSED", f"{m} registered {kind}, OTP verified ({how}), Home opened. Before: {note}.")
+
+        if tid in ("SGN-002", "SGN-039", "SGN-005"):
+            want_pin = tid != "SGN-005"
+            st = _reg_state(dev, mobile)
+            if (want_pin and st != "pin") or (not want_pin and st != "otp"):
+                ok, note = (True, "") if st == "none" else _ensure_unregistered(dev, mobile)
+                if not ok:
+                    return ("BLOCKED", f"Could not prepare {m}: {note}.")
+                s2, how = _signup(dev, mobile, pin, with_pin=want_pin)
+                if s2 != "home":
+                    return ("BLOCKED", f"Preparing the account by sign-up did not finish: {how}.")
+                _go_login(dev)
+            state, note, path = _login_number(dev, mobile, pin)
+            if state == "blocked":
+                return ("BLOCKED", f"Login of {m} reached OTP Verification; {note}.")
+            if state != "home":
+                return ("FAILED", f"Login of {m} via {' + '.join(path) or 'Login'} failed: {note}.")
+            dev.capture_evidence()
+            if want_pin and "OTP" in path:
+                return ("PASSED", f"{m} logged in with its PIN; the app also asked for an OTP (account was unverified).")
+            if not want_pin and "PIN" in path:
+                return ("FAILED", f"{m} has no PIN, but Login opened PIN Verification instead of OTP.")
+            return ("PASSED", f"{m} logged in via {' + '.join(path)} and Home opened.")
+
+        if tid in ("SGN-003", "SGN-006", "SGN-040"):
+            st = _reg_state(dev, mobile)
+            made = ""
+            if st == "none":                      # need an account to delete: create it, OTP left unverified
+                s2, how = _signup(dev, mobile, pin, with_pin=True, verify_otp=False)
+                if s2 != "otp_screen":
+                    return ("BLOCKED", f"Could not create an account to delete: {how}.")
+                made = " (account created for this test, OTP left unverified)"
+                _go_login(dev)
+            ok, msg, row = _cms_delete(mobile)
+            if ok is None:
+                return ("FAILED", f"CMS End Users has no row for {m} although the app knows the number.")
+            if not ok:
+                return ("BLOCKED", f"CMS delete did not finish: {msg}")
+            st = _reg_state(dev, mobile)
+            dev.capture_evidence()
+            if st != "none":
+                return ("FAILED", f"CMS said '{msg}', but the app still opens {st.upper()} for {m}.")
+            return ("PASSED", f"CMS: '{msg}'{made}; app Login now says Sorry you are not registered.")
+
+        if tid == "SGN-036":
+            ok, note = _ensure_unregistered(dev, mobile)
+            if not ok:
+                return ("BLOCKED", f"Could not free {m} for sign-up: {note}.")
+            st, how = _signup(dev, mobile, pin, with_pin=True, verify_otp=False)
+            if st != "otp_screen":
+                return ("FAILED", f"Sign-up did not reach OTP Verification: {how}.")
+            _go_login(dev)
+            st = _reg_state(dev, mobile)
+            if st == "pin":
+                _type_into(dev, _find(dev.dump(), rid="edt_1Txt"), pin)
+                _tap_rid(dev, "verify")
+                foc = _wait_focus(dev, ["OTPActivity"] + list(LOGGED_IN_ACTIVITIES), 12)
+                dev.capture_evidence()
+                if any(a in foc for a in LOGGED_IN_ACTIVITIES):
+                    return ("FAILED", f"Unverified {m} logged in with PIN only; the OTP step was bypassed.")
+                if "OTPActivity" in foc:
+                    return ("PASSED", "OTP left unverified: account exists, but PIN login asks for the OTP again; no Home.")
+                return ("FAILED", f"After the PIN, the app showed {foc.split('.')[-1] or 'nothing'}.")
+            if st == "none":
+                return ("PASSED", "OTP left unverified: no account was created (Login says not registered).")
+            return ("PASSED" if st == "otp" else "FAILED", f"OTP left unverified: Login opens {st.upper()} for {m}.")
+    finally:
+        try:
+            _go_login(dev)        # never leave the phone inside the sign-up account
+        except Exception:
+            pass
+    return ("FAILED", f"No sign-up flow for {tid}.")
+
+
+def restore_login_account(dev):
+    """Session teardown: if a sign-up check ran and left the login number unregistered (or without a PIN),
+    register it again with its PIN so Login / other checks keep working."""
+    if not _E2E["touched"]:
+        return True
+    mobile, pin = _creds()
+    st = _reg_state(dev, mobile)
+    if st == "pin":
+        return True
+    if st == "otp":
+        ok, note = _ensure_unregistered(dev, mobile)
+        if not ok:
+            dev.emit(f"Restore: could not delete the PIN-less account {_mask(mobile)}: {note}")
+            return False
+    _E2E["otp_gave_up"] = False                 # one more chance: the account must come back
+    s, how = _signup(dev, mobile, pin, with_pin=True)
+    dev.emit(f"Restore login account {_mask(mobile)}: {s} ({how})")
+    _go_login(dev)
+    return s == "home"
+
+
 def _check_auth(tid, dev):
+    if tid in SIGNUP_E2E:
+        return _check_signup_e2e(tid, dev)
     mobile, pin = _creds()
 
     # ------------------------------------------------------------ Login screen

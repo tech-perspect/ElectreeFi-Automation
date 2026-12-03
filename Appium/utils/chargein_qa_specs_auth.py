@@ -13,10 +13,6 @@ _SKIP_STEPS = ["Read the test case scope and its preconditions.",
                "Record the case as Skipped with the reason.",
                "Plan the case as a manual or end-to-end run.",
                "Keep the case in the module for traceability."]
-_NA_STEPS = ["Open the Charge_IN app while logged out.", "On the Login screen, tap Sign Up.",
-             "Check the fields shown on the Registration screen.",
-             "Confirm the field needed by this case is not present.",
-             "Record the case as Skipped, not applicable to Charge_IN."]
 
 
 def _sp(n, module, title, description, steps, expected):
@@ -24,56 +20,116 @@ def _sp(n, module, title, description, steps, expected):
             "steps": steps, "expected_result": expected}
 
 
-def _na_name(n, what):
-    return _sp(n, "Sign Up",
-               f"Verify Sign Up {what} case is not applicable to Charge_IN",
-               ("This case comes from the older ElectreeFi Java suite, where the registration form has a Name field. The "
-                f"original case checks {what}. The Charge_IN Android app uses a shorter registration form that asks only for "
-                "the mobile number, the agree checkbox for the policies, and the Register button. There is no Name field on "
-                "the Charge_IN Registration screen, so this check cannot be performed in this app. The case is kept in the "
-                "Sign Up module for traceability with the original suite and is reported as Skipped with a clear reason, never "
-                "as a pass, so the report stays honest about what was really tested on the phone."),
-               _NA_STEPS,
-               "Case is reported as Skipped because the Charge_IN Registration screen has no Name field to test.")
-
-
-_SKIP_OTP_DESC = (
-    "The test needs a brand-new mobile number that has never been registered, plus the real one-time password that the "
-    "server sends to that number by SMS. The shared test phone has no spare SIM card, and the OTP cannot be read "
-    "automatically, so the case cannot run unattended. It is reported as Skipped with this reason, never as a pass. To "
-    "run it, a tester uses a fresh number, types the OTP by hand, and records the result as a manual or end-to-end case.")
-_SKIP_CMS_DESC = (
-    "The test depends on an account created by the OTP sign-up flow, which needs a new number and a real SMS, and then "
-    "on deleting that account in the CMS web portal. Both steps fall outside the phone-only automation, so the case is "
-    "reported as Skipped with this reason, never as a pass. It belongs in the end-to-end suite, where the web portal and "
-    "the app are tested together with a dedicated, disposable test number that the team can register, "
-    "verify and delete again on every run without touching real customer data.")
-
-
 def _skip(n, module, title, intro, desc, expected):
     return _sp(n, module, title, f"{intro} {desc}", _SKIP_STEPS, expected)
 
 
+# Sign Up end to end (utils/chargein_cms.py + chargein_phase3_runner._check_signup_e2e). The test number is
+# the login account 8824444866; a person ticks the CMS reCAPTCHA once per run and types each OTP on the phone.
+_FREE = "If the number is already registered, the test first deletes it in the Web CMS End Users list."
+_OTP = "The one-time password is sent by SMS and a person types it on the test phone, or it is read from the inbox."
+_DEL_STEPS = ["Log in to the Charge_IN Web CMS and tick the captcha.",
+              "Open Manage CPO, Manage Users, then the End Users tab.",
+              "Filter Mobile Number by the test number and check the row.",
+              "Tap Delete, enter the comment Test Delete, and confirm Yes.",
+              "Check the message user deleted successfully and tap Ok.",
+              "In the app, enter the number on Login and tap Login.",
+              "Check the app says Sorry you are not registered."]
+_DEL_DESC = (
+    "This test checks that a Charge_IN app user can be deleted from the Web CMS and that the app then treats the "
+    "number as new. It needs an account for the test number; when there is none, the test registers one first and "
+    "leaves the OTP unverified. In the CMS, after a person ticks the captcha, the test opens Manage CPO, Manage "
+    "Users and End Users, filters the Mobile Number column, checks that exactly one row matches, deletes it "
+    "with the comment Test Delete and confirms. The CMS must show user deleted successfully. Back in the app, logging "
+    "in with the number must show Sorry you are not registered.")
+
+_SIGNUP_E2E_QA = {
+    "SGN-001": _sp(1, "Sign Up", "Verify a new user registers with PIN and OTP and reaches the Home screen",
+                   ("This test checks the complete sign-up of a new user who chooses to set a PIN. " + _FREE + " In the "
+                    "app, Sign Up opens Registration; the test types the number, ticks the agree checkbox and taps "
+                    "Register. On the Set a PIN dialog it taps YES, types the PIN twice and taps Continue; the app must "
+                    "say PIN is set successfully and send the OTP. " + _OTP + " After Verify, the Home screen must open "
+                    "with the new account logged in."),
+                   _SU + ["Type the test number, tick agree, and tap Register.",
+                          "On Set a PIN, tap YES and enter the PIN twice.",
+                          "Tap Continue and wait for OTP Verification.",
+                          "Enter the OTP received by SMS and tap Verify.",
+                          "Check the Home screen opens."],
+                   "New user is registered with a PIN, the OTP is verified and the Home screen opens."),
+    "SGN-002": _sp(2, "Sign Up", "Verify a user registered with a PIN can log in with that PIN afterwards",
+                   ("This test checks that the account created by a sign-up with a PIN can log in again. When the test "
+                    "number has no PIN account yet, the test registers it first, exactly like the previous case, and logs "
+                    "out. On the Login screen it types the number and taps Login; PIN Verification must open. It types "
+                    "the PIN chosen during sign-up and taps Verify. The Home screen must open. If the app also asks for "
+                    "an OTP, because the account was never verified, the test enters it and records that in the result. "
+                    "A wrong screen or a rejected PIN fails the test."),
+                   _LG + ["Type the test number and tap Login.", "Check PIN Verification opens.",
+                          "Type the PIN set during sign-up and tap Verify.",
+                          "Enter the OTP if the app asks for it.", "Check the Home screen opens."],
+                   "User registered with a PIN logs in with that PIN and the Home screen opens."),
+    "SGN-003": _sp(3, "Sign Up", "Verify the PIN account is deleted in Web CMS and the app treats it new",
+                   _DEL_DESC + " This case cleans up the PIN account of the first case.", _DEL_STEPS,
+                   "CMS shows user deleted successfully and app Login says Sorry you are not registered."),
+    "SGN-004": _sp(4, "Sign Up", "Verify a new user can register choosing NOT NOW for the PIN and verify OTP",
+                   ("This test checks sign-up for a user who does not want a PIN yet. " + _FREE + " In the app, Sign Up "
+                    "opens Registration; the test types the number, ticks the agree checkbox and taps Register. On the "
+                    "Set a PIN dialog it taps NOT NOW, so no PIN is set and the OTP is sent straight away. " + _OTP +
+                    " After Verify, the Home screen must open with the new account logged in. This account has no PIN, "
+                    "so later logins need an OTP."),
+                   _SU + ["Type the test number, tick agree, and tap Register.",
+                          "On Set a PIN, tap NOT NOW.", "Enter the OTP received by SMS and tap Verify.",
+                          "Check the Home screen opens."],
+                   "New user is registered without a PIN, the OTP is verified and the Home screen opens."),
+    "SGN-005": _sp(5, "Sign Up", "Verify a user without a PIN logs in with an OTP instead of a PIN",
+                   ("This test checks login for an account that was created with NOT NOW and has no PIN. When the test "
+                    "number has no such account, the test registers it first with NOT NOW and logs out. On the Login "
+                    "screen it types the number and taps Login. Because there is no PIN, the app must open OTP "
+                    "Verification directly, not PIN Verification. " + _OTP + " After Verify, the Home screen must open. "
+                    "Opening PIN Verification for this account, or not reaching Home, fails the test."),
+                   _LG + ["Type the test number and tap Login.", "Check OTP Verification opens, not PIN Verification.",
+                          "Enter the OTP received by SMS and tap Verify.", "Check the Home screen opens."],
+                   "User without a PIN is sent to OTP Verification and reaches Home after the OTP."),
+    "SGN-006": _sp(6, "Sign Up", "Verify the account without a PIN is deleted in Web CMS and treated new",
+                   _DEL_DESC + " This case cleans up the account created with NOT NOW.", _DEL_STEPS,
+                   "CMS shows user deleted successfully and app Login says Sorry you are not registered."),
+    "SGN-036": _sp(36, "Sign Up", "Verify sign-up with a PIN but no OTP verification never logs the user in",
+                   ("This test checks what happens when a new user sets a PIN but leaves the OTP screen without "
+                    "verifying. " + _FREE + " The test registers the number, taps YES, sets the PIN and taps Continue, "
+                    "so OTP Verification opens. It then goes back without entering the OTP. On the Login screen it types "
+                    "the number and the PIN. The app must not open the Home screen: it must ask for the OTP again. "
+                    "Observed on staging: the account record exists after the PIN step, but it cannot be used without "
+                    "the OTP."),
+                   _SU + ["Register the test number and tap YES on Set a PIN.",
+                          "Enter the PIN twice and tap Continue.", "Go back from OTP Verification without an OTP.",
+                          "Log in with the number and the PIN.", "Check the app asks for the OTP, not Home."],
+                   "Without the OTP the user never reaches Home; PIN login asks for the OTP again."),
+    "SGN-038": _sp(38, "Sign Up", "Verify a newly registered user is prompted to add a vehicle after signing up",
+                   ("This test checks the onboarding shown right after a successful sign-up. " + _FREE + " The test "
+                    "registers the number with a PIN, exactly like the first case, and verifies the OTP. " + _OTP +
+                    " After the OTP, it watches the screens and dialogs shown on the way to Home and looks for a prompt "
+                    "to add a vehicle. A brand-new user has no vehicle, so the app is expected to invite them to add "
+                    "one. The prompt text is recorded in the actual result."),
+                   _SU + ["Register the test number with a PIN.", "Enter the OTP received by SMS and tap Verify.",
+                          "Watch the screens shown on the way to Home.", "Check a prompt to add a vehicle is shown."],
+                   "After sign-up the app shows a prompt inviting the new user to add a vehicle."),
+    "SGN-039": _sp(39, "Sign Up", "Verify the user registered through the add-vehicle prompt can log in with PIN",
+                   ("This test checks that the account created in the add-vehicle sign-up case can log in again. When "
+                    "the test number has no PIN account yet, the test registers it first and logs out. On the Login "
+                    "screen it types the number and taps Login; PIN Verification must open. It types the PIN chosen "
+                    "during sign-up and taps Verify. The Home screen must open. If the app also asks for an OTP, the "
+                    "test enters it and records that in the result. A wrong screen or a rejected PIN fails the test. This "
+                    "proves the onboarding path leaves a normal account that works for every later login."),
+                   _LG + ["Type the test number and tap Login.", "Check PIN Verification opens.",
+                          "Type the PIN set during sign-up and tap Verify.",
+                          "Enter the OTP if the app asks for it.", "Check the Home screen opens."],
+                   "User registered through the add-vehicle sign-up logs in with the PIN and reaches Home."),
+    "SGN-040": _sp(40, "Sign Up", "Verify the add-vehicle sign-up account is deleted in the Web CMS afterwards",
+                   _DEL_DESC + " The run later registers the number again.", _DEL_STEPS,
+                   "CMS shows user deleted successfully and app Login says Sorry you are not registered."),
+}
+
+
 SIGN_UP_QA = {
-    "SGN-001": _skip(1, "Sign Up", "Verify new user registration with Set PIN and OTP verification completes",
-                     "This case covers the full sign-up of a new user: enter a new mobile number, accept the policies, "
-                     "choose YES to set a PIN, set the PIN, and verify the OTP.", _SKIP_OTP_DESC,
-                     "Case is reported as Skipped because it needs a new number and its real OTP SMS."),
-    "SGN-002": _skip(2, "Sign Up", "Verify a newly registered user can log in with the configured PIN",
-                     "This case logs in with the account created in SGN-001 and the PIN set during that sign-up.",
-                     _SKIP_OTP_DESC, "Case is reported as Skipped because it needs the account created by an OTP sign-up."),
-    "SGN-003": _skip(3, "Sign Up", "Verify the test account created by sign-up is deleted from the CMS portal",
-                     "This case removes the account created during SGN-001 so the next run can register it again.",
-                     _SKIP_CMS_DESC, "Case is reported as Skipped because it needs an OTP-created account and CMS deletion."),
-    "SGN-004": _skip(4, "Sign Up", "Verify new user registration choosing NOT NOW for PIN, then OTP verification",
-                     "This case covers sign-up where the user chooses NOT NOW on the Set a PIN dialog and verifies the OTP.",
-                     _SKIP_OTP_DESC, "Case is reported as Skipped because it needs a new number and its real OTP SMS."),
-    "SGN-005": _skip(5, "Sign Up", "Verify a user registered without a PIN can log in with OTP",
-                     "This case logs in with the account created in SGN-004, which has no PIN and must use an OTP.",
-                     _SKIP_OTP_DESC, "Case is reported as Skipped because it needs the OTP account and its real SMS."),
-    "SGN-006": _skip(6, "Sign Up", "Verify the OTP-only test account is deleted from the CMS portal",
-                     "This case removes the account created in SGN-004 so the next run can register it again.",
-                     _SKIP_CMS_DESC, "Case is reported as Skipped because it needs an OTP-created account and CMS deletion."),
     "SGN-007": _sp(7, "Sign Up", "Verify Register is blocked for a mobile number shorter than ten digits",
                    ("This test checks that the Registration screen refuses a mobile number that is too short. The app is "
                     "opened while logged out, and the Sign Up link on the Login screen opens Registration. The test types "
@@ -144,15 +200,6 @@ SIGN_UP_QA = {
                    _SU + ["Type one space followed by 9876543210.", "Read the value kept in the field.",
                           "Check the field holds 9876543210 without spaces."],
                    "Mobile Number field drops the leading space and keeps the clean ten-digit number 9876543210."),
-    "SGN-014": _na_name(14, "a blank Name"),
-    "SGN-015": _na_name(15, "a one-character Name"),
-    "SGN-016": _na_name(16, "a Name longer than twenty characters"),
-    "SGN-017": _na_name(17, "a numeric Name"),
-    "SGN-018": _na_name(18, "an alphanumeric Name"),
-    "SGN-019": _na_name(19, "a Name with a middle space"),
-    "SGN-020": _na_name(20, "a Name with a leading space"),
-    "SGN-021": _na_name(21, "a Name with a trailing space"),
-    "SGN-022": _na_name(22, "a full compound Name"),
     "SGN-023": _sp(23, "Sign Up", "Verify Register is blocked when the policy agree checkbox is not ticked",
                    ("This test checks that a user must accept the policies before registering. The app is opened while "
                     "logged out, and Sign Up opens the Registration screen. The test types a valid ten-digit number, "
@@ -173,7 +220,6 @@ SIGN_UP_QA = {
                    _SU + ["Type the valid number 9876543210.", "Tick the agree checkbox.",
                           "Tap Register four times quickly.", "Count the Set a PIN dialogs, closing each with Back."],
                    "Exactly one Set a PIN dialog opens after four quick taps on the Register button."),
-    "SGN-025": _na_name(25, "the Name field placeholder text"),
     "SGN-026": _sp(26, "Sign Up", "Verify the Registration mobile field shows the Enter mobile number placeholder",
                    ("This test checks the hint text inside the empty Mobile Number field on the Registration screen. The "
                     "hint tells new users what to type before they start. The app is opened while logged out, and Sign Up "
@@ -254,48 +300,6 @@ SIGN_UP_QA = {
                    _SU + ["Tap the back arrow at the top left.", "Wait for the previous screen to load.",
                           "Check the Login screen is shown."],
                    "Tapping the back arrow closes Registration and shows the Login screen with its Mobile Number field."),
-    "SGN-034": _sp(34, "Sign Up", "Verify duplicate Email with NOT NOW case is marked not applicable to Charge_IN",
-                   ("This case comes from the older ElectreeFi Java suite, where the registration form has an Email field. "
-                    "The original case registers with an email that is already used and chooses NOT NOW for the PIN. The "
-                    "Charge_IN Android app uses a shorter registration form that asks only for the mobile number, the "
-                    "agree checkbox for the policies, and the Register button. There is no Email field on the Charge_IN "
-                    "Registration screen, so this check cannot be performed. The case is kept for traceability with the "
-                    "original suite and is reported as Skipped with a clear reason, never as a pass."),
-                   _NA_STEPS,
-                   "Case is reported as Skipped because the Charge_IN Registration screen has no Email field to test."),
-    "SGN-035": _sp(35, "Sign Up", "Verify duplicate Email with Set PIN case is marked not applicable to Charge_IN",
-                   ("This case comes from the older ElectreeFi Java suite, where the registration form has an Email field. "
-                    "The original case registers with an email that is already used and chooses to set the PIN now. The "
-                    "Charge_IN Android app uses a shorter registration form that asks only for the mobile number, the "
-                    "agree checkbox for the policies, and the Register button. There is no Email field on the Charge_IN "
-                    "Registration screen, so this check cannot be performed. The case is kept for traceability with the "
-                    "original suite and is reported as Skipped with a clear reason, never as a pass."),
-                   _NA_STEPS,
-                   "Case is reported as Skipped because the Charge_IN Registration screen has no Email field to test."),
-    "SGN-036": _skip(36, "Sign Up", "Verify sign-up when the PIN is set but the OTP step is abandoned",
-                     "This case sets a PIN during sign-up, leaves the OTP screen without verifying, and checks that no "
-                     "account is created.", _SKIP_OTP_DESC,
-                     "Case is reported as Skipped because reaching the OTP step sends an SMS to a new number."),
-    "SGN-037": _sp(37, "Sign Up", "Verify Corporate account type case is marked not applicable to the Charge_IN app",
-                   ("This case comes from the older ElectreeFi Java suite, where the registration form lets the user "
-                    "choose between an individual and a corporate account. The original case selects the Corporate "
-                    "account type. The Charge_IN Android app uses a shorter registration form that asks only for the "
-                    "mobile number, the agree checkbox for the policies, and the Register button. There is no account "
-                    "type option on the Charge_IN Registration screen, so this check cannot be performed. The case is "
-                    "kept in the Sign Up module for traceability with the original suite and is reported as Skipped with a clear "
-                    "reason, never as a pass."),
-                   _NA_STEPS,
-                   "Case is reported as Skipped because the Charge_IN Registration screen has no Corporate account option."),
-    "SGN-038": _skip(38, "Sign Up", "Verify sign-up flow that prompts the new user to add a vehicle",
-                     "This case registers a new user with a PIN and the OTP, then checks the add-vehicle prompt shown "
-                     "after sign-up.", _SKIP_OTP_DESC,
-                     "Case is reported as Skipped because it needs a new number and its real OTP SMS."),
-    "SGN-039": _skip(39, "Sign Up", "Verify login works for the user registered through the add-vehicle prompt",
-                     "This case logs in with the account created in SGN-038 after the add-vehicle prompt was handled.",
-                     _SKIP_OTP_DESC, "Case is reported as Skipped because it needs the account created by an OTP sign-up."),
-    "SGN-040": _skip(40, "Sign Up", "Verify the vehicle-onboarded test account is deleted from the CMS portal",
-                     "This case removes the account created in SGN-038 so the next run can register it again.",
-                     _SKIP_CMS_DESC, "Case is reported as Skipped because it needs an OTP-created account and CMS deletion."),
     "SGN-041": _sp(41, "Sign Up", "Verify the Sign Up link on the Login screen opens the Registration screen",
                    ("This test checks the entry point to registration. New users start on the Login screen and must find "
                     "an easy way to create an account. The app is brought to the Login screen, logging out first if "
@@ -430,26 +434,6 @@ LOGIN_QA = {
                    _LG + ["Type the unregistered number 9000000017.", "Tap the Login button.",
                           "Read the message shown by the app.", "Check the Login screen is still shown."],
                    "App shows Sorry you are not registered and stays on the Login screen."),
-    "LOG-045": _sp(10, "Login", "Verify Kuwait unregistered user login case is marked not applicable to Charge_IN",
-                   ("This case comes from the older Java suite, where the login screen has a country selector. The "
-                    "original case picks Kuwait, plus 965, and tries an unregistered number. The Charge_IN Android app is "
-                    "for India only: the login screen shows a fixed plus 91 country code with the Indian flag, and tapping "
-                    "the flag does not open any country list. Because no other country can be chosen, this check cannot "
-                    "be performed in this app. The case is kept in the Login module for traceability with the original suite "
-                    "and is reported as Skipped with a clear reason, never as a pass."),
-                   _LG + ["Look at the country code next to the mobile field.", "Tap the flag and the plus 91 code.",
-                          "Check that no country list opens.", "Record the case as Skipped, not applicable."],
-                   "Case is reported as Skipped because Charge_IN login has a fixed plus 91 code and no country list."),
-    "LOG-046": _sp(11, "Login", "Verify UAE unregistered user login case is marked not applicable to Charge_IN",
-                   ("This case comes from the older Java suite, where the login screen has a country selector. The "
-                    "original case picks the United Arab Emirates, plus 971, and tries an unregistered number. The "
-                    "Charge_IN Android app is for India only: the login screen shows a fixed plus 91 country code with the "
-                    "Indian flag, and tapping the flag does not open any country list. Because no other country can be "
-                    "chosen, this check cannot be performed in this app. The case is kept for traceability with the "
-                    "original suite and is reported as Skipped with a clear reason, never as a pass."),
-                   _LG + ["Look at the country code next to the mobile field.", "Tap the flag and the plus 91 code.",
-                          "Check that no country list opens.", "Record the case as Skipped, not applicable."],
-                   "Case is reported as Skipped because Charge_IN login has a fixed plus 91 code and no country list."),
     "LOG-047": _sp(12, "Login", "Verify a blank or short PIN cannot be verified on the PIN Verification screen",
                    ("This test checks that the PIN Verification screen does not accept a missing or incomplete PIN. The "
                     "app is brought to Login, the registered test number is entered, and Login opens PIN Verification. "
@@ -521,4 +505,5 @@ LOGIN_QA = {
                    "App shows Invalid OTP. Kindly enter correct OTP and stays on the OTP Verification screen."),
 }
 
+SIGN_UP_QA = dict(sorted({**SIGN_UP_QA, **_SIGNUP_E2E_QA}.items()))
 AUTH_QA = {**SIGN_UP_QA, **LOGIN_QA}

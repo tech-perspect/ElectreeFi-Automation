@@ -58,6 +58,11 @@ def device(request):
     if not p3.ensure_logged_in(dev, print, timeout=90):
         pytest.fail("Could not reach the Charge_IN home screen (login/PIN). Check CIA_USER_MOBILE / CIA_USER_PIN.")
     yield dev
+    # Sign Up checks delete and re-register the login number: make sure it exists again with its PIN
+    try:
+        p3.restore_login_account(dev)
+    except Exception as e:
+        print(f"Restore of the login account failed: {e}")
     # Login / Sign Up checks log the app out: leave the phone logged in for the next run and for people
     try:
         p3.ensure_logged_in(dev, print, timeout=90)
