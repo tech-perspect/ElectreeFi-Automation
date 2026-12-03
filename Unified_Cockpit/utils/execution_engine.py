@@ -384,6 +384,9 @@ def _run_appium(platform, tests, device_id, run_id, report_dir, log, is_aborted,
         tc.update(status="SKIP", duration="0s",
                   error_msg="Not linked to runnable pytest code. Run 'Sync Appium tests from code' in Test Cases.")
     tests = [tc for tc in tests if tc.get("pytest_nodeid")]
+    # adb-driven device checks first: once a converted test opens an Appium (UiAutomator2) session,
+    # `uiautomator dump` used by the device checks can fail. sorted() is stable, so the order stays.
+    tests = sorted(tests, key=lambda tc: 0 if "/device_checks/" in tc["pytest_nodeid"] else 1)
     if no_nodeid:
         log(f"[{_ts()}] [WARN] {len(no_nodeid)} Appium case(s) have no pytest link -> SKIPPED")
     if not tests:

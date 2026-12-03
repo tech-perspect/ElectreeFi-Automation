@@ -69,8 +69,113 @@ def _code_from_name(func_name):
     return m.group(1).upper() if m else None
 
 
+# --------------------------------------------------------------------------- Charge_IN focus modules
+# One module per app feature: the hand-written device checks and the converted Java (staging) tests of
+# the same feature live together. Codes start with mob_ so the Orchestrator treats them as Android.
+FOCUS_MODULES = {
+    "login": ("mob_app_login", "Login"),
+    "signup": ("mob_app_signup", "Sign Up"),
+    "vehicles": ("mob_app_vehicles", "Manage Vehicles"),
+    "legal": ("mob_app_legal", "Legal Documents"),
+    "change_pin": ("mob_app_change_pin", "Change PIN"),
+    "charging_pay": ("mob_charging_payments", "Mobile - Charging (Payment Gateway & Wallet)"),
+}
+_DEVICE_PREFIX = {"LOG": "login", "SGN": "signup", "MV": "vehicles", "LD": "legal", "CP": "change_pin"}
+
+# Converted staging tests already covered by a real device check: left out of the sync, so they are
+# deactivated (is_active = 0, never deleted). Key "file_stem::function" -> covering device check id.
+SUPERSEDED = {
+    # Change PIN
+    "test_pin_auth::test_LoginForChangePin_TCCP001": "CP-001",
+    "test_pin_auth::test_ValidateUIOfChangePin_TCCP02": "CP-001",
+    "test_pin_auth::test_VerifyBackButton_TCCP03": "CP-013",
+    "test_pin_auth::test_VerifyPageTitle_TCCP04": "CP-001",
+    "test_pin_auth::test_BlankPINS_TCCP06": "CP-003",
+    "test_pin_auth::test_WrongCurrentPIN_TCCP07": "CP-010",
+    "test_pin_auth::test_Digit5CurrentPIN_TCCP07": "CP-012",
+    "test_pin_auth::test_BlankNewPIN_TCCP08": "CP-005",
+    "test_pin_auth::test_DifferentNewAndConfirmPIN_TCCP10": "CP-008",
+    "test_pin_auth::test_BlankConfirmPIN_TCCP11": "CP-007",
+    "test_pin_auth::test_VerifyMaskingFunctionalityPIN_TCCP13": "CP-011",
+    "test_pin_auth::test_ClearButtonPIN_TCCP14": "CP-002",
+    # Legal Documents
+    "test_static_pages::test_privacypolicypage_TCSP03": "LD-002",
+    "test_static_pages::test_RefundAndCancelpolicypage_TCSP04": "LD-003",
+    "test_static_pages::test_TermsandConditionspage_TCSP06": "LD-004",
+    "test_static_pages::test_AboutUsPage_TCSP07": "LD-005",
+    # Manage Vehicles
+    "test_vehicles::test_AddnewVehicleLogin_TCMV001": "MV-001",
+    "test_vehicles::test_editmenu_TCMV02": "MV-012",
+    "test_vehicles::test_VehiclemanufaturerList_TCMV002": "MV-002",
+    "test_vehicles::test_verifySubmitWithoutData_TCMV003": "MV-003",
+    "test_login_auth::test_AddnewVehicleLogin_TCMV001": "MV-001",
+    # Login
+    "test_login_auth::test_Login": "LOG-001",
+    "test_login_auth::test_loginfunctionality": "LOG-001",
+    "test_login_auth::test_LoginWithValidCredentials_TCLP001": "LOG-001",
+    "test_login_auth::test_BlankMobileLogin_TCLP002": "LOG-002",
+    # Sign Up (fields that do not exist on the Charge_IN Registration screen)
+    "test_signup::test_SignupBlankName_TCSU14": "SGN-014",
+    "test_signup::test_SignupShortName_TCSU15": "SGN-015",
+    "test_signup::test_SignupLongName_TCSU16": "SGN-016",
+    "test_signup::test_SignupNumericName_TCSU17": "SGN-017",
+    "test_signup::test_SignupAlphaNumericName_TCSU18": "SGN-018",
+    "test_signup::test_SignuSpaceinBetweenName_TCSU19": "SGN-019",
+    "test_signup::test_SignuSpaceStartingName_TCSU20": "SGN-020",
+    "test_signup::test_SignuSpaceInLastName_TCSU21": "SGN-021",
+    "test_signup::test_SignuSpaceInLastandFirstName_TCSU22": "SGN-022",
+    "test_signup::test_NameFieldPlaceHolderText_TCSU25": "SGN-025",
+    "test_signup::test_AlreadyusedEmailforDontSetPINNOW_TCSU34": "SGN-034",
+    "test_signup::test_AlreadyusedEmailforsetPINnow_TCSU35": "SGN-035",
+    "test_signup::test_corporateuserregistrion_TCSU34": "SGN-037",
+    # Same test as test_signup::test_userdelete_TCSU003 (copy inside the login file)
+    "test_login_auth::test_userdelete_TCSU003": "SGN-003",
+}
+_LEGAL_STATIC = {"test_privacypolicypage_TCSP03", "test_RefundAndCancelpolicypage_TCSP04",
+                 "test_TermsandConditionspage_TCSP06", "test_AboutUsPage_TCSP07"}
+
+
+def _staging_key(item):
+    return f"{Path(item['file']).stem}::{item['function']}"
+
+
+def _class_of(item):
+    parts = item["nodeid"].split("::")
+    return parts[1] if len(parts) > 2 else ""
+
+
+def _focus_key(item):
+    """Feature module for a Charge_IN Android test, or None to keep the default per-file module."""
+    if item["platform"] != "android":
+        return None
+    stem, func, cls = Path(item["file"]).stem, item["function"], _class_of(item)
+    if "device_checks" in item["file"]:
+        m = re.search(r"\[([A-Z0-9]+)-", item["name"])
+        return _DEVICE_PREFIX.get(m.group(1)) if m else None
+    if stem == "test_signup":
+        return "signup"
+    if stem == "test_vehicles":
+        return "vehicles"
+    if stem == "test_pin_auth":
+        return "login" if cls == "TestForgotPINTest" else "change_pin"
+    if stem == "test_static_pages":
+        return "legal" if func in _LEGAL_STATIC else None
+    if stem == "test_login_auth":
+        if cls in ("TestLoginAndChargeWithPaymentGateway", "TestLoginAndChargeWithWallet"):
+            return "charging_pay"
+        if func == "test_userdelete_TCSU003":
+            return "signup"
+        if func == "test_AddnewVehicleLogin_TCMV001":
+            return "vehicles"
+        return "login"
+    return None
+
+
 def _module_for(item):
     platform = item["platform"]
+    focus = _focus_key(item)
+    if focus:
+        return FOCUS_MODULES[focus]
     if item.get("module_name"):                       # explicit module (hand-written device checks)
         slug = re.sub(r"[^a-z0-9]+", "_", item["module_name"].lower()).strip("_")[:40]
         label = "iOS" if platform == "ios" else "Android"
@@ -86,9 +191,12 @@ def sync(dry_run=False, actor="system"):
     for it in items:
         scope = next((s for s in SYNC_SCOPES if it["file"].startswith(f"{s}/") or it["file"].startswith(s)), None)
         it["platform"] = SYNC_SCOPES.get(scope, "android")
+    collected = len(items)
+    superseded = [it for it in items if "staging" in it["file"] and _staging_key(it) in SUPERSEDED]
+    items = [it for it in items if it not in superseded]      # deactivated below: a device check covers them
 
-    summary = {"collected": len(items), "created": 0, "updated": 0, "deactivated": 0, "modules_created": 0,
-               "by_platform": {}, "dry_run": dry_run}
+    summary = {"collected": collected, "superseded": len(superseded), "created": 0, "updated": 0, "deactivated": 0,
+               "modules_created": 0, "modules_removed": 0, "by_platform": {}, "dry_run": dry_run}
     for it in items:
         summary["by_platform"][it["platform"]] = summary["by_platform"].get(it["platform"], 0) + 1
     if dry_run:
@@ -154,12 +262,31 @@ def sync(dry_run=False, actor="system"):
                       (pid, module_id, code, title, desc, it["file"], tags, now, now, it["nodeid"], it["platform"], qa_json))
             summary["created"] += 1
 
+        # Superseded staging rows: inactive, but filed under the feature module they belong to
+        for it in superseded:
+            m_code, m_name = _module_for(it)
+            if m_code not in modules:
+                c.execute("INSERT INTO test_modules (project_id, code, name, icon, description, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                          (pid, m_code, m_name, "📱", f"Auto-synced from {it['file']}", now))
+                modules[m_code] = c.lastrowid
+                summary["modules_created"] += 1
+            c.execute("UPDATE test_cases SET module_id = ?, is_active = 0, updated_at = ? WHERE project_id = ? AND pytest_nodeid = ?",
+                      (modules[m_code], now, pid, it["nodeid"]))
+
         # Deactivate Appium rows that are not runnable any more (incl. the legacy un-mapped catalog)
         for r in c.execute("SELECT id, pytest_nodeid FROM test_cases WHERE project_id = ? AND LOWER(framework) = 'appium' AND is_active = 1",
                            (pid,)).fetchall():
             if not r["pytest_nodeid"] or r["pytest_nodeid"] not in seen_nodeids:
                 c.execute("UPDATE test_cases SET is_active = 0, updated_at = ? WHERE id = ?", (now, r["id"]))
                 summary["deactivated"] += 1
+
+        # Remove synced Appium modules left with no test cases at all (e.g. after a merge); never one a cron job uses
+        for r in c.execute("""SELECT id FROM test_modules m WHERE m.project_id = ?
+                              AND (m.code LIKE 'mob\\_%' ESCAPE '\\' OR m.code LIKE 'ios\\_%' ESCAPE '\\')
+                              AND NOT EXISTS (SELECT 1 FROM test_cases tc WHERE tc.module_id = m.id)
+                              AND NOT EXISTS (SELECT 1 FROM cron_jobs cj WHERE cj.module_id = m.id)""", (pid,)).fetchall():
+            c.execute("DELETE FROM test_modules WHERE id = ?", (r["id"],))
+            summary["modules_removed"] += 1
         conn.commit()
     finally:
         conn.close()
