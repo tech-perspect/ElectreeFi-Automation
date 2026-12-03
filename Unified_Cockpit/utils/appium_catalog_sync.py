@@ -108,6 +108,7 @@ SUPERSEDED = {
     "test_vehicles::test_editmenu_TCMV02": "MV-012",
     "test_vehicles::test_VehiclemanufaturerList_TCMV002": "MV-002",
     "test_vehicles::test_verifySubmitWithoutData_TCMV003": "MV-003",
+    "test_vehicles::test_addvehicle_TCMV004": "MV-013",
     "test_login_auth::test_AddnewVehicleLogin_TCMV001": "MV-001",
     # Login
     "test_login_auth::test_Login": "LOG-001",

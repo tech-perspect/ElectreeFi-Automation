@@ -534,6 +534,24 @@ Both roles log in at `/login` and land in the Operations Hub (`/super-admin`).
     - A fresh PIN screen enables Verify with an empty PIN and gives no message.
   - `MODULE_PRIORITY` in `admin_api.py` lists Sign Up, Login, Change PIN, Manage Vehicles and Legal Documents first, with a number badge, in the catalog and the Orchestrator.
   - The test account is from the test data (Android: 9025092760). LOG-005 and LOG-053 send a real OTP SMS to that phone on every run.
+- **Sign Up / Login clean-up and Manage Vehicles rewrite (2026-12-03).**
+  - **Removed, not skipped:** the 15 not-applicable cases are out of the suite: SGN-014 to 022, 025, 034, 035, 037, LOG-045, LOG-046. The catalog now has Sign Up 31 and Login 16.
+  - **Sign Up end to end (SGN-001 to 006, 036, 038 to 040) is written and parked.**
+    - `_check_signup_e2e()` plus `utils/chargein_cms.py`. The CMS deletes an End User; a person ticks the reCAPTCHA once per run.
+    - The CMS delete only runs on the approved sign-up number (`allowed=`). The OTP is read from the phone's SMS inbox, or typed by a person.
+    - Parked in `SKIPPED_CHECKS` (`_E2E_PARKED`) because staging will not re-register a CMS-deleted number: Register says "already registered", Login says "not registered", and the number is invisible in the CMS. Example: 9991135395.
+    - CMS credentials come from `CIA_CMS_*` env vars or `test_env_config.json` and are not kept in code.
+    - Finding: leaving the OTP unverified still creates the account, but PIN login then asks for the OTP again.
+  - **Manage Vehicles (13 cases)** is rewritten in `_check_mv()` and verified on a OnePlus CPH2487.
+    - The screen IDs and texts are documented above `_MV_CLOSERS`.
+    - The 3-dots menu is a PopupMenu that is missing from `uiautomator dump`. `popup_pick()` reads the item names from accessibility events (`Device.events`), finds the grey menu panel in a screenshot, and taps the row. No pixel offsets, so it works on any screen size.
+    - Delete and Mark Preferred are always closed with CANCEL; Back does not close the delete dialog. Assign and Allocated Users never press Assign or Deallocate.
+    - MV-009 and MV-013 add a vehicle and delete only the vehicle they created.
+    - The specs are in `utils/chargein_qa_specs_mv.py`. The staging `test_addvehicle_TCMV004` is superseded by MV-013.
+    - **Results:** 11 passed, 2 real app bugs:
+      - MV-009 (BUG-013): a duplicate number with a trailing space is saved.
+      - MV-010 (BUG-014): capacity is shown in kW instead of kWh.
+  - `wake_unlock()` wakes the phone and enters a PIN lock from `CIA_DEVICE_UNLOCK_PIN` (env only, never in code).
 - **Server restart helper:** `~/restart_cockpit.sh <old_pid>` kills that exact PID, clears `__pycache__`, and starts the server with `setsid nohup`. Get the PID with `ps -eo pid,args | grep "[u]nified_server.py"`.
 - **Deploy from Windows:** the deploy SSH key is `%USERPROFILE%\.ssh\id_ed25519` (`cockpit-deploy@TPCOMP55`). Use `git -c core.autocrlf=false archive` and `scp`, then run `sed -i 's/\r$//'` on the uploaded files, because Windows checkouts are CRLF.
 

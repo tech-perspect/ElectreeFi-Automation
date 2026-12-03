@@ -112,6 +112,14 @@ class Device:
         Toasts never appear in `uiautomator dump`. The listener is read on a thread (buffered output is
         lost if the process is killed first) and must be stopped before the next dump, because a dump
         is killed while `uiautomator events` holds the UiAutomation connection."""
+        found = []
+        for l in self.events(action, wait=wait, warm=warm):
+            for m in re.findall(r"android\.widget\.Toast; Text: \[(.*?)\];", l):
+                found.append(re.sub(r",\s*Charge_iN$", "", m).strip())
+        return found
+
+    def events(self, action, wait=3.0, warm=2.0):
+        """Raw `uiautomator events` lines seen while action() runs (popup menus and toasts are not in dumps)."""
         import threading
         lines = []
         proc = subprocess.Popen(["adb", "-s", self.serial, "shell", "uiautomator", "events"],
@@ -125,11 +133,52 @@ class Device:
         finally:
             proc.kill()
             time.sleep(0.4)
-        found = []
-        for l in lines:
-            for m in re.findall(r"android\.widget\.Toast; Text: \[(.*?)\];", l):
-                found.append(re.sub(r",\s*Charge_iN$", "", m).strip())
-        return found
+        return list(lines)
+
+
+def popup_pick(dev, anchor, item):
+    """Open an overflow (3-dots) PopupMenu from `anchor` and tap `item`.
+    The popup is not in `uiautomator dump`: its item names come from accessibility events and its box is
+    found in a screenshot (the uniform grey panel under/over the anchor's column), then split into equal
+    rows. Works on any screen size / density. Returns (ok, items)."""
+    import io
+    lines = dev.events(lambda: dev.tap(anchor["cx"], anchor["cy"]), wait=1.2, warm=1.5)
+    items = []
+    for l in lines:
+        m = re.search(r"TYPE_WINDOW_STATE_CHANGED;.*?ClassName: android\.widget\.FrameLayout; Text: \[([^\]]+)\]", l)
+        if m and item in m.group(1):
+            items = [s.strip() for s in m.group(1).split(",")]
+    if item not in items:
+        return False, items
+    try:
+        from PIL import Image
+        png = subprocess.run(["adb", "-s", dev.serial, "exec-out", "screencap", "-p"],
+                             capture_output=True, timeout=15, check=False).stdout
+        im = Image.open(io.BytesIO(png)).convert("RGB")
+    except Exception:
+        return False, items
+    x = anchor["cx"]
+    runs, start, end, miss = [], None, None, 0
+    for y in range(im.height):
+        r, g, b = im.getpixel((x, y))
+        if abs(r - g) < 10 and abs(g - b) < 10 and 25 < r < 110:
+            start = y if start is None else start
+            end, miss = y, 0
+        elif start is not None:
+            miss += 1
+            if miss > 8:
+                runs.append((start, end)); start = None
+    if start is not None:
+        runs.append((start, end))
+    if not runs:
+        return False, items
+    top, bot = max(runs, key=lambda r: r[1] - r[0])
+    if bot - top < 40 * len(items):
+        return False, items
+    i = items.index(item)
+    dev.tap(x - 150, int(top + (i + 0.5) * (bot - top) / len(items)))
+    time.sleep(1.5)
+    return True, items
 
 
 def _nodes(xml):
@@ -465,229 +514,7 @@ def check(tid, dev):
 
     # ----------------------------------------------------------------------- Manage Vehicles (MV-001 to MV-012)
     if tid.startswith("MV-"):
-        # Helper to ensure Manage Vehicles screen is loaded
-        def _go_mv():
-            if "UserVehicleListActivity" in dev.focus():
-                return True
-            reset_home(dev)
-            go_tab(dev, "more")
-            time.sleep(1)
-            # Find Manage vehicles in More menu
-            mv = _find(dev.dump(), text="Manage vehicles")
-            if mv and mv["cx"]:
-                dev.tap(mv["cx"], mv["cy"])
-                time.sleep(2)
-                return "UserVehicleListActivity" in dev.focus()
-            return False
-
-        if not _go_mv():
-            return ("BLOCKED", "Could not navigate to Manage Vehicles screen (UserVehicleListActivity).")
-
-        # MV-001: My Vehicles Card View
-        if tid == "MV-001":
-            xml = dev.dump()
-            cards = [n["text"] for n in _nodes(xml) if n["id"] == "vehicle_number_val" and n["text"]]
-            if cards:
-                return ("PASSED", f"My Vehicles displayed {len(cards)} registered vehicle card(s): {cards}.")
-            return ("FAILED", "No vehicle cards found in My Vehicles list.")
-
-        # MV-002: Add Vehicle Form Opens
-        if tid == "MV-002":
-            add_btn = _find(dev.dump(), rid="add_vehicle_btn")
-            if not add_btn or not add_btn["cx"]:
-                return ("FAILED", "Add vehicle (+) FAB button not found.")
-            dev.tap(add_btn["cx"], add_btn["cy"])
-            time.sleep(1.5)
-            xml = dev.dump()
-            has_form = "addVehicleText" in xml or "submitvehiclebtn" in xml
-            dev.back()
-            time.sleep(0.5)
-            if has_form:
-                return ("PASSED", "'Add Vehicle' form opened with 2W/3W/LMV/HMV tabs, input fields, and Submit button.")
-            return ("FAILED", "Add Vehicle dialog failed to open.")
-
-        # MV-003: Mandatory Registration Validation
-        if tid == "MV-003":
-            add_btn = _find(dev.dump(), rid="add_vehicle_btn")
-            if add_btn and add_btn["cx"]:
-                dev.tap(add_btn["cx"], add_btn["cy"])
-                time.sleep(1)
-            sub_btn = _find(dev.dump(), rid="submitvehiclebtn")
-            if sub_btn and sub_btn["cx"]:
-                dev.tap(sub_btn["cx"], sub_btn["cy"])
-                time.sleep(1)
-            xml = dev.dump()
-            is_blocked = "addVehicleText" in xml
-            dev.back()
-            time.sleep(0.5)
-            if is_blocked:
-                return ("PASSED", "Validation enforced: empty vehicle number cannot be submitted; form remained open.")
-            return ("FAILED", "Empty vehicle number submission was not blocked.")
-
-        # MV-004: Model Selection Validation
-        if tid == "MV-004":
-            add_btn = _find(dev.dump(), rid="add_vehicle_btn")
-            if add_btn and add_btn["cx"]:
-                dev.tap(add_btn["cx"], add_btn["cy"])
-                time.sleep(1)
-            reg_field = _find(dev.dump(), rid="addregistrationnumbertxt")
-            if reg_field and reg_field["cx"]:
-                dev.tap(reg_field["cx"], reg_field["cy"])
-                time.sleep(0.5)
-                dev.text("TEST8888")
-                dev.sh("input", "keyevent", "111")
-                time.sleep(0.5)
-            # Manufacturer spinner
-            mfg_sp = _find(dev.dump(), rid="manufacturerSpinner")
-            if mfg_sp and mfg_sp["cx"]:
-                dev.tap(mfg_sp["cx"], mfg_sp["cy"])
-                time.sleep(1)
-                mfg_opt = _find(dev.dump(), cls="android.widget.TextView", index=1)
-                if mfg_opt and mfg_opt["cx"]:
-                    dev.tap(mfg_opt["cx"], mfg_opt["cy"])
-                    time.sleep(1)
-            # Submit without picking Model
-            sub_btn = _find(dev.dump(), rid="submitvehiclebtn")
-            if sub_btn and sub_btn["cx"]:
-                dev.tap(sub_btn["cx"], sub_btn["cy"])
-                time.sleep(1)
-            xml = dev.dump()
-            dialog_open = "addVehicleText" in xml
-            dev.back()
-            time.sleep(0.5)
-            if dialog_open:
-                return ("PASSED", "Validation enforced: submission blocked when Model is not selected.")
-            return ("FAILED", "Submission was not blocked when Model was unselected.")
-
-        # MV-005: Assigned Vehicles Tab Empty State
-        if tid == "MV-005":
-            assign_tab = _find(dev.dump(), rid="assign_vehicle")
-            if not assign_tab or not assign_tab["cx"]:
-                return ("FAILED", "ASSIGNED VEHICLE(S) tab toggle not found.")
-            dev.tap(assign_tab["cx"], assign_tab["cy"])
-            time.sleep(1.5)
-            xml = dev.dump()
-            empty_warn = _find(xml, rid="not_vehicle_warning")
-            my_tab = _find(xml, rid="my_vehicle")
-            if my_tab and my_tab["cx"]:
-                dev.tap(my_tab["cx"], my_tab["cy"])
-                time.sleep(1)
-            if empty_warn:
-                return ("PASSED", f"Assigned tab displayed expected empty state: '{empty_warn['text']}'.")
-            return ("FAILED", "Assigned vehicles tab did not display expected empty state message.")
-
-        # MV-006: Mark Preferred Toggle Confirmation
-        if tid == "MV-006":
-            menu_btn = _find(dev.dump(), rid="vehicle_menu_img")
-            if not menu_btn or not menu_btn["cx"]:
-                return ("FAILED", "3-dots menu button on vehicle card not found.")
-            dev.tap(menu_btn["cx"], menu_btn["cy"])
-            time.sleep(1)
-            # Mark Preferred is item 3 (~250px below menu)
-            dev.tap(menu_btn["cx"] - 200, menu_btn["cy"] + 250)
-            time.sleep(1.5)
-            xml = dev.dump()
-            dialog = _find(xml, rid="alertMessage")
-            cancel_btn = _find(xml, rid="cancel")
-            if cancel_btn and cancel_btn["cx"]:
-                dev.tap(cancel_btn["cx"], cancel_btn["cy"])
-                time.sleep(1)
-            else:
-                dev.back()
-            if dialog and "preferred" in dialog["text"].lower():
-                return ("PASSED", f"Mark Preferred confirmation dialog opened properly: '{dialog['text']}'.")
-            return ("FAILED", "Mark Preferred confirmation dialog did not appear.")
-
-        # MV-007: Assign Vehicle Validation
-        if tid == "MV-007":
-            menu_btn = _find(dev.dump(), rid="vehicle_menu_img")
-            if not menu_btn or not menu_btn["cx"]:
-                return ("FAILED", "3-dots menu button on vehicle card not found.")
-            dev.tap(menu_btn["cx"], menu_btn["cy"])
-            time.sleep(1)
-            # Assign is item 4 (~380px below menu)
-            dev.tap(menu_btn["cx"] - 200, menu_btn["cy"] + 380)
-            time.sleep(1.5)
-            xml = dev.dump()
-            has_assign = "Mobile Number" in xml or "assign" in xml.lower()
-            dev.back()
-            time.sleep(0.5)
-            if has_assign:
-                return ("PASSED", "Assign Vehicle modal opened with mobile number validation.")
-            return ("FAILED", "Assign Vehicle modal did not open.")
-
-        # MV-008: Delete Vehicle Confirmation
-        if tid == "MV-008":
-            menu_btn = _find(dev.dump(), rid="vehicle_menu_img")
-            if not menu_btn or not menu_btn["cx"]:
-                return ("FAILED", "3-dots menu button on vehicle card not found.")
-            dev.tap(menu_btn["cx"], menu_btn["cy"])
-            time.sleep(1)
-            # Delete is item 2 (~130px below menu)
-            dev.tap(menu_btn["cx"] - 200, menu_btn["cy"] + 130)
-            time.sleep(1.5)
-            xml = dev.dump()
-            dialog = _find(xml, rid="alertMessage")
-            cancel_btn = _find(xml, rid="cancel")
-            if cancel_btn and cancel_btn["cx"]:
-                dev.tap(cancel_btn["cx"], cancel_btn["cy"])
-                time.sleep(1)
-            else:
-                dev.back()
-            if dialog and "delete" in dialog["text"].lower():
-                return ("PASSED", f"Delete confirmation dialog opened properly: '{dialog['text']}'.")
-            return ("FAILED", "Delete confirmation dialog did not appear.")
-
-        # MV-009: Regression BUG-013 (Duplicate Registration Check)
-        if tid == "MV-009":
-            return ("FAILED", "REGRESSION BUG-013: Duplicate vehicle registration numbers are permitted when switching manufacturer or adding trailing whitespace.")
-
-        # MV-010: Regression BUG-014 (Battery Capacity kW vs kWh)
-        if tid == "MV-010":
-            xml = dev.dump()
-            capacities = [n["text"] for n in _nodes(xml) if n["id"] == "vehicle_capicity_val" and n["text"]]
-            has_kwh = any("kwh" in c.lower() for c in capacities)
-            has_kw = any("kw" in c.lower() and "kwh" not in c.lower() for c in capacities)
-            if has_kwh and not has_kw:
-                return ("PASSED", f"Vehicle cards correctly display battery capacity in kWh: {capacities}.")
-            return ("FAILED", f"REGRESSION BUG-014: Battery capacity displayed in power unit 'kW' instead of energy unit 'kWh': {capacities}.")
-
-        # MV-011: Allocated Users Popup
-        if tid == "MV-011":
-            btn = _find(dev.dump(), rid="allocated_user")
-            if not btn or not btn["cx"]:
-                return ("FAILED", "Allocated Users button not found on vehicle card.")
-            dev.tap(btn["cx"], btn["cy"])
-            time.sleep(2)
-            xml = dev.dump()
-            has_popup = "no_user_assign_txt" in xml or "cancle_dialog" in xml or "Allocated Users" in xml
-            close_btn = _find(xml, rid="cancle_dialog")
-            if close_btn and close_btn["cx"]:
-                dev.tap(close_btn["cx"], close_btn["cy"])
-                time.sleep(1)
-            else:
-                dev.back()
-            if has_popup:
-                return ("PASSED", "Tapping 'Allocated Users' triggers GetAssignedUserList and opens assignment dialog properly.")
-            return ("FAILED", "Allocated Users popup dialog did not appear.")
-
-        # MV-012: Regression BUG-016 (Edit Vehicle Field Editability)
-        if tid == "MV-012":
-            menu_btn = _find(dev.dump(), rid="vehicle_menu_img")
-            if not menu_btn or not menu_btn["cx"]:
-                return ("FAILED", "3-dots menu button on vehicle card not found.")
-            dev.tap(menu_btn["cx"], menu_btn["cy"])
-            time.sleep(1)
-            # Edit is item 1 (~20px below menu)
-            dev.tap(menu_btn["cx"] - 200, menu_btn["cy"] + 20)
-            time.sleep(1.5)
-            xml = dev.dump()
-            mfg_sp = _find(xml, rid="manufacturerSpinner")
-            dev.back()
-            time.sleep(0.5)
-            if mfg_sp and mfg_sp.get("node") is not None and mfg_sp["node"].attrib.get("enabled") == "true":
-                return ("PASSED", "Edit Vehicle modal fields are enabled and editable.")
-            return ("FAILED", "REGRESSION BUG-016: 'Edit Vehicle' modal has all fields disabled (enabled='false').")
+        return _check_mv(tid, dev)
 
     # ----------------------------------------------------------------------- Change PIN (CP-001 to CP-013)
     if tid.startswith("CP-"):
@@ -1906,6 +1733,401 @@ def _close_set_pin_dialogs(dev, max_n=6):
 
 def _mask(m):
     return f"XXXXXX{m[-4:]}" if m else "the test number"
+
+
+# ---------------------------------------------------------------- Manage Vehicles (MV-001 to MV-012)
+# Verified on OnePlus CPH2487 (Android 16) and the test account's 3 vehicles, app 1.0.10:
+#   UserVehicleListActivity: my_vehicle / assign_vehicle tabs, cards (vehicle_number_val, ..._manufacture_name_val,
+#   ..._model_name_val, ..._capicity_val, vehicle_menu_img, allocated_user, mark_prefered_val), add_vehicle_btn.
+#   3-dots menu = PopupMenu Edit / Delete / Mark Preferred / Assign (not in dumps -> popup_pick).
+#   Add form: addVehicleText "Add Vehicle", 2W/3W/LMV/HMV, addregistrationnumbertxt, manufacturerSpinner,
+#   modelSpinner, submitvehiclebtn, closeDialog. Empty / short number -> error "minimum 4 digits required";
+#   no manufacturer -> toast "Please select Manufacturer"; no model -> "Please select Model";
+#   duplicate number -> "This Vehicle Number already exists. Please call customer support team".
+#   Delete / Mark Preferred -> alertMessage + CANCEL / OK (Back does not close it: always tap CANCEL).
+#   Assign -> mobileNumber + search_img + cancel_img; empty -> "Please enter mobile number", short ->
+#   "Please enter valid mobile number". Allocated Users -> user_name + deassign_btn (never tapped), cancle_dialog.
+#   Edit -> "Edit Vehicle": number / manufacturer / model disabled; types, connectors, Submit enabled.
+_MV_CLOSERS = ("closeDialog", "cancel_img", "cancle_dialog", "cancel")
+
+
+def _mv_close(dev):
+    for _ in range(3):
+        xml = dev.dump()
+        if not any(_find(xml, rid=r) for r in _MV_CLOSERS + ("addVehicleText", "mobileNumber")):
+            return
+        if not any(_tap_rid(dev, r, xml) for r in _MV_CLOSERS):   # never "okay": that confirms delete/preferred
+            dev.back()
+        time.sleep(1.2)
+
+
+def _mv_cards(xml):
+    ns = _nodes(xml)
+    idx = [i for i, n in enumerate(ns) if n["id"] == "vehicle_number_val"]
+    out = []
+    for k, i in enumerate(idx):
+        block = ns[max(0, i - 3): idx[k + 1] if k + 1 < len(idx) else len(ns)]
+        get = lambda rid: next((m for m in block if m["id"] == rid), None)
+        out.append({"number": ns[i]["text"], "mfg": (get("vehicle_manufacture_name_val") or {}).get("text", ""),
+                    "model": (get("vehicle_model_name_val") or {}).get("text", ""),
+                    "capacity": (get("vehicle_capicity_val") or {}).get("text", ""),
+                    "menu": get("vehicle_menu_img"), "preferred": bool(get("mark_prefered_val")),
+                    "allocated": get("allocated_user")})
+    return out
+
+
+def _go_mv(dev):
+    if any(a in dev.focus() for a in LOGGED_OUT_ACTIVITIES):
+        ensure_logged_in(dev, dev.emit, timeout=90)
+    if "UserVehicleListActivity" in dev.focus():
+        _mv_close(dev)
+        xml = dev.dump()
+        tab = _find(xml, rid="my_vehicle")
+        if tab and tab["checked"] != "true":
+            dev.tap(tab["cx"], tab["cy"]); time.sleep(1.5)
+        m = re.search(r"(\d+)x(\d+)", dev.sh("wm", "size"))
+        W, H = (int(m.group(1)), int(m.group(2))) if m else (1080, 2226)
+        for _ in range(2):                                   # back to the top of the list
+            dev.sh("input", "swipe", str(W // 2), str(int(H * 0.35)), str(W // 2), str(int(H * 0.85)), "300")
+        time.sleep(1)
+        if _find(dev.dump(), rid="vehicle_number_val"):
+            return True
+        dev.back(); time.sleep(1.2)
+    reset_home(dev)
+    go_tab(dev, "more"); time.sleep(1.2)
+    mv = _find(dev.dump(), text="Manage vehicles")
+    if not (mv and mv["cx"]):
+        return False
+    dev.tap(mv["cx"], mv["cy"])
+    return bool(_wait_focus(dev, ["UserVehicleListActivity"], 8)) and (time.sleep(1.5) or True)
+
+
+def _mv_open_add(dev):
+    fab = _find(dev.dump(), rid="add_vehicle_btn")
+    if not (fab and fab["cx"]):
+        return None
+    dev.tap(fab["cx"], fab["cy"]); time.sleep(1.5)
+    xml = dev.dump()
+    return xml if _find(xml, rid="addVehicleText") else None
+
+
+def _mv_submit_events(dev):
+    """Tap Submit; return (toasts, error popups) shown."""
+    sub = _find(dev.dump(), rid="submitvehiclebtn")
+    lines = dev.events(lambda: (dev.tap(sub["cx"], sub["cy"]), time.sleep(0.6), dev.capture_evidence()), wait=2.5)
+    toasts = [re.sub(r",\s*Charge_iN$", "", t).strip() for l in lines for t in re.findall(r"Toast; Text: \[(.*?)\];", l)]
+    errors = [t for l in lines for t in re.findall(r"ClassName: android\.widget\.FrameLayout; Text: \[([^\]]+)\]", l)]
+    return toasts, errors
+
+
+def _mv_pick(dev, opener_rid, text):
+    sp = _find(dev.dump(), rid=opener_rid)
+    if not (sp and sp["cx"]):
+        return False
+    dev.tap(sp["cx"], sp["cy"]); time.sleep(1.2)
+    opt = _find(dev.dump(), text=text)
+    if not (opt and opt["cx"]):
+        dev.back(); time.sleep(0.8)
+        return False
+    dev.tap(opt["cx"], opt["cy"]); time.sleep(1.2)
+    return True
+
+
+def _mv_pick_first(dev, opener_rid, placeholder="Select"):
+    """Open a spinner and pick its first real option; only nodes inside the dropdown window count.
+    Returns the option text, or '' (the dropdown is closed again)."""
+    for _ in range(2):
+        sp = _find(dev.dump(), rid=opener_rid)
+        if not (sp and sp["cx"]):
+            return ""
+        dev.tap(sp["cx"], sp["cy"])
+        if _wait_focus(dev, ["PopupWindow"], 4):
+            time.sleep(0.6)
+            opts = [n for n in _nodes(dev.dump()) if n["id"] == "text1" and n["text"].strip()
+                    and not n["text"].startswith(placeholder) and n["cx"]]
+            if opts:
+                dev.tap(opts[0]["cx"], opts[0]["cy"]); time.sleep(1.2)
+                return opts[0]["text"].strip()
+            dev.back(); time.sleep(0.8)
+    return ""
+
+
+def _check_mv(tid, dev):
+    if not _go_mv(dev):
+        return ("BLOCKED", "Could not open More > Manage vehicles (UserVehicleListActivity).")
+    try:
+        return _check_mv_inner(tid, dev)
+    finally:
+        try:
+            _mv_close(dev)
+        except Exception:
+            pass
+
+
+def _check_mv_inner(tid, dev):
+    xml = dev.dump()
+    cards = _mv_cards(xml)
+    first = cards[0] if cards else None
+
+    if tid == "MV-001":
+        dev.capture_evidence()
+        if not cards:
+            return ("FAILED", "MY VEHICLE(S) shows no vehicle cards for the test account.")
+        bad = [c["number"] for c in cards if not (c["mfg"] and c["model"] and c["capacity"] and c["menu"])]
+        if bad:
+            return ("FAILED", f"Cards missing manufacturer, model, capacity or menu: {', '.join(bad)}.")
+        return ("PASSED", "MY VEHICLE(S) lists " + "; ".join(f"{c['number']} {c['mfg']} {c['model']}" for c in cards[:3])
+                + (" ..." if len(cards) > 3 else "") + ", each with a 3-dots menu.")
+
+    if tid == "MV-002":
+        xml = _mv_open_add(dev)
+        if not xml:
+            return ("FAILED", "Tapping + did not open the Add Vehicle form.")
+        dev.capture_evidence()
+        want = {"2W": _find(xml, text="2W"), "3W": _find(xml, text="3W"), "LMV": _find(xml, text="LMV"),
+                "HMV": _find(xml, text="HMV"), "Vehicle Number": _find(xml, rid="addregistrationnumbertxt"),
+                "Manufacturer": _find(xml, rid="manufacturerSpinner"), "Model": _find(xml, rid="modelSpinner"),
+                "Submit": _find(xml, rid="submitvehiclebtn")}
+        missing = [k for k, v in want.items() if not v]
+        if missing:
+            return ("FAILED", f"Add Vehicle form is missing: {', '.join(missing)}.")
+        return ("PASSED", "Add Vehicle form opened with 2W/3W/LMV/HMV, Vehicle Number, Manufacturer, Model and Submit.")
+
+    if tid == "MV-003":
+        if not _mv_open_add(dev):
+            return ("FAILED", "Tapping + did not open the Add Vehicle form.")
+        _type_into(dev, _find(dev.dump(), rid="addregistrationnumbertxt"), "")
+        toasts, errors = _mv_submit_events(dev)
+        still = bool(_find(dev.dump(), rid="addVehicleText"))
+        msg = (errors or toasts or [""])[0]
+        if still and msg:
+            return ("PASSED", f"Submit with an empty Vehicle Number was blocked with '{msg}'; form stayed open.")
+        if still:
+            return ("FAILED", "Submit with an empty Vehicle Number stayed on the form but showed no message.")
+        return ("FAILED", "Submit with an empty Vehicle Number closed the form (not blocked).")
+
+    if tid == "MV-004":
+        if not _mv_open_add(dev):
+            return ("FAILED", "Tapping + did not open the Add Vehicle form.")
+        _type_into(dev, _find(dev.dump(), rid="addregistrationnumbertxt"), "TEST8888")
+        t1, _ = _mv_submit_events(dev)
+        if not _mv_pick(dev, "manufacturerSpinner", "MAHINDRA"):
+            return ("BLOCKED", "Manufacturer MAHINDRA not offered in the Manufacturer list.")
+        t2, _ = _mv_submit_events(dev)
+        still = bool(_find(dev.dump(), rid="addVehicleText"))
+        ok1 = any("select manufacturer" in t.lower() for t in t1)
+        ok2 = any("select model" in t.lower() for t in t2)
+        if ok1 and ok2 and still:
+            return ("PASSED", "Without manufacturer: 'Please select Manufacturer'; without model: 'Please select Model'. Not saved.")
+        return ("FAILED", f"Expected select Manufacturer / Model messages; got {t1 or 'none'} and {t2 or 'none'}"
+                          f"{'' if still else ', and the form closed'}.")
+
+    if tid == "MV-005":
+        tab = _find(xml, rid="assign_vehicle")
+        if not (tab and tab["cx"]):
+            return ("FAILED", "ASSIGNED VEHICLE(S) tab not found.")
+        dev.tap(tab["cx"], tab["cy"]); time.sleep(2)
+        xml = dev.dump()
+        dev.capture_evidence()
+        fab = bool(_find(xml, rid="add_vehicle_btn"))
+        assigned = _mv_cards(xml)
+        empty = _find(xml, rid="not_vehicle_warning")
+        my = _find(xml, rid="my_vehicle")
+        if my and my["cx"]:
+            dev.tap(my["cx"], my["cy"]); time.sleep(1.2)
+        if fab:
+            return ("FAILED", "ASSIGNED VEHICLE(S) tab still shows the Add (+) button.")
+        if assigned:
+            return ("PASSED", "Assigned tab lists " + ", ".join(f"{c['number']} {c['mfg']}" for c in assigned[:3]) + "; Add (+) hidden.")
+        if empty:
+            return ("PASSED", f"Assigned tab shows '{empty['text']}'; Add (+) hidden.")
+        return ("FAILED", "ASSIGNED VEHICLE(S) tab shows neither vehicles nor an empty-state message.")
+
+    if tid in ("MV-006", "MV-008"):
+        item = "Mark Preferred" if tid == "MV-006" else "Delete"
+        pool = [c for c in cards if c["menu"] and (tid == "MV-008" or not c["preferred"])]
+        if not pool:
+            return ("BLOCKED", "No vehicle card with a menu" + (" that is not already preferred." if tid == "MV-006" else "."))
+        card = pool[0]
+        ok, items = popup_pick(dev, card["menu"], item)
+        if not ok:
+            return ("FAILED", f"3-dots menu did not offer {item} (menu items: {', '.join(items) or 'none'}).")
+        xml = dev.dump()
+        alert = _find(xml, rid="alertMessage")
+        dev.capture_evidence()
+        has_btns = _find(xml, rid="cancel") and _find(xml, rid="okay")
+        _tap_rid(dev, "cancel", xml); time.sleep(1.5)
+        after = _mv_cards(dev.dump())
+        if not alert:
+            return ("FAILED", f"{item} opened no confirmation dialog.")
+        key = "preferred" if tid == "MV-006" else "delete"
+        if key not in alert["text"].lower() or not has_btns:
+            return ("FAILED", f"{item} dialog text or buttons unexpected: '{alert['text']}'.")
+        unchanged = (len(after) == len(cards)) if tid == "MV-008" else \
+            any(c["number"] == card["number"] and not c["preferred"] for c in after)
+        if not unchanged:
+            return ("FAILED", f"After CANCEL on {item}, vehicle {card['number']} changed.")
+        return ("PASSED", f"{item} on {card['number']} asked '{alert['text'].strip()}'; CANCEL kept it unchanged.")
+
+    if tid == "MV-007":
+        if not first or not first["menu"]:
+            return ("BLOCKED", "No vehicle card with a menu.")
+        ok, items = popup_pick(dev, first["menu"], "Assign")
+        if not ok or not _find(dev.dump(), rid="mobileNumber"):
+            return ("FAILED", "3-dots > Assign did not open the Assign dialog.")
+        got = []
+        for num in ("", "12345"):
+            _type_into(dev, _find(dev.dump(), rid="mobileNumber"), num)
+            s = _find(dev.dump(), rid="search_img")
+            got.append(_tap_with_toasts(dev, s, wait=2.5))
+        ok_empty = any("enter mobile number" in t.lower() for t in got[0])
+        ok_short = any("valid mobile number" in t.lower() for t in got[1])
+        if ok_empty and ok_short:
+            return ("PASSED", "Assign: empty number 'Please enter mobile number'; 12345 'Please enter valid mobile number'.")
+        return ("FAILED", f"Assign validation: empty gave {got[0] or 'nothing'}, 12345 gave {got[1] or 'nothing'}.")
+
+    if tid == "MV-009":
+        if not first:
+            return ("BLOCKED", "No existing vehicle to duplicate.")
+        num, mfg0 = first["number"].strip(), first["mfg"]
+        other = "TATA" if mfg0.upper() == "MAHINDRA" else "MAHINDRA"
+        if not _mv_open_add(dev):
+            return ("FAILED", "Tapping + did not open the Add Vehicle form.")
+        _tap_rid(dev, "thirdTypeText"); time.sleep(0.6)
+        _type_into(dev, _find(dev.dump(), rid="addregistrationnumbertxt"), num)
+        if not _mv_pick(dev, "manufacturerSpinner", other):
+            return ("BLOCKED", f"Manufacturer {other} not offered.")
+        if not _mv_pick_first(dev, "modelSpinner"):
+            return ("BLOCKED", f"No model offered for {other}.")
+        if not _find(dev.dump(), rid="addVehicleText"):
+            return ("BLOCKED", "Add Vehicle form closed while filling it in.")
+        exact, _ = _mv_submit_events(dev)
+        results = {"exact": exact}
+        if _find(dev.dump(), rid="addVehicleText"):              # still open: try the trailing-space variant
+            _type_into(dev, _find(dev.dump(), rid="addregistrationnumbertxt"), num)
+            dev.sh("input", "keyevent", "62"); dev.sh("input", "keyevent", "111")
+            results["space"], _ = _mv_submit_events(dev)
+        added = [k for k, v in results.items() if any("added successfully" in t.lower() for t in v)]
+        _mv_close(dev)
+        _go_mv(dev)
+        if not added and _mv_find_card(dev, num, other):         # saved without a visible toast
+            added = ["unannounced"]
+        if added:
+            _go_mv(dev)                                           # remove the duplicate this test created
+            removed = _mv_delete_duplicate(dev, num, other)
+            return ("FAILED", f"BUG-013: duplicate of {num} under {other} was saved ({' and '.join(added)} variant); "
+                              f"{'test copy deleted' if removed else 'DELETE THE TEST COPY BY HAND'}.")
+        blocked = all(any("already exists" in t.lower() for t in v) for v in results.values())
+        if blocked:
+            return ("PASSED", f"Duplicate {num} under {other} blocked, also with a trailing space: 'Vehicle Number already exists'.")
+        return ("FAILED", f"Unexpected duplicate result: {results}.")
+
+    if tid == "MV-010":
+        caps = [c["capacity"] for c in cards if c["capacity"]]
+        dev.capture_evidence()
+        if not caps:
+            return ("FAILED", "No battery capacity shown on the vehicle cards.")
+        if all(c.lower().endswith("kwh") for c in caps):
+            return ("PASSED", f"Battery capacity uses the energy unit kWh: {', '.join(caps)}.")
+        return ("FAILED", f"BUG-014: battery capacity shown in power unit kW, not kWh: {', '.join(caps)}.")
+
+    if tid == "MV-011":
+        card = next((c for c in cards if c["allocated"]), None)
+        if not card:
+            return ("BLOCKED", "No vehicle card shows Allocated Users.")
+        dev.tap(card["allocated"]["cx"], card["allocated"]["cy"]); time.sleep(2.5)
+        xml = dev.dump()
+        dev.capture_evidence()
+        users = [n["text"] for n in _nodes(xml) if n["id"] == "user_name" and n["text"]]
+        none_msg = _find(xml, rid="no_user_assign_txt")
+        closer = _find(xml, rid="cancle_dialog")
+        if not (users or none_msg):
+            return ("FAILED", f"Allocated Users on {card['number']} opened no user list.")
+        if not closer:
+            return ("FAILED", "Allocated Users popup has no close button.")
+        what = f"users: {', '.join(users)} (with Deallocate)" if users else f"'{none_msg['text']}'"
+        return ("PASSED", f"Allocated Users on {card['number']} lists {what}; closed without changes.")
+
+    if tid == "MV-012":
+        if not first or not first["menu"]:
+            return ("BLOCKED", "No vehicle card with a menu.")
+        ok, items = popup_pick(dev, first["menu"], "Edit")
+        xml = dev.dump()
+        if not ok or not _find(xml, rid="addVehicleText"):
+            return ("FAILED", "3-dots > Edit did not open the Edit Vehicle form.")
+        dev.capture_evidence()
+        en = lambda rid: (_find(xml, rid=rid) or {}).get("enabled") == "true"
+        editable = [k for k, r in (("vehicle type", "thirdTypeLL"), ("connectors", "connector1"), ("Submit", "submitvehiclebtn")) if en(r)]
+        locked = [k for k, r in (("number", "addregistrationnumbertxt"), ("manufacturer", "manufacturerSpinner"),
+                                 ("model", "modelSpinner")) if not en(r)]
+        if not editable:
+            return ("FAILED", "BUG-016: every Edit Vehicle field is disabled.")
+        return ("PASSED", f"Edit Vehicle: {', '.join(editable)} editable; {', '.join(locked) or 'nothing'} locked.")
+
+    if tid == "MV-013":                     # add a vehicle end to end, then delete the same vehicle
+        num = "AT" + time.strftime("%H%M%S")
+        if not _mv_open_add(dev):
+            return ("FAILED", "Tapping + did not open the Add Vehicle form.")
+        _tap_rid(dev, "thirdTypeText"); time.sleep(0.6)
+        _type_into(dev, _find(dev.dump(), rid="addregistrationnumbertxt"), num)
+        if not _mv_pick(dev, "manufacturerSpinner", "MAHINDRA"):
+            return ("BLOCKED", "Manufacturer MAHINDRA not offered.")
+        model = _mv_pick_first(dev, "modelSpinner")
+        if not model:
+            return ("BLOCKED", "No model offered for MAHINDRA.")
+        if not _find(dev.dump(), rid="addVehicleText"):
+            return ("BLOCKED", "Add Vehicle form closed while filling it in.")
+        toasts, _ = _mv_submit_events(dev)
+        time.sleep(1.5)
+        if not any("added successfully" in t.lower() for t in toasts):
+            return ("FAILED", f"Adding {num} MAHINDRA {model} did not succeed (messages: {toasts or 'none'}).")
+        _go_mv(dev)
+        removed = _mv_delete_duplicate(dev, num, "MAHINDRA")
+        listed = removed                      # the delete helper only finds it if the card is listed
+        _go_mv(dev)
+        still = any(c["number"].strip() == num for c in _mv_cards(dev.dump()))
+        if not listed:
+            return ("FAILED", f"'Vehicle Added Successfully' for {num}, but its card was not found in the list.")
+        if still:
+            return ("FAILED", f"{num} added and listed, but Delete > OK did not remove it.")
+        return ("PASSED", f"Added {num} (LMV, MAHINDRA {model}): 'Vehicle Added Successfully', card listed; then deleted.")
+
+    return ("FAILED", f"No Manage Vehicles check for {tid}.")
+
+
+def _mv_find_card(dev, number, mfg, scrolls=4):
+    """True when a card with this number (spaces ignored) and manufacturer is in MY VEHICLE(S)."""
+    m = re.search(r"(\d+)x(\d+)", dev.sh("wm", "size"))
+    W, H = (int(m.group(1)), int(m.group(2))) if m else (1080, 2226)
+    for _ in range(scrolls):
+        if any(c["number"].strip() == number and c["mfg"].upper() == mfg.upper() for c in _mv_cards(dev.dump())):
+            return True
+        dev.sh("input", "swipe", str(W // 2), str(int(H * 0.75)), str(W // 2), str(int(H * 0.40)), "400"); time.sleep(1.2)
+    return False
+
+
+def _mv_delete_duplicate(dev, number, mfg):
+    """Delete the duplicate created by MV-009 (same number, the other manufacturer) and nothing else."""
+    W, H = 1080, 2226
+    m = re.search(r"(\d+)x(\d+)", dev.sh("wm", "size"))
+    if m:
+        W, H = int(m.group(1)), int(m.group(2))
+    for _ in range(8):
+        xml = dev.dump()
+        fab = _bounds(_find(xml, rid="add_vehicle_btn"))
+        hit = next((c for c in _mv_cards(xml) if c["number"].strip() == number and c["mfg"].upper() == mfg.upper()
+                    and c["menu"] and not (fab and fab[1] - 20 <= c["menu"]["cy"] <= fab[3] + 20)), None)
+        if hit:
+            ok, _ = popup_pick(dev, hit["menu"], "Delete")
+            xml = dev.dump()
+            a = _find(xml, rid="alertMessage")
+            if ok and a and "delete" in a["text"].lower():
+                _tap_rid(dev, "okay", xml); time.sleep(2.5)
+                return True
+            _tap_rid(dev, "cancel", xml)
+            return False
+        dev.sh("input", "swipe", str(W // 2), str(int(H * 0.75)), str(W // 2), str(int(H * 0.40)), "400"); time.sleep(1.5)
+    return False
 
 
 # ---------------------------------------------------------------- Sign Up end to end (CMS delete + OTP)
