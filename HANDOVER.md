@@ -552,6 +552,24 @@ Both roles log in at `/login` and land in the Operations Hub (`/super-admin`).
       - MV-009 (BUG-013): a duplicate number with a trailing space is saved.
       - MV-010 (BUG-014): capacity is shown in kW instead of kWh.
   - `wake_unlock()` wakes the phone and enters a PIN lock from `CIA_DEVICE_UNLOCK_PIN` (env only, never in code).
+- **Contact Us, FAQ's, Complaint or Grievance and Support Ticket modules (2026-12-03): 38 device checks.**
+  - **Code:** `utils/chargein_support_checks.py` (prefixes CU, FAQ, CG, ST), dispatched from `check()`. The IDs are in `SUPPORT_CHECKS`, and the specs in `utils/chargein_qa_specs_support.py`.
+  - **Modules:** `mob_app_contact`, `mob_app_faq`, `mob_app_complaint` and `mob_app_support_ticket`, shown in priority order 6 to 9. The old staging tests TCSP02, TCSP08, TCSP09 and TCCT01 to 03 are superseded.
+  - **Contact Us:** the email recipient is read from the Gmail compose To chip, then the draft is discarded. The phone number is read from the dialer's `digits` field, with no call placed. The address is compared exactly.
+  - **FAQ's:** the reviewed text of all 31 answers is in `utils/chargein_faq_content.py`.
+    - Answers appear in the dump only while expanded. `_faq_answer()` expands a question, compares the new text nodes without whitespace, and collapses it again.
+    - FAQ-010 lists the 5 grammar errors found in review.
+  - **Support Ticket:**
+    - The dropdowns are PopupWindows; the options are in `text1`.
+    - Station suggestions are a popup missing from the dump, so the first row is tapped just below the field.
+    - Attach Doc uses a generated test image or 6 MB PDF that is pushed to the phone and deleted afterwards. Personal photos are never picked.
+    - No check submits a complete ticket. A real-submit case still needs the owner's approval.
+  - **Parser fix:** `_nodes()` now reads single-quoted XML attributes. `uiautomator` writes `text='…"…"…'` when the text contains a double quote, and such texts were empty before.
+  - **Results on OnePlus CPH2487:** 34 passed. The 4 failures are real app issues:
+    - FAQ-010: 5 text errors.
+    - ST-006: "Payments" is listed twice under Complaint; Business Inquiry and Request > Chargers have no sub category, so they can't be submitted.
+    - ST-015: a 6 MB PDF is accepted.
+    - Also noted: the attachment label reads "file_uploaded", and "Complaint " has a trailing space.
 - **Server restart helper:** `~/restart_cockpit.sh <old_pid>` kills that exact PID, clears `__pycache__`, and starts the server with `setsid nohup`. Get the PID with `ps -eo pid,args | grep "[u]nified_server.py"`.
 - **Deploy from Windows:** the deploy SSH key is `%USERPROFILE%\.ssh\id_ed25519` (`cockpit-deploy@TPCOMP55`). Use `git -c core.autocrlf=false archive` and `scp`, then run `sed -i 's/\r$//'` on the uploaded files, because Windows checkouts are CRLF.
 

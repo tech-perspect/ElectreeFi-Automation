@@ -1765,7 +1765,8 @@ _CATALOG_GROUPS = (("robot", "CMS Web"), ("appium", "Android / iOS App"), ("e2e"
 
 # Modules the team is working on right now: listed first, in this order, in the catalog and the Orchestrator.
 MODULE_PRIORITY = {"mob_app_signup": 1, "mob_app_login": 2, "mob_app_change_pin": 3,
-                   "mob_app_vehicles": 4, "mob_app_legal": 5}
+                   "mob_app_vehicles": 4, "mob_app_legal": 5, "mob_app_contact": 6, "mob_app_faq": 7,
+                   "mob_app_complaint": 8, "mob_app_support_ticket": 9}
 
 
 def _module_priority_sql(col):

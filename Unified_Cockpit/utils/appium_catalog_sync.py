@@ -78,9 +78,14 @@ FOCUS_MODULES = {
     "vehicles": ("mob_app_vehicles", "Manage Vehicles"),
     "legal": ("mob_app_legal", "Legal Documents"),
     "change_pin": ("mob_app_change_pin", "Change PIN"),
+    "contact": ("mob_app_contact", "Contact Us"),
+    "faq": ("mob_app_faq", "FAQ's"),
+    "complaint": ("mob_app_complaint", "Complaint or Grievance"),
+    "support_ticket": ("mob_app_support_ticket", "Support Ticket"),
     "charging_pay": ("mob_charging_payments", "Mobile - Charging (Payment Gateway & Wallet)"),
 }
-_DEVICE_PREFIX = {"LOG": "login", "SGN": "signup", "MV": "vehicles", "LD": "legal", "CP": "change_pin"}
+_DEVICE_PREFIX = {"LOG": "login", "SGN": "signup", "MV": "vehicles", "LD": "legal", "CP": "change_pin",
+                  "CU": "contact", "FAQ": "faq", "CG": "complaint", "ST": "support_ticket"}
 
 # Converted staging tests already covered by a real device check: left out of the sync, so they are
 # deactivated (is_active = 0, never deleted). Key "file_stem::function" -> covering device check id.
@@ -103,6 +108,13 @@ SUPERSEDED = {
     "test_static_pages::test_RefundAndCancelpolicypage_TCSP04": "LD-003",
     "test_static_pages::test_TermsandConditionspage_TCSP06": "LD-004",
     "test_static_pages::test_AboutUsPage_TCSP07": "LD-005",
+    # Contact Us / FAQ's / Complaint or Grievance / Support Ticket (device checks, 2026-12-03)
+    "test_static_pages::test_contactuspage_TCSP02": "CU-001",
+    "test_static_pages::test_FAQPage_TCSP08": "FAQ-001",
+    "test_static_pages::test_ComplaintsPage_TCSP09": "CG-001",
+    "test_subscriptions_complaints::test_loginforComplaintTest_TCCT01": "CG-001",
+    "test_subscriptions_complaints::test_CreateTicket_TCCT02": "ST-001",
+    "test_subscriptions_complaints::test_BackbuttonAfterCreateTicket_TCCT03": "CG-006",
     # Manage Vehicles
     "test_vehicles::test_AddnewVehicleLogin_TCMV001": "MV-001",
     "test_vehicles::test_editmenu_TCMV02": "MV-012",
@@ -209,7 +221,12 @@ def _focus_key(item):
     if stem == "test_pin_auth":
         return "login" if cls == "TestForgotPINTest" else "change_pin"
     if stem == "test_static_pages":
-        return "legal" if func in _LEGAL_STATIC else None
+        if func in _LEGAL_STATIC:
+            return "legal"
+        return {"test_contactuspage_TCSP02": "contact", "test_FAQPage_TCSP08": "faq",
+                "test_ComplaintsPage_TCSP09": "complaint"}.get(func)
+    if stem == "test_subscriptions_complaints" and func.endswith(("_TCCT01", "_TCCT02", "_TCCT03")):
+        return "support_ticket" if func.endswith("_TCCT02") else "complaint"
     if stem == "test_login_auth":
         if cls in ("TestLoginAndChargeWithPaymentGateway", "TestLoginAndChargeWithWallet"):
             return "charging_pay"

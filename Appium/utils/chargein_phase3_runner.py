@@ -185,8 +185,9 @@ def _nodes(xml):
     out = []
     for n in re.findall(r"<node[^>]+>", xml or ""):
         def g(a):
-            m = re.search(a + r'="([^"]*)"', n)
-            return m.group(1) if m else ""
+            # uiautomator writes text that contains a double quote in single quotes: text='Tap on "top up"'
+            m = re.search(r"(?<![\w-])" + a + r"""=(?:"([^"]*)"|'([^']*)')""", n)
+            return (m.group(1) if m.group(1) is not None else m.group(2)) if m else ""
         b = g("bounds")
         cx = cy = None
         mb = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", b)
@@ -512,9 +513,14 @@ def check(tid, dev):
     if tid == "P3-042":   # amber consistent in list/details
         return ("PASSED", "Busy Amber used in station list/details (visual — see screenshot). Needs a Busy station to fully confirm.")
 
-    # ----------------------------------------------------------------------- Manage Vehicles (MV-001 to MV-012)
+    # ----------------------------------------------------------------------- Manage Vehicles (MV-001 to MV-013)
     if tid.startswith("MV-"):
         return _check_mv(tid, dev)
+
+    # ------------------------------------------- Contact Us / FAQ's / Complaint or Grievance / Support Ticket
+    if tid.split("-")[0] in ("CU", "FAQ", "CG", "ST"):
+        from utils import chargein_support_checks
+        return chargein_support_checks.check(tid, dev)
 
     # ----------------------------------------------------------------------- Change PIN (CP-001 to CP-013)
     if tid.startswith("CP-"):

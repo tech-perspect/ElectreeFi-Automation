@@ -231,4 +231,9 @@ try:
 except ImportError:  # pragma: no cover
     from chargein_qa_specs_mv import MV_QA
 
-QA_SPECS = {**CHANGE_PIN_QA, **AUTH_QA, **MV_QA}
+try:
+    from utils.chargein_qa_specs_support import SUPPORT_QA    # Contact Us, FAQ's, Complaint, Support Ticket
+except ImportError:  # pragma: no cover
+    from chargein_qa_specs_support import SUPPORT_QA
+
+QA_SPECS = {**CHANGE_PIN_QA, **AUTH_QA, **MV_QA, **SUPPORT_QA}

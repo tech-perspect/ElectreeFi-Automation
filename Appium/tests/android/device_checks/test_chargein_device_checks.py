@@ -25,8 +25,12 @@ pytestmark = [pytest.mark.android, pytest.mark.smoke]
 
 _SRC = Path(p3.__file__).read_text(encoding="utf-8")
 SKIPPED = {**getattr(p3, "NOT_APPLICABLE", {}), **getattr(p3, "SKIPPED_CHECKS", {})}   # reported as SKIPPED, no phone
+try:
+    from utils.chargein_support_checks import SUPPORT_CHECKS     # Contact Us, FAQ's, Complaint, Support Ticket
+except Exception:  # pragma: no cover
+    SUPPORT_CHECKS = set()
 IMPLEMENTED = sorted(set(re.findall(r"""tid\s*==\s*["']([A-Za-z0-9_-]+)["']""", _SRC))
-                     | set(getattr(p3, "AUTH_CHECKS", ())) | set(SKIPPED))
+                     | set(getattr(p3, "AUTH_CHECKS", ())) | set(SUPPORT_CHECKS) | set(SKIPPED))
 _BY_ID = {t.get("id"): t for t in _CATALOG}
 
 
