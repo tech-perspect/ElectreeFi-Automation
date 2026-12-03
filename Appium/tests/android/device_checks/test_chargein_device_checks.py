@@ -24,7 +24,8 @@ except Exception:  # pragma: no cover
 pytestmark = [pytest.mark.android, pytest.mark.smoke]
 
 _SRC = Path(p3.__file__).read_text(encoding="utf-8")
-IMPLEMENTED = sorted(set(re.findall(r"""tid\s*==\s*["']([A-Za-z0-9_-]+)["']""", _SRC)))
+IMPLEMENTED = sorted(set(re.findall(r"""tid\s*==\s*["']([A-Za-z0-9_-]+)["']""", _SRC))
+                     | set(getattr(p3, "NOT_APPLICABLE", {})))
 _BY_ID = {t.get("id"): t for t in _CATALOG}
 
 
@@ -59,12 +60,17 @@ def device(request):
 
 
 @pytest.mark.parametrize("tid", [_param(t) for t in IMPLEMENTED])
-def test_chargein_device_check(tid, device, request):
+def test_chargein_device_check(tid, request):
     """Charge_IN Android device check (real app, adb-driven)."""
     out_dir = Path(request.config.getoption("--artifacts-dir"))
     out_dir.mkdir(parents=True, exist_ok=True)
     slug = re.sub(r"[^A-Za-z0-9_.-]+", "_", request.node.nodeid)[-150:]
     started = time.time()
+    if tid in getattr(p3, "NOT_APPLICABLE", {}):          # no phone action, no screenshot
+        reason = p3.NOT_APPLICABLE[tid]
+        request.node.user_properties.append(("observation", reason))
+        pytest.skip(reason)
+    device = request.getfixturevalue("device")             # phone login only for real checks
     status, result = "FAILED", ""
     device.evidence = None
     try:

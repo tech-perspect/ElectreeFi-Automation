@@ -346,6 +346,8 @@ class TestSignUpTest:
     def test_AlreadyusedEmailforDontSetPINNOW_TCSU34(self, android_driver):
         """TCSU34: Duplicate email validation check when choosing 'Don't Set PIN Now'."""
         sp = self._ensure_on_signup(android_driver)
+        if not sp.is_displayed(sp.EMAIL_INPUT, timeout=2):
+            pytest.skip("Not applicable to Charge_IN: the Registration screen has no Email field (Mobile Number only).")
         sp.enter_email("existing_user@electreefi.com")
         sp.enter_mobile_number("9876543210")
         sp.toggle_terms_agreement(True)
@@ -358,6 +360,8 @@ class TestSignUpTest:
     def test_AlreadyusedEmailforsetPINnow_TCSU35(self, android_driver):
         """TCSU35: Duplicate email validation check when choosing 'Set PIN Now'."""
         sp = self._ensure_on_signup(android_driver)
+        if not sp.is_displayed(sp.EMAIL_INPUT, timeout=2):
+            pytest.skip("Not applicable to Charge_IN: the Registration screen has no Email field (Mobile Number only).")
         sp.enter_email("existing_user@electreefi.com")
         sp.enter_mobile_number("9876543210")
         sp.toggle_terms_agreement(True)
@@ -375,9 +379,10 @@ class TestSignUpTest:
     def test_corporateuserregistrion_TCSU34(self, android_driver):
         """TCSU37 (corporateuserregistrion): Verification of Corporate user account type toggle."""
         sp = self._ensure_on_signup(android_driver)
-        if sp.is_displayed(sp.RADIO_CORPORATE, timeout=2):
-            sp.select_account_type("corporate")
-            assert sp.is_displayed(sp.RADIO_CORPORATE, timeout=2)
+        if not sp.is_displayed(sp.RADIO_CORPORATE, timeout=2):
+            pytest.skip("Not applicable to Charge_IN: the Registration screen has no Corporate account type option.")
+        sp.select_account_type("corporate")
+        assert sp.is_displayed(sp.RADIO_CORPORATE, timeout=2)
 
 
 @pytest.mark.android

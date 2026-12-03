@@ -1024,6 +1024,37 @@
     .dl-check { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--t-bd0); font-size: 13px; line-height: 1.5; }
     .dl-check:last-child { border-bottom: none; }
     .toast-warning { border-left: 4px solid #f59e0b; }
+    /* Test Case Master Catalog explorer */
+    .tcx { margin-bottom: 18px; display: flex; flex-direction: column; gap: 10px; }
+    .tcx-step { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); margin-top: 4px; }
+    .tcx-num { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--primary); color: #fff; font-size: 11px; letter-spacing: 0; }
+    .tcx-clients { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tcx-client { padding: 9px 16px; border-radius: 999px; border: 1px solid var(--border-subtle); background: var(--t-bg-card); color: var(--text-main); font-size: 13.5px; font-weight: 600; cursor: pointer; transition: border-color .12s, background .12s; }
+    .tcx-client:hover { border-color: var(--t-bd3); }
+    .tcx-client.active { background: #2f7d3e; border-color: #4ca85b; color: #fff; }
+    .tcx-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .tcx-group { text-align: left; padding: 16px 18px; border-radius: 10px; border: 1px solid var(--border-subtle); background: var(--t-bg-card); color: var(--text-main); cursor: pointer; display: flex; flex-direction: column; gap: 4px; transition: border-color .12s, background .12s; font: inherit; }
+    .tcx-group:hover { border-color: var(--t-bd3); }
+    .tcx-group.active { border-color: #4ca85b; background: rgba(76, 168, 91, 0.12); box-shadow: 0 0 0 1px #4ca85b inset; }
+    .tcx-group[disabled] { opacity: .5; cursor: not-allowed; }
+    .tcx-group-label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+    .tcx-group-count { font-size: 30px; font-weight: 800; line-height: 1.1; color: var(--t-tx1); font-variant-numeric: tabular-nums; }
+    .tcx-group-sub { font-size: 12px; color: var(--text-dim); }
+    .tcx-breakdown { border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--t-bg-card); overflow: hidden; }
+    .tcx-bd-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--border-subtle); }
+    .tcx-bd-meta { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 2px; font-size: 13.5px; }
+    .tcx-bd-meta dt { color: var(--text-dim); }
+    .tcx-bd-meta dd { margin: 0; font-weight: 700; color: var(--t-tx1); }
+    .tcx-bd-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); max-height: 340px; overflow-y: auto; }
+    .tcx-mod { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 18px; background: var(--t-bg-card); border: 0; border-bottom: 1px solid var(--border-subtle); border-right: 1px solid var(--border-subtle); color: var(--text-main); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+    .tcx-mod:hover { background: var(--t-bg-line); }
+    .tcx-mod.active { background: rgba(76, 168, 91, 0.16); box-shadow: inset 3px 0 0 #4ca85b; }
+    .tcx-mod b { font-variant-numeric: tabular-nums; color: var(--t-tx1); }
+    .tcx-bd-foot { display: flex; justify-content: space-between; padding: 11px 18px; border-top: 1px solid var(--border-subtle); font-size: 13.5px; font-weight: 700; }
+    .tcx-scope { font-size: 13px; color: var(--text-muted); align-self: center; }
+    .tcx-scope a { margin-left: 8px; font-weight: 700; color: var(--primary); cursor: pointer; }
+    .tcx-empty { padding: 18px; color: var(--text-dim); font-size: 13.5px; }
+
     .cat-pill {
       padding: 6px 14px;
       font-size: 12.5px;
@@ -1466,18 +1497,28 @@
             </div>
           </div>
           <div class="card-panel-body">
-            <div style="display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;">
-              <button class="cat-pill active" id="tcCatAll" onclick="setAdminFrameworkFilter('')">All Scenarios</button>
-              <button class="cat-pill" id="tcCatAppium" onclick="setAdminFrameworkFilter('appium')">📱 Mobile App Tests (Appium)</button>
-              <button class="cat-pill" id="tcCatRobot" onclick="setAdminFrameworkFilter('robot')">🌐 Web CMS Tests (Robot Framework)</button>
-              <button class="cat-pill" id="tcCatE2E" onclick="setAdminFrameworkFilter('e2e')">⚡ Complete E2E (App + Web Combined)</button>
+            <!-- Catalog explorer: 1. client -> 2. test type (counts) -> 3. module-wise totals + export -->
+            <div class="tcx">
+              <div class="tcx-step"><span class="tcx-num">1</span>Select client</div>
+              <div id="tcxClients" class="tcx-clients"></div>
+
+              <div id="tcxGroupsWrap" hidden>
+                <div class="tcx-step"><span class="tcx-num">2</span>Select test type</div>
+                <div id="tcxGroups" class="tcx-groups"></div>
+              </div>
+
+              <div id="tcxBreakdownWrap" hidden>
+                <div class="tcx-step"><span class="tcx-num">3</span>Module-wise test cases</div>
+                <div id="tcxBreakdown" class="tcx-breakdown"></div>
+              </div>
             </div>
 
             <div class="search-filter-bar">
               <input type="text" id="tcSearchInput" class="input-search" placeholder="Search by Test Code, Name, or Tags..." oninput="loadTestCases()">
-              <select id="tcProjectFilter" class="select-filter" onchange="loadTestCases()">
+              <select id="tcProjectFilter" class="select-filter" onchange="selectTcxClient(this.value)" style="display: none;">
                 <option value="">All Projects</option>
               </select>
+              <span id="tcxTableScope" class="tcx-scope"></span>
             </div>
 
             <div class="table-container">
@@ -4036,6 +4077,8 @@
         // Populate dropdowns across tabs
         const tcSelect = document.getElementById('tcProjectFilter');
         tcSelect.innerHTML = `<option value="">${allLabel}</option>` + data.projects.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+        tcSelect.value = (globalState.tcx && globalState.tcx.projectId) || '';
+        renderTcxClients();
 
         const exportClientSelect = document.getElementById('exportClientSelect');
         if (exportClientSelect) {
@@ -4175,14 +4218,134 @@
       }
     }
 
-    function setAdminFrameworkFilter(fw) {
-      globalState.activeFrameworkFilter = fw;
-      document.querySelectorAll('#tab-testcases .cat-pill').forEach(b => b.classList.remove('active'));
-      if (!fw) document.getElementById('tcCatAll').classList.add('active');
-      else if (fw === 'appium') document.getElementById('tcCatAppium').classList.add('active');
-      else if (fw === 'robot') document.getElementById('tcCatRobot').classList.add('active');
-      else if (fw === 'e2e') document.getElementById('tcCatE2E').classList.add('active');
+    // ---------------------------------------------------------------- Catalog explorer
+    // 1. client -> 2. test type with counts (CMS Web / Android-iOS App / Complete E2E)
+    // -> 3. module-wise totals with Export. The table below follows every selection.
+    globalState.tcx = { projectId: '', group: '', moduleId: '', summary: null };
+    const TCX_GROUP_ORDER = ['robot', 'appium', 'e2e'];
+    const TCX_GROUP_APP = { robot: 'CMS Web', appium: 'Android / iOS App', e2e: 'Complete E2E (CMS + App)' };
+
+    function setAdminFrameworkFilter(fw) { selectTcxGroup(fw); }
+
+    function renderTcxClients() {
+      const box = document.getElementById('tcxClients');
+      if (!box) return;
+      const cur = String((globalState.tcx && globalState.tcx.projectId) || '');
+      const pills = [`<button type="button" class="tcx-client ${cur ? '' : 'active'}" onclick="selectTcxClient('')">All clients</button>`]
+        .concat((globalState.projects || []).map(p =>
+          `<button type="button" class="tcx-client ${cur === String(p.id) ? 'active' : ''}" onclick="selectTcxClient('${p.id}')">${escapeHtml(p.name)}</button>`));
+      box.innerHTML = pills.join('');
+    }
+
+    async function selectTcxClient(pid) {
+      const st = globalState.tcx;
+      st.projectId = pid ? String(pid) : '';
+      st.group = ''; st.moduleId = ''; st.summary = null;
+      globalState.activeFrameworkFilter = '';
+      document.getElementById('tcProjectFilter').value = st.projectId;
+      renderTcxClients();
+      document.getElementById('tcxBreakdownWrap').hidden = true;
+      document.getElementById('tcxGroupsWrap').hidden = !st.projectId;
       loadTestCases();
+      if (!st.projectId) return;
+      document.getElementById('tcxGroups').innerHTML = '<div class="tcx-empty">Loading counts…</div>';
+      try {
+        const res = await fetch(`/api/admin/test-cases/summary?project_id=${encodeURIComponent(st.projectId)}`);
+        const data = await res.json();
+        if (st.projectId !== String(pid)) return;          // another client was picked meanwhile
+        if (!data.success) {
+          document.getElementById('tcxGroups').innerHTML = `<div class="tcx-empty">${escapeHtml(data.error || 'Could not load counts.')}</div>`;
+          return;
+        }
+        st.summary = data;
+        renderTcxGroups();
+      } catch (e) {
+        document.getElementById('tcxGroups').innerHTML = '<div class="tcx-empty">Could not load counts.</div>';
+      }
+    }
+
+    function renderTcxGroups() {
+      const st = globalState.tcx, g = (st.summary || {}).groups || {};
+      document.getElementById('tcxGroups').innerHTML = TCX_GROUP_ORDER.map(k => {
+        const grp = g[k] || { label: TCX_GROUP_APP[k], total: 0, modules: [] };
+        let sub = `${grp.modules.length} module${grp.modules.length === 1 ? '' : 's'}`;
+        if (k === 'appium') sub = `Android ${grp.android || 0} · iOS ${grp.ios || 0} · ${sub}`;
+        return `<button type="button" class="tcx-group ${st.group === k ? 'active' : ''}" ${grp.total ? '' : 'disabled'} onclick="selectTcxGroup('${k}')">
+            <span class="tcx-group-label">${escapeHtml(grp.label)} Test Cases</span>
+            <span class="tcx-group-count">${grp.total}</span>
+            <span class="tcx-group-sub">${sub}</span>
+          </button>`;
+      }).join('');
+    }
+
+    function selectTcxGroup(key) {
+      const st = globalState.tcx;
+      st.group = (st.group === key) ? '' : (key || '');   // tapping the active card again clears it
+      st.moduleId = '';
+      globalState.activeFrameworkFilter = st.group;
+      if (st.summary) renderTcxGroups();
+      renderTcxBreakdown();
+      loadTestCases();
+    }
+
+    function selectTcxModule(id) {
+      const st = globalState.tcx;
+      st.moduleId = (String(st.moduleId) === String(id)) ? '' : String(id);
+      renderTcxBreakdown();
+      loadTestCases();
+    }
+
+    function renderTcxBreakdown() {
+      const st = globalState.tcx, wrap = document.getElementById('tcxBreakdownWrap');
+      const grp = st.summary && st.group ? st.summary.groups[st.group] : null;
+      wrap.hidden = !grp;
+      if (!grp) return;
+      const proj = st.summary.project;
+      const mods = grp.modules.map(m => {
+        const mid = m.id == null ? '' : m.id;
+        const active = st.moduleId !== '' && String(st.moduleId) === String(mid);
+        return `<button type="button" class="tcx-mod ${active ? 'active' : ''}" ${mid === '' ? 'disabled' : ''} onclick="selectTcxModule('${mid}')" title="Show only this module in the table">
+            <span>${escapeHtml(m.name)}</span><b>${m.count}</b></button>`;
+      }).join('');
+      document.getElementById('tcxBreakdown').innerHTML = `
+        <div class="tcx-bd-head">
+          <dl class="tcx-bd-meta">
+            <dt>Client</dt><dd>${escapeHtml(proj.name)}</dd>
+            <dt>App</dt><dd>${escapeHtml(TCX_GROUP_APP[st.group])}</dd>
+            <dt>Total test cases</dt><dd>${grp.total}</dd>
+          </dl>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            ${st.moduleId ? `<button type="button" class="btn btn-secondary" onclick="exportTcx(true)">Export selected module</button>` : ''}
+            <button type="button" class="btn btn-primary" onclick="exportTcx(false)">Export ${grp.total} test cases (.xlsx)</button>
+          </div>
+        </div>
+        <div class="tcx-bd-list">${mods || '<div class="tcx-empty">No modules.</div>'}</div>
+        <div class="tcx-bd-foot"><span>Modules: ${grp.modules.length}</span><span>Total: ${grp.total}</span></div>`;
+    }
+
+    function exportTcx(moduleOnly) {
+      const st = globalState.tcx;
+      let url = `/api/admin/test-cases/export?format=xlsx&project_id=${encodeURIComponent(st.projectId)}&framework=${encodeURIComponent(st.group)}`;
+      if (moduleOnly && st.moduleId) url += `&module_id=${encodeURIComponent(st.moduleId)}`;
+      showToast('Generating module-wise Excel (.xlsx) workbook...', 'info');
+      const a = document.createElement('a');
+      a.href = url; a.download = '';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    }
+
+    function updateTcxScope(total) {
+      const st = globalState.tcx, el = document.getElementById('tcxTableScope');
+      if (!el) return;
+      const parts = [];
+      if (st.summary && st.projectId) parts.push(st.summary.project.name);
+      if (st.group) parts.push(TCX_GROUP_APP[st.group]);
+      if (st.moduleId && st.summary && st.group) {
+        const m = (st.summary.groups[st.group].modules || []).find(x => String(x.id) === String(st.moduleId));
+        if (m) parts.push(m.name);
+      }
+      el.innerHTML = parts.length
+        ? `Table: ${parts.map(escapeHtml).join(' › ')} (${total})${st.moduleId ? `<a onclick="selectTcxModule('${st.moduleId}')">Show all modules</a>` : ''}`
+        : '';
     }
 
     // Test Cases Pagination State
@@ -4196,16 +4359,22 @@
       const pId = document.getElementById('tcProjectFilter').value;
       const search = document.getElementById('tcSearchInput').value.trim();
       const fw = globalState.activeFrameworkFilter || '';
+      const modId = (globalState.tcx && globalState.tcx.moduleId) || '';
 
       let url = '/api/admin/test-cases?';
       if (pId) url += `project_id=${pId}&`;
       if (search) url += `search=${encodeURIComponent(search)}&`;
       if (fw) url += `framework=${encodeURIComponent(fw)}&`;
+      if (modId) url += `module_id=${encodeURIComponent(modId)}&`;
+      const reqKey = url;
+      globalState.tcLastReq = reqKey;
 
       try {
         const res = await fetch(url);
         const data = await res.json();
+        if (globalState.tcLastReq !== reqKey) return;      // a newer filter request is in flight
         if (!data.success) return;
+        updateTcxScope((data.test_cases || []).length);
 
         globalState.testCases = data.test_cases || [];
         globalState.tcPagination.filteredCases = data.test_cases || [];

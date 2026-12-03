@@ -1759,6 +1759,66 @@ def _write_formatted_excel_sheet(ws, rows_data, headers):
         ws.auto_filter.ref = f"A1:{last_col}{len(rows_data) + 1}"
 
 
+_CATALOG_GROUPS = (("robot", "CMS Web"), ("appium", "Android / iOS App"), ("e2e", "Complete E2E"))
+
+
+@admin_bp.route("/api/admin/test-cases/summary", methods=["GET"])
+@auth_service.login_required
+def api_admin_test_case_summary():
+    """Catalog explorer counts for one client: CMS Web (robot), Android/iOS App (appium) and
+    Complete E2E (e2e) totals, each with a module-wise breakdown. Active test cases only, so the
+    numbers match the table and the export."""
+    current_u = auth_service.get_current_user()
+    is_admin = auth_service.is_admin_role(current_u)
+    try:
+        project_id = int(request.args.get("project_id", ""))
+    except ValueError:
+        return jsonify({"success": False, "error": "Select a client (project_id)."}), 400
+    if not is_admin and project_id not in db_manager.get_user_assigned_project_ids(current_u["id"]):
+        return jsonify({"success": False, "error": "Forbidden: You do not have access to this project."}), 403
+
+    conn = db_manager.get_db_connection()
+    c = conn.cursor()
+    c.execute("SELECT id, name, key, client_name FROM projects WHERE id = ?", (project_id,))
+    proj = c.fetchone()
+    if not proj:
+        conn.close()
+        return jsonify({"success": False, "error": "Client not found."}), 404
+    c.execute("""
+    SELECT LOWER(COALESCE(tc.framework, 'robot')) AS fw, LOWER(COALESCE(tc.platform, '')) AS platform,
+           tc.module_id, COALESCE(tm.name, 'General') AS module_name, COUNT(*) AS n
+    FROM test_cases tc
+    LEFT JOIN test_modules tm ON tc.module_id = tm.id
+    WHERE tc.project_id = ? AND tc.is_active = 1
+    GROUP BY fw, platform, tc.module_id, module_name
+    """, (project_id,))
+    rows = [dict(r) for r in c.fetchall()]
+    conn.close()
+
+    groups = {}
+    for key, label in _CATALOG_GROUPS:
+        mods = {}
+        total = android = ios = 0
+        for r in rows:
+            if r["fw"] != key:
+                continue
+            total += r["n"]
+            if key == "appium":
+                android += r["n"] if r["platform"] == "android" else 0
+                ios += r["n"] if r["platform"] == "ios" else 0
+            m = mods.setdefault(r["module_id"], {"id": r["module_id"], "name": r["module_name"], "count": 0})
+            m["count"] += r["n"]
+        g = {"key": key, "label": label, "total": total,
+             "modules": sorted(mods.values(), key=lambda m: (-m["count"], m["name"].lower()))}
+        if key == "appium":
+            g.update(android=android, ios=ios)
+        groups[key] = g
+    return jsonify({"success": True,
+                    "project": {"id": proj["id"], "name": proj["name"], "key": proj["key"],
+                                "client_name": proj["client_name"] or proj["name"]},
+                    "groups": groups})
+
+
 @admin_bp.route("/api/admin/test-cases/export", methods=["GET"])
 @auth_service.login_required
 def api_admin_export_test_cases():
@@ -1809,6 +1869,9 @@ def api_admin_export_test_cases():
     WHERE 1=1
     """
     params = []
+    # Same rule as the list view: deactivated rows are left out unless asked for
+    if str(request.args.get("include_inactive", "")).lower() not in ("1", "true", "yes"):
+        query += " AND tc.is_active = 1"
     if not is_admin:
         placeholders = ",".join(["?"] * len(assigned_ids))
         query += f" AND tc.project_id IN ({placeholders})"

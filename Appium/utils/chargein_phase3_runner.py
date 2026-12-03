@@ -224,8 +224,25 @@ def _apply_connector_filter(dev):
     return False
 
 
+# Sign Up cases converted from the ElectreeFi Java suite whose field does not exist on the Charge_IN
+# Registration screen (it has only Mobile Number, the agree checkbox and Register). They are reported
+# as SKIPPED with this reason - never as a pass.
+_NA_NAME = "Not applicable to Charge_IN: the Registration screen has no Name field (Mobile Number only)."
+_NA_EMAIL = "Not applicable to Charge_IN: the Registration screen has no Email field (Mobile Number only)."
+_NA_CORP = "Not applicable to Charge_IN: the Registration screen has no Corporate account type option."
+NOT_APPLICABLE = {
+    **{f"SGN-0{n}": _NA_NAME for n in (14, 15, 16, 17, 18, 19, 20, 21, 22, 25)},
+    "SGN-034": _NA_EMAIL,
+    "SGN-035": _NA_EMAIL,
+    "SGN-037": _NA_CORP,
+}
+
+
 def check(tid, dev):
-    """Return (status, result) for one Phase 3 test. Each is independent and defensive."""
+    """Return (status, result) for one Phase 3 test. Each is independent and defensive.
+    Status is PASSED, FAILED, BLOCKED or NA (not applicable to this app: reported as skipped)."""
+    if tid in NOT_APPLICABLE:
+        return ("NA", NOT_APPLICABLE[tid])
     x = dev.dump()
 
     if tid == "P3-001":

@@ -480,6 +480,17 @@ Both roles log in at `/login` and land in the Operations Hub (`/super-admin`).
     - `POST /api/test-data {project_key, platform, data}`
     - `POST /api/test-data/reveal`
     - Audit actions: `TEST_DATA_UPDATED`, `TEST_DATA_REVEALED`.
+- **Test Case Master Catalog explorer (2026-12-03).**
+  - The flow is: 1. client pills, 2. three count cards (CMS Web = `robot`, Android / iOS App = `appium` with an Android/iOS split, Complete E2E = `e2e`), 3. a module-wise list with Client / App / Total and Export (.xlsx).
+  - Clicking a module filters the table to that module, and "Export selected module" appears. Clicking an active card again clears it.
+  - New endpoint: `GET /api/admin/test-cases/summary?project_id=` (login, project-scoped). Active cases only.
+  - `/api/admin/test-cases/export` now also excludes inactive rows (`include_inactive=1` to keep them), so export totals match the cards.
+- **Charge_IN Sign Up: 13 not-applicable cases (2026-12-03).**
+  - The Charge_IN Registration screen has only Mobile Number, the agree checkbox and Register. SGN-014 to 022 and SGN-025 (Name), SGN-034 and 035 (Email) and SGN-037 (Corporate) came from the ElectreeFi Java suite.
+  - These cases are in `chargein_phase3_runner.NOT_APPLICABLE`. The device-check wrapper collects them and reports **Skipped** with the reason, with no phone action and no screenshot. The phone fixture is now requested lazily, only for real checks.
+  - `staging/test_signup.py`: TCSU34, TCSU35 and the Corporate test now skip when the field is absent, instead of passing.
+  - After deploy, run **Sync Appium Tests from Code** to add them under "Android - Sign Up & Registration".
+  - Next step: real checks for the 17 phone-only Sign Up cases (SGN-007 to 013, 023, 024, 026 to 033). This needs the vivo connected.
 - **Server restart helper:** `~/restart_cockpit.sh <old_pid>` kills that exact PID, clears `__pycache__`, and starts the server with `setsid nohup`. Get the PID with `ps -eo pid,args | grep "[u]nified_server.py"`.
 - **Deploy from Windows:** the deploy SSH key is `%USERPROFILE%\.ssh\id_ed25519` (`cockpit-deploy@TPCOMP55`). Use `git -c core.autocrlf=false archive` and `scp`, then run `sed -i 's/\r$//'` on the uploaded files, because Windows checkouts are CRLF.
 
