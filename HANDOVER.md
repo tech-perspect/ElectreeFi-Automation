@@ -491,6 +491,24 @@ Both roles log in at `/login` and land in the Operations Hub (`/super-admin`).
   - `staging/test_signup.py`: TCSU34, TCSU35 and the Corporate test now skip when the field is absent, instead of passing.
   - After deploy, run **Sync Appium Tests from Code** to add them under "Android - Sign Up & Registration".
   - Next step: real checks for the 17 phone-only Sign Up cases (SGN-007 to 013, 023, 024, 026 to 033). This needs the vivo connected.
+- **Charge_IN app feature modules (2026-12-03).**
+  - `appium_catalog_sync.FOCUS_MODULES` merges the hand-written device checks and the converted staging tests of a feature into one module each:
+    - `mob_app_login` Login (29)
+    - `mob_app_signup` Sign Up (40)
+    - `mob_app_vehicles` Manage Vehicles (13)
+    - `mob_app_legal` Legal Documents (9)
+    - `mob_app_change_pin` Change PIN (16)
+  - The charging classes inside `test_login_auth.py` moved to "Mobile - Charging (Payment Gateway & Wallet)" (21).
+  - `SUPERSEDED` lists 39 staging tests already covered by a device check. They are kept inactive in the feature module, and the sync re-applies this every time.
+  - Synced `mob_*`/`ios_*` modules left with no rows are removed, except any module a cron job uses.
+  - The engine now runs `/device_checks/` node ids before converted tests in a phone job, because an Appium (UiAutomator2) session breaks `uiautomator dump`.
+  - **Known check defects found in review:**
+    - LOG-002 to LOG-005 return PASSED without any phone action (fake). LOG-001 only checks that home is open.
+    - MV-004 crashes: `_find(cls=, index=)` is not supported.
+    - MV-009 always returns FAILED without testing.
+    - MV-012 always fails: it reads `mfg_sp["node"]`, which `_find` never sets.
+    - MV-006, MV-007, MV-008 and MV-012 tap menu items by fixed offsets.
+    - LD-009 matches a hard-coded x=1082.
 - **Server restart helper:** `~/restart_cockpit.sh <old_pid>` kills that exact PID, clears `__pycache__`, and starts the server with `setsid nohup`. Get the PID with `ps -eo pid,args | grep "[u]nified_server.py"`.
 - **Deploy from Windows:** the deploy SSH key is `%USERPROFILE%\.ssh\id_ed25519` (`cockpit-deploy@TPCOMP55`). Use `git -c core.autocrlf=false archive` and `scp`, then run `sed -i 's/\r$//'` on the uploaded files, because Windows checkouts are CRLF.
 
