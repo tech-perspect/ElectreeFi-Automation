@@ -809,7 +809,348 @@ def _check_ticket_inner(tid, dev, x):
     return ("FAILED", f"No Support Ticket check for {tid}.")
 
 
+# ------------------------------------------------------------------------------------------- Edit / Delete Profile
+# EditUserProfileDetailsActivity (More > pencil icon user_edit_txt). View mode: name_edtxt, mobile_edtxt,
+# address_edtxt, zip_code_edtxt disabled; State / City spinners (text1); gstin_disclaimber_txt; buttons
+# delete_profile "Delete Profile" and update_profile "Edit Profile". Edit mode: Name, Address, PIN Code, State,
+# City enabled (Mobile stays disabled); the buttons become "Cancel" / "Submit".
+# Errors (popups next to the field, read from accessibility events): "Name should be between 2 to 45 alphabets",
+# "Please enter pincode", "Please enter valid pincode"; toasts "Please select city", "Profile updated successfully".
+# The Name field drops digits and symbols; PIN Code accepts digits only. Delete Profile -> alertMessage
+# "Are you sure you want to delete your profile?" CANCEL / OK. OK is never tapped (it deletes the shared account,
+# and staging does not let a deleted number register again).
+# Typing uses io.appium.settings/.EmptyIME (no keyboard): SwiftKey autocorrects even raw key events.
+# Every check that can save restores the snapshot of the profile it took before starting.
+PROFILE_CHECKS = {f"EP-{i:03d}" for i in range(1, 16)} | {f"DP-{i:03d}" for i in range(1, 4)}
+# Collected only after a full verification run (EP-009..EP-015 and DP-001..DP-003 were interrupted on 2026-12-03)
+PROFILE_READY = False
+# Delete Profile OK / deleted-user login: reported as Skipped (OK deletes the shared account permanently on staging)
+PROFILE_SKIPPED = {
+    "DP-004": "Not automated: OK deletes the shared test account, and staging does not let a deleted number register again.",
+    "DP-005": "Not automated: needs a deleted account; deleting the shared test account cannot be undone on staging.",
+}
+if PROFILE_READY:
+    SUPPORT_CHECKS |= PROFILE_CHECKS
+NAME_ERROR = "Name should be between 2 to 45 alphabets"
+GSTIN_NOTE = "Customers who wish to share their GSTIN details, please contact customer support."
+DELETE_CONFIRM = "Are you sure you want to delete your profile?"
+_PLAIN_IME = "io.appium.settings/.EmptyIME"
+
+
+class _PlainKeyboard:
+    """Switch to the Appium EmptyIME while typing, then back to the user's keyboard."""
+    def __init__(self, dev):
+        self.dev, self.prev = dev, ""
+
+    def __enter__(self):
+        self.prev = self.dev.sh("settings", "get", "secure", "default_input_method").strip()
+        if _PLAIN_IME in self.dev.sh("ime", "list", "-s", "-a"):
+            self.dev.sh("ime", "enable", _PLAIN_IME)
+            self.dev.sh("ime", "set", _PLAIN_IME)
+        return self
+
+    def __exit__(self, *exc):
+        if self.prev and self.prev != _PLAIN_IME:
+            self.dev.sh("ime", "set", self.prev)
+
+
+def _open_profile(dev):
+    if not _to_more(dev):
+        return ""
+    _tap_rid(dev, "user_edit_txt")
+    if not _wait_focus(dev, ["EditUserProfileDetailsActivity"], 8):
+        return ""
+    time.sleep(1.5)
+    return dev.dump()
+
+
+def _profile_values(x):
+    v = {k: (_find(x, rid=k) or {}).get("text", "") for k in ("name_edtxt", "mobile_edtxt", "address_edtxt", "zip_code_edtxt")}
+    spins = [n["text"] for n in _nodes(x) if n["id"] == "text1"]
+    v["state"], v["city"] = (spins + ["", ""])[:2]
+    return v
+
+
+def _edit_mode(dev):
+    x = dev.dump()
+    if (_find(x, rid="update_profile") or {}).get("text") == "Edit Profile":
+        _tap_rid(dev, "update_profile", x); time.sleep(1.2)
+    return dev.dump()
+
+
+_HINTS = {"name_edtxt": "Enter Name", "zip_code_edtxt": "PIN Code*", "address_edtxt": "Address"}
+
+
+def _set_field(dev, rid, value):
+    n = _find(dev.dump(), rid=rid)
+    if not n:
+        return ""
+    dev.tap(n["cx"], n["cy"]); time.sleep(0.3)
+    for _ in range(5):
+        dev.sh("input", "keyevent", "123")
+        dev.sh("input", "keyevent", *(["67"] * 60))
+        cur = (_find(dev.dump(), rid=rid) or {}).get("text", "")
+        if not cur or cur == _HINTS.get(rid) or cur.startswith("Enter"):
+            break
+    if value:
+        dev.text(value)
+    dev.sh("input", "keyevent", "111"); time.sleep(0.4)
+    return (_find(dev.dump(), rid=rid) or {}).get("text", "")
+
+
+def _profile_submit(dev):
+    """Tap Submit; return (toasts, field errors)."""
+    b = _find(dev.dump(), rid="update_profile")
+    lines = dev.events(lambda: (dev.tap(b["cx"], b["cy"]), time.sleep(0.5), dev.capture_evidence()), wait=3)
+    toasts = [re.sub(r",\s*Charge_iN$", "", t) for l in lines for t in re.findall(r"Toast; Text: \[(.*?)\];", l)]
+    errors = [t for l in lines for t in re.findall(r"ClassName: android\.widget\.FrameLayout; Text: \[([^\]]+)\]", l)]
+    return toasts, errors
+
+
+def _reopen_profile(dev):
+    if (_find(dev.dump(), rid="update_profile") or {}).get("text") == "Submit":
+        _tap_rid(dev, "delete_profile"); time.sleep(1)                 # Cancel
+    dev.back(); time.sleep(1.5)
+    return _open_profile(dev)
+
+
+def _pick_spinner(dev, index, text):
+    sp = [n for n in _nodes(dev.dump()) if n["id"] == "text1"]
+    if len(sp) <= index:
+        return False
+    dev.tap(sp[index]["cx"], sp[index]["cy"])
+    if not _wait_focus(dev, ["PopupWindow"], 4):
+        return False
+    time.sleep(0.7)
+    w, h = _size(dev)
+    for _ in range(12):
+        opt = next((n for n in _nodes(dev.dump()) if n["id"] == "text1" and n["text"].strip() == text), None)
+        if opt:
+            dev.tap(opt["cx"], opt["cy"]); time.sleep(1.5)
+            return True
+        dev.sh("input", "swipe", str(w // 2), str(int(h * 0.7)), str(w // 2), str(int(h * 0.4)), "300"); time.sleep(0.8)
+    dev.back(); time.sleep(0.8)
+    return False
+
+
+def _profile_restore(dev, snap):
+    """Put back name / address / PIN / state / city if a check changed the saved profile. Returns a note."""
+    x = _reopen_profile(dev)
+    now = _profile_values(x)
+    diff = [k for k in ("name_edtxt", "address_edtxt", "zip_code_edtxt", "state", "city") if now.get(k) != snap.get(k)]
+    if not diff:
+        return ""
+    _edit_mode(dev)
+    for k in ("name_edtxt", "address_edtxt", "zip_code_edtxt"):
+        if k in diff:
+            _set_field(dev, k, snap[k])
+    if "state" in diff or "city" in diff:
+        _pick_spinner(dev, 0, snap["state"]); _pick_spinner(dev, 1, snap["city"])
+    _profile_submit(dev)
+    after = _profile_values(_reopen_profile(dev))
+    left = [k for k in diff if after.get(k) != snap.get(k)]
+    return f"restore failed for {', '.join(left)}" if left else f"restored {', '.join(diff)}"
+
+
+def check_profile(tid, dev):
+    x = _open_profile(dev)
+    if not x:
+        return ("BLOCKED", "Could not open the profile (More > edit icon).")
+    snap = _profile_values(x)
+    with _PlainKeyboard(dev):
+        try:
+            status, msg = _check_profile_inner(tid, dev, x, snap)
+        finally:
+            note = _profile_restore(dev, snap) if tid.startswith("EP-") else ""
+    if note.startswith("restore failed"):
+        return ("FAILED", f"{msg} Profile {note}.")
+    return (status, msg + (f" ({note})" if note else ""))
+
+
+def _check_profile_inner(tid, dev, x, snap):
+    en = lambda xml, rid: (_find(xml, rid=rid) or {}).get("enabled") == "true"
+    btn = lambda xml, rid: (_find(xml, rid=rid) or {}).get("text", "")
+
+    if tid == "EP-001":
+        dev.capture_evidence()
+        locked = [k for k in ("name_edtxt", "mobile_edtxt", "address_edtxt", "zip_code_edtxt") if not en(x, k)]
+        problems = []
+        if len(locked) != 4:
+            problems.append("some fields are editable before Edit Profile")
+        if not snap["name_edtxt"] or not snap["mobile_edtxt"]:
+            problems.append("name or mobile is empty")
+        if _txt(btn(x, "gstin_disclaimber_txt")) != GSTIN_NOTE:
+            problems.append("GSTIN note missing or changed")
+        if btn(x, "delete_profile") != "Delete Profile" or btn(x, "update_profile") != "Edit Profile":
+            problems.append("buttons are not Delete Profile / Edit Profile")
+        if problems:
+            return ("FAILED", "Profile view: " + "; ".join(problems) + ".")
+        return ("PASSED", f"Profile shows {snap['name_edtxt']}, {snap['mobile_edtxt']}, {snap['state']}/{snap['city']}, "
+                          f"PIN {snap['zip_code_edtxt']}, read-only, with Delete Profile and Edit Profile.")
+
+    if tid == "EP-002":
+        y = _edit_mode(dev)
+        dev.capture_evidence()
+        editable = [k for k in ("name_edtxt", "address_edtxt", "zip_code_edtxt") if en(y, k)]
+        spins = [n for n in _nodes(y) if n["id"] == "text1" and n["enabled"] == "true"]
+        problems = []
+        if len(editable) != 3 or len(spins) < 2:
+            problems.append(f"editable: {editable}, dropdowns {len(spins)}")
+        if en(y, "mobile_edtxt"):
+            problems.append("Mobile Number can be edited")
+        if (btn(y, "delete_profile"), btn(y, "update_profile")) != ("Cancel", "Submit"):
+            problems.append(f"buttons are {btn(y, 'delete_profile')} / {btn(y, 'update_profile')}")
+        if problems:
+            return ("FAILED", "Edit mode: " + "; ".join(problems) + ".")
+        return ("PASSED", "Edit Profile enables Name, Address, PIN Code, State, City; Mobile stays locked; Cancel / Submit.")
+
+    if tid in ("EP-003", "EP-004", "EP-006"):
+        value = {"EP-003": "", "EP-004": "A", "EP-006": "Abcdefghij" * 4 + "Abcdef"}[tid]
+        _edit_mode(dev)
+        _set_field(dev, "name_edtxt", value)
+        toasts, errors = _profile_submit(dev)
+        saved = any("updated successfully" in t.lower() for t in toasts)
+        label = {"EP-003": "an empty Name", "EP-004": "a one-letter Name", "EP-006": "a 46-letter Name"}[tid]
+        if saved:
+            kept = _profile_values(_reopen_profile(dev))["name_edtxt"]
+            how = "and saved it" if kept == value else f"but the reopened Name is '{kept}'"
+            return ("FAILED", f"Submit with {label} said 'Profile updated successfully' {how}; expected '{NAME_ERROR}'.")
+        if any(NAME_ERROR.lower() in e.lower() for e in errors + toasts):
+            return ("PASSED", f"Submit with {label} was blocked: '{NAME_ERROR}'.")
+        return ("FAILED", f"Submit with {label} showed {errors + toasts or 'no message'}.")
+
+    if tid == "EP-005":
+        _edit_mode(dev)
+        held = _set_field(dev, "name_edtxt", "Anup123@#")
+        dev.capture_evidence()
+        if held == "Anup":
+            return ("PASSED", "Typing Anup123@# in Name keeps only the letters: Anup (nothing saved).")
+        return ("FAILED", f"Typing Anup123@# in Name left '{held}'; digits and symbols should be refused.")
+
+    if tid in ("EP-007", "EP-008", "EP-010"):
+        value = {"EP-007": "", "EP-008": "1234", "EP-010": "000000"}[tid]
+        want = {"EP-007": "please enter pincode", "EP-008": "valid pincode", "EP-010": "valid pincode"}[tid]
+        _edit_mode(dev)
+        _set_field(dev, "zip_code_edtxt", value)
+        toasts, errors = _profile_submit(dev)
+        saved = any("updated successfully" in t.lower() for t in toasts)
+        label = {"EP-007": "an empty PIN Code", "EP-008": "the 4-digit PIN Code 1234", "EP-010": "PIN Code 000000"}[tid]
+        if saved:
+            return ("FAILED", f"Submit with {label} saved the profile; it should be refused.")
+        hit = next((m for m in errors + toasts if want in m.lower()), "")
+        if hit:
+            return ("PASSED", f"Submit with {label} was blocked: '{hit}'.")
+        return ("FAILED", f"Submit with {label} showed {errors + toasts or 'no message'}.")
+
+    if tid == "EP-009":
+        _edit_mode(dev)
+        held = _set_field(dev, "zip_code_edtxt", "ABC12x")
+        dev.capture_evidence()
+        if held == "12":
+            return ("PASSED", "PIN Code accepts digits only: typing ABC12x leaves 12 (nothing saved).")
+        return ("FAILED", f"Typing ABC12x in PIN Code left '{held}'; only digits should be accepted.")
+
+    if tid == "EP-011":
+        new_addr = "Automation test " + time.strftime("%H%M%S")
+        _edit_mode(dev)
+        _set_field(dev, "address_edtxt", new_addr)
+        toasts, _ = _profile_submit(dev)
+        if not any("updated successfully" in t.lower() for t in toasts):
+            return ("FAILED", f"Saving a new Address showed {toasts or 'no message'}.")
+        shown = _profile_values(_reopen_profile(dev))["address_edtxt"]
+        dev.capture_evidence()
+        if shown != new_addr:
+            return ("FAILED", f"'Profile updated successfully', but the reopened profile shows '{shown}'.")
+        return ("PASSED", f"Address '{new_addr}' saved ('Profile updated successfully') and shown after reopening.")
+
+    if tid == "EP-012":
+        _edit_mode(dev)
+        target = "Punjab" if snap["state"] != "Punjab" else "Rajasthan"
+        if not _pick_spinner(dev, 0, target):
+            return ("BLOCKED", f"State {target} is not offered.")
+        vals = [n["text"] for n in _nodes(dev.dump()) if n["id"] == "text1"]
+        sp = [n for n in _nodes(dev.dump()) if n["id"] == "text1"]
+        dev.tap(sp[1]["cx"], sp[1]["cy"]); _wait_focus(dev, ["PopupWindow"], 4); time.sleep(0.7)
+        cities = [n["text"] for n in _nodes(dev.dump()) if n["id"] == "text1" and not n["text"].startswith("Please")]
+        dev.back(); time.sleep(0.8)
+        toasts, errors = _profile_submit(dev)
+        dev.capture_evidence()
+        if vals[1:2] != ["Please select city"]:
+            return ("FAILED", f"After choosing {target}, City still shows '{vals[1:2]}'.")
+        if snap["city"] in cities:
+            return ("FAILED", f"City list for {target} still offers {snap['city']}.")
+        if not any("select city" in t.lower() for t in toasts + errors):
+            return ("FAILED", f"Submit without a city showed {toasts + errors or 'no message'}.")
+        return ("PASSED", f"State {target} clears City and lists {', '.join(cities[:3])}...; Submit asks 'Please select city'.")
+
+    if tid in ("EP-013", "EP-014"):
+        _edit_mode(dev)
+        _set_field(dev, "name_edtxt", "Cancelled Name")
+        _tap_rid(dev, "delete_profile"); time.sleep(1.2)                   # Cancel
+        y = dev.dump()
+        shown = (_find(y, rid="name_edtxt") or {}).get("text", "")
+        dev.capture_evidence()
+        if tid == "EP-014":
+            if shown == snap["name_edtxt"]:
+                return ("PASSED", f"Cancel discarded the edit and shows the saved Name '{shown}' again.")
+            return ("FAILED", f"After Cancel the screen still shows '{shown}' instead of the saved '{snap['name_edtxt']}'.")
+        saved = _profile_values(_reopen_profile(dev))["name_edtxt"]
+        if saved != snap["name_edtxt"]:
+            return ("FAILED", f"Cancel saved the edited Name: profile now shows '{saved}'.")
+        return ("PASSED", f"Cancel did not save the edit; reopened profile shows '{saved}'.")
+
+    if tid == "EP-015":
+        _edit_mode(dev)
+        _set_field(dev, "address_edtxt", "Not saved by back")
+        _tap_rid(dev, "backBtn"); time.sleep(1.5)
+        on_more = "BottomNavigationBarActivity" in dev.focus()
+        dev.capture_evidence()
+        saved = _profile_values(_open_profile(dev))["address_edtxt"]
+        if not on_more:
+            return ("FAILED", f"Back arrow went to {dev.focus().split('/')[-1]}, not More.")
+        if saved != snap["address_edtxt"]:
+            return ("FAILED", f"Back arrow saved the edited Address '{saved}'.")
+        return ("PASSED", "Back arrow in edit mode returned to More without saving the edited Address.")
+
+    # ------------------------------------------------------------------- Delete Profile (never confirms)
+    if tid == "DP-001":
+        view_btn = btn(x, "delete_profile")
+        y = _edit_mode(dev)
+        edit_btn = btn(y, "delete_profile")
+        dev.capture_evidence()
+        if view_btn == "Delete Profile" and edit_btn == "Cancel":
+            return ("PASSED", "Delete Profile shows in view mode; in edit mode its place is taken by Cancel.")
+        return ("FAILED", f"Delete button reads '{view_btn}' in view mode and '{edit_btn}' in edit mode.")
+
+    if tid in ("DP-002", "DP-003"):
+        if btn(x, "delete_profile") != "Delete Profile":
+            return ("FAILED", "Delete Profile button not shown on the profile.")
+        _tap_rid(dev, "delete_profile", x); time.sleep(1.5)
+        y = dev.dump()
+        alert = (_find(y, rid="alertMessage") or {}).get("text", "")
+        buttons = (btn(y, "cancel"), btn(y, "okay"))
+        dev.capture_evidence()
+        if not _tap_rid(dev, "cancel", y):                                 # never OK
+            dev.back()
+        time.sleep(1.5)
+        if tid == "DP-002":
+            if alert != DELETE_CONFIRM or buttons != ("CANCEL", "OK"):
+                return ("FAILED", f"Delete confirmation reads '{alert}' with {buttons}.")
+            return ("PASSED", f"Delete Profile asks '{alert}' with CANCEL and OK (OK not tapped).")
+        still = _profile_values(dev.dump())
+        on_profile = "EditUserProfileDetailsActivity" in dev.focus()
+        dev.back(); time.sleep(1.5)
+        more = dev.dump()
+        logged_in = (_find(more, rid="user_mobile_txt") or {}).get("text", "") == snap["mobile_edtxt"]
+        if not (on_profile and still["name_edtxt"] == snap["name_edtxt"] and logged_in):
+            return ("FAILED", "After CANCEL the profile or login changed.")
+        return ("PASSED", f"CANCEL closed the dialog; profile {snap['name_edtxt']} and login {snap['mobile_edtxt']} unchanged.")
+    return ("FAILED", f"No profile check for {tid}.")
+
+
 def check(tid, dev):
+    if tid.split("-")[0] in ("EP", "DP"):
+        return check_profile(tid, dev)
     if tid.startswith("CU-"):
         return check_contact(tid, dev)
     if tid.startswith("FAQ-"):

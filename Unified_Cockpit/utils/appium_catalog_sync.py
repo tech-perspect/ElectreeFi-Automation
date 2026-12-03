@@ -82,10 +82,25 @@ FOCUS_MODULES = {
     "faq": ("mob_app_faq", "FAQ's"),
     "complaint": ("mob_app_complaint", "Complaint or Grievance"),
     "support_ticket": ("mob_app_support_ticket", "Support Ticket"),
+    # Homepage feature modules (cases written 2026-12-03, not automated yet: reported as Skipped)
+    "home_search": ("mob_app_home_search", "Homepage - Search Location"),
+    "home_filter": ("mob_app_home_filter", "Homepage - Filter"),
+    "home_notifications": ("mob_app_home_notifications", "Homepage - Notifications"),
+    "home_available": ("mob_app_home_available", "Homepage - Available"),
+    "home_nearby": ("mob_app_home_nearby", "Homepage - Nearby Stations (20 Km)"),
+    "home_legend": ("mob_app_home_legend", "Homepage - Legend"),
+    "home_favourite": ("mob_app_home_favourite", "Homepage - Favourite"),
+    "home_saved_route": ("mob_app_home_saved_route", "Homepage - Saved Route"),
+    "home_charging_stations": ("mob_app_home_stations", "Homepage - Charging Stations"),
+    "home_refresh": ("mob_app_home_refresh", "Homepage - Refresh"),
+    "home_location": ("mob_app_home_location", "Homepage - Location Icon"),
     "charging_pay": ("mob_charging_payments", "Mobile - Charging (Payment Gateway & Wallet)"),
 }
 _DEVICE_PREFIX = {"LOG": "login", "SGN": "signup", "MV": "vehicles", "LD": "legal", "CP": "change_pin",
-                  "CU": "contact", "FAQ": "faq", "CG": "complaint", "ST": "support_ticket"}
+                  "CU": "contact", "FAQ": "faq", "CG": "complaint", "ST": "support_ticket",
+                  "HSL": "home_search", "HFL": "home_filter", "HNT": "home_notifications", "HAV": "home_available",
+                  "HNS": "home_nearby", "HLG": "home_legend", "HFV": "home_favourite", "HSR": "home_saved_route",
+                  "HCS": "home_charging_stations", "HRF": "home_refresh", "HLI": "home_location"}
 
 # Converted staging tests already covered by a real device check: left out of the sync, so they are
 # deactivated (is_active = 0, never deleted). Key "file_stem::function" -> covering device check id.

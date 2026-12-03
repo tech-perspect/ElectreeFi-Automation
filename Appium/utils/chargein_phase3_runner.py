@@ -518,7 +518,7 @@ def check(tid, dev):
         return _check_mv(tid, dev)
 
     # ------------------------------------------- Contact Us / FAQ's / Complaint or Grievance / Support Ticket
-    if tid.split("-")[0] in ("CU", "FAQ", "CG", "ST"):
+    if tid.split("-")[0] in ("CU", "FAQ", "CG", "ST", "EP", "DP"):
         from utils import chargein_support_checks
         return chargein_support_checks.check(tid, dev)
 

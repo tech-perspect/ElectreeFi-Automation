@@ -570,6 +570,20 @@ Both roles log in at `/login` and land in the Operations Hub (`/super-admin`).
     - ST-006: "Payments" is listed twice under Complaint; Business Inquiry and Request > Chargers have no sub category, so they can't be submitted.
     - ST-015: a 6 MB PDF is accepted.
     - Also noted: the attachment label reads "file_uploaded", and "Complaint " has a trailing space.
+- **Homepage cases (2026-12-03): 45 cases in 11 modules, written but not automated.**
+  - The cases are in `utils/chargein_home_cases.py`.
+  - **Modules and prefixes:**
+    - HSL Search Location, HFL Filter, HNT Notifications, HAV Available
+    - HNS Nearby Stations (20 Km), HLG Legend, HFV Favourite, HSR Saved Route
+    - HCS Charging Stations, HRF Refresh, HLI Location Icon
+  - **Catalog:** modules `mob_app_home_*`, shown in priority order 10 to 20.
+  - All cases are collected and reported as Skipped (`HOME_PENDING`) until each device check is built. The Home screen IDs are listed in the file header.
+- **Edit Profile and Delete Profile (in progress).**
+  - The checks are written in `chargein_support_checks.py` (EP-001 to 015, DP-001 to 005), but they are not collected yet (`PROFILE_READY = False`).
+  - EP-001 to 008 are verified (EP-006 is a real bug: a 46-letter name is accepted). EP-009 to 015 and DP-001 to 003 still need a full run, and the specs are still to be written.
+  - DP-004 and DP-005 stay Skipped, because OK deletes the shared account permanently.
+  - Typing uses the Appium EmptyIME, because SwiftKey autocorrects. Every saving check restores the profile snapshot.
+  - The test account's PIN Code is now 201001 (it was "ABCDEF", which the app cannot type).
 - **Server restart helper:** `~/restart_cockpit.sh <old_pid>` kills that exact PID, clears `__pycache__`, and starts the server with `setsid nohup`. Get the PID with `ps -eo pid,args | grep "[u]nified_server.py"`.
 - **Deploy from Windows:** the deploy SSH key is `%USERPROFILE%\.ssh\id_ed25519` (`cockpit-deploy@TPCOMP55`). Use `git -c core.autocrlf=false archive` and `scp`, then run `sed -i 's/\r$//'` on the uploaded files, because Windows checkouts are CRLF.
 

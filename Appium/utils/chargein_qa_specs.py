@@ -236,4 +236,9 @@ try:
 except ImportError:  # pragma: no cover
     from chargein_qa_specs_support import SUPPORT_QA
 
-QA_SPECS = {**CHANGE_PIN_QA, **AUTH_QA, **MV_QA, **SUPPORT_QA}
+try:
+    from utils.chargein_home_cases import HOME_QA             # Homepage (11 modules, not automated yet)
+except ImportError:  # pragma: no cover
+    from chargein_home_cases import HOME_QA
+
+QA_SPECS = {**CHANGE_PIN_QA, **AUTH_QA, **MV_QA, **SUPPORT_QA, **HOME_QA}
