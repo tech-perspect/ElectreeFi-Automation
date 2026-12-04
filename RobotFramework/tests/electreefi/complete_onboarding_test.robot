@@ -159,7 +159,6 @@ TC02: Complete Chained Flow - Configure Station Settings And Load Management (Po
 
 TC03: Create Charger On Existing Station (Positive - Standalone)
     [Documentation]    Step 2 Standalone: Direct charger creation on an existing station without creating a new station.
-    [Tags]             Regression
     ...                Accepts dynamic Station ID via ${EXISTING_STATION_ID} or automatically opens the first station in the grid.
     [Tags]             Regression    charger    standalone    p2    severity_medium
     Set Selenium Speed                   0.2s
@@ -207,7 +206,6 @@ TC03: Create Charger On Existing Station (Positive - Standalone)
 
 TC04: Master End-to-End Onboarding - Complete 11 Steps Sequential Flow (Positive Chained)
     [Documentation]    Executes the entire 11-step onboarding lifecycle for a newly created station:
-    [Tags]             Smoke    Critical    Regression
     ...                1. Station Creation (LT, Community, Valid address & coordinates)
     ...                2. Chargers (EXICOM Model, Booking config, OCPP 1.6)
     ...                2B. Connectors (CABLE, Type-2 AC, AC 3-Phase, 16A, 11kW)
@@ -468,14 +466,13 @@ TC09: Standalone Steps 6 to 11 - Verify Information Tabs On Existing Station
 
 TC10: Delete Charging Station(s) By Station ID(s) (Dynamic Data Deletion)
     [Documentation]    Deletes specified station(s) by ID from the Station Configurator grid with mandatory confirmation comments.
-    [Tags]             Regression
     ...                Accepts single ID or comma-separated multiple IDs via variable ${STATION_IDS} (e.g. 300, 304, 399).
     [Tags]             Regression    delete    cleanup    station_deletion    p1    severity_high
     Set Selenium Speed                   0.2s
     ${ids_to_delete}=                    Get Variable Value    ${STATION_IDS}    ${EMPTY}
     IF    '''${ids_to_delete}''' == '${EMPTY}'
         Log To Console                   \n[SKIP] No station IDs provided. Pass via --variable STATION_IDS:300,304,399
-        Pass Execution                   No station IDs provided for deletion. Pass --variable STATION_IDS:<ids> to execute.
+        Skip                   No station IDs provided for deletion. Pass --variable STATION_IDS:<ids> to execute.
     END
     Login To Portal
     Delete Multiple Charging Stations By IDs    ${ids_to_delete}

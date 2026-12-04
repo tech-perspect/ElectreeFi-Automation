@@ -35,7 +35,6 @@ ${TARGET_CITY}                      ${EMPTY}
 *** Test Cases ***
 TC01: Master End-to-End Onboarding - Complete 11 Steps Sequential Flow (Positive Chained)
     [Documentation]    Step 1 of the Cross-Platform E2E Pipeline:
-    [Tags]             Smoke    Critical    Regression
     ...                Executes the entire 11-step onboarding lifecycle for a newly created station in Gurgaon/India:
     ...                1. Station Creation (LT, Community, Valid dynamic address & coordinates)
     ...                2. Chargers (EXICOM Model, Booking config, OCPP 1.6)
