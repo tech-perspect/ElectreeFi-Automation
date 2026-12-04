@@ -598,6 +598,7 @@ Both roles log in at `/login` and land in the Operations Hub (`/super-admin`).
     - P3-042 goes to Homepage - Available
   - **Miscellaneous:** the 5 filter tests move to Homepage - Filter and Homepage - Favourite. 10 scratch or demo functions and 3 copies are retired.
   - "Subscriptions Complaints" is renamed **Mobile - Subscriptions**.
+- **Hidden modules (2026-12-04):** at the user's request, 10 modules are hidden from the UI with `HIDDEN_MODULES` in `appium_catalog_sync.py`. They are Map Station Charging, Scan QR Charging, Charging (Payment Gateway & Wallet), iOS Sanity, RFID Plug Charge, Wallet Payments, Bookings Routes, Miscellaneous, Subscriptions and Static Pages. Their rows are kept with is_active = 0 and are never deleted. Remove a module's code from the set and re-sync to show it again.
 - **Server restart helper:** `~/restart_cockpit.sh <old_pid>` kills that exact PID, clears `__pycache__`, and starts the server with `setsid nohup`. Get the PID with `ps -eo pid,args | grep "[u]nified_server.py"`.
 - **Deploy from Windows:** the deploy SSH key is `%USERPROFILE%\.ssh\id_ed25519` (`cockpit-deploy@TPCOMP55`). Use `git -c core.autocrlf=false archive` and `scp`, then run `sed -i 's/\r$//'` on the uploaded files, because Windows checkouts are CRLF.
 

@@ -108,6 +108,11 @@ _DEVICE_PREFIX = {"LOG": "login", "SGN": "signup", "MV": "vehicles", "LD": "lega
                   "HCS": "home_charging_stations", "HRF": "home_refresh", "HLI": "home_location",
                   # merged 2026-12-04
                   "SR": "home_saved_route", "PRF": "profile", "EP": "profile", "DP": "profile"}
+# Hidden from the UI on the user's request (2026-12-04): rows are kept in the DB (never deleted) with
+# is_active = 0, so the catalog, counts, Orchestrator and exports skip them. Remove a code to show it again.
+HIDDEN_MODULES = {"mob_map_station_charging", "mob_scan_qr_charging", "mob_charging_payments", "ios_ios_sanity",
+                  "mob_rfid_plug_charge", "mob_wallet_payments", "mob_bookings_routes", "mob_miscellaneous",
+                  "mob_app_subscriptions", "mob_static_pages"}
 # Phase 3 device checks split into the Homepage feature they test (by check number)
 _P3_MODULE = [(range(1, 10), "branding"), (range(10, 22), "home_filter"), (range(22, 24), "home_nearby"),
               (range(24, 30), "home_filter"), (range(30, 40), "home_charging_stations"),
@@ -374,13 +379,17 @@ def sync(dry_run=False, actor="system"):
             qa_json = json.dumps(qa, ensure_ascii=False) if qa else None
             desc = (qa or {}).get("description") or it["doc"] or f"{title}. Automated Appium {it['platform']} scenario from {it['file']}."
             tags = ",".join(m for m in it["markers"] if m not in ("android", "ios")) or None
-            seen_nodeids.add(it["nodeid"])
+            active = 0 if m_code in HIDDEN_MODULES else 1
+            if active:
+                seen_nodeids.add(it["nodeid"])
+            else:
+                summary["hidden"] = summary.get("hidden", 0) + 1
 
             existing = by_nodeid.get(it["nodeid"])
             if existing:
                 c.execute("""UPDATE test_cases SET module_id = ?, name = ?, description = ?, framework = 'appium',
-                             platform = ?, suite_file = ?, target_tags = ?, is_active = 1, updated_at = ?, qa_spec = ? WHERE id = ?""",
-                          (module_id, title, desc, it["platform"], it["file"], tags, now, qa_json, existing["id"]))
+                             platform = ?, suite_file = ?, target_tags = ?, is_active = ?, updated_at = ?, qa_spec = ? WHERE id = ?""",
+                          (module_id, title, desc, it["platform"], it["file"], tags, active, now, qa_json, existing["id"]))
                 summary["updated"] += 1
                 continue
 
@@ -393,8 +402,8 @@ def sync(dry_run=False, actor="system"):
             used_codes[code] = it["nodeid"]
             c.execute("""INSERT INTO test_cases (project_id, module_id, code, name, description, framework, suite_file,
                          target_tags, is_active, created_at, updated_at, pytest_nodeid, platform, qa_spec)
-                         VALUES (?, ?, ?, ?, ?, 'appium', ?, ?, 1, ?, ?, ?, ?, ?)""",
-                      (pid, module_id, code, title, desc, it["file"], tags, now, now, it["nodeid"], it["platform"], qa_json))
+                         VALUES (?, ?, ?, ?, ?, 'appium', ?, ?, ?, ?, ?, ?, ?, ?)""",
+                      (pid, module_id, code, title, desc, it["file"], tags, active, now, now, it["nodeid"], it["platform"], qa_json))
             summary["created"] += 1
 
         # Superseded staging rows: inactive, but filed under the feature module they belong to
