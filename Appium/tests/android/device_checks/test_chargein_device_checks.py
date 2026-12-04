@@ -79,6 +79,9 @@ def device(request):
         pass
 
 
+# Some checks walk a whole screen (e.g. FAQ-010 reads all 31 FAQ answers), which can pass the agent's default
+# 300 s per-test limit; a timeout ends the whole pytest process, so allow 15 minutes per device check.
+@pytest.mark.timeout(900)
 @pytest.mark.parametrize("tid", [_param(t) for t in IMPLEMENTED])
 def test_chargein_device_check(tid, request):
     """Charge_IN Android device check (real app, adb-driven)."""

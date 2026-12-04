@@ -268,6 +268,29 @@ def pytest_runtest_logreport(report):
         entry["message"] = ""
 
 
+_RESULTS_PATH = {"path": ""}
+
+
+def pytest_sessionstart(session):
+    _RESULTS_PATH["path"] = session.config.getoption("--results-json") or ""
+
+
+def pytest_runtest_logfinish(nodeid, location):
+    """Write results.json after every test, so a crash or a killed session (e.g. a per-test timeout,
+    which ends the whole pytest process) still hands the Device Agent every result finished so far."""
+    path = _RESULTS_PATH["path"]
+    if not path:
+        return
+    try:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        tmp = Path(str(path) + ".tmp")
+        tmp.write_text(json.dumps({"exitstatus": None, "partial": True, "tests": list(_RESULTS.values())}, indent=1),
+                       encoding="utf-8")
+        os.replace(tmp, path)
+    except Exception as e:
+        print(f"[results-json] incremental write failed: {e}")
+
+
 def pytest_sessionfinish(session, exitstatus):
     path = session.config.getoption("--results-json")
     if not path:

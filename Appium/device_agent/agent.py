@@ -41,7 +41,7 @@ import time
 import zipfile
 from pathlib import Path
 
-AGENT_VERSION = "1.2.12"
+AGENT_VERSION = "1.2.13"
 AGENT_DIR = Path(__file__).resolve().parent
 APPIUM_DIR = AGENT_DIR.parent
 RUNS_DIR = APPIUM_DIR / ".agent_runs"
@@ -592,19 +592,59 @@ def run_job(job):
                 "PYTHONIOENCODING": "utf-8"})
     env["ANDROID_UDID" if plat == "android" else "IOS_UDID"] = udid
 
-    cmd = [PYTHON_BIN, "-m", "pytest", f"@{work / 'nodeids.txt'}", "-p", "no:cacheprovider", "-v", "-rA",
-           "--platform", plat,
-           "--junitxml", str(work / "junit.xml"),
-           "--results-json", str(work / "results.json"),
-           "--artifacts-dir", str(work / "shots")]
+    extra_args = []
     if _has_module("pytest_timeout"):
-        cmd += ["--timeout", str(job.get("per_test_timeout", 300))]
+        extra_args += ["--timeout", str(job.get("per_test_timeout", 300))]
     else:
         shipper.write("[AGENT] WARNING: pytest-timeout not installed; a hung test can block the run\n")
     if job.get("reruns") and _has_module("pytest_rerunfailures"):
-        cmd += ["--reruns", str(job["reruns"])]
+        extra_args += ["--reruns", str(job["reruns"])]
+
+    def _cmd(attempt):
+        sfx = "" if attempt == 0 else f"_{attempt}"
+        return [PYTHON_BIN, "-m", "pytest", f"@{work / ('nodeids' + sfx + '.txt')}", "-p", "no:cacheprovider",
+                "-v", "-rA", "--platform", plat,
+                "--junitxml", str(work / f"junit{sfx}.xml"),
+                "--results-json", str(work / f"results{sfx}.json"),
+                "--artifacts-dir", str(work / "shots")] + extra_args
 
     deadline = time.time() + int(job.get("timeout_sec", 8 * 3600))
+    error = None
+    merged = {}                  # nodeid -> result, over all attempts
+    remaining = list(nodeids)
+    max_attempts = int(job.get("resume_attempts", 4))
+    for attempt in range(max_attempts):
+        if attempt:
+            (work / f"nodeids_{attempt}.txt").write_text("\n".join(remaining), encoding="utf-8")
+            shipper.write(f"\n[AGENT] pytest stopped early (crash or per-test timeout): resuming the remaining "
+                          f"{len(remaining)} test(s), attempt {attempt + 1}/{max_attempts}\n")
+        before = len(merged)
+        error = _run_pytest(_cmd(attempt), env, shipper, deadline, udid, job_pin, plat)
+        rj = work / ("results.json" if attempt == 0 else f"results_{attempt}.json")
+        if rj.exists():
+            try:
+                for t in json.loads(rj.read_text(encoding="utf-8")).get("tests", []):
+                    if t.get("nodeid"):
+                        merged[t["nodeid"]] = t
+            except Exception as e:
+                shipper.write(f"[AGENT] results file unreadable: {e}\n")
+        remaining = [n for n in remaining if n not in merged]
+        if error or not remaining or len(merged) == before:
+            break                 # aborted / out of time / all done / no progress (e.g. collection error)
+    shipper.close()
+    if plat == "android":
+        restore_settings(udid)
+
+    results = {"tests": list(merged.values()), "error": error}
+    if not merged and not error:
+        results["error"] = "pytest produced no results.json (collection error? see log)"
+    elif remaining and not error:
+        results["error"] = f"{len(remaining)} test(s) did not run: pytest kept stopping early (see log)"
+    return _finish_job(job_id, work, results)
+
+
+def _run_pytest(cmd, env, shipper, deadline, udid, job_pin, plat):
+    """Run one pytest process, streaming its output. Returns an error string, or None."""
     error = None
 
     # Watchdog for long runs: every 2 min make sure the phone is still awake and unlocked
@@ -652,20 +692,11 @@ def run_job(job):
         shipper.write(f"[AGENT] {error}\n")
     finally:
         keepalive_stop.set()
-        shipper.close()
-        if plat == "android":
-            restore_settings(udid)
+    return error
 
-    results = {"tests": [], "error": error}
-    rj = work / "results.json"
-    if rj.exists():
-        try:
-            results["tests"] = json.loads(rj.read_text(encoding="utf-8")).get("tests", [])
-        except Exception as e:
-            results["error"] = results["error"] or f"results.json unreadable: {e}"
-    elif not error:
-        results["error"] = "pytest produced no results.json (collection error? see log)"
 
+def _finish_job(job_id, work, results):
+    """Zip the screenshots and upload the results of a job (all resume attempts merged)."""
     zpath = work / "shots.zip"
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as zf:
         for p in (work / "shots").glob("*.png"):
