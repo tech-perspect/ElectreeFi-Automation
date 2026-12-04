@@ -202,7 +202,9 @@ def _run_robot(project_key, tests, mode, report_dir, log, is_aborted, set_active
     except Exception:
         ExecutionResult = None
 
-    for gi, (suite_file, group) in enumerate(groups.items(), 1):
+    # File-name order (= plain `robot tests/<client>` order): creation suites run before the e2e map toggle that
+    # needs their station, and station_deletion_test (cleanup of automation-created stations) runs last.
+    for gi, (suite_file, group) in enumerate(sorted(groups.items(), key=lambda kv: kv[0].name), 1):
         if is_aborted():
             break
         out_dir = report_dir / f"robot_{gi:02d}_{suite_file.stem}"
