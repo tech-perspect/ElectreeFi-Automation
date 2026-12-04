@@ -7,9 +7,37 @@ Resource         ../common_keywords.robot
 
 *** Keywords ***
 Navigate To Login Page
-    [Documentation]    Navigates to the current client's login portal.
+    [Documentation]    Navigates to the current client's login portal. A short CMS outage (502/503/504 from the
+    ...                gateway) is retried for about a minute; a longer one fails with the real reason.
     Open Application Browser    url=${LOGIN_URL}
+    FOR    ${attempt}    IN RANGE    1    5
+        ${ok}=    Run Keyword And Return Status    Wait Until Page Contains Element    ${LOGIN_USERNAME_INPUT}    timeout=15s
+        IF    ${ok}    RETURN
+        ${err}=    Get Server Error On Page
+        IF    '''${err}''' == ''    BREAK
+        Log To Console    \n[CMS DOWN] ${err} on the login page (attempt ${attempt}/4), retrying in 15s...
+        Sleep    15s
+        Go To    ${LOGIN_URL}
+    END
+    Fail If Server Error Page    while opening the login page
     Wait Until Page Contains Element    ${LOGIN_USERNAME_INPUT}    timeout=${DEFAULT_TIMEOUT}
+
+Get Server Error On Page
+    [Documentation]    Returns e.g. '502 Bad Gateway' when the browser shows a gateway / server error page, else ''.
+    ${err}=    Execute Javascript
+    ...    var t = ((document.title || '') + ' ' + (document.body ? document.body.innerText.slice(0, 400) : ''));
+    ...    var m = t.match(/(50[0-4]) (Bad Gateway|Service (Temporarily )?Unavailable|Gateway Time-?out|Internal Server Error)/i);
+    ...    return m ? m[0] : '';
+    RETURN    ${err}
+
+Fail If Server Error Page
+    [Arguments]    ${context}=${EMPTY}
+    [Documentation]    Fails with a clear 'CMS is down' message when a server error page is shown.
+    ${err}=    Get Server Error On Page
+    IF    '''${err}''' != ''
+        Capture Page Screenshot
+        Fail    CMS server error: ${err} ${context} (${LOGIN_URL}). The staging CMS was down, not a test-script problem.
+    END
 
 Enter Username
     [Arguments]    ${username}
@@ -34,7 +62,12 @@ Click Sign In Button
     Sleep    2s
     ${after_url}=    Get Location
     IF    'Account/Login' in '''${after_url}'''
-        ${btn_still_there}=    Execute Javascript    return (document.querySelector("input[value='Sign In']") !== null)
+        # Re-submit only when the first click did nothing: not when the server already answered with a
+        # popup (e.g. 'Incorrect loginId/Password') or field validation, which would send a 2nd attempt.
+        ${btn_still_there}=    Execute Javascript
+        ...    var vis = function(s) { var e = document.querySelector(s); return !!(e && e.offsetParent !== null); };
+        ...    if (vis('p.messagePara') || Array.from(document.querySelectorAll('span.errorMessage')).some(function(e) { return e.offsetParent !== null && e.innerText.trim(); })) { return false; }
+        ...    return (document.querySelector("input[value='Sign In']") !== null);
         IF    ${btn_still_there}
             Execute Javascript    (typeof UserLogin === 'function') ? UserLogin() : document.querySelector("input[value='Sign In']").click()
         END
@@ -135,7 +168,11 @@ Verify Both Mandatory Errors Shown
 Verify Incorrect Credentials Alert Shown
     [Documentation]    Asserts that the modal alert for incorrect credentials appears.
     Fail If Login Blocked By Captcha
-    Wait Until Page Contains Element    ${LOGIN_ALERT_MESSAGE}     timeout=10s
+    ${shown}=    Run Keyword And Return Status    Wait Until Page Contains Element    ${LOGIN_ALERT_MESSAGE}     timeout=15s
+    IF    not ${shown}
+        Fail If Server Error Page    after clicking Sign In
+        Fail    No 'Incorrect loginId/Password' popup within 15s of clicking Sign In (page: ${LOGIN_URL}).
+    END
     Element Should Contain              ${LOGIN_ALERT_MESSAGE}     Incorrect loginId/Password
 
 Dismiss Alert Modal
