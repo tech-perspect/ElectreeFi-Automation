@@ -157,10 +157,11 @@ def agent_heartbeat(node):
                        str(d.get("connection") or "usb")[:10], now))
             dev_id = c.execute("SELECT id FROM devices WHERE node_id = ? AND udid = ?", (node["id"], udid)).fetchone()["id"]
             batt = d.get("battery_level")
-            c.execute("UPDATE devices SET battery_level = ?, charging = ?, screen = ? WHERE id = ?",
+            c.execute("UPDATE devices SET battery_level = ?, charging = ?, screen = ?, wda_status = ? WHERE id = ?",
                       (int(batt) if isinstance(batt, (int, float)) and 0 <= batt <= 100 else None,
                        None if d.get("charging") is None else (1 if d.get("charging") else 0),
-                       str(d.get("screen"))[:10] if d.get("screen") else None, dev_id))
+                       str(d.get("screen"))[:10] if d.get("screen") else None,
+                       str(d.get("wda"))[:20] if platform == "ios" and d.get("wda") else None, dev_id))
             c.execute("UPDATE devices SET status = ? WHERE id = ?", ("busy" if dev_id in busy_ids else "online", dev_id))
 
         # Everything this node did not report is offline
@@ -576,6 +577,18 @@ def device_agent_bundle():
                 zf.write(f, rel)
     buf.seek(0)
     return send_file(buf, mimetype="application/zip", as_attachment=True, download_name="electreefi-device-agent.zip")
+
+
+@device_bp.route("/api/agent/tools/go-ios", methods=["GET"])
+def device_agent_go_ios():
+    """go-ios binary (iPhone support) for Windows nodes; downloaded once by the agent, not part of the bundle."""
+    if not _authenticate_agent():
+        return jsonify({"success": False, "error": "Valid agent token required."}), 401
+    f = _APPIUM_DIR / "tools" / "go-ios" / "ios.exe"
+    if not f.is_file():
+        return jsonify({"success": False, "error": "go-ios is not deployed on the Cockpit."}), 404
+    from flask import send_file
+    return send_file(f, mimetype="application/octet-stream", as_attachment=True, download_name="ios.exe")
 
 
 @device_bp.route("/api/admin/test-cases/sync-appium", methods=["POST"])

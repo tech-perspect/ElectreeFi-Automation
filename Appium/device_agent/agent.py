@@ -41,7 +41,7 @@ import time
 import zipfile
 from pathlib import Path
 
-AGENT_VERSION = "1.2.13"
+AGENT_VERSION = "1.2.14"
 AGENT_DIR = Path(__file__).resolve().parent
 APPIUM_DIR = AGENT_DIR.parent
 RUNS_DIR = APPIUM_DIR / ".agent_runs"
@@ -71,6 +71,8 @@ NODE_NAME = os.getenv("NODE_NAME", _platform.node())
 APPIUM_SERVER_URL = os.getenv("APPIUM_SERVER_URL", "http://127.0.0.1:4723").rstrip("/")
 ADB = os.getenv("ADB_PATH", "adb")
 GO_IOS = os.getenv("GO_IOS_PATH", "")
+_GO_IOS_LOCAL = APPIUM_DIR / "tools" / "go-ios" / ("ios.exe" if os.name == "nt" else "ios")
+WDA_PORT = int(os.getenv("WDA_PORT", "8100"))
 PYTHON_BIN = os.getenv("PYTHON_BIN", sys.executable)
 VERIFY_TLS = os.getenv("VERIFY_TLS", "1") != "0"
 HEARTBEAT_SEC = 15
@@ -318,6 +320,44 @@ def keep_pc_awake():
         log(f"Could not block PC sleep: {e}")
 
 
+def ensure_go_ios():
+    """iPhone support: use GO_IOS_PATH, else Appium/tools/go-ios, else download it once from the Cockpit
+    (Windows). Set IOS_SUPPORT=0 in .env to switch iPhone discovery off on this node."""
+    global GO_IOS
+    if os.getenv("IOS_SUPPORT", "1") == "0":
+        GO_IOS = ""
+        return
+    if GO_IOS and Path(GO_IOS).exists():
+        return
+    if _GO_IOS_LOCAL.exists():
+        GO_IOS = str(_GO_IOS_LOCAL)
+        return
+    if os.name != "nt":
+        GO_IOS = ""
+        return
+    try:
+        r = api("GET", "/api/agent/tools/go-ios", timeout=300)
+        if r.ok and len(r.content) > 1_000_000:
+            _GO_IOS_LOCAL.parent.mkdir(parents=True, exist_ok=True)
+            tmp = _GO_IOS_LOCAL.with_suffix(".part")
+            tmp.write_bytes(r.content)
+            os.replace(tmp, _GO_IOS_LOCAL)
+            GO_IOS = str(_GO_IOS_LOCAL)
+            log(f"go-ios downloaded -> {GO_IOS} (iPhone support on)")
+        else:
+            log(f"go-ios not available from the Cockpit (HTTP {r.status_code}); iPhone support off")
+    except Exception as e:
+        log(f"go-ios download failed ({e}); iPhone support off")
+
+
+def _wda_state():
+    try:
+        r = requests.get(f"http://127.0.0.1:{WDA_PORT}/status", timeout=2)
+        return "ready" if r.ok else "not_running"
+    except Exception:
+        return "not_running"
+
+
 def ios_devices():
     if not GO_IOS or not Path(GO_IOS).exists():
         return []
@@ -346,7 +386,8 @@ def ios_devices():
             _info_cache[udid] = {"os_version": info.get("ProductVersion", ""),
                                  "model": info.get("DeviceName") or info.get("ProductType") or "iPhone"}
         devs.append({"udid": udid, "platform": "ios", "model": _info_cache[udid]["model"],
-                     "os_version": _info_cache[udid]["os_version"], "connection": "usb"})
+                     "os_version": _info_cache[udid]["os_version"], "connection": "usb",
+                     "wda": _wda_state()})
     return devs
 
 
@@ -429,10 +470,10 @@ def ios_prepare(udid):
         from utils import ios_device
         ios_device.GO_IOS = GO_IOS
         ios_device.UDID = udid or ios_device.UDID
-        if not ios_device.wda_installed():
-            return False, "WebDriverAgent is not installed on the iPhone. Install the signed WDA IPA first (see DEVICE_LAB_SETUP.md)."
         ok = ios_device.ensure_wda()
-        return ok, "WebDriverAgent running on http://127.0.0.1:%s" % ios_device.WDA_PORT if ok else "WDA did not start (check signing / Developer Mode / trust)"
+        if ok:
+            return True, "iPhone ready: WebDriverAgent running on http://127.0.0.1:%s" % ios_device.WDA_PORT
+        return False, ios_device.last_error or "WDA did not start (check signing / Developer Mode / trust)"
     except Exception as e:
         return False, f"iOS prepare failed: {e}"
 
@@ -747,6 +788,7 @@ def main():
         sys.exit("AGENT_TOKEN is not set. Create a node in Cockpit -> Device Lab -> Add Node and put the token in Appium/device_agent/.env")
     RUNS_DIR.mkdir(exist_ok=True)
     log(f"ElectreeFi Device Agent {AGENT_VERSION} | node '{NODE_NAME}' -> {COCKPIT_URL}")
+    ensure_go_ios()
     log(f"adb: {ADB} | go-ios: {GO_IOS or 'disabled'} | Appium: {APPIUM_SERVER_URL} (starting up; Device Lab shows the live status)")
     keep_pc_awake()     # ES_CONTINUOUS applies to this (main) thread, which runs job_loop forever
     threading.Thread(target=heartbeat_loop, daemon=True).start()

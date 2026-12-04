@@ -6214,12 +6214,25 @@
       return `<div style="font-size: 11.5px; margin-top: 4px; line-height: 1.4;">${parts.join(' &middot; ')}</div>`;
     }
 
-    function renderDevices(devs) {
+    // Unplugged phones disappear from the list on their own (kept in the DB so the saved PIN and cron links survive
+    // and they come back with the same row when plugged in again). "Show disconnected" reveals them.
+    let dlShowOffline = false;
+    function toggleDlOffline() { dlShowOffline = !dlShowOffline; renderDevices(deviceLabDevices); }
+
+    function renderDevices(allDevs) {
       const tbody = document.getElementById('dlDevicesTbody');
       const badge = document.getElementById('badgeDeviceCount');
-      if (badge) badge.innerText = devs.filter(d => d.status !== 'offline').length;
+      const connected = allDevs.filter(d => d.status !== 'offline');
+      const hidden = allDevs.length - connected.length;
+      const devs = dlShowOffline ? allDevs : connected;
+      if (badge) badge.innerText = connected.length;
+      const footer = hidden
+        ? `<tr><td colspan="6" style="text-align: center; padding: 8px; font-size: 12px; color: var(--text-dim);">
+             ${hidden} disconnected phone${hidden === 1 ? '' : 's'} ${dlShowOffline ? 'shown' : 'hidden'} &middot;
+             <button class="dl-linkbtn" onclick="toggleDlOffline()">${dlShowOffline ? 'Hide disconnected' : 'Show disconnected'}</button></td></tr>`
+        : '';
       if (!devs.length) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--text-dim);">No phones yet. Plug a phone (USB debugging ON) into an online computer.</td></tr>';
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--text-dim);">No phone connected right now. Plug an Android phone (USB debugging ON) or an iPhone (unlocked, Trust this computer) into an online computer.</td></tr>${footer}`;
         return;
       }
       const statusStyle = { online: 'background:rgba(34, 197, 94, 0.16);color:var(--t-ok);', busy: 'background:rgba(245, 158, 11, 0.16);color:var(--t-warn2);', offline: 'background:rgba(239, 68, 68, 0.16);color:var(--t-bad2);' };
@@ -6237,7 +6250,9 @@
             <span style="display: inline-flex; align-items: center; gap: 4px;"><button ${btn} onclick="sendDeviceCommand(${nid}, 'android_stay_awake', '${udid}')">Night mode</button><button class="dl-help-btn" title="What does Night mode do?" onclick="openDeviceHelp('night')">?</button></span>
             ${d.connection === 'wifi' ? `<button class="btn btn-danger" style="padding: 4px 10px; font-size: 12px;" onclick="sendDeviceCommand(${nid}, 'android_disconnect', '${udid}')">Disconnect</button>` : ''}`;
         } else if (online) {
-          actions = `<button ${btn} onclick="sendDeviceCommand(${nid}, 'ios_prepare', '${udid}')">Prepare iOS (WDA)</button>`;
+          actions = d.wda_status === 'ready'
+            ? `<button ${btn} onclick="sendDeviceCommand(${nid}, 'ios_prepare', '${udid}')">Re-check iPhone</button>`
+            : `<button ${btn} onclick="sendDeviceCommand(${nid}, 'ios_prepare', '${udid}')" title="Mounts the developer image and starts WebDriverAgent. Keep the iPhone unlocked.">Prepare iPhone</button>`;
         }
         actions += `<button class="btn btn-danger" style="padding: 4px 10px; font-size: 12px;" title="Remove this phone row completely"
                      onclick="removeDevice(${did}, '${escapeJs(d.model || d.udid)}', '${d.connection === 'wifi' ? 'Wi-Fi' : 'USB'}', '${escapeJs(d.node_name || '')}', ${online})">Remove</button>`;
@@ -6251,11 +6266,15 @@
                 <div style="font-size: 11.5px; color: var(--text-dim); font-family: var(--font-mono, monospace);">${escapeHtml(d.udid)}</div></td>
             <td>${d.connection === 'wifi' ? 'Wi-Fi' : 'USB'}</td>
             <td>${escapeHtml(d.node_name)}</td>
-            <td><span class="badge-subtle" style="${statusStyle[d.status] || ''}">${escapeHtml(d.status)}</span>${deviceHealthHtml(d)}</td>
+            <td>${!isAndroid && online
+                  ? `<span class="badge-subtle" style="${statusStyle[d.status] || ''}">${d.status === 'busy' ? 'iPhone busy' : 'iPhone connected'}</span>
+                     <div style="font-size: 11.5px; margin-top: 4px; font-weight: 600; color: ${d.wda_status === 'ready' ? 'var(--t-ok)' : 'var(--t-warn2)'};">
+                       ${d.wda_status === 'ready' ? '&#10003; Ready for tests (WDA running)' : 'Not ready: click Prepare iPhone'}</div>`
+                  : `<span class="badge-subtle" style="${statusStyle[d.status] || ''}">${online ? escapeHtml(d.status) : 'disconnected'}</span>${deviceHealthHtml(d)}`}</td>
             <td style="white-space: nowrap;">${pinCell}</td>
             <td style="text-align: right;"><div style="display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center;">${actions}</div></td>
           </tr>`;
-      }).join('');
+      }).join('') + footer;
     }
 
     async function removeDevice(id, name, conn, node, online) {

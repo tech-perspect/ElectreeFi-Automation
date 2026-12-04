@@ -8,9 +8,11 @@ from pathlib import Path
 
 from config import config  # noqa: F401  (loads .env)
 
-GO_IOS = os.getenv("GO_IOS_PATH", r"D:\ElectreeFi\appium\tools\go-ios\ios.exe")
+_TOOLS_DIR = Path(__file__).resolve().parent.parent / "tools" / "go-ios"
+GO_IOS = os.getenv("GO_IOS_PATH") or str(_TOOLS_DIR / ("ios.exe" if os.name == "nt" else "ios"))
+DDI_DIR = Path(os.getenv("IOS_DDI_DIR") or (_TOOLS_DIR / "devimages"))
 UDID = os.getenv("IOS_UDID", "")
-WDA_BUNDLE_ID = os.getenv("WDA_BUNDLE_ID", "com.facebook.WebDriverAgentRunner.xctrunner")
+WDA_BUNDLE_ID = os.getenv("WDA_BUNDLE_ID", "")   # empty = auto-detect *WebDriverAgentRunner.xctrunner on the phone
 WDA_PORT = int(os.getenv("WDA_PORT", "8100"))
 WDA_URL = f"http://127.0.0.1:{WDA_PORT}"
 
@@ -98,13 +100,70 @@ def wda_status():
         return None
 
 
-def ensure_wda(wait=60):
+last_error = ""   # human-readable reason of the last failed ensure_* call (shown in Device Lab)
+
+
+def ddi_mounted():
+    try:
+        _, out, err = _run("image", "list", timeout=20)
+        return '"image signature"' in (out + err)        # prints "msg":"none" when nothing is mounted
+    except Exception:
+        return False
+
+
+def ensure_ddi():
+    """iOS 17+: the Developer Disk Image must be mounted (again after every iPhone reboot) or
+    testmanagerd / WDA are not available. go-ios downloads the matching image itself."""
+    global last_error
+    if ddi_mounted():
+        return True
+    DDI_DIR.mkdir(parents=True, exist_ok=True)
+    try:
+        _, out, err = _run("image", "auto", f"--basedir={DDI_DIR}", timeout=240)
+    except Exception as e:
+        last_error = f"Could not mount the Developer Disk Image: {e}"
+        return False
+    txt = out + err
+    if "success mounting" in txt or "already mounted" in txt.lower() or ddi_mounted():
+        return True
+    if "DeviceLocked" in txt:
+        last_error = "The iPhone is locked. Unlock it (and keep it unlocked), then click Prepare iOS again."
+    else:
+        last_error = "Could not mount the Developer Disk Image: " + (txt.strip().splitlines() or ["no output"])[-1][:300]
+    return False
+
+
+def wda_bundle():
+    """The WDA runner bundle id installed on the phone (a re-signed WDA gets the team's prefix)."""
+    if WDA_BUNDLE_ID:
+        return WDA_BUNDLE_ID
+    try:
+        _, out, _ = _run("apps", "--list", timeout=30)
+    except Exception:
+        return ""
+    for line in out.splitlines():
+        bid = line.strip().split(" ")[0]
+        if bid.endswith("WebDriverAgentRunner.xctrunner"):
+            return bid
+    return ""
+
+
+def ensure_wda(wait=90):
     """Start WebDriverAgent on the phone via go-ios and forward its port to localhost."""
+    global last_error
+    last_error = ""
     if wda_status():
         return True
-    if not ensure_tunnel():
+    if not ensure_ddi():
         return False
-    _spawn("wda", "runwda", f"--bundleid={WDA_BUNDLE_ID}", f"--testrunnerbundleid={WDA_BUNDLE_ID}",
+    if not ensure_tunnel():
+        last_error = "The go-ios tunnel did not start (is Apple Devices / iTunes installed and the phone trusted?)"
+        return False
+    bid = wda_bundle()
+    if not bid:
+        last_error = "WebDriverAgent is not installed on the iPhone. Install the signed WDA IPA first (see DEVICE_LAB_SETUP.md)."
+        return False
+    _spawn("wda", "runwda", f"--bundleid={bid}", f"--testrunnerbundleid={bid}",
            "--xctestconfig=WebDriverAgentRunner.xctest")
     _spawn("forward", "forward", str(WDA_PORT), "8100")
     deadline = time.time() + wait
@@ -112,15 +171,13 @@ def ensure_wda(wait=60):
         time.sleep(2)
         if wda_status():
             return True
+    last_error = ("WebDriverAgent did not answer. Look at the iPhone: unlock it and enter the passcode / allow "
+                  "UI Automation if asked, then click Prepare iOS again.")
     return False
 
 
 def wda_installed():
-    try:
-        code, out, _ = _run("apps", "--list", timeout=30)
-        return WDA_BUNDLE_ID in out
-    except Exception:
-        return False
+    return bool(wda_bundle())
 
 
 def screenshot(dest: Path) -> bool:

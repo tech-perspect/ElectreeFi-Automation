@@ -29,6 +29,6 @@ IOS_AUTOMATION_NAME = "XCUITest"
 IOS_DEVICE_NAME = os.getenv("IOS_DEVICE_NAME", "iPhone 15")
 IOS_PLATFORM_VERSION = os.getenv("IOS_PLATFORM_VERSION", "17.0")
 IOS_UDID = os.getenv("IOS_UDID", "")
-IOS_BUNDLE_ID = os.getenv("IOS_BUNDLE_ID", "com.apple.Preferences")
+IOS_BUNDLE_ID = os.getenv("IOS_BUNDLE_ID", "com.chargein.mahindra")   # Charge_iN (Mahindra) iOS app
 # WebDriverAgent already running on the device (go-ios). Empty = let Appium manage WDA (needs Xcode/Mac).
 IOS_WDA_URL = os.getenv("IOS_WDA_URL", f"http://127.0.0.1:{os.getenv('WDA_PORT', '8100')}")

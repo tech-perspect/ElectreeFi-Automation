@@ -543,6 +543,7 @@ def migrate_device_lab_schema(cursor):
     _add_column_if_missing(cursor, "devices", "battery_level", "INTEGER")
     _add_column_if_missing(cursor, "devices", "charging", "INTEGER")
     _add_column_if_missing(cursor, "devices", "screen", "TEXT")
+    _add_column_if_missing(cursor, "devices", "wda_status", "TEXT")   # iPhone: ready / not_running / locked
     _add_column_if_missing(cursor, "devices", "unlock_pin", "TEXT")   # test-phone screen PIN, never returned to the UI
     _add_column_if_missing(cursor, "test_cases", "pytest_nodeid", "TEXT")
     _add_column_if_missing(cursor, "test_cases", "platform", "TEXT")
