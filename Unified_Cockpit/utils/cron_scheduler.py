@@ -197,6 +197,15 @@ def _query_cron_test_cases(cursor, project_id, module_id, module_name="", platfo
     """Queries active test cases for a cron job, supporting module-level, Smoke-tag, and project-wide scopes.
     A project-wide job with platform android / ios runs only that app's Appium tests (not the web suite)."""
     platform = (platform or "").lower()
+    if not module_id and platform == "web":          # project-wide CMS web job: Robot tests only, no app tests
+        cursor.execute("""
+            SELECT tc.id, tc.code, tc.name, tc.framework, tc.suite_file, tc.target_tags, tc.pytest_nodeid, tc.platform, tc.qa_spec, tm.code as module_code,
+                   COALESCE(tm.name, 'Core Suite') as module_name
+            FROM test_cases tc
+            LEFT JOIN test_modules tm ON tc.module_id = tm.id
+            WHERE tc.project_id = ? AND tc.is_active = 1 AND LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web')
+        """, (project_id,))
+        return cursor.fetchall()
     if not module_id and platform in ("android", "ios"):
         cursor.execute("""
             SELECT tc.id, tc.code, tc.name, tc.framework, tc.suite_file, tc.target_tags, tc.pytest_nodeid, tc.platform, tc.qa_spec, tm.code as module_code,
