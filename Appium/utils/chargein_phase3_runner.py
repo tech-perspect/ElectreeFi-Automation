@@ -1423,7 +1423,7 @@ def check(tid, dev):
         reset_home(dev)
         return ("BLOCKED", "Could not open Charging Logs.")
 
-    if tid in ("HIST-009", "HIST-010"):
+    if tid == "HIST-009" or tid == "HIST-010":
         return ("BLOCKED", "Not automated yet: needs the Charging Logs screen of a live charging session "
                            "(Home shortcut / charger navigation icon).")
 
@@ -1524,7 +1524,7 @@ def check(tid, dev):
         reset_home(dev)
         return ("BLOCKED", "Could not locate generate_invoice_btn.")
 
-    if tid in ("HIST-017", "HIST-018", "HIST-019", "HIST-020"):
+    if tid == "HIST-017" or tid == "HIST-018" or tid == "HIST-019" or tid == "HIST-020":
         what = {"HIST-017": "invoice PDF download", "HIST-018": "invoice URL security (IDOR / TLS)",
                 "HIST-019": "offline / network interruption handling", "HIST-020": "timestamp format audit"}[tid]
         return ("BLOCKED", f"Not automated yet: {what}.")
