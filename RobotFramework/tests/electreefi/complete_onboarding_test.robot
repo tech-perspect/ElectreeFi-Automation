@@ -356,8 +356,8 @@ TC04: Master End-to-End Onboarding - Complete 11 Steps Sequential Flow (Positive
     ...      "created_at": "${timestamp}",
     ...      "step1_status": "PASSED"
     ...    }
-    Create File                          D:/ElectreeFi/e2e_context.json    ${e2e_json}
-    Log To Console                       [E2E CONTEXT SAVED] Saved Charger '${charger_code}' and Station '${station_name}' to D:/ElectreeFi/e2e_context.json
+    Create File                          ${CURDIR}/../../results/e2e_context.json    ${e2e_json}
+    Log To Console                       [E2E CONTEXT SAVED] Saved Charger '${charger_code}' and Station '${station_name}' to ${CURDIR}/../../results/e2e_context.json
 
 TC05: Standalone Step 2B - Add Connector To Charger On Existing Station
     [Documentation]    Step 2B Standalone: Adds a Type-2 AC connector to an existing charger on an existing station without creating a new station.

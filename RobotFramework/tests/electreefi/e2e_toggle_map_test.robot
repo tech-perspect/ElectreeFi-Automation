@@ -18,7 +18,7 @@ Resource         ../../config/test_config.robot
 Test Teardown    Close Application Browser
 
 *** Variables ***
-${CONTEXT_PATH}     D:/ElectreeFi/e2e_context.json
+${CONTEXT_PATH}     ${CURDIR}/../../results/e2e_context.json
 
 *** Test Cases ***
 TC03: Toggle Show Station On Map In CMS Web
