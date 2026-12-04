@@ -85,6 +85,8 @@ class TestEditProfileTest:
         else:
             pytest.skip("Email field not visible on current screen")
 
+    @pytest.mark.skip(reason="Unsafe on the shared test account: it saves name, address and PIN Code without "
+                             "restoring them. Replaced by the Edit Profile device checks (EP-*), which restore the profile.")
     def test_FullEditProfileTest_TCEP06(self, android_driver):
         """TCEP06: Update complete personal profile details and verify confirmation."""
         ep = self._ensure_on_edit_profile(android_driver)

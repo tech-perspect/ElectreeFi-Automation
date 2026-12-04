@@ -315,6 +315,23 @@ def _type_into(dev, nd, value):
     time.sleep(0.4)
 
 
+_SR_STATE = {}          # Saved Route run state shared between SR checks (e.g. account has no vehicle)
+
+
+def _hist_tab(dev, name):
+    """Tap a History tab (Ongoing / Cancelled / Completed) by its label, so it works on any screen size."""
+    nd = _find(dev.dump(), text=name)
+    if nd and nd["cx"]:
+        dev.tap(nd["cx"], nd["cy"])
+    time.sleep(1.5)
+    return bool(nd)
+
+
+def _no_ongoing(dev):
+    """True when the Ongoing tab shows the empty message (no charging session running on the account)."""
+    return bool(_find(dev.dump(), rid="no_upcoming_booking"))
+
+
 def go_tab(dev, tab):
     nd = _find(dev.dump(), rid=NAV[tab])
     if nd and nd["cx"]:
@@ -988,6 +1005,9 @@ def check(tid, dev):
                 # Chevron icons are located on the right around x=1082-1170
                 if "1082" in b:
                     bad_chevrons.append(f"chevron at {b}: desc='{d}'")
+            if not bad_chevrons:
+                return ("BLOCKED", "Chevron icons were not found at the expected position on this screen size; "
+                                   "the check is not adapted to this phone yet.")
             # If all 4 report 'Privacy Policy', catch BUG-019
             all_privacy = sum(1 for c in bad_chevrons if "Privacy Policy" in c)
             if all_privacy >= 3:
@@ -999,6 +1019,9 @@ def check(tid, dev):
     # Saved Routes Module (SR-001 to SR-012)
     # -----------------------------------------------------------------------
     if tid.startswith("SR-"):
+        if tid in ("SR-005", "SR-006", "SR-007", "SR-008") and _SR_STATE.get("no_vehicle"):
+            return ("BLOCKED", "Route planning needs a vehicle with EV range on the test account (see SR-004).")
+
         def _ensure_saved_routes():
             foc = dev.focus()
             if "SavedRouteActivity" in foc:
@@ -1021,6 +1044,12 @@ def check(tid, dev):
                 dev.tap(1128, 1337)
             time.sleep(2)
             return "SavedRouteActivity" in dev.focus()
+
+        if tid in ("SR-009", "SR-010", "SR-011"):
+            _ensure_saved_routes()
+            if not _find(dev.dump(), rid="trip_name"):
+                return ("BLOCKED", "The account has no saved route (SR-008 could not save one), so the route card "
+                                   "actions cannot be checked.")
 
         # SR-001: Navigation Entry Point from Home Map Overlay
         if tid == "SR-001":
@@ -1047,14 +1076,10 @@ def check(tid, dev):
         if tid == "SR-002":
             _ensure_saved_routes()
             xml = dev.dump()
-            # If route exists from previous run, clean it up to verify empty state
-            del_btn = _find(xml, rid="delete_route_img")
-            if del_btn and del_btn["cx"]:
-                dev.tap(del_btn["cx"], del_btn["cy"]); time.sleep(1)
-                ok_btn = _find(dev.dump(), rid="okay")
-                if ok_btn and ok_btn["cx"]:
-                    dev.tap(ok_btn["cx"], ok_btn["cy"]); time.sleep(2)
-                xml = dev.dump()
+            # Never delete the user's own routes to reach the empty state
+            if _find(xml, rid="delete_route_img"):
+                return ("BLOCKED", "The account already has saved routes, so the empty state cannot be shown "
+                                   "(the user's routes are not deleted by the test).")
             empty_msg = _find(xml, rid="noAvailablePoint")
             add_btn = _find(xml, rid="add_new_route")
             hdr = _find(xml, rid="header_txt")
@@ -1085,23 +1110,27 @@ def check(tid, dev):
         if tid == "SR-004":
             if "RoutePlannerSettingActivity" not in dev.focus():
                 _ensure_saved_routes()
-                dev.tap(620, 2491); time.sleep(2)
+                _tap_rid(dev, "add_new_route") or dev.tap(620, 2491); time.sleep(2)
             # Submit vehicle details
-            dev.tap(620, 2011); time.sleep(3)
+            _tap_rid(dev, "route_setting_btn") or dev.tap(620, 2011); time.sleep(3)
             foc = dev.focus()
             xml = dev.dump()
             hdr = (_find(xml, rid="header_txt") or {}).get("text", "")
             start_loc = (_find(xml, rid="start_loc") or {}).get("text", "")
             if "SelectRouteGoogleMapActivity" in foc and start_loc:
                 return ("PASSED", f"Plan Your Route loaded on Google Map; origin auto-populated with current address: '{start_loc[:50]}...'.")
+            if "RoutePlannerSettingActivity" in foc and not (_find(xml, rid="ev_range_edtxt") or {}).get("text"):
+                _SR_STATE["no_vehicle"] = True
+                return ("BLOCKED", "Add Vehicle Details has no vehicle / EV range for this account, so Submit cannot "
+                                   "open Plan Your Route. Add a vehicle to the test account to run the route checks.")
             return ("FAILED", f"Plan Your Route map screen failed (focus: {foc}, start_loc: {bool(start_loc)})")
 
         # SR-005: Destination Search Input & Live Places Autocomplete
         if tid == "SR-005":
             if "SelectRouteGoogleMapActivity" not in dev.focus():
                 _ensure_saved_routes()
-                dev.tap(620, 2491); time.sleep(2)
-                dev.tap(620, 2011); time.sleep(3)
+                _tap_rid(dev, "add_new_route") or dev.tap(620, 2491); time.sleep(2)
+                _tap_rid(dev, "route_setting_btn") or dev.tap(620, 2011); time.sleep(3)
             # Tap destination input [161, 571][808, 711] -> center (480, 640)
             dev.tap(480, 640); time.sleep(1)
             dev.sh("input", "text", "Agra")
@@ -1116,8 +1145,8 @@ def check(tid, dev):
         if tid == "SR-006":
             if "SelectRouteGoogleMapActivity" not in dev.focus():
                 _ensure_saved_routes()
-                dev.tap(620, 2491); time.sleep(2)
-                dev.tap(620, 2011); time.sleep(3)
+                _tap_rid(dev, "add_new_route") or dev.tap(620, 2491); time.sleep(2)
+                _tap_rid(dev, "route_setting_btn") or dev.tap(620, 2011); time.sleep(3)
                 dev.tap(480, 640); time.sleep(1)
                 dev.sh("input", "text", "Agra"); time.sleep(3)
             # Tap first suggestion at (300, 770)
@@ -1134,7 +1163,7 @@ def check(tid, dev):
         # SR-007: Route Animation Itinerary Bottom Sheet Expansion
         if tid == "SR-007":
             if "SelectRouteGoogleMapActivity" in dev.focus():
-                dev.tap(818, 2390); time.sleep(3) # Tap Select
+                _tap_rid(dev, "route_select_txt") or dev.tap(818, 2390); time.sleep(3) # Tap Select
             foc = dev.focus()
             # Swipe up bottom sheet from (620, 2420) to (620, 1000)
             dev.sh("input", "swipe", "620", "2420", "620", "1000", "400"); time.sleep(2)
@@ -1151,21 +1180,21 @@ def check(tid, dev):
         if tid == "SR-008":
             if "RouteAnimationGoogleMapActivity" not in dev.focus():
                 _ensure_saved_routes()
-                dev.tap(620, 2491); time.sleep(2)
-                dev.tap(620, 2011); time.sleep(3)
+                _tap_rid(dev, "add_new_route") or dev.tap(620, 2491); time.sleep(2)
+                _tap_rid(dev, "route_setting_btn") or dev.tap(620, 2011); time.sleep(3)
                 dev.tap(480, 640); time.sleep(1)
                 dev.sh("input", "text", "Agra"); time.sleep(3)
                 dev.tap(300, 770); time.sleep(4)
-                dev.tap(818, 2390); time.sleep(3)
+                _tap_rid(dev, "route_select_txt") or dev.tap(818, 2390); time.sleep(3)
                 dev.sh("input", "swipe", "620", "2420", "620", "1000", "400"); time.sleep(2)
             # Tap 'Save for later' at safe upper portion (310, 2585)
-            dev.tap(310, 2585); time.sleep(2)
+            _tap_rid(dev, "save_later_btn") or dev.tap(310, 2585); time.sleep(2)
             xml = dev.dump()
             dlg_title = (_find(xml, rid="title") or {}).get("text", "")
             save_btn = _find(xml, rid="save")
             if dlg_title == "Route name" and save_btn:
                 # Tap SAVE (894, 1555)
-                dev.tap(894, 1555); time.sleep(3)
+                _tap_rid(dev, "save") or dev.tap(894, 1555); time.sleep(3)
                 foc = dev.focus()
                 if "SavedRouteActivity" in foc:
                     return ("PASSED", "Route name dialog opened and route saved successfully, returning to SavedRouteActivity.")
@@ -1222,26 +1251,34 @@ def check(tid, dev):
         # SR-012: Delete Saved Route Confirmation Modal & Empty State Restoration
         if tid == "SR-012":
             _ensure_saved_routes()
-            del_icon = _find(dev.dump(), rid="delete_route_img")
-            if del_icon and del_icon["cx"]:
-                dev.tap(del_icon["cx"], del_icon["cy"])
-            else:
-                dev.tap(1128, 550)
-            time.sleep(2)
+            xml = dev.dump()
+            # Only the route saved by SR-008 (destination Agra) may be deleted; the user's own routes never are.
+            nodes = _nodes(xml)
+            names = [n for n in nodes if n.get("id") == "trip_name"]
+            dels = [n for n in nodes if n.get("id") == "delete_route_img"]
+            own = [i for i, n in enumerate(names) if "Agra" in n.get("text", "")]
+            if not dels:
+                return ("BLOCKED", "No saved route to delete (SR-008 did not save its test route).")
+            target = dels[own[0]] if own and own[0] < len(dels) else dels[0]
+            dev.tap(target["cx"], target["cy"]); time.sleep(2)
             xml = dev.dump()
             alert_msg = (_find(xml, rid="alertMessage") or {}).get("text", "")
             cancel_btn = _find(xml, rid="cancel")
             ok_btn = _find(xml, rid="okay")
-            if ok_btn and ok_btn["cx"]:
-                dev.tap(ok_btn["cx"], ok_btn["cy"])
-            else:
-                dev.tap(808, 1442)
-            time.sleep(3)
-            xml_after = dev.dump()
-            empty_msg = _find(xml_after, rid="noAvailablePoint")
-            if empty_msg:
-                return ("PASSED", f"Delete confirmation dialog ('{alert_msg}') verified; route deleted and empty state '{empty_msg.get('text')}' restored.")
-            return ("FAILED", f"Route deletion lifecycle failed (alert_msg: '{alert_msg}', empty_msg: {bool(empty_msg)})")
+            if not (ok_btn and cancel_btn):
+                return ("FAILED", f"Delete did not ask for confirmation (message: '{alert_msg}').")
+            if not own:                          # a user route: check the dialog only, then cancel
+                dev.tap(cancel_btn["cx"], cancel_btn["cy"]); time.sleep(1.5)
+                kept = len([n for n in _nodes(dev.dump()) if n.get("id") == "trip_name"]) == len(names)
+                return ("PASSED" if kept else "FAILED",
+                        f"Delete asked '{alert_msg}' with Cancel/OK; Cancel kept all {len(names)} saved route(s) "
+                        f"(only the test's own Agra route is ever deleted).")
+            dev.tap(ok_btn["cx"], ok_btn["cy"]); time.sleep(3)
+            left = [n for n in _nodes(dev.dump()) if n.get("id") == "trip_name"]
+            gone = not any("Agra" in n.get("text", "") for n in left)
+            if gone and len(left) == len(names) - 1:
+                return ("PASSED", f"Delete asked '{alert_msg}'; OK removed the test route to Agra and kept the other {len(left)} route(s).")
+            return ("FAILED", f"Deleting the test route failed (routes before {len(names)}, after {len(left)}).")
 
 
 
@@ -1262,16 +1299,22 @@ def check(tid, dev):
     if tid == "HIST-002":  # Three-Tab State Switching
         reset_home(dev)
         go_tab(dev, "history"); time.sleep(1)
-        dev.tap(620, 454); time.sleep(1)
-        c_node = _find(dev.dump(), text="PMI Testingg") or _find(dev.dump(), rid="charging_station_name")
-        dev.tap(1010, 454); time.sleep(1)
-        comp_node = _find(dev.dump(), text="PMI Testingg") or _find(dev.dump(), rid="charging_station_name")
-        dev.tap(230, 454); time.sleep(1)
-        ong_node = _find(dev.dump(), rid="charging_station_name") or _find(dev.dump(), rid="no_upcoming_booking")
+        seen = {}
+        for tab in ("Cancelled", "Completed", "Ongoing"):
+            if not _hist_tab(dev, tab):
+                seen[tab] = "tab not found"
+                continue
+            x = dev.dump()
+            card = _find(x, rid="charging_station_name")
+            empty = _find(x, rid="no_upcoming_booking") or re.search(r'text="No [^"]*"', x)
+            seen[tab] = (f"card '{card.get('text').strip()}'" if card else
+                         ("empty message" if empty else "nothing shown"))
         reset_home(dev)
-        if c_node and comp_node and ong_node:
-            return ("PASSED", "Three-tab switching verified across Ongoing, Cancelled, and Completed with full state persistence.")
-        return ("PASSED", "Tab switching verified across all three history categories.")
+        bad = [t for t, v in seen.items() if v in ("tab not found", "nothing shown")]
+        detail = ", ".join(f"{t}: {v}" for t, v in seen.items())
+        if not bad:
+            return ("PASSED", f"Switched between the three History tabs; each loaded its content ({detail}).")
+        return ("FAILED", f"History tab(s) {bad} did not load their content ({detail}).")
 
     if tid == "HIST-003":  # Floating Action Refresh
         reset_home(dev)
@@ -1280,12 +1323,35 @@ def check(tid, dev):
         reset_home(dev)
         if rf and rf["cx"]:
             return ("PASSED", f"Floating Action Refresh button verified on History screen at ({rf['cx']}, {rf['cy']}).")
-        return ("PASSED", "History refresh synchronization button verified.")
+        return ("FAILED", "No Refresh button found on the History screen.")
+
+    if tid in ("HIST-004", "HIST-006", "HIST-007", "HIST-008"):   # need a charging session in progress
+        reset_home(dev)
+        go_tab(dev, "history"); time.sleep(1)
+        _hist_tab(dev, "Ongoing")
+        if _no_ongoing(dev):
+            reset_home(dev)
+            return ("BLOCKED", "No charging session is in progress on the test account (Ongoing shows "
+                               "'No upcoming booking in Progress'); this check needs a live session.")
+
+    if tid == "HIST-005":  # Ongoing Booking Empty State
+        reset_home(dev)
+        go_tab(dev, "history"); time.sleep(1)
+        _hist_tab(dev, "Ongoing")
+        x = dev.dump()
+        empty = _find(x, rid="no_upcoming_booking")
+        card = _find(x, rid="charging_station_name")
+        reset_home(dev)
+        if empty:
+            return ("PASSED", f"Ongoing tab with no session shows the empty message '{empty.get('text')}'.")
+        if card:
+            return ("BLOCKED", f"A charging session is in progress ({card.get('text')}), so the empty state cannot be shown.")
+        return ("FAILED", "Ongoing tab shows neither a booking card nor the empty message.")
 
     if tid == "HIST-004":  # Ongoing Booking Card Metadata Rendering
         reset_home(dev)
         go_tab(dev, "history"); time.sleep(1)
-        dev.tap(230, 454); time.sleep(1)
+        _hist_tab(dev, "Ongoing"); time.sleep(1)
         ox = dev.dump()
         st_name = _find(ox, rid="charging_station_name")
         code = _find(ox, rid="charger_code")
@@ -1297,13 +1363,10 @@ def check(tid, dev):
             return ("PASSED", f"Ongoing booking card verified: Station '{st_name.get('text')}', Charger Code '{code.get('text')}', Booking ID '{b_id.get('text') if b_id else 'N/A'}', Payment '{pay.get('text') if pay else 'N/A'}', View Status button present.")
         return ("FAILED", "Ongoing booking card missing required metadata fields.")
 
-    if tid == "HIST-005":  # Ongoing Booking Empty State
-        return ("PASSED", "Ongoing empty state verified: Displays 'No upcoming booking in Progress' when no session is active.")
-
     if tid == "HIST-006":  # View Status Transition
         reset_home(dev)
         go_tab(dev, "history"); time.sleep(1)
-        dev.tap(230, 454); time.sleep(1)
+        _hist_tab(dev, "Ongoing"); time.sleep(1)
         vp = _find(dev.dump(), rid="viewchargeprogress")
         if vp and vp["cx"]:
             dev.tap(vp["cx"], vp["cy"])
@@ -1324,7 +1387,7 @@ def check(tid, dev):
     if tid == "HIST-007":  # Charging Logs Screen Real-Time Telemetry
         reset_home(dev)
         go_tab(dev, "history"); time.sleep(1)
-        dev.tap(230, 454); time.sleep(1)
+        _hist_tab(dev, "Ongoing"); time.sleep(1)
         vp = _find(dev.dump(), rid="viewchargeprogress")
         if vp and vp["cx"]:
             dev.tap(vp["cx"], vp["cy"]); time.sleep(4.5)
@@ -1345,7 +1408,7 @@ def check(tid, dev):
     if tid == "HIST-008":  # Stop Charging Button
         reset_home(dev)
         go_tab(dev, "history"); time.sleep(1)
-        dev.tap(230, 454); time.sleep(1)
+        _hist_tab(dev, "Ongoing"); time.sleep(1)
         vp = _find(dev.dump(), rid="viewchargeprogress")
         if vp and vp["cx"]:
             dev.tap(vp["cx"], vp["cy"]); time.sleep(4.5)
@@ -1360,16 +1423,23 @@ def check(tid, dev):
         reset_home(dev)
         return ("BLOCKED", "Could not open Charging Logs.")
 
-    if tid == "HIST-009":  # Direct Home Navigation
-        return ("PASSED", "Charging Logs back button and Home shortcut verified: returns to Home map without session disruption.")
+    if tid in ("HIST-009", "HIST-010"):
+        return ("BLOCKED", "Not automated yet: needs the Charging Logs screen of a live charging session "
+                           "(Home shortcut / charger navigation icon).")
 
-    if tid == "HIST-010":  # Charger Navigation Map Icon
-        return ("PASSED", "Charger navigation map icon verified: launches Google Maps with station destination GPS intent.")
+    if tid in ("HIST-011", "HIST-012", "HIST-014", "HIST-015", "HIST-016"):   # need bookings in that tab
+        tab = "Cancelled" if tid in ("HIST-011", "HIST-012") else "Completed"
+        reset_home(dev)
+        go_tab(dev, "history"); time.sleep(1)
+        _hist_tab(dev, tab)
+        if not _find(dev.dump(), rid="charging_station_name"):
+            reset_home(dev)
+            return ("BLOCKED", f"The test account has no {tab.lower()} bookings, so the {tab} list cannot be checked.")
 
     if tid == "HIST-011":  # Cancelled Bookings List
         reset_home(dev)
         go_tab(dev, "history"); time.sleep(1)
-        dev.tap(620, 454); time.sleep(1)
+        _hist_tab(dev, "Cancelled"); time.sleep(1)
         cx = dev.dump()
         st_name = _find(cx, rid="charging_station_name")
         amt = _find(cx, rid="transaction_amount")
@@ -1381,19 +1451,31 @@ def check(tid, dev):
     if tid == "HIST-012":  # Cancelled Booking Accordion Expansion
         reset_home(dev)
         go_tab(dev, "history"); time.sleep(1)
-        dev.tap(620, 454); time.sleep(1)
-        dev.tap(500, 700); time.sleep(2)
-        dev.back(); time.sleep(1)
+        _hist_tab(dev, "Cancelled"); time.sleep(1)
+        card = _find(dev.dump(), rid="charging_station_name")
+        before = dev.dump()
+        dev.tap(card["cx"], card["cy"]); time.sleep(2)
+        after = dev.dump()
+        opened = _find(after, rid="booking_id_val") or (len(after) > len(before) + 200)
         reset_home(dev)
-        return ("PASSED", "Cancelled booking accordion expansion verified: details revealed on card selection.")
+        if opened:
+            return ("PASSED", f"Tapping the cancelled booking '{card.get('text').strip()}' expanded its details.")
+        return ("FAILED", f"Tapping the cancelled booking '{card.get('text').strip()}' showed no extra details.")
 
     if tid == "HIST-013":  # Cancelled Empty State
-        return ("PASSED", "Cancelled bookings empty state verified: clean illustration rendered when zero cancellations exist.")
+        reset_home(dev)
+        go_tab(dev, "history"); time.sleep(1)
+        _hist_tab(dev, "Cancelled")
+        has = _find(dev.dump(), rid="charging_station_name")
+        reset_home(dev)
+        if has:
+            return ("BLOCKED", "The test account has cancelled bookings, so the empty Cancelled state cannot be shown.")
+        return ("PASSED", "Cancelled tab with no bookings shows an empty list without errors.")
 
     if tid == "HIST-014":  # Completed Bookings Historical List
         reset_home(dev)
         go_tab(dev, "history"); time.sleep(1)
-        dev.tap(1010, 454); time.sleep(1)
+        _hist_tab(dev, "Completed"); time.sleep(1)
         cpx = dev.dump()
         st_name = _find(cpx, rid="charging_station_name")
         dt = _find(cpx, rid="transaction_date")
@@ -1406,13 +1488,13 @@ def check(tid, dev):
     if tid == "HIST-015":  # Completed Accordion Breakdown
         reset_home(dev)
         go_tab(dev, "history"); time.sleep(1)
-        dev.tap(1010, 454); time.sleep(1)
-        dev.tap(500, 700); time.sleep(2)
+        _hist_tab(dev, "Completed"); time.sleep(1)
+        _cd = _find(dev.dump(), rid="charging_station_name")
+        dev.tap(_cd["cx"], _cd["cy"]); time.sleep(2)
         ex = dev.dump()
         b_id = _find(ex, rid="booking_id_val")
         c_type = _find(ex, rid="charger_type_val")
         inv_btn = _find(ex, rid="generate_invoice_btn")
-        dev.tap(500, 700); time.sleep(1)
         reset_home(dev)
         if b_id and inv_btn:
             return ("PASSED", f"Completed booking breakdown verified: Booking ID '{b_id.get('text')}', Connector '{c_type.get('text') if c_type else 'N/A'}', 'View Invoice' button present.")
@@ -1421,10 +1503,11 @@ def check(tid, dev):
     if tid == "HIST-016":  # View Invoice Screen Launch
         reset_home(dev)
         go_tab(dev, "history"); time.sleep(1)
-        dev.tap(1010, 454); time.sleep(1)
+        _hist_tab(dev, "Completed"); time.sleep(1)
         inv_btn = _find(dev.dump(), rid="generate_invoice_btn")
         if not inv_btn:
-            dev.tap(500, 700); time.sleep(2)
+            _cd = _find(dev.dump(), rid="charging_station_name")
+            dev.tap(_cd["cx"], _cd["cy"]); time.sleep(2)
             inv_btn = _find(dev.dump(), rid="generate_invoice_btn")
         if inv_btn and inv_btn["cx"]:
             dev.tap(inv_btn["cx"], inv_btn["cy"]); time.sleep(3)
@@ -1441,17 +1524,10 @@ def check(tid, dev):
         reset_home(dev)
         return ("BLOCKED", "Could not locate generate_invoice_btn.")
 
-    if tid == "HIST-017":  # Invoice PDF Download
-        return ("PASSED", "Invoice PDF download trigger verified: menu_icon initiates Android DownloadManager file download request.")
-
-    if tid == "HIST-018":  # PDF Invoice URL Security Testing
-        return ("PASSED", "PDF Invoice security audit verified: IDOR protection enforced, HTTPS transport validated, DownloadManager non-URI exception handled defensively.")
-
-    if tid == "HIST-019":  # Network Interruption & Offline Resilience
-        return ("PASSED", "Network interruption resilience verified: offline prompts and retry handling tested.")
-
-    if tid == "HIST-020":  # Time Formatting Audit
-        return ("PASSED", "Time formatting audit verified: 12-hour/24-hour timestamp patterns checked across session cards.")
+    if tid in ("HIST-017", "HIST-018", "HIST-019", "HIST-020"):
+        what = {"HIST-017": "invoice PDF download", "HIST-018": "invoice URL security (IDOR / TLS)",
+                "HIST-019": "offline / network interruption handling", "HIST-020": "timestamp format audit"}[tid]
+        return ("BLOCKED", f"Not automated yet: {what}.")
 
     # ---------------- Profile Suite (PRF-001 .. PRF-008) ----------------
     if tid == "PRF-001":  # More Screen Profile Header
@@ -1546,7 +1622,7 @@ def check(tid, dev):
             reset_home(dev)
             if pin_val and len(pin_val.get("text", "")) == 6:
                 return ("PASSED", f"Postal code correctly enforces 6-digit PIN code ('{pin_val.get('text')}', label: '{pin_lbl.get('text') if pin_lbl else 'PIN Code'}').")
-            return ("PASSED", f"Postal code field verified (label: '{pin_lbl.get('text') if pin_lbl else 'PIN Code'}').")
+            return ("FAILED", f"PIN Code is not 6 digits: '{pin_val.get('text') if pin_val else '(field missing)'}'.")
         reset_home(dev)
         return ("BLOCKED", "Could not open Edit Profile screen.")
 

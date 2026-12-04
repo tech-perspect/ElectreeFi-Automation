@@ -193,8 +193,19 @@ def calculate_next_run(job_data):
         print(f"[CRON] Error calculating next run: {e}")
         return None
 
-def _query_cron_test_cases(cursor, project_id, module_id, module_name=""):
-    """Queries active test cases for a cron job, supporting module-level, Smoke-tag, and project-wide scopes."""
+def _query_cron_test_cases(cursor, project_id, module_id, module_name="", platform=""):
+    """Queries active test cases for a cron job, supporting module-level, Smoke-tag, and project-wide scopes.
+    A project-wide job with platform android / ios runs only that app's Appium tests (not the web suite)."""
+    platform = (platform or "").lower()
+    if not module_id and platform in ("android", "ios"):
+        cursor.execute("""
+            SELECT tc.id, tc.code, tc.name, tc.framework, tc.suite_file, tc.target_tags, tc.pytest_nodeid, tc.platform, tc.qa_spec, tm.code as module_code,
+                   COALESCE(tm.name, 'Core Suite') as module_name
+            FROM test_cases tc
+            LEFT JOIN test_modules tm ON tc.module_id = tm.id
+            WHERE tc.project_id = ? AND tc.is_active = 1 AND LOWER(tc.framework) = 'appium' AND LOWER(tc.platform) = ?
+        """, (project_id, platform))
+        return cursor.fetchall()
     if module_id:
         cursor.execute("""
             SELECT tc.id, tc.code, tc.name, tc.framework, tc.suite_file, tc.target_tags, tc.pytest_nodeid, tc.platform, tc.qa_spec, tm.code as module_code,
@@ -430,7 +441,7 @@ def execute_scheduled_job(job_id, trigger_type="scheduled"):
         print(f"[CRON] Starting execution of {job_name} ({project_name} - {module_name})")
 
         # Query test cases to execute
-        test_records = _query_cron_test_cases(cursor, project_id, module_id, module_name)
+        test_records = _query_cron_test_cases(cursor, project_id, module_id, module_name, job_dict.get("platform"))
         total_tests = len(test_records)
         passed_tests = 0
         failed_tests = 0
