@@ -74,7 +74,7 @@ TC01: Complete Chained Flow - Create Station And Add Charger (Positive)
 
     Submit Charging Station Form
     Verify Charging Station Saved Successfully    Step 1 Station Creation    step1_station_record_saved_successfully.png
-    ${station_id}=                       Extract Station ID From Current URL
+    ${station_id}=                       Record Created Station    ${station_name}
     Log To Console                       \n[STEP 1 COMPLETE] Created Station ID: ${station_id}
 
     # Step 2: Create Charger on this Station
@@ -147,7 +147,7 @@ TC02: Complete Chained Flow - Configure Station Settings And Load Management (Po
 
     Submit Charging Station Form
     Verify Charging Station Saved Successfully    Step 1 Station Creation    step1_station_record_saved_successfully.png
-    ${station_id}=                       Extract Station ID From Current URL
+    ${station_id}=                       Record Created Station    ${station_name}
 
     # Step 4: Configure Station Settings
     Configure And Submit Station Settings    booking_level=1
@@ -259,7 +259,7 @@ TC04: Master End-to-End Onboarding - Complete 11 Steps Sequential Flow (Positive
 
     Submit Charging Station Form
     Verify Charging Station Saved Successfully    Step 1 Station Creation    step1_station_record_saved_successfully.png
-    ${station_id}=                       Extract Station ID From Current URL
+    ${station_id}=                       Record Created Station    ${station_name}
     Log To Console                       \n======================================================
     Log To Console                       [STEP 1 COMPLETE] Created Station ID: ${station_id}
 
@@ -469,11 +469,14 @@ TC10: Delete Charging Station(s) By Station ID(s) (Dynamic Data Deletion)
     ...                Accepts single ID or comma-separated multiple IDs via variable ${STATION_IDS} (e.g. 300, 304, 399).
     [Tags]             Regression    delete    cleanup    station_deletion    p1    severity_high
     Set Selenium Speed                   0.2s
+    # Only stations created by these tests (created-stations ledger) are ever deleted. ${STATION_IDS} narrows
+    # the set; ids the automation did not create are refused. Empty = clean up every automation-created station.
     ${ids_to_delete}=                    Get Variable Value    ${STATION_IDS}    ${EMPTY}
-    IF    '''${ids_to_delete}''' == '${EMPTY}'
-        Log To Console                   \n[SKIP] No station IDs provided. Pass via --variable STATION_IDS:300,304,399
-        Skip                   No station IDs provided for deletion. Pass --variable STATION_IDS:<ids> to execute.
+    @{ours}=                             Get Created Station Ids
+    ${n}=                                Get Length    ${ours}
+    IF    ${n} == 0
+        Skip                             No automation-created station to delete. Run a station creation test first.
     END
     Login To Portal
-    Delete Multiple Charging Stations By IDs    ${ids_to_delete}
-    Log To Console                       \n[SUCCESS] TC10: Deletion of Station ID(s) ${ids_to_delete} completed!
+    ${deleted}=                          Delete Automation Created Stations    ${ids_to_delete}
+    Log To Console                       \n[SUCCESS] TC10: Deleted automation-created station(s): ${deleted}

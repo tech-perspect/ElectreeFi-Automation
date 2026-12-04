@@ -136,11 +136,30 @@ class MenuLinkChecker:
         except Exception as err:
             logger.warn(f"Could not screenshot {link['href']}: {err}")
 
+    def _sidebar_present(self, timeout):
+        try:
+            self._selenium.wait_until_page_contains_element("css:a[id^='SuperParent_']", timeout=timeout)
+            return True
+        except Exception:
+            return False
+
     def _return_home(self):
+        """Back to the page with the sidebar. If the session was lost (expired, or the same user logged in
+        somewhere else and the CMS ended this session) log in again instead of failing every later test."""
         driver = self._selenium.driver
         if self.home_url and driver.current_url != self.home_url:
             driver.get(self.home_url)
-        self._selenium.wait_until_page_contains_element("css:a[id^='SuperParent_']", timeout="30s")
+        if self._sidebar_present("30s"):
+            return
+        where = driver.current_url
+        reason = "redirected to the login page" if "/Account/Login" in where else f"sidebar missing on {where}"
+        logger.console(f"\n[SESSION] CMS session lost ({reason}); logging in again and continuing.")
+        BuiltIn().run_keyword("Login To Portal")
+        if self.home_url:
+            driver.get(self.home_url)
+        if not self._sidebar_present("45s"):
+            raise AssertionError(f"Sidebar menu not shown even after logging in again ({reason}). "
+                                 f"Is the CMS up and does the test user still have menu access?")
 
     def _log_table(self, links):
         rows = "".join(

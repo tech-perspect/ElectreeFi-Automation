@@ -4,10 +4,59 @@ Library          SeleniumLibrary
 Library          String
 Library          Collections
 Library          ../browser_options.py
+Library          ../created_stations.py
 Resource         ../../config/test_config.robot
 Resource         ../locators/charging_station_locators.robot
 
 *** Keywords ***
+Record Created Station
+    [Arguments]    ${station_name}=${EMPTY}
+    [Documentation]    Call right after a NEW station was saved: reads chargingStationID from the redirect URL and
+    ...                records it in the created-stations ledger (only these may be deleted by cleanup tests).
+    ${on_edit}=    Run Keyword And Return Status    Wait Until Location Contains    chargingStationID    timeout=15s
+    ${url}=        Get Location
+    ${sid}=        Evaluate    (__import__('re').search(r'(?i)chargingstationid=(\\d+)', '''${url}''') or [None, ''])[1]
+    Should Not Be Empty    ${sid}    msg=New station saved but no chargingStationID in the URL (${url}); cannot record it for cleanup
+    Register Created Station    ${sid}    ${station_name}
+    RETURN    ${sid}
+
+Delete Automation Created Stations
+    [Arguments]    ${station_ids_string}=${EMPTY}    ${comment}=Automated cleanup of automation-created station
+    [Documentation]    Deletes ONLY stations recorded in the created-stations ledger (made by these tests).
+    ...                With ${station_ids_string} empty, every ledger station is deleted; ids that the automation
+    ...                did not create are refused and never touched. Skips when there is nothing of ours to delete.
+    IF    '''${station_ids_string}''' == '${EMPTY}'
+        @{ours}=    Get Created Station Ids
+        @{foreign}=    Create List
+    ELSE
+        ${ours}    ${foreign}=    Split Owned Station Ids    ${station_ids_string}
+    END
+    ${n_foreign}=    Get Length    ${foreign}
+    IF    ${n_foreign} > 0
+        Log To Console    \n[REFUSED] Not created by automation, will NOT delete: ${foreign}
+    END
+    ${n_ours}=    Get Length    ${ours}
+    IF    ${n_ours} == 0
+        Skip    No automation-created station to delete (refused ids: ${foreign}). Run a station creation test first.
+    END
+    ${joined}=    Evaluate    ", ".join($ours)
+    Log To Console    \n[CLEANUP] Deleting ${n_ours} automation-created station(s): ${joined}
+    @{failed}=    Create List
+    FOR    ${id}    IN    @{ours}
+        ${status}    ${err}=    Run Keyword And Ignore Error    Delete Charging Station By ID    ${id}    ${comment}
+        IF    '${status}' == 'PASS'
+            Forget Created Station    ${id}
+        ELSE
+            Append To List    ${failed}    Station ${id}: ${err}
+        END
+    END
+    ${n_failed}=    Get Length    ${failed}
+    IF    ${n_failed} > 0
+        ${msg}=    Evaluate    '\\n- ' + '\\n- '.join($failed)
+        Fail    [DELETION FAILED] ${n_failed} of ${n_ours} automation-created station(s):${msg}
+    END
+    RETURN    ${joined}
+
 Navigate To Charging Station List
     [Documentation]    Navigates to the Charging Station management list page.
     Go To                               ${CHARGING_STATION_URL}

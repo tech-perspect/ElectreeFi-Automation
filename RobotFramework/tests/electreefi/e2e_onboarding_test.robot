@@ -100,7 +100,7 @@ TC01: Master End-to-End Onboarding - Complete 11 Steps Sequential Flow (Positive
 
     Submit Charging Station Form
     Verify Charging Station Saved Successfully    Step 1 Station Creation    step1_station_record_saved_successfully.png
-    ${station_id}=                       Extract Station ID From Current URL
+    ${station_id}=                       Record Created Station    ${station_name}
     Log To Console                       \n======================================================
     Log To Console                       [STEP 1 COMPLETE] Created Station ID: ${station_id}
 
