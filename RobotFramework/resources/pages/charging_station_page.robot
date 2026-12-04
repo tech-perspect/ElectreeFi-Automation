@@ -20,6 +20,39 @@ Record Created Station
     Register Created Station    ${sid}    ${station_name}
     RETURN    ${sid}
 
+Delete Chargers Of Automation Station
+    [Arguments]    ${station_id}    ${comment}=Automated cleanup of automation-created station
+    [Documentation]    Deletes every charger of a station the automation created (ledger), via the Chargers tab
+    ...                action menu (Delete -> comment -> Yes -> Ok). Refuses stations not in the ledger or whose
+    ...                name on the edit form does not match the recorded name.
+    ${expected}=    Get Created Station Name    ${station_id}
+    Should Not Be Empty    ${expected}    msg=Station ${station_id} was not created by the automation; not touching its chargers
+    Go To    ${BASE_HOST}/ChargingStationManagement/ChargingStation/LoadChargingStationEditForm?chargingStationID=${station_id}
+    Wait Until Page Contains Element    ${STATION_NAME_INPUT}    timeout=${DEFAULT_TIMEOUT}
+    ${shown}=    Get Value    ${STATION_NAME_INPUT}
+    Should Be Equal As Strings    ${shown.strip()}    ${expected.strip()}
+    ...    msg=Station ${station_id} shows '${shown}', recorded as '${expected}'; not deleting its chargers
+    FOR    ${n}    IN RANGE    20
+        Execute Javascript    var a = document.querySelector('a[href="#tab_2"]'); if (a) { a.click(); }
+        Sleep    4s
+        ${call}=    Execute Javascript
+        ...    var c = Array.from(document.querySelectorAll('.charger-action-dropdown a')).map(function (a) { return a.getAttribute('onclick') || ''; })
+        ...        .filter(function (s) { return /ChangeChargerStatus\\([\\s\\S]*'deleted'/.test(s) && s.indexOf('${station_id}') > -1; });
+        ...    return c.length ? c[0] : '';
+        IF    '''${call}''' == ''    BREAK
+        Execute Javascript    ${call}
+        Wait Until Element Is Visible    ${STATION_CONFIRM_COMMENT_TEXTAREA}    timeout=${DEFAULT_TIMEOUT}
+        Execute Javascript    $('.ConfirmComment').val('${comment}').trigger('input').trigger('change'); $('#okButton').trigger('click');
+        Sleep    3s
+        ${msg}=    Execute Javascript    var p = document.querySelector('p.messagePara'); return p ? p.innerText.trim() : '';
+        Log To Console    \n[CHARGER] Station ${station_id}: ${msg}
+        Execute Javascript    $('#okButton').trigger('click');
+        Sleep    2s
+        Should Contain    ${msg}    deleted successfully    msg=Charger on station ${station_id} not deleted: "${msg}"    ignore_case=True
+        Reload Page
+        Wait Until Page Contains Element    ${STATION_NAME_INPUT}    timeout=${DEFAULT_TIMEOUT}
+    END
+
 Delete Automation Created Stations
     [Arguments]    ${station_ids_string}=${EMPTY}    ${comment}=Automated cleanup of automation-created station
     [Documentation]    Deletes ONLY stations recorded in the created-stations ledger (made by these tests).
@@ -43,6 +76,12 @@ Delete Automation Created Stations
     Log To Console    \n[CLEANUP] Deleting ${n_ours} automation-created station(s): ${joined}
     @{failed}=    Create List
     FOR    ${id}    IN    @{ours}
+        # The CMS refuses to delete a station that still has active chargers: remove our chargers first.
+        ${c_status}    ${c_err}=    Run Keyword And Ignore Error    Delete Chargers Of Automation Station    ${id}    ${comment}
+        IF    '${c_status}' != 'PASS'
+            Append To List    ${failed}    Station ${id}: could not remove its chargers first: ${c_err}
+            CONTINUE
+        END
         ${status}    ${err}=    Run Keyword And Ignore Error    Delete Charging Station By ID    ${id}    ${comment}
         IF    '${status}' == 'PASS'
             Forget Created Station    ${id}

@@ -63,6 +63,10 @@ def get_created_station_ids():
     return sorted(data.keys(), key=lambda k: data[k].get("created", ""))
 
 
+def get_created_station_name(station_id):
+    return (_load().get(str(station_id).strip()) or {}).get("name", "")
+
+
 def is_created_station(station_id):
     return str(station_id).strip() in _load()
 
