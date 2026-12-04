@@ -426,4 +426,11 @@ HOME_QA = {
                   "After a search, the location icon brings the map back to the current location."),
 }
 
+# Merged 2026-12-04: the automated Saved Routes checks SR-001..012 already cover these five, so they are
+# kept here for reference only and are not part of the suite.
+HOME_MERGED = {"HSR-001": "SR-001 / SR-002", "HSR-002": "SR-004 / SR-005", "HSR-003": "SR-008 / SR-009",
+               "HSR-004": "SR-012", "HSR-005": "SR-011"}
+for _tid in HOME_MERGED:
+    HOME_QA.pop(_tid, None)
+
 HOME_PENDING = {tid: PENDING_REASON for tid in HOME_QA}

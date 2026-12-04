@@ -584,6 +584,20 @@ Both roles log in at `/login` and land in the Operations Hub (`/super-admin`).
   - DP-004 and DP-005 stay Skipped, because OK deletes the shared account permanently.
   - Typing uses the Appium EmptyIME, because SwiftKey autocorrects. Every saving check restores the profile snapshot.
   - The test account's PIN Code is now 201001 (it was "ABCDEF", which the app cannot type).
+- **Module merge (2026-12-04): 39 modules became 34, and 571 active cases became 543.**
+  - Configured in `appium_catalog_sync.py` (`_DEVICE_PREFIX`, `_P3_MODULE`, `_STAGING_FOCUS`, `SUPERSEDED`, `SUPERSEDED_CLASSES`).
+  - **Edit Profile** (`mob_app_edit_profile`) holds the PRF checks and the staging TCEP tests. TCEP001/02 are covered by PRF-002/003, and the second copy of the class (`TestEditProfileTest2`) is retired. EP/DP go here once `PROFILE_READY` is set.
+  - **Settings** (`mob_app_settings`) holds TCST01 to 07 and TCSP10.
+  - **Homepage - Saved Route** holds SR-001 to 012. HSR-001 to 005 duplicated them, so they are dropped (`HOME_MERGED` in `chargein_home_cases.py`).
+  - **Phase 3 is split by check number:**
+    - P3-001 to 003 go to App Branding
+    - P3-010 to 012, 020, 021, 024 and 025 go to Homepage - Filter
+    - P3-022 and 023 go to Homepage - Nearby Stations
+    - P3-030 to 032 go to Homepage - Charging Stations
+    - P3-040 and 041 go to Homepage - Legend
+    - P3-042 goes to Homepage - Available
+  - **Miscellaneous:** the 5 filter tests move to Homepage - Filter and Homepage - Favourite. 10 scratch or demo functions and 3 copies are retired.
+  - "Subscriptions Complaints" is renamed **Mobile - Subscriptions**.
 - **Server restart helper:** `~/restart_cockpit.sh <old_pid>` kills that exact PID, clears `__pycache__`, and starts the server with `setsid nohup`. Get the PID with `ps -eo pid,args | grep "[u]nified_server.py"`.
 - **Deploy from Windows:** the deploy SSH key is `%USERPROFILE%\.ssh\id_ed25519` (`cockpit-deploy@TPCOMP55`). Use `git -c core.autocrlf=false archive` and `scp`, then run `sed -i 's/\r$//'` on the uploaded files, because Windows checkouts are CRLF.
 

@@ -95,12 +95,36 @@ FOCUS_MODULES = {
     "home_refresh": ("mob_app_home_refresh", "Homepage - Refresh"),
     "home_location": ("mob_app_home_location", "Homepage - Location Icon"),
     "charging_pay": ("mob_charging_payments", "Mobile - Charging (Payment Gateway & Wallet)"),
+    # Merged 2026-12-04: one module per feature instead of several overlapping ones
+    "profile": ("mob_app_edit_profile", "Edit Profile"),
+    "settings": ("mob_app_settings", "Settings"),
+    "branding": ("mob_app_branding", "App Branding"),
+    "subscriptions": ("mob_app_subscriptions", "Mobile - Subscriptions"),
 }
 _DEVICE_PREFIX = {"LOG": "login", "SGN": "signup", "MV": "vehicles", "LD": "legal", "CP": "change_pin",
                   "CU": "contact", "FAQ": "faq", "CG": "complaint", "ST": "support_ticket",
                   "HSL": "home_search", "HFL": "home_filter", "HNT": "home_notifications", "HAV": "home_available",
                   "HNS": "home_nearby", "HLG": "home_legend", "HFV": "home_favourite", "HSR": "home_saved_route",
-                  "HCS": "home_charging_stations", "HRF": "home_refresh", "HLI": "home_location"}
+                  "HCS": "home_charging_stations", "HRF": "home_refresh", "HLI": "home_location",
+                  # merged 2026-12-04
+                  "SR": "home_saved_route", "PRF": "profile", "EP": "profile", "DP": "profile"}
+# Phase 3 device checks split into the Homepage feature they test (by check number)
+_P3_MODULE = [(range(1, 10), "branding"), (range(10, 22), "home_filter"), (range(22, 24), "home_nearby"),
+              (range(24, 30), "home_filter"), (range(30, 40), "home_charging_stations"),
+              (range(40, 42), "home_legend"), (range(42, 50), "home_available")]
+# Staging test classes that are a second copy of another class in the same file (key "file_stem::Class")
+SUPERSEDED_CLASSES = {
+    "test_profile_settings::TestEditProfileTest2": "duplicate of TestEditProfileTest (same TCEP001-TCEP07)",
+}
+# Staging test -> feature module, for the files whose tests belong to different features
+_STAGING_FOCUS = {
+    "test_miscellaneous::test_FindChargingStationFilter": "home_filter",
+    "test_miscellaneous::test_ConnectorFilters": "home_filter",
+    "test_miscellaneous::test_LoginFilterTest_TCF001": "home_filter",
+    "test_miscellaneous::test_FindFavoriteChargingStationFilter": "home_favourite",
+    "test_miscellaneous::test_FindFrequentlyVisitedChargingStationFilter": "home_filter",
+    "test_static_pages::test_SettingsPage_TCSP10": "settings",
+}
 
 # Converted staging tests already covered by a real device check: left out of the sync, so they are
 # deactivated (is_active = 0, never deleted). Key "file_stem::function" -> covering device check id.
@@ -207,6 +231,25 @@ SUPERSEDED = {
     "test_pin_auth::test_ForgotPIN_TCFP01": "LOG-005",
     "test_pin_auth::test_VerifyLoginWIthNewPIN_TCFP02": "LOG-052",
     "test_pin_auth::test_ForgotPINWrongotp_TCFP03": "LOG-053",
+    # Edit Profile merge (2026-12-04): covered by the Profile device checks
+    "test_profile_settings::test_LoginEditProfile_TCEP001": "PRF-002",
+    "test_profile_settings::test_VerifyPreFilledData_TCEP02": "PRF-003",
+    "test_profile_settings::test_EmailTextFieldValidation_TCEP05_variant": "duplicate of TCEP05",
+    # Miscellaneous cleanup: practice / scratch code from the Java project, not real test cases
+    "test_miscellaneous::test_setup": "removed: scratch code, not a test case",
+    "test_miscellaneous::test_SimulatorTest": "removed: scratch code, not a test case",
+    "test_miscellaneous::test_simu": "removed: scratch code, not a test case",
+    "test_miscellaneous::test_loginTest": "removed: TestNG groups demo, not a test case",
+    "test_miscellaneous::test_bookingTest": "removed: TestNG groups demo, not a test case",
+    "test_miscellaneous::test_login": "removed: TestNG groups demo, not a test case",
+    "test_miscellaneous::test_login_variant": "removed: TestNG groups demo, not a test case",
+    "test_miscellaneous::test_testSomething": "removed: TestNG groups demo, not a test case",
+    "test_miscellaneous::test_createBooking": "removed: TestNG groups demo, not a test case",
+    "test_miscellaneous::test_verifyTransactionDetails": "removed: soft-assertion demo, not a test case",
+    # Miscellaneous: copies of tests that live in their own module
+    "test_miscellaneous::test_LoginWithValidCredentials_TCLP001": "LOG-001",
+    "test_miscellaneous::test_BookingInvoice_TCBD002": "duplicate of Wallet Payments TCBD002",
+    "test_miscellaneous::test_AmountBasedChargingWithPaymentgateway_TCCWPGU03": "duplicate of Charging TCCWPGU03",
 }
 _LEGAL_STATIC = {"test_privacypolicypage_TCSP03", "test_RefundAndCancelpolicypage_TCSP04",
                  "test_TermsandConditionspage_TCSP06", "test_AboutUsPage_TCSP07"}
@@ -227,8 +270,17 @@ def _focus_key(item):
         return None
     stem, func, cls = Path(item["file"]).stem, item["function"], _class_of(item)
     if "device_checks" in item["file"]:
-        m = re.search(r"\[([A-Z0-9]+)-", item["name"])
+        m = re.search(r"\[([A-Z0-9]+)-(\d+)", item["name"])
+        if m and m.group(1) == "P3":
+            n = int(m.group(2))
+            return next((k for r, k in _P3_MODULE if n in r), None)
         return _DEVICE_PREFIX.get(m.group(1)) if m else None
+    if f"{stem}::{func}" in _STAGING_FOCUS:
+        return _STAGING_FOCUS[f"{stem}::{func}"]
+    if stem == "test_profile_settings":
+        return "settings" if cls == "TestSettingTest" else "profile"
+    if stem == "test_subscriptions_complaints" and not func.endswith(("_TCCT01", "_TCCT02", "_TCCT03")):
+        return "subscriptions"
     if stem == "test_signup":
         return "signup"
     if stem == "test_vehicles":
@@ -274,7 +326,8 @@ def sync(dry_run=False, actor="system"):
         scope = next((s for s in SYNC_SCOPES if it["file"].startswith(f"{s}/") or it["file"].startswith(s)), None)
         it["platform"] = SYNC_SCOPES.get(scope, "android")
     collected = len(items)
-    superseded = [it for it in items if "staging" in it["file"] and _staging_key(it) in SUPERSEDED]
+    superseded = [it for it in items if "staging" in it["file"] and (
+        _staging_key(it) in SUPERSEDED or f"{Path(it['file']).stem}::{_class_of(it)}" in SUPERSEDED_CLASSES)]
     items = [it for it in items if it not in superseded]      # deactivated below: a device check covers them
 
     summary = {"collected": collected, "superseded": len(superseded), "created": 0, "updated": 0, "deactivated": 0,

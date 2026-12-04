@@ -1770,7 +1770,9 @@ MODULE_PRIORITY = {"mob_app_signup": 1, "mob_app_login": 2, "mob_app_change_pin"
                    "mob_app_home_search": 10, "mob_app_home_filter": 11, "mob_app_home_notifications": 12,
                    "mob_app_home_available": 13, "mob_app_home_nearby": 14, "mob_app_home_legend": 15,
                    "mob_app_home_favourite": 16, "mob_app_home_saved_route": 17, "mob_app_home_stations": 18,
-                   "mob_app_home_refresh": 19, "mob_app_home_location": 20}
+                   "mob_app_home_refresh": 19, "mob_app_home_location": 20,
+                   "mob_app_edit_profile": 21, "mob_chk_history": 22, "mob_app_settings": 23,
+                   "mob_app_branding": 24}
 
 
 def _module_priority_sql(col):
