@@ -183,6 +183,11 @@ Verify Incorrect Credentials Alert Shown
     ${shown}=    Run Keyword And Return Status    Wait Until Page Contains Element    ${LOGIN_ALERT_MESSAGE}     timeout=15s
     IF    not ${shown}
         Fail If Server Error Page    after clicking Sign In
+        # An unticked reCAPTCHA can stop the form from submitting at all (no popup): blocked, not a product failure
+        ${captcha}=    Get Element Count    css:.g-recaptcha, iframe[src*='recaptcha'], div#recaptcha, textarea[name='g-recaptcha-response']
+        IF    ${captcha} > 0
+            Skip If Captcha Cannot Be Solved
+        END
         Fail    No 'Incorrect loginId/Password' popup within 15s of clicking Sign In (page: ${LOGIN_URL}).
     END
     Element Should Contain              ${LOGIN_ALERT_MESSAGE}     Incorrect loginId/Password
