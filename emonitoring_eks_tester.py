@@ -25,14 +25,14 @@ try:
     import test_env_helper
     eks_creds = test_env_helper.get_web_credentials("eks_staging")
     TARGET_LOGIN_URL = eks_creds.get("url", "https://emonitoring.electreefi.com/").rstrip("/") + "/Account/Login?moc=home"
-    USERNAME = eks_creds.get("user_id", "AnupAdmin")
-    PASSWORD = eks_creds.get("password", "AnupAdmin@1195")
+    USERNAME = eks_creds.get("user_id") or os.getenv("EKS_USER", "")
+    PASSWORD = eks_creds.get("password") or os.getenv("EKS_PASSWORD", "")
     TWO_FA_REQUIRED = eks_creds.get("two_factor_auth", "Yes").strip().lower() in ["yes", "true", "1"]
 except Exception as e:
-    print(f"[CONFIG NOTICE] Fallback to defaults: {e}")
+    print(f"[CONFIG NOTICE] Fallback to environment variables EKS_USER / EKS_PASSWORD: {e}")
     TARGET_LOGIN_URL = "https://emonitoring.electreefi.com/Account/Login?moc=home"
-    USERNAME = "AnupAdmin"
-    PASSWORD = "AnupAdmin@1195"
+    USERNAME = os.getenv("EKS_USER", "")
+    PASSWORD = os.getenv("EKS_PASSWORD", "")
     TWO_FA_REQUIRED = True
 
 def main():
@@ -62,7 +62,7 @@ def main():
     login_el.clear()
     login_el.send_keys(USERNAME)
 
-    print(f"[STEP 1] Entering Password: {PASSWORD}...")
+    print("[STEP 1] Entering Password: ********...")
     pwd_el = WebDriverWait(driver, 20).until(EC.presence_of_element_located((By.ID, "password-field")))
     pwd_el.clear()
     pwd_el.send_keys(PASSWORD)

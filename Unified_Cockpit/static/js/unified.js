@@ -3202,28 +3202,28 @@ async function openEnvConfigModal(targetKey) {
                 eks_staging: {
                     name: 'EKS Staging (emonitoring)',
                     url: 'https://emonitoring.electreefi.com/',
-                    user_id: 'AnupAdmin',
-                    password: 'AnupAdmin@1195',
+                    user_id: '',
+                    password: '',
                     two_factor_auth: 'Yes'
                 },
                 ev_uat: {
                     name: 'EV_UAT (Kubernetes Staging)',
                     url: 'https://evuat.electreefi.com/',
-                    user_id: 'LakshyaAdmin',
-                    password: 'AdminPassword@123',
+                    user_id: '',
+                    password: '',
                     two_factor_auth: 'No'
                 }
             },
             mobile_apps: {
                 android: {
-                    login_number: '8824444866',
-                    login_pin: '2233',
+                    login_number: '',
+                    login_pin: '',
                     two_factor_auth: 'No',
                     app_package: 'com.mahendra.chargin'
                 },
                 ios: {
-                    login_number: '8824444866',
-                    login_pin: '1234',
+                    login_number: '',
+                    login_pin: '',
                     two_factor_auth: 'No',
                     bundle_id: 'com.chargein.techperspect'
                 }

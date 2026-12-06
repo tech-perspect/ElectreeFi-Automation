@@ -12,6 +12,7 @@ Integrated Test Orchestration Platform combining:
 import os
 import sys
 import re
+import glob
 import json
 import time
 import queue
@@ -97,7 +98,33 @@ except Exception:
 app = Flask(__name__, template_folder=str(COCKPIT_DIR / "templates"), static_folder=str(COCKPIT_DIR / "static"))
 app.config['TEMPLATES_AUTO_RELOAD'] = True
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
-app.secret_key = os.environ.get("FLASK_SECRET_KEY", "techperspect-enterprise-secret-key-2026")
+def _load_secret_key():
+    """Session cookies are signed with this key; a known key lets anyone forge a login. Use FLASK_SECRET_KEY,
+    else a random key kept in data/.flask_secret_key (git-ignored, created on first start)."""
+    import secrets
+    k = os.environ.get("FLASK_SECRET_KEY", "").strip()
+    if k:
+        return k
+    f = COCKPIT_DIR / "data" / ".flask_secret_key"
+    try:
+        if f.is_file() and f.read_text(encoding="utf-8").strip():
+            return f.read_text(encoding="utf-8").strip()
+        f.parent.mkdir(parents=True, exist_ok=True)
+        k = secrets.token_hex(32)
+        f.write_text(k, encoding="utf-8")
+        try:
+            os.chmod(f, 0o600)
+        except Exception:
+            pass
+        return k
+    except Exception as e:
+        print(f"[WARN] could not persist the session key ({e}); sessions will not survive a restart")
+        return secrets.token_hex(32)
+
+
+app.secret_key = _load_secret_key()
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
+                  PERMANENT_SESSION_LIFETIME=__import__("datetime").timedelta(hours=12))
 
 # Register Enterprise RBAC & Admin Blueprints
 try:
@@ -140,11 +167,29 @@ except Exception:
     except Exception as e:
         print(f"[WARN] cron_scheduler init failed: {e}")
 
+# Every page, API, report and bug file needs a signed-in user. Only the sign-in page/API, static assets and the
+# Device Agent API (its own X-Agent-Token check) are open. Routes that also need a role keep their own decorators.
+_PUBLIC_PATHS = {"/", "/login", "/api/auth/login", "/api/auth/logout", "/favicon.ico"}
+_PUBLIC_PREFIXES = ("/static/", "/api/agent/")
+
+
+@app.before_request
+def require_login_everywhere():
+    p = request.path
+    if p in _PUBLIC_PATHS or p.startswith(_PUBLIC_PREFIXES):
+        return None
+    if auth_service.get_current_user():
+        return None
+    if p.startswith("/api/"):
+        return jsonify({"success": False, "error": "Authentication required. Please log in."}), 401
+    return redirect(url_for("login_page", next=request.path))
+
+
 @app.after_request
-def add_cors_and_nocache(response):
-    response.headers['Access-Control-Allow-Origin'] = '*'
-    response.headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'
-    response.headers['Access-Control-Allow-Headers'] = 'Content-Type'
+def add_security_and_nocache(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
     if request.path.startswith("/reports") or request.path.startswith("/api"):
         response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate, max-age=0'
     return response
@@ -435,15 +480,15 @@ def api_bug_file(bug_id, name):
         p = bugs_page.bug_file(bug_id, name)
         if p and Path(p).is_file():
             return send_file(str(p))
-    # Direct fallback
-    target = BUGS_DIR / bug_id / name
-    if not target.exists():
-        for b_dir in BUGS_DIR.glob(f"{bug_id}*"):
-            if (b_dir / name).exists():
-                target = b_dir / name
-                break
-    if target.exists():
-        return send_file(str(target))
+    # Direct fallback: the file must stay inside BUGS_DIR (no '..' / absolute-path escapes)
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", bug_id or ""):
+        return "File not found", 404
+    base = BUGS_DIR.resolve()
+    cands = [BUGS_DIR / bug_id / name] + [b / name for b in BUGS_DIR.glob(f"{glob.escape(bug_id)}*")]
+    for c in cands:
+        target = c.resolve()
+        if target.is_relative_to(base) and target.is_file():
+            return send_file(str(target))
     return "File not found", 404
 
 # ==============================================================================
@@ -2573,6 +2618,8 @@ def api_get_report_tests(report_id):
 @app.route("/reports/executive")
 def serve_web_executive_report():
     client = request.args.get("client", "chargein")
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", client or ""):
+        return "Invalid client", 400
     p = os.path.join(RESULTS_DIR, client, "Executive_Report.html")
     if os.path.exists(p):
         return send_file(p)
@@ -2801,17 +2848,45 @@ def add_no_cache_headers(response):
 # ==============================================================================
 # ENVIRONMENT AND TEST CREDENTIALS CONFIGURATION API
 # ==============================================================================
+_SECRET_FIELDS = ("password", "login_pin")
+_SECRET_MASK = "********"      # what the browser gets instead of a saved secret; sent back unchanged = keep it
+
+
+def _mask_env_secrets(cfg):
+    out = json.loads(json.dumps(cfg or {}))
+    for group in ("environments", "mobile_apps"):
+        for item in (out.get(group) or {}).values():
+            if isinstance(item, dict):
+                for k in _SECRET_FIELDS:
+                    if item.get(k):
+                        item[k] = _SECRET_MASK
+    return out
+
+
+def _restore_masked_secrets(payload, current):
+    for group in ("environments", "mobile_apps"):
+        for key, item in (payload.get(group) or {}).items():
+            if isinstance(item, dict):
+                old = ((current or {}).get(group) or {}).get(key) or {}
+                for k in _SECRET_FIELDS:
+                    if item.get(k) == _SECRET_MASK:
+                        item[k] = old.get(k, "")
+    return payload
+
+
 @app.route("/api/config/env", methods=["GET"])
+@auth_service.login_required
 def api_get_env_config():
     if not test_env_helper:
         return jsonify({"success": False, "message": "test_env_helper not available"}), 500
     try:
         cfg = test_env_helper.load_env_config()
-        return jsonify({"success": True, "config": cfg})
+        return jsonify({"success": True, "config": _mask_env_secrets(cfg)})
     except Exception as e:
         return jsonify({"success": False, "message": str(e)}), 500
 
 @app.route("/api/config/env", methods=["POST"])
+@auth_service.super_admin_required
 def api_save_env_config():
     if not test_env_helper:
         return jsonify({"success": False, "message": "test_env_helper not available"}), 500
@@ -2819,6 +2894,7 @@ def api_save_env_config():
         payload = request.get_json() or {}
         if not payload:
             return jsonify({"success": False, "message": "No configuration payload provided"}), 400
+        payload = _restore_masked_secrets(payload, test_env_helper.load_env_config())
         ok, msg = test_env_helper.save_env_config(payload)
         if not ok:
             return jsonify({"success": False, "message": msg}), 500
@@ -2830,7 +2906,7 @@ def api_save_env_config():
         if android_cfg.get("login_pin"):
             os.environ["EF_USER_PIN"] = str(android_cfg.get("login_pin", ""))
             os.environ["CIA_USER_PIN"] = str(android_cfg.get("login_pin", ""))
-        return jsonify({"success": True, "message": "Record saved successfully.", "config": payload})
+        return jsonify({"success": True, "message": "Record saved successfully.", "config": _mask_env_secrets(payload)})
     except Exception as e:
         return jsonify({"success": False, "message": str(e)}), 500
 

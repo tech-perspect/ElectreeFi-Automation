@@ -58,3 +58,6 @@ Thumbs.db
 # Device Agent per-job working folders
 .agent_runs/
 */.agent_runs/
+
+# Session signing key (generated on the server)
+.flask_secret_key

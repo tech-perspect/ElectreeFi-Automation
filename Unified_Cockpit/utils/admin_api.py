@@ -51,16 +51,43 @@ user_bp = Blueprint("user_bp", __name__)
 # 1. AUTHENTICATION BLUEPRINT (Login, Logout, Password Change)
 # ==============================================================================
 
+_LOGIN_FAILS = {}            # (email, ip) -> [failure timestamps]; in-memory, resets on restart
+_LOGIN_MAX_FAILS = 8
+_LOGIN_WINDOW_S = 15 * 60
+
+
+def _client_ip():
+    """Real client IP: nginx (on this host) forwards it in X-Forwarded-For; never trust that header from others."""
+    ip = request.remote_addr or ""
+    if ip in ("127.0.0.1", "::1"):
+        fwd = (request.headers.get("X-Forwarded-For") or request.headers.get("X-Real-IP") or "").split(",")[0].strip()
+        if fwd:
+            return fwd
+    return ip or "unknown"
+
+
 @auth_bp.route("/api/auth/login", methods=["POST"])
 def api_login():
+    import time as _t
     data = request.get_json() or {}
     email = data.get("email", "").strip()
     password = data.get("password", "")
-    ip_addr = request.remote_addr or request.headers.get("X-Forwarded-For", "127.0.0.1")
+    ip_addr = _client_ip()
+
+    key = (email.lower(), ip_addr)
+    now = _t.time()
+    fails = [t for t in _LOGIN_FAILS.get(key, []) if now - t < _LOGIN_WINDOW_S]
+    if len(fails) >= _LOGIN_MAX_FAILS:
+        wait_min = int((_LOGIN_WINDOW_S - (now - fails[0])) // 60) + 1
+        return jsonify({"success": False, "error": f"Too many failed sign-in attempts. Try again in {wait_min} minute(s)."}), 429
 
     user, error_msg = auth_service.authenticate_user(email, password, ip_address=ip_addr)
     if not user:
+        fails.append(now)
+        _LOGIN_FAILS[key] = fails
         return jsonify({"success": False, "error": error_msg}), 401
+    _LOGIN_FAILS.pop(key, None)
+    session.clear()             # fresh session on sign-in (no session fixation)
 
     # Populate session
     session.permanent = True
