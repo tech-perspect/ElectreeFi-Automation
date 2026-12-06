@@ -159,7 +159,7 @@ TC02: Complete Chained Flow - Configure Station Settings And Load Management (Po
 
 TC03: Create Charger On Existing Station (Positive - Standalone)
     [Documentation]    Step 2 Standalone: Direct charger creation on an existing station without creating a new station.
-    ...                Accepts dynamic Station ID via ${EXISTING_STATION_ID} or automatically opens the first station in the grid.
+    ...                Accepts dynamic Station ID via ${EXISTING_STATION_ID} or the newest station the automation created (never someone else's).
     [Tags]             Regression    charger    standalone    p2    severity_medium
     Set Selenium Speed                   0.2s
 
@@ -168,13 +168,7 @@ TC03: Create Charger On Existing Station (Positive - Standalone)
     ${serial_number}=                    Set Variable        SNM_${timestamp}
 
     Login To Portal
-    IF    '''${EXISTING_STATION_ID}''' != '${EMPTY}'
-        Go To                            ${BASE_HOST}/ChargingStationManagement/ChargingStation/LoadChargingStationEditForm?chargingStationID=${EXISTING_STATION_ID}
-    ELSE
-        Navigate To Charging Station List
-        Click Edit Station On First Record
-    END
-    ${station_id}=                       Extract Station ID From Current URL
+    ${station_id}=                       Open Automation Created Station For Edit    ${EXISTING_STATION_ID}
     Wait Until Page Contains Element     ${EDIT_TAB_CHARGERS}               timeout=${DEFAULT_TIMEOUT}
 
     Navigate To Edit Station Chargers Tab
@@ -364,13 +358,7 @@ TC05: Standalone Step 2B - Add Connector To Charger On Existing Station
     [Tags]             Smoke    Critical    Regression    connector    standalone    p2    severity_medium
     Set Selenium Speed                   0.2s
     Login To Portal
-    IF    '''${EXISTING_STATION_ID}''' != '${EMPTY}'
-        Go To                            ${BASE_HOST}/ChargingStationManagement/ChargingStation/LoadChargingStationEditForm?chargingStationID=${EXISTING_STATION_ID}
-    ELSE
-        Navigate To Charging Station List
-        Click Edit Station On First Record
-    END
-    ${station_id}=                       Extract Station ID From Current URL
+    ${station_id}=                       Open Automation Created Station For Edit    ${EXISTING_STATION_ID}
     Navigate To Edit Station Chargers Tab
     Add Connector For Charger
     ...    format_value=2
@@ -385,13 +373,7 @@ TC06: Standalone Step 3 - Configure Price On Existing Station
     [Tags]             Smoke    Critical    Regression    price    standalone    p2    severity_medium
     Set Selenium Speed                   0.2s
     Login To Portal
-    IF    '''${EXISTING_STATION_ID}''' != '${EMPTY}'
-        Go To                            ${BASE_HOST}/ChargingStationManagement/ChargingStation/LoadChargingStationEditForm?chargingStationID=${EXISTING_STATION_ID}
-    ELSE
-        Navigate To Charging Station List
-        Click Edit Station On First Record
-    END
-    ${station_id}=                       Extract Station ID From Current URL
+    ${station_id}=                       Open Automation Created Station For Edit    ${EXISTING_STATION_ID}
     Switch To Edit Station Tab           ${EDIT_TAB_PRICE}
     Sleep                                2s
     ${needs_connectors}=                 Run Keyword And Return Status    Page Should Contain    Price can not be set for this
@@ -418,13 +400,7 @@ TC07: Standalone Step 4 - Configure Station Settings On Existing Station
     [Tags]             Regression    station_settings    standalone    p2    severity_medium
     Set Selenium Speed                   0.2s
     Login To Portal
-    IF    '''${EXISTING_STATION_ID}''' != '${EMPTY}'
-        Go To                            ${BASE_HOST}/ChargingStationManagement/ChargingStation/LoadChargingStationEditForm?chargingStationID=${EXISTING_STATION_ID}
-    ELSE
-        Navigate To Charging Station List
-        Click Edit Station On First Record
-    END
-    ${station_id}=                       Extract Station ID From Current URL
+    ${station_id}=                       Open Automation Created Station For Edit    ${EXISTING_STATION_ID}
     Configure And Submit Station Settings    booking_level=1
     Log To Console                       \n[PASS] TC07: Configured Station Settings on Station ${station_id}!
 
@@ -433,14 +409,7 @@ TC08: Standalone Step 5 - Configure Load Management On Existing Station
     [Tags]             Regression    load_management    standalone    p2    severity_medium
     Set Selenium Speed                   0.2s
     Login To Portal
-    IF    '''${EXISTING_STATION_ID}''' != '${EMPTY}'
-        Go To                            ${BASE_HOST}/ChargingStationManagement/ChargingStation/LoadChargingStationEditForm?chargingStationID=${EXISTING_STATION_ID}
-    ELSE
-        Navigate To Charging Station List
-        Click Edit Station On First Record
-    END
-    Wait Until Page Contains Element     ${STATION_NAME_INPUT}    timeout=${DEFAULT_TIMEOUT}
-    ${station_id}=                       Extract Station ID From Current URL
+    ${station_id}=                       Open Automation Created Station For Edit    ${EXISTING_STATION_ID}
     Configure And Submit Load Management     max_current=50
     Log To Console                       \n[PASS] TC08: Configured Load Management on Station ${station_id}!
 

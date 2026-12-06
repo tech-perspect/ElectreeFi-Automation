@@ -83,6 +83,7 @@ Wait For Manual Captcha If Present
         Log To Console    \n⚡ [CAPTCHA CHECK] No Google reCAPTCHA on login form (${CLIENT}). Direct login proceeding.
         RETURN
     END
+    Skip If Captcha Cannot Be Solved
 
     Log To Console    \n===================================================================
     Log To Console    ⏳ [MANUAL CAPTCHA WAIT] Google reCAPTCHA detected on ${CLIENT} login!
@@ -122,6 +123,16 @@ Wait For Manual Captcha If Present
         Fail    Login halted: Timed out waiting 120 seconds for manual Google reCAPTCHA click. Please ensure Chrome browser window is visible and tick the reCAPTCHA checkbox.
     END
 
+Skip If Captcha Cannot Be Solved
+    [Documentation]    A headless (cron / server) run has nobody to tick Google reCAPTCHA, so waiting 120s and then
+    ...                failing would report a product failure for a test that never ran. Mark it SKIPPED (BLOCKED)
+    ...                with the real reason instead. Headed local runs keep the manual-tick wait.
+    ${is_headless}=    Evaluate    str($HEADLESS).lower() in ['true', '1', 'yes']
+    IF    ${is_headless}
+        Capture Page Screenshot
+        Skip    BLOCKED by Google reCAPTCHA on the ${CLIENT_NAME} login page (${LOGIN_URL}): an unattended headless run cannot tick it, so this test could not run. Not a test or product failure; it runs once reCAPTCHA is disabled on staging (or the test server is whitelisted).
+    END
+
 Wait For Manual Captcha And Sign In
     [Documentation]    Waits for manual reCAPTCHA tick if present, then clicks Sign In button.
     Wait For Manual Captcha If Present
@@ -148,6 +159,7 @@ Fail If Login Blocked By Captcha
     IF    ${alert_visible}
         ${alert_txt}=    Get Text    ${LOGIN_ALERT_MESSAGE}
         IF    'Captcha' in '''${alert_txt}'''
+            Skip If Captcha Cannot Be Solved
             Fail    ${CLIENT_NAME} login blocked: '${alert_txt}'. The reCAPTCHA was not verified before clicking Sign In.
         END
     END

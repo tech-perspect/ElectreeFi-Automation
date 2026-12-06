@@ -20,6 +20,29 @@ Record Created Station
     Register Created Station    ${sid}    ${station_name}
     RETURN    ${sid}
 
+Open Automation Created Station For Edit
+    [Arguments]    ${station_id}=${EMPTY}
+    [Documentation]    Opens the edit form of a station the automation created (created-stations ledger): the given
+    ...                id, else the newest one. Never falls back to somebody else's station: Skips when the ledger is
+    ...                empty, fails for an id the automation did not create, and checks the name shown on the form.
+    IF    '''${station_id}''' == ''
+        @{ours}=    Get Created Station Ids
+        ${n}=    Get Length    ${ours}
+        IF    ${n} == 0
+            Skip    No automation-created station to edit (this test never edits a station somebody else created). The station creation test (TC01/TC02/TC04) must pass first.
+        END
+        ${station_id}=    Set Variable    ${ours}[-1]
+    END
+    ${expected}=    Get Created Station Name    ${station_id}
+    Should Not Be Empty    ${expected}    msg=Station ${station_id} was not created by the automation; this test only edits stations it created
+    Go To    ${BASE_HOST}/ChargingStationManagement/ChargingStation/LoadChargingStationEditForm?chargingStationID=${station_id}
+    Wait Until Page Contains Element    ${STATION_NAME_INPUT}    timeout=${DEFAULT_TIMEOUT}
+    ${shown}=    Get Value    ${STATION_NAME_INPUT}
+    Should Be Equal As Strings    ${shown.strip()}    ${expected.strip()}
+    ...    msg=Station ${station_id} shows '${shown}', recorded as '${expected}'; not editing it
+    Log To Console    \n[OWN STATION] Working on automation-created station ${station_id} (${expected})
+    RETURN    ${station_id}
+
 Delete Chargers Of Automation Station
     [Arguments]    ${station_id}    ${comment}=Automated cleanup of automation-created station
     [Documentation]    Deletes every charger of a station the automation created (ledger), via the Chargers tab
@@ -417,30 +440,11 @@ Delete Charging Station By ID
 
 Delete Multiple Charging Stations By IDs
     [Arguments]    ${station_ids_string}    ${comment}=Automated station deletion test
-    [Documentation]    Deletes multiple charging stations specified by comma-separated IDs (e.g. 300, 304, 399).
-    @{id_list}=    Split String    ${station_ids_string}    ,
-    @{failed_stations}=    Create List
-    FOR    ${raw_id}    IN    @{id_list}
-        ${id}=    Strip String    ${raw_id}
-        IF    '''${id}''' != ''
-            Log To Console    \n======================================================
-            Log To Console    [DELETING STATION] Processing ID: ${id}
-            ${status}    ${err}=    Run Keyword And Ignore Error    Delete Charging Station By ID    ${id}    ${comment}
-            IF    '${status}' == 'PASS'
-                Log To Console    [DELETED] Completed processing for Station ID: ${id}
-            ELSE
-                Log To Console    [FAILED] Could not delete Station ID ${id}: ${err}
-                Append To List    ${failed_stations}    Station ${id}: ${err}
-            END
-        END
-    END
-    Log To Console    \n======================================================
-    Log To Console    [ALL COMPLETED] All specified stations processed: ${station_ids_string}
-    ${failed_count}=    Get Length    ${failed_stations}
-    IF    ${failed_count} > 0
-        ${failures_joined}=    Evaluate    '\\n- ' + '\\n- '.join($failed_stations)
-        Fail    [DELETION FAILED] ${failed_count} station(s) failed deletion:${failures_joined}
-    END
+    [Documentation]    Older name kept for callers (station deletion suites of every client). It now goes through
+    ...                the created-stations ledger: only stations the automation created are deleted (chargers
+    ...                first); ids somebody else created are refused and never touched.
+    ${deleted}=    Delete Automation Created Stations    ${station_ids_string}    ${comment}
+    RETURN    ${deleted}
 
 Click View Station On First Record
     [Documentation]    Clicks the View link on the first record in the station grid.

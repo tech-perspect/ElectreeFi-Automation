@@ -74,7 +74,7 @@ TC01: Complete Chained Flow - Create Station And Add Charger (Positive)
 
     Submit Charging Station Form
     Verify Charging Station Saved Successfully    Step 1 Station Creation    step1_station_record_saved_successfully.png
-    ${station_id}=                       Extract Station ID From Current URL
+    ${station_id}=                       Record Created Station    ${station_name}
     Log To Console                       \n[STEP 1 COMPLETE] Created Station ID: ${station_id}
 
     # Step 2: Create Charger on this Station
@@ -147,7 +147,7 @@ TC02: Complete Chained Flow - Configure Station Settings And Load Management (Po
 
     Submit Charging Station Form
     Verify Charging Station Saved Successfully    Step 1 Station Creation    step1_station_record_saved_successfully.png
-    ${station_id}=                       Extract Station ID From Current URL
+    ${station_id}=                       Record Created Station    ${station_name}
 
     # Step 4: Configure Station Settings
     Configure And Submit Station Settings    booking_level=1
@@ -159,7 +159,7 @@ TC02: Complete Chained Flow - Configure Station Settings And Load Management (Po
 
 TC03: Create Charger On Existing Station (Positive - Standalone)
     [Documentation]    Step 2 Standalone: Direct charger creation on an existing station without creating a new station.
-    ...                Accepts dynamic Station ID via ${EXISTING_STATION_ID} or automatically opens the first station in the grid.
+    ...                Accepts dynamic Station ID via ${EXISTING_STATION_ID} or the newest station the automation created (never someone else's).
     [Tags]             Regression    charger    standalone    p2    severity_medium
     Set Selenium Speed                   0.2s
 
@@ -168,13 +168,7 @@ TC03: Create Charger On Existing Station (Positive - Standalone)
     ${serial_number}=                    Set Variable        SNM_${timestamp}
 
     Login To Portal
-    IF    '''${EXISTING_STATION_ID}''' != '${EMPTY}'
-        Go To                            ${BASE_HOST}/ChargingStationManagement/ChargingStation/LoadChargingStationEditForm?chargingStationID=${EXISTING_STATION_ID}
-    ELSE
-        Navigate To Charging Station List
-        Click Edit Station On First Record
-    END
-    ${station_id}=                       Extract Station ID From Current URL
+    ${station_id}=                       Open Automation Created Station For Edit    ${EXISTING_STATION_ID}
     Wait Until Page Contains Element     ${EDIT_TAB_CHARGERS}               timeout=${DEFAULT_TIMEOUT}
 
     Navigate To Edit Station Chargers Tab
@@ -259,7 +253,7 @@ TC04: Master End-to-End Onboarding - Complete 11 Steps Sequential Flow (Positive
 
     Submit Charging Station Form
     Verify Charging Station Saved Successfully    Step 1 Station Creation    step1_station_record_saved_successfully.png
-    ${station_id}=                       Extract Station ID From Current URL
+    ${station_id}=                       Record Created Station    ${station_name}
     Log To Console                       \n======================================================
     Log To Console                       [STEP 1 COMPLETE] Created Station ID: ${station_id}
 
@@ -364,13 +358,7 @@ TC05: Standalone Step 2B - Add Connector To Charger On Existing Station
     [Tags]             Smoke    Critical    Regression    connector    standalone    p2    severity_medium
     Set Selenium Speed                   0.2s
     Login To Portal
-    IF    '''${EXISTING_STATION_ID}''' != '${EMPTY}'
-        Go To                            ${BASE_HOST}/ChargingStationManagement/ChargingStation/LoadChargingStationEditForm?chargingStationID=${EXISTING_STATION_ID}
-    ELSE
-        Navigate To Charging Station List
-        Click Edit Station On First Record
-    END
-    ${station_id}=                       Extract Station ID From Current URL
+    ${station_id}=                       Open Automation Created Station For Edit    ${EXISTING_STATION_ID}
     Navigate To Edit Station Chargers Tab
     Add Connector For Charger
     ...    format_value=2
@@ -385,13 +373,7 @@ TC06: Standalone Step 3 - Configure Price On Existing Station
     [Tags]             Smoke    Critical    Regression    price    standalone    p2    severity_medium
     Set Selenium Speed                   0.2s
     Login To Portal
-    IF    '''${EXISTING_STATION_ID}''' != '${EMPTY}'
-        Go To                            ${BASE_HOST}/ChargingStationManagement/ChargingStation/LoadChargingStationEditForm?chargingStationID=${EXISTING_STATION_ID}
-    ELSE
-        Navigate To Charging Station List
-        Click Edit Station On First Record
-    END
-    ${station_id}=                       Extract Station ID From Current URL
+    ${station_id}=                       Open Automation Created Station For Edit    ${EXISTING_STATION_ID}
     Configure And Submit Price Draft
     ...    category_value=1
     ...    type_value=1
@@ -403,13 +385,7 @@ TC07: Standalone Step 4 - Configure Station Settings On Existing Station
     [Tags]             Regression    station_settings    standalone    p2    severity_medium
     Set Selenium Speed                   0.2s
     Login To Portal
-    IF    '''${EXISTING_STATION_ID}''' != '${EMPTY}'
-        Go To                            ${BASE_HOST}/ChargingStationManagement/ChargingStation/LoadChargingStationEditForm?chargingStationID=${EXISTING_STATION_ID}
-    ELSE
-        Navigate To Charging Station List
-        Click Edit Station On First Record
-    END
-    ${station_id}=                       Extract Station ID From Current URL
+    ${station_id}=                       Open Automation Created Station For Edit    ${EXISTING_STATION_ID}
     Configure And Submit Station Settings    booking_level=1
     Log To Console                       \n[PASS] TC07: Configured Station Settings on Station ${station_id}!
 
@@ -418,13 +394,7 @@ TC08: Standalone Step 5 - Configure Load Management On Existing Station
     [Tags]             Regression    load_management    standalone    p2    severity_medium
     Set Selenium Speed                   0.2s
     Login To Portal
-    IF    '''${EXISTING_STATION_ID}''' != '${EMPTY}'
-        Go To                            ${BASE_HOST}/ChargingStationManagement/ChargingStation/LoadChargingStationEditForm?chargingStationID=${EXISTING_STATION_ID}
-    ELSE
-        Navigate To Charging Station List
-        Click Edit Station On First Record
-    END
-    ${station_id}=                       Extract Station ID From Current URL
+    ${station_id}=                       Open Automation Created Station For Edit    ${EXISTING_STATION_ID}
     Configure And Submit Load Management     max_current=50
     Log To Console                       \n[PASS] TC08: Configured Load Management on Station ${station_id}!
 
@@ -453,11 +423,14 @@ TC10: Delete Charging Station(s) By Station ID(s) (Dynamic Data Deletion)
     ...                Accepts single ID or comma-separated multiple IDs via variable ${STATION_IDS} (e.g. 300, 304, 399).
     [Tags]             Regression    delete    cleanup    station_deletion    p1    severity_high
     Set Selenium Speed                   0.2s
+    # Only stations created by these tests (created-stations ledger) are ever deleted. ${STATION_IDS} narrows
+    # the set; ids the automation did not create are refused. Empty = clean up every automation-created station.
     ${ids_to_delete}=                    Get Variable Value    ${STATION_IDS}    ${EMPTY}
-    IF    '''${ids_to_delete}''' == '${EMPTY}'
-        Log To Console                   \n[SKIP] No station IDs provided. Pass via --variable STATION_IDS:300,304,399
-        Skip                   No station IDs provided for deletion. Pass --variable STATION_IDS:<ids> to execute.
+    @{ours}=                             Get Created Station Ids
+    ${n}=                                Get Length    ${ours}
+    IF    ${n} == 0
+        Skip                             No automation-created station to delete. Run a station creation test first.
     END
     Login To Portal
-    Delete Multiple Charging Stations By IDs    ${ids_to_delete}
-    Log To Console                       \n[SUCCESS] TC10: Deletion of Station ID(s) ${ids_to_delete} completed!
+    ${deleted}=                          Delete Automation Created Stations    ${ids_to_delete}
+    Log To Console                       \n[SUCCESS] TC10: Deleted automation-created station(s): ${deleted}
