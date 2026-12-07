@@ -3561,7 +3561,8 @@
         set('statTestCases', fmtN(automated));
         set('statAutomationSplit', `<span class="badge-subtle badge-blue">Web ${fmtN(a.web)}</span>
           <span class="badge-subtle badge-purple">Android ${fmtN(a.android)}</span>
-          <span class="badge-subtle badge-amber">iOS ${fmtN(a.ios)}</span>`);
+          <span class="badge-subtle badge-amber">iOS ${fmtN(a.ios)}</span>
+          ${a.not_automated ? `<span title="Active test cases with no runnable script yet">+${fmtN(a.not_automated)} not automated</span>` : ''}`);
         set('statExecutions', fmtN(r.last_30d));
         set('statRunsCaption', `<span class="badge-subtle badge-blue">${fmtN(r.tests_30d)} tests run</span><span>${fmtN(r.total)} runs in total</span>`);
         if (r.pass_rate_30d === null || r.pass_rate_30d === undefined) {
@@ -3580,7 +3581,11 @@
 
         const bu = document.getElementById('badgeUserCount'); if (bu) bu.innerText = s.total_users;
         const bp = document.getElementById('badgeProjectCount'); if (bp) bp.innerText = s.total_projects;
-        const bt = document.getElementById('badgeTestCount'); if (bt) bt.innerText = s.active_test_cases;
+        const bt = document.getElementById('badgeTestCount');
+        if (bt) {
+          bt.innerText = s.active_test_cases;
+          bt.title = `${automated.toLocaleString()} automated + ${(a.not_automated || 0).toLocaleString()} not automated yet`;
+        }
 
         // show the current client name for old runs recorded under a former name
         const pName = {};
@@ -4116,7 +4121,10 @@
           <td style="font-weight: 600; color: var(--t-tx1);">${p.name}</td>
           <td style="color: var(--text-muted);">${p.client_name || 'N/A'}</td>
           <td style="font-family: var(--font-mono);">${p.module_count || 0}</td>
-          <td style="font-family: var(--font-mono); font-weight: 700; color: var(--primary);">${p.test_case_count || 0}</td>
+          <td title="Active automated tests (Web CMS + Android + iOS). Rows marked inactive are not counted.">
+            <div style="font-family: var(--font-mono); font-weight: 700; color: var(--primary);">${(p.test_case_count || 0).toLocaleString()}</div>
+            <div style="font-size: 11.5px; color: var(--text-dim); margin-top: 2px; white-space: nowrap;">Web ${p.web_count || 0} &middot; Android ${p.android_count || 0} &middot; iOS ${p.ios_count || 0}${p.not_automated ? ` &middot; ${p.not_automated} not automated yet` : ''}</div>
+          </td>
           <td><span class="badge-subtle badge-blue">${p.user_count || 0} Members</span></td>
           <td>
             <span class="badge-subtle ${p.is_active ? 'badge-green' : 'badge-rose'}">

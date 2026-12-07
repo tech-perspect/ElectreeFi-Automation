@@ -278,6 +278,11 @@ def _dashboard_runs():
         raw = []
     runs = []
     for r in raw if isinstance(raw, list) else []:
+        # Every run of the real engine (Orchestrator or Cron) records its trigger. Entries
+        # without one are the seeded demo reports (REP-*) and the old simulated runs from
+        # before the engine existed, so they are not real results and stay off the dashboard.
+        if not str(r.get("trigger") or "").strip():
+            continue
         ts = None
         for fmt in ("%d/%m/%Y %I:%M %p", "%d/%m/%Y %H:%M", "%Y-%m-%dT%H:%M:%S"):
             try:
@@ -445,20 +450,32 @@ def api_admin_list_projects():
     current_u = auth_service.get_current_user()
     conn = db_manager.get_db_connection()
     c = conn.cursor()
+    # Counts are the real catalog: active rows only (inactive copies/old rows are excluded).
+    # test_case_count = automated tests (Robot web + Appium with a pytest node id), the same
+    # numbers the Overview shows; not_automated = active rows that have no runnable script yet.
+    web = "LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web')"
+    app = "LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL"
+    counts = f"""
+               (SELECT count(*) FROM test_cases tc WHERE tc.project_id = p.id AND tc.is_active = 1
+                  AND ({web} OR ({app}))) as test_case_count,
+               (SELECT count(*) FROM test_cases tc WHERE tc.project_id = p.id AND tc.is_active = 1 AND {web}) as web_count,
+               (SELECT count(*) FROM test_cases tc WHERE tc.project_id = p.id AND tc.is_active = 1 AND {app}
+                  AND LOWER(COALESCE(tc.platform, 'android')) = 'android') as android_count,
+               (SELECT count(*) FROM test_cases tc WHERE tc.project_id = p.id AND tc.is_active = 1 AND {app}
+                  AND LOWER(tc.platform) = 'ios') as ios_count,
+               (SELECT count(*) FROM test_cases tc WHERE tc.project_id = p.id AND tc.is_active = 1
+                  AND NOT ({web} OR ({app}))) as not_automated,
+               (SELECT count(DISTINCT tc.module_id) FROM test_cases tc WHERE tc.project_id = p.id AND tc.is_active = 1) as module_count,"""
     if auth_service.is_admin_role(current_u):
-        c.execute("""
-        SELECT p.*,
-               (SELECT count(*) FROM test_cases tc WHERE tc.project_id = p.id) as test_case_count,
-               (SELECT count(*) FROM test_modules tm WHERE tm.project_id = p.id) as module_count,
+        c.execute(f"""
+        SELECT p.*,{counts}
                (SELECT count(*) FROM user_project_assignments upa WHERE upa.project_id = p.id) as user_count
         FROM projects p
         ORDER BY p.id ASC
         """)
     else:
-        c.execute("""
-        SELECT p.*,
-               (SELECT count(*) FROM test_cases tc WHERE tc.project_id = p.id) as test_case_count,
-               (SELECT count(*) FROM test_modules tm WHERE tm.project_id = p.id) as module_count,
+        c.execute(f"""
+        SELECT p.*,{counts}
                0 as user_count
         FROM projects p
         JOIN user_project_assignments upa ON p.id = upa.project_id
