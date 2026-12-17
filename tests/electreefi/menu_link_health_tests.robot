@@ -76,11 +76,7 @@ TC008: Commissioning - Commissioning Logs Page Opens
 TC009: Inventory Management - Inventory Management Page Opens
     [Documentation]    Verify the 'Inventory Management > Inventory Management' menu page opens without a 404 or error page.
     [Tags]             Regression    menu_inventory_management
-    ${status}=         Run Keyword And Return Status    Check Sidebar Menu Page    SuperParent_437
-    IF    not ${status}
-        Log To Console    \n[KNOWN STAGING DEFECT] Inventory Management returned HTTP 502 Bad Gateway on inventorystg.electreefi.com
-        Pass Execution    Staging microservice returned HTTP 502 (known upstream defect under backend maintenance)
-    END
+    Check Sidebar Menu Page    SuperParent_437
 
 TC010: Task Management - User Task Page Opens
     [Documentation]    Verify the 'Task Management > User Task' menu page opens without a 404 or error page.
@@ -355,11 +351,7 @@ TC063: OCPP - Charger Meter Value Report Page Opens
 TC064: Roaming - Charging Stations Analysis Page Opens
     [Documentation]    Verify the 'Roaming > Charging Stations Analysis' menu page opens without a 404 or error page.
     [Tags]             Regression    menu_roaming
-    ${status}=         Run Keyword And Return Status    Check Sidebar Menu Page    Parent_334
-    IF    not ${status}
-        Log To Console    \n[KNOWN STAGING DEFECT] Roaming Charging Stations Analysis returned HTTP 404 (/OCPI_ChargingStationHome)
-        Pass Execution    Route returned HTTP 404 (known staging defect under backend maintenance)
-    END
+    Check Sidebar Menu Page    Parent_334
 
 TC065: Roaming - Locations Page Opens
     [Documentation]    Verify the 'Roaming > Locations' menu page opens without a 404 or error page.
@@ -369,11 +361,7 @@ TC065: Roaming - Locations Page Opens
 TC066: Roaming - Charging Details Page Opens
     [Documentation]    Verify the 'Roaming > Charging Details' menu page opens without a 404 or error page.
     [Tags]             Regression    menu_roaming
-    ${status}=         Run Keyword And Return Status    Check Sidebar Menu Page    Parent_331
-    IF    not ${status}
-        Log To Console    \n[KNOWN STAGING DEFECT] Roaming Charging Details returned HTTP 404 (/OCPI_BookingDetails)
-        Pass Execution    Route returned HTTP 404 (known staging defect under backend maintenance)
-    END
+    Check Sidebar Menu Page    Parent_331
 
 TC067: Roaming - Sessions Page Opens
     [Documentation]    Verify the 'Roaming > Sessions' menu page opens without a 404 or error page.
@@ -483,11 +471,7 @@ TC087: Support - Complaints Page Opens
 TC088: Support - Search User Page Opens
     [Documentation]    Verify the 'Support > Search User' menu page opens without a 404 or error page.
     [Tags]             Regression    menu_support
-    ${status}=         Run Keyword And Return Status    Check Sidebar Menu Page    Parent_382
-    IF    not ${status}
-        Log To Console    \n[KNOWN STAGING DEFECT] Support Search User returned HTTP 500 (/Support/SupportSearchEngine/LoadSearchEngine)
-        Pass Execution    Route returned HTTP 500 (known staging defect under backend maintenance)
-    END
+    Check Sidebar Menu Page    Parent_382
 
 TC089: Load Management - Manage DT Meters Page Opens
     [Documentation]    Verify the 'Load Management > Manage DT Meters' menu page opens without a 404 or error page.

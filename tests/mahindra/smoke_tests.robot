@@ -7,7 +7,7 @@ Library          SeleniumLibrary
 *** Test Cases ***
 TC01: Verify Robot Framework Core Capabilities
     [Documentation]    Validates Robot Framework built-in string and math evaluations.
-    [Tags]             Smoke    Critical    Regression    unit
+    [Tags]             Smoke    Regression    unit
     ${message}=        Set Variable    Robot Framework is ready
     Should Be Equal    ${message}      Robot Framework is ready
     ${sum}=            Evaluate        10 + 20
@@ -16,7 +16,7 @@ TC01: Verify Robot Framework Core Capabilities
 
 TC02: Verify SeleniumLibrary Loaded Successfully
     [Documentation]    Ensures SeleniumLibrary keywords are importable and reachable.
-    [Tags]             Smoke    Critical    Regression    library
+    [Tags]             Smoke    Regression    library
     ${timeout}=        Get Selenium Timeout
     Should Not Be Empty    ${timeout}
     Log To Console     \n[PASS] SeleniumLibrary is correctly registered with default timeout: ${timeout}.

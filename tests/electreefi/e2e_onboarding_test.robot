@@ -13,7 +13,7 @@ Documentation    Cross-Platform E2E Step 1: Master 11-Step Sequential Onboarding
 ...              Step 9: Site Layout tab verification
 ...              Step 10: Additional Details tab verification
 ...              Step 11: Audit History tab verification
-...              Post-Action: Persists generated station_id, station_name, and charger_code to D:/ElectreeFi/e2e_context.json
+...              Post-Action: Persists generated station_id, station_name, and charger_code to ${CURDIR}/../../results/e2e_context.json
 Library          DateTime
 Library          OperatingSystem
 Library          SeleniumLibrary
@@ -35,7 +35,6 @@ ${TARGET_CITY}                      ${EMPTY}
 *** Test Cases ***
 TC01: Master End-to-End Onboarding - Complete 11 Steps Sequential Flow (Positive Chained)
     [Documentation]    Step 1 of the Cross-Platform E2E Pipeline:
-    [Tags]             Smoke    Critical    Regression
     ...                Executes the entire 11-step onboarding lifecycle for a newly created station in Gurgaon/India:
     ...                1. Station Creation (LT, Community, Valid dynamic address & coordinates)
     ...                2. Chargers (EXICOM Model, Booking config, OCPP 1.6)
@@ -52,7 +51,7 @@ TC01: Master End-to-End Onboarding - Complete 11 Steps Sequential Flow (Positive
     [Tags]             Smoke    Critical    Regression    e2e    master    onboarding    complete    chained    p1    severity_critical
     Set Selenium Speed                   0.2s
 
-    ${profile}=                          Evaluate    __import__('sys').path.append(r'D:/ElectreeFi/automation/resources') or __import__('indian_cities_data').get_random_station_profile('''${TARGET_CITY}''')
+    ${profile}=                          Evaluate    __import__('sys').path.append(r'${CURDIR}/../../resources') or __import__('indian_cities_data').get_random_station_profile('''${TARGET_CITY}''')
     ${station_name}=                     Set Variable        ${profile['station_name']}
     ${station_code}=                     Set Variable        ${profile['station_code']}
     ${charger_code}=                     Set Variable        ${profile['charger_code']}
@@ -101,7 +100,7 @@ TC01: Master End-to-End Onboarding - Complete 11 Steps Sequential Flow (Positive
 
     Submit Charging Station Form
     Verify Charging Station Saved Successfully    Step 1 Station Creation    step1_station_record_saved_successfully.png
-    ${station_id}=                       Extract Station ID From Current URL
+    ${station_id}=                       Record Created Station    ${station_name}
     Log To Console                       \n======================================================
     Log To Console                       [STEP 1 COMPLETE] Created Station ID: ${station_id}
 
@@ -199,5 +198,5 @@ TC01: Master End-to-End Onboarding - Complete 11 Steps Sequential Flow (Positive
     ...      "created_at": "${timestamp}",
     ...      "step1_status": "PASSED"
     ...    }
-    Create File                          D:/ElectreeFi/e2e_context.json    ${e2e_json}
-    Log To Console                       [E2E CONTEXT SAVED] Saved Charger '${charger_code}' and Station '${station_name}' to D:/ElectreeFi/e2e_context.json
+    Create File                          ${CURDIR}/../../results/e2e_context.json    ${e2e_json}
+    Log To Console                       [E2E CONTEXT SAVED] Saved Charger '${charger_code}' and Station '${station_name}' to ${CURDIR}/../../results/e2e_context.json

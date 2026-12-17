@@ -57,8 +57,22 @@ Click Sign In Button
     [Documentation]    Clicks the Sign In button if not already redirected away from login.
     ${cur_url}=    Get Location
     IF    'Account/Login' not in '''${cur_url}'''    RETURN
-    Wait Until Page Contains Element    ${LOGIN_SIGN_IN_BUTTON}    timeout=10s
-    Click Element                       ${LOGIN_SIGN_IN_BUTTON}
+    ${has_btn}=    Run Keyword And Return Status    Wait Until Page Contains Element    ${LOGIN_SIGN_IN_BUTTON}    timeout=10s
+    IF    not ${has_btn}
+        # The form was already submitted (manual Sign In / Enter after the reCAPTCHA tick) and the page is
+        # navigating away: wait for that instead of failing on a button that no longer exists.
+        ${left}=    Run Keyword And Return Status    Wait Until Location Does Not Contain    Account/Login    timeout=20s
+        IF    ${left}    RETURN
+        Fail If Server Error Page    while signing in
+        Fail    Sign In button '${LOGIN_SIGN_IN_BUTTON}' not found and the page stayed on ${LOGIN_URL}.
+    END
+    ${clicked}=    Run Keyword And Return Status    Click Element    ${LOGIN_SIGN_IN_BUTTON}
+    IF    not ${clicked}
+        # Stale button: the page re-rendered or submitted between finding it and clicking it
+        ${left}=    Run Keyword And Return Status    Wait Until Location Does Not Contain    Account/Login    timeout=20s
+        IF    ${left}    RETURN
+        Click Element    ${LOGIN_SIGN_IN_BUTTON}
+    END
     Sleep    2s
     ${after_url}=    Get Location
     IF    'Account/Login' in '''${after_url}'''

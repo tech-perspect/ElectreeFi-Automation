@@ -141,8 +141,10 @@ app.register_blueprint(user_bp)
 
 # Device Lab (real Appium execution on physical devices via polling Device Agents)
 try:
+    import device_api
     from device_api import device_bp
 except Exception:
+    from utils import device_api
     from utils.device_api import device_bp
 app.register_blueprint(device_bp)
 # Pre-requisite test data (web / app logins) shown and confirmed on the Execution Orchestrator
@@ -169,7 +171,9 @@ except Exception:
 
 # Every page, API, report and bug file needs a signed-in user. Only the sign-in page/API, static assets and the
 # Device Agent API (its own X-Agent-Token check) are open. Routes that also need a role keep their own decorators.
-_PUBLIC_PATHS = {"/", "/login", "/api/auth/login", "/api/auth/logout", "/favicon.ico"}
+# /device-agent/setup.ps1 is the node installer the downloaded .bat fetches without a browser session; it holds no
+# secrets (the node token travels in the .bat and is checked by /api/agent/*).
+_PUBLIC_PATHS = {"/", "/login", "/api/auth/login", "/api/auth/logout", "/favicon.ico", "/device-agent/setup.ps1"}
 _PUBLIC_PREFIXES = ("/static/", "/api/agent/")
 
 
@@ -1099,10 +1103,15 @@ def api_unified_execution_run():
     tags = data.get("tags", "P1").strip()
     # Physical devices for Appium tests: {"android": <devices.id>, "ios": <devices.id>}
     device_ids = {}
-    for plat_key in ("android", "ios"):
+    for plat_key in ("android", "ios", "web"):   # web = PC whose Chrome shows a headed run
         raw_dev = (data.get("device_ids") or {}).get(plat_key)
         if str(raw_dev or "").isdigit():
             device_ids[plat_key] = int(raw_dev)
+    # A user may only run on their own PC / phones (Device Agent nodes they own)
+    foreign = [p for p, d_id in device_ids.items() if not device_api.device_owned_by(d_id, current_u["id"])]
+    if foreign:
+        return jsonify({"success": False, "error": "You can only run tests on your own PC or phone. "
+                        "Start the Device Agent on your PC and pick it from the list."}), 403
 
     conn = db_manager.get_db_connection()
     c = conn.cursor()
@@ -1165,6 +1174,14 @@ def api_unified_execution_run():
     target_tests = [dict(row) for row in c.fetchall()]
     conn.close()
 
+    # "Critical only": keep the tests tagged Critical (same token rule as the module critical_count)
+    critical_only = bool(data.get("critical_only"))
+    if critical_only:
+        target_tests = [t for t in target_tests
+                        if "critical" in {x.strip().lower() for x in (t.get("target_tags") or "").split(",")}]
+        if not target_tests:
+            return jsonify({"success": False, "error": "The selected modules have no Critical test cases."}), 400
+
     if not target_tests:
         return jsonify({"success": False, "error": "No test cases found for execution."}), 400
 
@@ -1175,7 +1192,8 @@ def api_unified_execution_run():
         plat = "web" if fw in ("robot", "web") else ((t.get("platform") or "android").lower() if fw == "appium" else None)
         if plat and plat not in needed_data:
             needed_data.append(plat)
-    incomplete = {p: test_data_profiles.missing_fields(p, test_data_profiles.get_profile(project_key, p)["data"])
+    data_owner = test_data_profiles.owner_for(current_u)   # team members use their own login
+    incomplete = {p: test_data_profiles.missing_fields(p, test_data_profiles.get_profile(project_key, p, data_owner)["data"])
                   for p in needed_data}
     incomplete = {p: m for p, m in incomplete.items() if m}
     if incomplete:
@@ -1185,7 +1203,7 @@ def api_unified_execution_run():
     if needed_data and not data.get("test_data_confirmed"):
         return jsonify({"success": False, "code": "TEST_DATA_REQUIRED",
                         "error": "Please check the test data and tick 'I have checked this test data' before running."}), 400
-    test_data_profiles.mark_verified(project_key, needed_data, current_u.get("name") or current_u.get("email"))
+    test_data_profiles.mark_verified(project_key, needed_data, current_u.get("name") or current_u.get("email"), data_owner)
 
     def _execution_worker():
         global unified_active_proc, unified_exec_state
@@ -1233,7 +1251,8 @@ def api_unified_execution_run():
             f"[{ts_start}] [INFO] Web Mode:          {'Headless Chrome' if mode == 'headless' else 'Headed Chrome'}\n"
             f"[{ts_start}] [INFO] Appium Devices:    {device_ids if n_app else 'n/a'}\n"
             f"[{ts_start}] [INFO] Initiated By:      {current_u.get('name')} ({current_u.get('department', 'QA')})\n"
-            f"[{ts_start}] [INFO] Scenarios Queued:  {len(target_tests)} ({n_app} Appium)\n"
+            f"[{ts_start}] [INFO] Scenarios Queued:  {len(target_tests)} ({n_app} Appium)"
+            f"{' - Critical only' if critical_only else ''}\n"
             f"[{ts_start}] [INFO] =================================================================\n"
         )
         _progress(len(target_tests), 0, 0, 0, "Initializing...")
@@ -1241,7 +1260,7 @@ def api_unified_execution_run():
         summary = execution_engine.run_tests(
             project_key, p_name, c_name, target_tests, mode=mode, trigger="manual", device_ids=device_ids,
             log=_log, progress=_progress, is_aborted=lambda: not unified_exec_state["is_running"],
-            set_active_proc=_set_proc, run_id=run_id)
+            set_active_proc=_set_proc, run_id=run_id, data_owner_id=data_owner)
 
         tot_count, p_count = summary["total"], summary["passed"]
         f_count, s_count = summary["failed"], summary["skipped"]

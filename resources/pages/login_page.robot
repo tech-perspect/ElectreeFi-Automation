@@ -7,9 +7,37 @@ Resource         ../common_keywords.robot
 
 *** Keywords ***
 Navigate To Login Page
-    [Documentation]    Navigates to the current client's login portal.
+    [Documentation]    Navigates to the current client's login portal. A short CMS outage (502/503/504 from the
+    ...                gateway) is retried for about a minute; a longer one fails with the real reason.
     Open Application Browser    url=${LOGIN_URL}
+    FOR    ${attempt}    IN RANGE    1    5
+        ${ok}=    Run Keyword And Return Status    Wait Until Page Contains Element    ${LOGIN_USERNAME_INPUT}    timeout=15s
+        IF    ${ok}    RETURN
+        ${err}=    Get Server Error On Page
+        IF    '''${err}''' == ''    BREAK
+        Log To Console    \n[CMS DOWN] ${err} on the login page (attempt ${attempt}/4), retrying in 15s...
+        Sleep    15s
+        Go To    ${LOGIN_URL}
+    END
+    Fail If Server Error Page    while opening the login page
     Wait Until Page Contains Element    ${LOGIN_USERNAME_INPUT}    timeout=${DEFAULT_TIMEOUT}
+
+Get Server Error On Page
+    [Documentation]    Returns e.g. '502 Bad Gateway' when the browser shows a gateway / server error page, else ''.
+    ${err}=    Execute Javascript
+    ...    var t = ((document.title || '') + ' ' + (document.body ? document.body.innerText.slice(0, 400) : ''));
+    ...    var m = t.match(/(50[0-4]) (Bad Gateway|Service (Temporarily )?Unavailable|Gateway Time-?out|Internal Server Error)/i);
+    ...    return m ? m[0] : '';
+    RETURN    ${err}
+
+Fail If Server Error Page
+    [Arguments]    ${context}=${EMPTY}
+    [Documentation]    Fails with a clear 'CMS is down' message when a server error page is shown.
+    ${err}=    Get Server Error On Page
+    IF    '''${err}''' != ''
+        Capture Page Screenshot
+        Fail    CMS server error: ${err} ${context} (${LOGIN_URL}). The staging CMS was down, not a test-script problem.
+    END
 
 Enter Username
     [Arguments]    ${username}
@@ -29,12 +57,31 @@ Click Sign In Button
     [Documentation]    Clicks the Sign In button if not already redirected away from login.
     ${cur_url}=    Get Location
     IF    'Account/Login' not in '''${cur_url}'''    RETURN
-    Wait Until Page Contains Element    ${LOGIN_SIGN_IN_BUTTON}    timeout=10s
-    Click Element                       ${LOGIN_SIGN_IN_BUTTON}
+    ${has_btn}=    Run Keyword And Return Status    Wait Until Page Contains Element    ${LOGIN_SIGN_IN_BUTTON}    timeout=10s
+    IF    not ${has_btn}
+        # The form was already submitted (manual Sign In / Enter after the reCAPTCHA tick) and the page is
+        # navigating away: wait for that instead of failing on a button that no longer exists.
+        ${left}=    Run Keyword And Return Status    Wait Until Location Does Not Contain    Account/Login    timeout=20s
+        IF    ${left}    RETURN
+        Fail If Server Error Page    while signing in
+        Fail    Sign In button '${LOGIN_SIGN_IN_BUTTON}' not found and the page stayed on ${LOGIN_URL}.
+    END
+    ${clicked}=    Run Keyword And Return Status    Click Element    ${LOGIN_SIGN_IN_BUTTON}
+    IF    not ${clicked}
+        # Stale button: the page re-rendered or submitted between finding it and clicking it
+        ${left}=    Run Keyword And Return Status    Wait Until Location Does Not Contain    Account/Login    timeout=20s
+        IF    ${left}    RETURN
+        Click Element    ${LOGIN_SIGN_IN_BUTTON}
+    END
     Sleep    2s
     ${after_url}=    Get Location
     IF    'Account/Login' in '''${after_url}'''
-        ${btn_still_there}=    Execute Javascript    return (document.querySelector("input[value='Sign In']") !== null)
+        # Re-submit only when the first click did nothing: not when the server already answered with a
+        # popup (e.g. 'Incorrect loginId/Password') or field validation, which would send a 2nd attempt.
+        ${btn_still_there}=    Execute Javascript
+        ...    var vis = function(s) { var e = document.querySelector(s); return !!(e && e.offsetParent !== null); };
+        ...    if (vis('p.messagePara') || Array.from(document.querySelectorAll('span.errorMessage')).some(function(e) { return e.offsetParent !== null && e.innerText.trim(); })) { return false; }
+        ...    return (document.querySelector("input[value='Sign In']") !== null);
         IF    ${btn_still_there}
             Execute Javascript    (typeof UserLogin === 'function') ? UserLogin() : document.querySelector("input[value='Sign In']").click()
         END
@@ -50,6 +97,7 @@ Wait For Manual Captcha If Present
         Log To Console    \n⚡ [CAPTCHA CHECK] No Google reCAPTCHA on login form (${CLIENT}). Direct login proceeding.
         RETURN
     END
+    Skip If Captcha Cannot Be Solved
 
     Log To Console    \n===================================================================
     Log To Console    ⏳ [MANUAL CAPTCHA WAIT] Google reCAPTCHA detected on ${CLIENT} login!
@@ -89,6 +137,16 @@ Wait For Manual Captcha If Present
         Fail    Login halted: Timed out waiting 120 seconds for manual Google reCAPTCHA click. Please ensure Chrome browser window is visible and tick the reCAPTCHA checkbox.
     END
 
+Skip If Captcha Cannot Be Solved
+    [Documentation]    A headless (cron / server) run has nobody to tick Google reCAPTCHA, so waiting 120s and then
+    ...                failing would report a product failure for a test that never ran. Mark it SKIPPED (BLOCKED)
+    ...                with the real reason instead. Headed local runs keep the manual-tick wait.
+    ${is_headless}=    Evaluate    str($HEADLESS).lower() in ['true', '1', 'yes']
+    IF    ${is_headless}
+        Capture Page Screenshot
+        Skip    BLOCKED by Google reCAPTCHA on the ${CLIENT_NAME} login page (${LOGIN_URL}): an unattended headless run cannot tick it, so this test could not run. Not a test or product failure; it runs once reCAPTCHA is disabled on staging (or the test server is whitelisted).
+    END
+
 Wait For Manual Captcha And Sign In
     [Documentation]    Waits for manual reCAPTCHA tick if present, then clicks Sign In button.
     Wait For Manual Captcha If Present
@@ -115,6 +173,7 @@ Fail If Login Blocked By Captcha
     IF    ${alert_visible}
         ${alert_txt}=    Get Text    ${LOGIN_ALERT_MESSAGE}
         IF    'Captcha' in '''${alert_txt}'''
+            Skip If Captcha Cannot Be Solved
             Fail    ${CLIENT_NAME} login blocked: '${alert_txt}'. The reCAPTCHA was not verified before clicking Sign In.
         END
     END
@@ -135,7 +194,16 @@ Verify Both Mandatory Errors Shown
 Verify Incorrect Credentials Alert Shown
     [Documentation]    Asserts that the modal alert for incorrect credentials appears.
     Fail If Login Blocked By Captcha
-    Wait Until Page Contains Element    ${LOGIN_ALERT_MESSAGE}     timeout=10s
+    ${shown}=    Run Keyword And Return Status    Wait Until Page Contains Element    ${LOGIN_ALERT_MESSAGE}     timeout=15s
+    IF    not ${shown}
+        Fail If Server Error Page    after clicking Sign In
+        # An unticked reCAPTCHA can stop the form from submitting at all (no popup): blocked, not a product failure
+        ${captcha}=    Get Element Count    css:.g-recaptcha, iframe[src*='recaptcha'], div#recaptcha, textarea[name='g-recaptcha-response']
+        IF    ${captcha} > 0
+            Skip If Captcha Cannot Be Solved
+        END
+        Fail    No 'Incorrect loginId/Password' popup within 15s of clicking Sign In (page: ${LOGIN_URL}).
+    END
     Element Should Contain              ${LOGIN_ALERT_MESSAGE}     Incorrect loginId/Password
 
 Dismiss Alert Modal

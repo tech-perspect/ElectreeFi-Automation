@@ -118,9 +118,53 @@ def _mirror_to_json(project_key, platform, data):
 # ------------------------------------------------------------------------------
 # Store
 # ------------------------------------------------------------------------------
-def get_profile(project_key, platform):
-    """Returns {"data": {...}, "updated_by", "updated_at", "verified_by", "verified_at"}; seeds on first use."""
+def owner_for(user):
+    """Whose test data a user works with: None = the shared profile (admins, cron runs);
+    a user id = that team member's own profile, which starts blank (they enter their own login)."""
+    if not user or auth_service.is_admin_role(user):
+        return None
+    return user.get("id")
+
+
+def _get_personal(project_key, platform, owner_id):
+    conn = db_manager.get_db_connection()
+    try:
+        row = conn.execute("SELECT * FROM user_test_data WHERE user_id = ? AND project_key = ? AND platform = ?",
+                           (owner_id, project_key, platform)).fetchone()
+        uname = conn.execute("SELECT name FROM users WHERE id = ?", (owner_id,)).fetchone()
+    finally:
+        conn.close()
+    out = {"data": {}, "updated_by": None, "updated_at": None, "verified_by": None, "verified_at": None}
+    if row:
+        try:
+            out["data"] = json.loads(row["data_json"] or "{}")
+        except Exception:
+            out["data"] = {}
+        who = uname["name"] if uname else None
+        out.update(updated_at=row["updated_at"], verified_at=row["verified_at"],
+                   updated_by=who if row["updated_at"] else None, verified_by=who if row["verified_at"] else None)
+    return out
+
+
+def _save_personal(project_key, platform, owner_id, data):
+    conn = db_manager.get_db_connection()
+    try:
+        conn.execute("""INSERT INTO user_test_data (user_id, project_key, platform, data_json, updated_at, verified_at)
+                        VALUES (?, ?, ?, ?, ?, NULL)
+                        ON CONFLICT(user_id, project_key, platform)
+                        DO UPDATE SET data_json = excluded.data_json, updated_at = excluded.updated_at, verified_at = NULL""",
+                     (owner_id, project_key, platform, json.dumps(data), _now()))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def get_profile(project_key, platform, owner_id=None):
+    """Returns {"data": {...}, "updated_by", "updated_at", "verified_by", "verified_at"}; seeds on first use.
+    owner_id: a team member's own profile (see owner_for); None = the shared profile."""
     project_key, platform = str(project_key or "").lower(), str(platform or "").lower()
+    if owner_id:
+        return _get_personal(project_key, platform, owner_id)
     conn = db_manager.get_db_connection()
     try:
         row = conn.execute("SELECT * FROM test_data_profiles WHERE project_key = ? AND platform = ?",
@@ -148,16 +192,20 @@ def missing_fields(platform, data):
     return [label for key, label, _s, req, _h in SCHEMA.get(platform, []) if req and not str(data.get(key, "")).strip()]
 
 
-def is_complete(project_key, platform):
-    return not missing_fields(platform, get_profile(project_key, platform)["data"])
+def is_complete(project_key, platform, owner_id=None):
+    return not missing_fields(platform, get_profile(project_key, platform, owner_id)["data"])
 
 
-def mark_verified(project_key, platforms, user_name):
+def mark_verified(project_key, platforms, user_name, owner_id=None):
     conn = db_manager.get_db_connection()
     try:
         for plat in platforms:
-            conn.execute("UPDATE test_data_profiles SET verified_by = ?, verified_at = ? WHERE project_key = ? AND platform = ?",
-                         (user_name, _now(), project_key, plat))
+            if owner_id:
+                conn.execute("UPDATE user_test_data SET verified_at = ? WHERE user_id = ? AND project_key = ? AND platform = ?",
+                             (_now(), owner_id, project_key, plat))
+            else:
+                conn.execute("UPDATE test_data_profiles SET verified_by = ?, verified_at = ? WHERE project_key = ? AND platform = ?",
+                             (user_name, _now(), project_key, plat))
         conn.commit()
     finally:
         conn.close()
@@ -168,8 +216,8 @@ def _mask(v):
     return "" if not v else "•" * min(len(v), 8)
 
 
-def public_view(project_key, platform):
-    prof = get_profile(project_key, platform)
+def public_view(project_key, platform, owner_id=None):
+    prof = get_profile(project_key, platform, owner_id)
     data = prof["data"]
     fields = []
     for key, label, secret, req, hint in SCHEMA[platform]:
@@ -178,12 +226,13 @@ def public_view(project_key, platform):
                        "value": _mask(val) if secret else val, "is_set": bool(val)})
     return {"platform": platform, "fields": fields, "missing": missing_fields(platform, data),
             "updated_by": prof.get("updated_by"), "updated_at": prof.get("updated_at"),
-            "verified_by": prof.get("verified_by"), "verified_at": prof.get("verified_at")}
+            "verified_by": prof.get("verified_by"), "verified_at": prof.get("verified_at"),
+            "personal": bool(owner_id)}
 
 
-def summary_line(project_key, platform):
+def summary_line(project_key, platform, owner_id=None):
     """One log line describing which test data a run uses (no secrets)."""
-    d = get_profile(project_key, platform)["data"]
+    d = get_profile(project_key, platform, owner_id)["data"]
     if platform == "web":
         return (f"Web login: user '{d.get('user_id') or '-'}' @ {d.get('url') or '-'} "
                 f"(password {'set' if d.get('password') else 'MISSING'}, 2FA {d.get('two_factor_auth') or 'No'})")
@@ -234,8 +283,10 @@ def api_get_test_data():
     user, prow, err = _authorise(pk)
     if err:
         return err
+    owner = owner_for(user)
     return jsonify({"success": True, "project_key": prow["key"], "project_name": prow["name"],
-                    "profiles": {p: public_view(prow["key"], p) for p in PLATFORMS}})
+                    "personal": bool(owner),
+                    "profiles": {p: public_view(prow["key"], p, owner) for p in PLATFORMS}})
 
 
 @test_data_bp.route("/api/test-data/reveal", methods=["POST"])
@@ -247,8 +298,8 @@ def api_reveal_test_data():
     plat = str(body.get("platform", "")).lower()
     if plat not in PLATFORMS:
         return jsonify({"success": False, "error": "Unknown platform."}), 400
-    data = get_profile(prow["key"], plat)["data"]
-    secrets = {k: str(data.get(k, "") or "") for k, _l, secret, _r, _h in SCHEMA[plat] if secret}
+    data = get_profile(prow["key"], plat, owner_for(user))["data"]
+    secrets ={k: str(data.get(k, "") or "") for k, _l, secret, _r, _h in SCHEMA[plat] if secret}
     db_manager.log_audit("TEST_DATA_REVEALED", user=user, project_name=prow["name"], entity_type="test_data_profiles",
                          details=f"{plat} secrets viewed")
     return jsonify({"success": True, "secrets": secrets})
@@ -264,7 +315,8 @@ def api_save_test_data():
     if plat not in PLATFORMS:
         return jsonify({"success": False, "error": "Unknown platform."}), 400
     incoming = body.get("data") or {}
-    current = get_profile(prow["key"], plat)["data"]
+    owner = owner_for(user)
+    current = get_profile(prow["key"], plat, owner)["data"]
     new = {}
     changed = []
     for key, label, secret, _req, _h in SCHEMA[plat]:
@@ -282,15 +334,18 @@ def api_save_test_data():
     if problem:
         return jsonify({"success": False, "error": problem}), 400
 
-    conn = db_manager.get_db_connection()
-    try:
-        conn.execute("""UPDATE test_data_profiles SET data_json = ?, updated_by = ?, updated_at = ?,
-                        verified_by = NULL, verified_at = NULL WHERE project_key = ? AND platform = ?""",
-                     (json.dumps(new), user.get("name") or user.get("email"), _now(), prow["key"], plat))
-        conn.commit()
-    finally:
-        conn.close()
-    _mirror_to_json(prow["key"], plat, new)
+    if owner:   # a team member's own login: never touches the shared profile or test_env_config.json
+        _save_personal(prow["key"], plat, owner, new)
+    else:
+        conn = db_manager.get_db_connection()
+        try:
+            conn.execute("""UPDATE test_data_profiles SET data_json = ?, updated_by = ?, updated_at = ?,
+                            verified_by = NULL, verified_at = NULL WHERE project_key = ? AND platform = ?""",
+                         (json.dumps(new), user.get("name") or user.get("email"), _now(), prow["key"], plat))
+            conn.commit()
+        finally:
+            conn.close()
+        _mirror_to_json(prow["key"], plat, new)
     db_manager.log_audit("TEST_DATA_UPDATED", user=user, project_name=prow["name"], entity_type="test_data_profiles",
-                         details=f"{plat}: changed {', '.join(changed) or 'nothing'}")
-    return jsonify({"success": True, "profile": public_view(prow["key"], plat)})
+                         details=f"{plat}{' (own login)' if owner else ''}: changed {', '.join(changed) or 'nothing'}")
+    return jsonify({"success": True, "profile": public_view(prow["key"], plat, owner)})

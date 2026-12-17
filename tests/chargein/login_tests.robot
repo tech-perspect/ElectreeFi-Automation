@@ -21,7 +21,7 @@ TC01: Valid User Authentication (Positive)
 
 TC02: Login With Blank Username And Blank Password (Negative)
     [Documentation]    Verify that submitting empty fields triggers mandatory validation errors.
-    [Tags]             Regression    p1    severity_high    negative    validation
+    [Tags]             Critical    Regression    p1    severity_high    negative    validation
     Click Sign In Button
     Verify Both Mandatory Errors Shown
     Verify User Remains On Login Page

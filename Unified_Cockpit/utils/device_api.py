@@ -29,6 +29,7 @@ Scoped endpoint (any logged-in user)
 import io
 import ipaddress
 import json
+import re
 import secrets
 import zipfile
 from datetime import datetime, timedelta
@@ -145,7 +146,7 @@ def agent_heartbeat(node):
         for d in reported:
             udid = str(d.get("udid") or "").strip()[:120]
             platform = str(d.get("platform") or "").lower()
-            if not udid or platform not in ("android", "ios"):
+            if not udid or platform not in ("android", "ios", "web"):
                 continue
             seen_udids.add(udid)
             c.execute("""INSERT INTO devices (node_id, udid, platform, model, os_version, connection, status, last_seen_at)
@@ -222,12 +223,40 @@ def agent_next_job(node):
         c.execute("UPDATE devices SET status = 'busy' WHERE id = ?", (row["device_id"],))
         conn.commit()
         payload = json.loads(row["payload_json"])
+        if payload.get("kind") == "robot":
+            # the agent gets the login variables once; the stored copy keeps no password
+            stored = dict(payload)
+            stored["variables"] = [v if not v.split(":", 1)[0].upper().endswith("PASSWORD") else v.split(":", 1)[0] + ":***"
+                                   for v in payload.get("variables", [])]
+            c.execute("UPDATE device_jobs SET payload_json = ? WHERE id = ?", (json.dumps(stored), row["id"]))
+            conn.commit()
         payload.update({"job_id": row["id"], "run_id": row["run_id"], "platform": row["platform"], "udid": row["udid"]})
         if row["unlock_pin"]:
             payload.setdefault("env", {})["DEVICE_UNLOCK_PIN"] = row["unlock_pin"]
         return jsonify({"success": True, "job": payload})
     finally:
         conn.close()
+
+
+@device_bp.route("/api/agent/jobs/<int:job_id>/bundle.zip", methods=["GET"])
+@_agent_required
+def agent_job_bundle(node, job_id):
+    """Robot code for a headed web job (built by execution_engine for this job only)."""
+    from flask import send_file
+    conn = db_manager.get_db_connection()
+    try:
+        row = conn.execute("SELECT payload_json, status FROM device_jobs WHERE id = ? AND node_id = ? AND platform = 'web'",
+                           (job_id, node["id"])).fetchone()
+    finally:
+        conn.close()
+    if not row or row["status"] not in ("running", "abort_requested"):
+        return jsonify({"success": False, "error": "Unknown or finished job"}), 404
+    name = Path(json.loads(row["payload_json"]).get("bundle", "")).name
+    bdir = (Path(current_app.config.get("AUTOMATION_DIR") or _reports_dir().parent) / ".agent_bundles").resolve()
+    path = (bdir / name).resolve()
+    if not name or not path.is_relative_to(bdir) or not path.is_file():
+        return jsonify({"success": False, "error": "Bundle not found"}), 404
+    return send_file(str(path), mimetype="application/zip", as_attachment=True, download_name="bundle.zip")
 
 
 @device_bp.route("/api/agent/jobs/<int:job_id>/log", methods=["POST"])
@@ -260,7 +289,10 @@ def agent_job_result(node, job_id):
         payload = json.loads(row["payload_json"])
 
         # Resolve and confine the artifact folder to Reports/<Client>/<DDMMYYYY_HHMMSS>/appium_<platform>
+        # (web jobs: the robot_NN_<suite> folder the engine reads output.xml from)
         reports_root = _reports_dir()
+        if row["platform"] == "web":
+            return _web_job_result(conn, row, payload, reports_root)
         target = (reports_root / payload.get("report_folder", "") / f"appium_{row['platform']}").resolve()
         if not target.is_relative_to(reports_root):
             return jsonify({"success": False, "error": "Invalid report folder"}), 400
@@ -298,6 +330,42 @@ def agent_job_result(node, job_id):
         conn.close()
 
 
+_WEB_ARTIFACT_EXT = (".xml", ".html", ".png", ".jpg", ".jpeg")
+
+
+def _web_job_result(conn, row, payload, reports_root):
+    target = (reports_root / payload.get("report_folder", "")).resolve()
+    if not target.is_relative_to(reports_root) or target == reports_root:
+        return jsonify({"success": False, "error": "Invalid report folder"}), 400
+    target.mkdir(parents=True, exist_ok=True)
+    try:
+        results = json.loads(request.form.get("results") or "{}")
+    except Exception:
+        results = {"error": "Malformed results"}
+    got_xml = False
+    if "artifacts" in request.files:
+        with zipfile.ZipFile(io.BytesIO(request.files["artifacts"].read())) as zf:
+            for member in zf.infolist():
+                name = Path(member.filename).name
+                if member.is_dir() or not name.lower().endswith(_WEB_ARTIFACT_EXT) or member.file_size > 60_000_000:
+                    continue
+                (target / name).write_bytes(zf.read(member))
+                got_xml = got_xml or name == "output.xml"
+    ledger = request.form.get("ledger")
+    if ledger and len(ledger) < 2_000_000:
+        results["ledger"] = ledger
+    final_status = "done" if got_xml else "failed"
+    if not got_xml and not results.get("error"):
+        results["error"] = "The PC produced no output.xml (see log)"
+    if row["status"] == "abort_requested":
+        final_status = "aborted"
+    conn.execute("UPDATE device_jobs SET status = ?, result_json = ?, error = ?, finished_at = ? WHERE id = ?",
+                 (final_status, json.dumps(results), results.get("error"), _now(), row["id"]))
+    conn.execute("UPDATE devices SET status = 'online' WHERE id = ? AND status = 'busy'", (row["device_id"],))
+    conn.commit()
+    return jsonify({"success": True, "status": final_status})
+
+
 # ------------------------------------------------------------------------------
 # Admin: nodes, devices, commands
 # ------------------------------------------------------------------------------
@@ -312,8 +380,9 @@ def list_nodes():
     conn = db_manager.get_db_connection()
     try:
         nodes = [dict(r) for r in conn.execute(
-            "SELECT id, name, host_os, appium_status, agent_version, last_seen_at, is_active, created_by, created_at "
-            "FROM device_nodes ORDER BY id").fetchall()]
+            "SELECT n.id, n.name, n.host_os, n.appium_status, n.agent_version, n.last_seen_at, n.is_active, n.created_by, "
+            "n.created_at, n.owner_user_id, u.name AS owner_name FROM device_nodes n "
+            "LEFT JOIN users u ON u.id = n.owner_user_id ORDER BY n.id").fetchall()]
         for n in nodes:
             n["online"] = _is_node_online(n["last_seen_at"])
             n["device_count"] = conn.execute("SELECT COUNT(*) FROM devices WHERE node_id = ? AND status != 'offline'",
@@ -331,12 +400,16 @@ def create_node():
     if not name:
         return jsonify({"success": False, "error": "Node name is required."}), 400
     user = auth_service.get_current_user()
+    raw_owner = data.get("owner_user_id")
+    owner_id = int(raw_owner) if str(raw_owner or "").isdigit() else user["id"]
     conn = db_manager.get_db_connection()
     try:
+        if not conn.execute("SELECT 1 FROM users WHERE id = ?", (owner_id,)).fetchone():
+            return jsonify({"success": False, "error": "Owner user not found."}), 400
         if conn.execute("SELECT 1 FROM device_nodes WHERE name = ?", (name,)).fetchone():
             return jsonify({"success": False, "error": "A node with this name already exists."}), 409
-        cur = conn.execute("INSERT INTO device_nodes (name, token_hash, created_by, created_at) VALUES (?, '', ?, ?)",
-                           (name, user.get("email"), _now()))
+        cur = conn.execute("INSERT INTO device_nodes (name, token_hash, created_by, created_at, owner_user_id) "
+                           "VALUES (?, '', ?, ?, ?)", (name, user.get("email"), _now(), owner_id))
         node_id = cur.lastrowid
         token, token_hash = _new_token(node_id)
         conn.execute("UPDATE device_nodes SET token_hash = ? WHERE id = ?", (token_hash, node_id))
@@ -380,12 +453,28 @@ def delete_node(node_id):
     return jsonify({"success": True})
 
 
-def _list_devices(platform=None, only_online=False):
+def device_owned_by(device_id, user_id):
+    """True when the device sits on a Device Agent node (PC) that belongs to this user."""
     conn = db_manager.get_db_connection()
     try:
-        q = """SELECT d.*, n.name AS node_name, n.last_seen_at AS node_last_seen, n.appium_status
-               FROM devices d JOIN device_nodes n ON n.id = d.node_id WHERE n.is_active = 1"""
+        row = conn.execute("SELECT n.owner_user_id FROM devices d JOIN device_nodes n ON n.id = d.node_id "
+                           "WHERE d.id = ?", (device_id,)).fetchone()
+    finally:
+        conn.close()
+    return bool(row) and row["owner_user_id"] == user_id
+
+
+def _list_devices(platform=None, only_online=False, owner_user_id=None):
+    conn = db_manager.get_db_connection()
+    try:
+        q = """SELECT d.*, n.name AS node_name, n.last_seen_at AS node_last_seen, n.appium_status,
+                      n.owner_user_id, u.name AS owner_name
+               FROM devices d JOIN device_nodes n ON n.id = d.node_id
+               LEFT JOIN users u ON u.id = n.owner_user_id WHERE n.is_active = 1"""
         params = []
+        if owner_user_id is not None:
+            q += " AND n.owner_user_id = ?"
+            params.append(owner_user_id)
         if platform:
             q += " AND d.platform = ?"
             params.append(platform)
@@ -412,10 +501,47 @@ def admin_list_devices():
 @auth_service.login_required
 def available_devices():
     platform = (request.args.get("platform") or "").lower() or None
-    devs = _list_devices(platform=platform, only_online=True)
+    # everyone (admins included) is offered only the PCs / phones on their own Device Agent
+    devs = _list_devices(platform=platform, only_online=True, owner_user_id=auth_service.get_current_user()["id"])
     return jsonify({"success": True, "devices": [
-        {"id": d["id"], "label": f"{d['model'] or d['udid']} ({d['platform']}, {d['connection']}) @ {d['node_name']}",
+        {"id": d["id"], "label": (f"{d['model'] or 'Chrome'} on PC '{d['node_name']}'" if d["platform"] == "web" else
+                                  f"{d['model'] or d['udid']} ({d['platform']}, {d['connection']}) @ {d['node_name']}"),
          "platform": d["platform"], "status": d["status"], "node_name": d["node_name"]} for d in devs]})
+
+
+@device_bp.route("/api/my/device-node", methods=["POST"])
+@auth_service.login_required
+def my_device_node():
+    """Self-service for any signed-in user: registers their own PC as a Device Agent node (or issues a
+    fresh token for the node they already own, which disconnects the old agent). Only this user is
+    offered that PC's Chrome and phones in the Orchestrator."""
+    user = auth_service.get_current_user()
+    conn = db_manager.get_db_connection()
+    try:
+        row = conn.execute("SELECT id, name FROM device_nodes WHERE owner_user_id = ? ORDER BY id LIMIT 1",
+                           (user["id"],)).fetchone()
+        if row:
+            node_id, name = row["id"], row["name"]
+            created = False
+        else:
+            base = re.sub(r"[^a-z0-9]+", "-", str(user.get("name") or user.get("email") or "user").lower()).strip("-")[:40]
+            name, n = f"{base or 'user'}-pc", 2
+            while conn.execute("SELECT 1 FROM device_nodes WHERE name = ?", (name,)).fetchone():
+                name, n = f"{base}-pc{n}", n + 1
+            cur = conn.execute("INSERT INTO device_nodes (name, token_hash, created_by, created_at, owner_user_id) "
+                               "VALUES (?, '', ?, ?, ?)", (name, user.get("email"), _now(), user["id"]))
+            node_id, created = cur.lastrowid, True
+        token, token_hash = _new_token(node_id)
+        conn.execute("UPDATE device_nodes SET token_hash = ?, is_active = 1 WHERE id = ?", (token_hash, node_id))
+        conn.commit()
+    finally:
+        conn.close()
+    db_manager.log_audit("DEVICE_NODE_CREATED" if created else "DEVICE_NODE_TOKEN_ROTATED", user=user,
+                         entity_type="device_node", entity_id=str(node_id),
+                         details=f"Own PC node '{name}' {'registered' if created else 'new token issued'}",
+                         ip_address=request.remote_addr)
+    return jsonify({"success": True, "node_id": node_id, "name": name, "token": token, "created": created,
+                    "note": "Copy this token now. It is shown only once."})
 
 
 @device_bp.route("/api/admin/devices/<int:device_id>", methods=["DELETE"])
@@ -544,6 +670,41 @@ def device_agent_setup_script():
         return jsonify({"success": False, "error": "setup.ps1 not deployed"}), 404
     from flask import Response
     return Response(p.read_text(encoding="utf-8"), mimetype="text/plain; charset=utf-8")
+
+
+@device_bp.route("/api/admin/device-nodes/setup-file", methods=["POST"])
+@auth_service.login_required   # team members download it for their own PC (the file only holds the token they pass)
+def device_node_setup_file():
+    """The Windows setup .bat for a node, built here and sent as a download (form POST).
+
+    It used to be assembled by JavaScript in the page; antivirus heuristics (Kaspersky HEUR:Trojan.Script.Generic)
+    then flagged the whole Cockpit page because its script contained a PowerShell download-and-run command."""
+    import re as _re
+    from flask import Response
+    name = _re.sub(r"[^A-Za-z0-9 _.\-]", "", request.form.get("name") or "").strip()[:60] or "Device-Node"
+    token = _re.sub(r"[^A-Za-z0-9_.\-]", "", request.form.get("token") or "")[:200]
+    origin = (request.form.get("origin") or "").strip().rstrip("/")
+    if not token:
+        return jsonify({"success": False, "error": "Token missing. Click Add Node (or New token) first."}), 400
+    if not _re.fullmatch(r"https?://[A-Za-z0-9.\-]+(:\d{1,5})?", origin):
+        return jsonify({"success": False, "error": "Invalid Cockpit address."}), 400
+    ps = ("$ErrorActionPreference='Stop'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; "
+          "$f=Join-Path $env:TEMP 'electreefi-node-setup.ps1'; "
+          f"Invoke-WebRequest -UseBasicParsing '{origin}/device-agent/setup.ps1' -OutFile $f; "
+          f"& $f -Cockpit '{origin}' -Token '{token}' -Name '{name}'")
+    bat = "\r\n".join([
+        "@echo off",
+        "title ElectreeFi Device Node Setup",
+        f'echo Setting up this PC as ElectreeFi device node "{name}" ...',
+        "echo Keep this window open until it says Done.",
+        f'powershell -NoProfile -ExecutionPolicy Bypass -Command "{ps}"',
+        "pause",
+    ]) + "\r\n"
+    fname = "ElectreeFi-Node-Setup-" + _re.sub(r"\s+", "-", name) + ".bat"
+    db_manager.log_audit("DEVICE_NODE_SETUP_FILE", user=auth_service.get_current_user(), entity_type="device_node",
+                         entity_id=name, details="setup file downloaded", ip_address=request.remote_addr)
+    return Response(bat, mimetype="application/octet-stream",
+                    headers={"Content-Disposition": f'attachment; filename="{fname}"', "Cache-Control": "no-store"})
 
 
 @device_bp.route("/api/agent/bundle.zip", methods=["GET"])

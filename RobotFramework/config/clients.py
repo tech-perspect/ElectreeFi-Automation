@@ -47,9 +47,10 @@ CLIENTS = {
         "username": "AmitSheoran",
         "password": "AmitSheoran@123",
         "env_label": "Dev",
-        "cpo_name": "ARYAN TESTING CPO",
-        "has_captcha": True,
-        "login_note": "Google reCAPTCHA integrated. Cockpit runner pauses and waits for manual captcha click before signing in.",
+        # 'ARYAN TESTING CPO' is not in the Charge_IN CPO list; the form fell back to this first option anyway
+        "cpo_name": "Mahindra & Mahindra Ltd",
+        "has_captcha": False,
+        "login_note": "reCAPTCHA removed on 2026-12-08. Direct automated login supported.",
         "sp_client_platform": "ChargeIn",
         "sp_instance": "STAGING",
         "sp_tested_on": "MAHI-STAGING",

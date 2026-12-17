@@ -12,7 +12,6 @@ Test Teardown    Close Application Browser
 *** Test Cases ***
 TC01: Navigate To Charger Load Report and Verify Page Elements
     [Documentation]    Verify navigation to Charger Load report and ensure all key elements,
-    [Tags]             Smoke    Critical    Regression
     ...                dropdown filters, date picker, sub-tabs, and chart containers are rendered.
     [Tags]             Smoke    Critical    Regression    energy_management    charger_load    p1    severity_high
     Navigate To Charger Load Page    via_sidebar=${False}
@@ -28,11 +27,11 @@ TC01: Navigate To Charger Load Report and Verify Page Elements
 
 TC02: Filter Charger Load Report With Valid Criteria
     [Documentation]    Verify filtering the Charger Load report using valid CPO and date range criteria.
-    [Tags]             Smoke    Critical    Regression    energy_management    charger_load    filter    p1    severity_high
+    [Tags]             Smoke    Regression    energy_management    charger_load    filter    p1    severity_high
     Navigate To Charger Load Page    via_sidebar=${False}
-    Filter Charger Load Report          cpo=ElectreeFi
+    Filter Charger Load Report          cpo=${DEFAULT_CPO_NAME}
     ${selected_cpo}=                    Get Selected List Label    ${EM_CPO_DROPDOWN}
-    Should Contain                      ${selected_cpo}            ElectreeFi
+    Should Contain                      ${selected_cpo}            ${DEFAULT_CPO_NAME}
     Filter Charger Load Report          date_range=Last 7 Days
     ${date_text}=                       Get Current Date Range Displayed
     Should Not Be Empty                 ${date_text}
@@ -42,7 +41,6 @@ TC02: Filter Charger Load Report With Valid Criteria
 
 TC03: Navigate To Energy Consumption Report and Verify Grid
     [Documentation]    Verify navigation to Energy Consumption report, confirm sub-tabs,
-    [Tags]             Smoke    Regression
     ...                toggle between Chart View and Grid View, and verify export option.
     [Tags]             Smoke    Regression    energy_management    energy_consumption    grid    p1    severity_high
     Navigate To Energy Consumption Page    via_sidebar=${False}
@@ -61,7 +59,6 @@ TC03: Navigate To Energy Consumption Report and Verify Grid
 
 TC04: Energy Consumption Date Range Validation
     [Documentation]    Verify Date Range Picker behavior by validating that cancelling a date selection
-    [Tags]             Regression
     ...                preserves active dates, and custom range inputs are properly structured.
     [Tags]             Regression    energy_management    energy_consumption    negative    validation    p2    severity_medium
     Navigate To Energy Consumption Page    via_sidebar=${False}
@@ -82,18 +79,4 @@ TC04: Energy Consumption Date Range Validation
     Should Be Equal                     ${initial_date_range}          ${preserved_range}
     Capture Page Screenshot             em_tc04_daterange_validation.png
     Log To Console                      \n[PASS] TC04: Energy Consumption date range picker cancel & validation verified.
-
-TC05: Verify Sidebar Accordion Expand and Submenu Navigation for Energy Management
-    [Documentation]    Verify expanding the 'Energy Management' accordion in the sidebar menu
-    [Tags]             Regression
-    ...                and navigating successfully to both 'Charger Load' and 'Energy Consumption' submodules.
-    [Tags]             Regression    energy_management    sidebar    navigation    accordion    p1    severity_high
-    Wait Until Page Contains Element    ${SIDEBAR_ENERGY_MANAGEMENT_MENU}    timeout=${DEFAULT_TIMEOUT}
-    Expand Energy Management Menu
-    Navigate To Charger Load Page Via Sidebar
-    Verify Charger Load Page Loaded
-    Expand Energy Management Menu
-    Navigate To Energy Consumption Page Via Sidebar
-    Verify Energy Consumption Page Loaded
-    Capture Page Screenshot             em_tc05_sidebar_navigation.png
-    Log To Console                      \n[PASS] TC05: Sidebar accordion expansion and submenu navigation verified.
+

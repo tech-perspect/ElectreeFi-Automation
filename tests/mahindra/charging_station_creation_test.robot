@@ -39,7 +39,7 @@ TC01: Create Charging Station - Fill All Valid Form Fields (Positive)
     ...    email=amit.sheoran@electreefi.com
     ...    country=India
     ...    state=Haryana
-    ...    city=Gurugram
+    ...    city=Gurgaon
     ...    location_type=ON_STREET
     ...    address=121 Sector 5 Gurgaon
     ...    zone=East
@@ -58,7 +58,7 @@ TC01: Create Charging Station - Fill All Valid Form Fields (Positive)
     ...    expected_phone=8824444866
     ...    expected_country=India
     ...    expected_state=Haryana
-    ...    expected_city=Gurugram
+    ...    expected_city=Gurgaon
     ...    expected_addr=121 Sector 5 Gurgaon
     ...    expected_lat=28.63${timestamp}
     ...    expected_long=77.36${timestamp}
@@ -67,6 +67,7 @@ TC01: Create Charging Station - Fill All Valid Form Fields (Positive)
     Submit Charging Station Form
     Verify Charging Station Saved Successfully
     Verify Redirected To Station Edit Or List
+    Record Created Station               ${station_name}
 
     # Assert station appears in the Manage Stations grid
     Navigate To Charging Station List
@@ -102,7 +103,7 @@ TC02: Create Charging Station With 24x7 Hours Enabled (Positive)
     ...    email=amit.sheoran@electreefi.com
     ...    country=India
     ...    state=Haryana
-    ...    city=Gurugram
+    ...    city=Gurgaon
     ...    location_type=ON_STREET
     ...    address=121 Sector 5 Gurgaon
     ...    zone=East
@@ -119,6 +120,7 @@ TC02: Create Charging Station With 24x7 Hours Enabled (Positive)
     Submit Charging Station Form
     Verify Charging Station Saved Successfully
     Verify Redirected To Station Edit Or List
+    Record Created Station               ${station_name}
 
     # Assert 24x7 station appears in the Manage Stations grid
     Navigate To Charging Station List
@@ -171,7 +173,7 @@ TC04: Identical Open And Close Operating Timings Validation (Negative)
     ...    email=amit.sheoran@electreefi.com
     ...    country=India
     ...    state=Haryana
-    ...    city=Gurugram
+    ...    city=Gurgaon
     ...    location_type=ON_STREET
     ...    address=121 Sector 5 Gurgaon
     ...    zone=East
@@ -189,21 +191,31 @@ TC04: Identical Open And Close Operating Timings Validation (Negative)
 
 TC05: Duplicate Station Name Rejection (Negative)
     [Documentation]    Verify that attempting to create a station with an existing name triggers duplicate rejection alert.
-    [Tags]             Critical    Regression    charging_station    validation    negative    p1    severity_critical
+    [Tags]             Regression    charging_station    validation    negative    p1    severity_critical
     Set Selenium Speed                   0.2s
+
+    # Duplicate the name of a station this automation created (ledger), so the name is known to exist
+    @{ours}=    Get Created Station Ids
+    ${n}=    Get Length    ${ours}
+    IF    ${n} == 0
+        Skip    No automation-created station to duplicate. TC01/TC02 must create one first.
+    END
+    ${existing_name}=    Get Created Station Name    ${ours}[-1]
+    ${uniq}=    Get Time    epoch
+    ${uniq_code}=    Evaluate    'DUP' + str(${uniq})[-6:]
 
     Login To Portal
     Navigate To Charging Station List
     Click Create New Charging Station
     Verify Charging Station Form Loaded
 
-    # Fill with existing station name 'Amit Test'
+    # Same name as an existing station, new unique station code: only the name is duplicated
     Fill Complete Charging Station Form With Valid Data
     ...    cpo=${DEFAULT_CPO_NAME}
     ...    register_as=Community
     ...    electricity_line=LT
-    ...    station_name=Amit Test
-    ...    station_code=SAT021
+    ...    station_name=${existing_name}
+    ...    station_code=${uniq_code}
     ...    site_code=324234
     ...    contact_person=amit sheoran
     ...    designation=sr software engineer
@@ -211,7 +223,7 @@ TC05: Duplicate Station Name Rejection (Negative)
     ...    email=amit.sheoran@electreefi.com
     ...    country=India
     ...    state=Haryana
-    ...    city=Gurugram
+    ...    city=Gurgaon
     ...    location_type=ON_STREET
     ...    address=121 Sector 5 Gurgaon
     ...    zone=East
@@ -224,8 +236,14 @@ TC05: Duplicate Station Name Rejection (Negative)
 
     Capture Page Screenshot              tc05_duplicate_form.png
     Submit Charging Station Form
-    Verify Duplicate Station Alert
-    Log To Console                       \n[PASS] TC05: Duplicate station rejection verified.
+    ${rejected}=    Run Keyword And Return Status    Verify Duplicate Station Alert
+    IF    not ${rejected}
+        # The CMS saved the duplicate: record it so cleanup can delete it, then report the defect
+        ${dup_saved}=    Run Keyword And Return Status    Record Created Station    ${existing_name}
+        Capture Page Screenshot    tc05_duplicate_accepted.png
+        Fail    DEFECT: the CMS accepted a second station named '${existing_name}' (duplicate name not rejected). Recorded for cleanup: ${dup_saved}
+    END
+    Log To Console                       \n[PASS] TC05: Duplicate station rejection verified for '${existing_name}'.
 
 TC06: Cancel Charging Station Creation (Cancel / Navigation)
     [Documentation]    Verify that clicking Cancel returns user to the Station Management listing without saving.
@@ -247,7 +265,7 @@ TC06: Cancel Charging Station Creation (Cancel / Navigation)
 
 TC07: View Existing Charging Station From List (CRUD - Read)
     [Documentation]    Verify clicking View link on an existing station in the data grid opens station details.
-    [Tags]             Smoke    Regression    charging_station    crud    read    p1    severity_high
+    [Tags]             Smoke    Critical    Regression    charging_station    crud    read    p1    severity_high
     Set Selenium Speed                   0.2s
 
     Login To Portal
@@ -259,7 +277,7 @@ TC07: View Existing Charging Station From List (CRUD - Read)
 
 TC08: Load Charging Station Edit Form And Verify Configuration Tabs (CRUD - Update)
     [Documentation]    Verify opening edit form on an existing station loads all 12 configuration tabs (Chargers, Price, Settings, etc.).
-    [Tags]             Regression    charging_station    crud    update    p1    severity_high
+    [Tags]             Critical    Regression    charging_station    crud    update    p1    severity_high
     Set Selenium Speed                   0.2s
 
     Login To Portal

@@ -43,6 +43,10 @@ try:
     from utils.chargein_qa_specs import QA_SPECS
 except Exception:  # pragma: no cover
     QA_SPECS = {}
+try:
+    from utils.chargein_critical import CRITICAL_CHECKS      # run with: pytest -m critical
+except Exception:  # pragma: no cover
+    CRITICAL_CHECKS = frozenset()
 
 
 def _param(tid):
@@ -53,6 +57,8 @@ def _param(tid):
              pytest.mark.module_name(meta.get("module") or "Device Checks")]
     if meta.get("qa"):                    # report-ready 9-field spec (synced to test_cases.qa_spec)
         marks.append(pytest.mark.qa(meta["qa"]))
+    if tid in CRITICAL_CHECKS:
+        marks.append(pytest.mark.critical)
     return pytest.param(tid, id=tid, marks=marks)
 
 

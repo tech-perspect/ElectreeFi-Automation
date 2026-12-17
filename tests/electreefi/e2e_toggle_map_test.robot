@@ -18,7 +18,7 @@ Resource         ../../config/test_config.robot
 Test Teardown    Close Application Browser
 
 *** Variables ***
-${CONTEXT_PATH}     D:/ElectreeFi/e2e_context.json
+${CONTEXT_PATH}     ${CURDIR}/../../results/e2e_context.json
 
 *** Test Cases ***
 TC03: Toggle Show Station On Map In CMS Web
@@ -39,79 +39,35 @@ TC03: Toggle Show Station On Map In CMS Web
 
     Log To Console                       \n[STEP 3] Target Station: '${station_name}' (ID: ${station_id}, Charger: ${charger_code})
 
-    # 2. Login & Navigate
+    Should Not Be Empty                  ${station_id}    msg=Context file has no station_id. Run the e2e onboarding test (Step 1) first.
+
+    # 2. Login and open the context station directly by its id. Never fall back to another station:
+    #    this test edits and saves the station, so it must only ever touch the one the onboarding test created.
     Login To Portal
-    Navigate To Charging Station List
-    Sleep                                2s
-
-    # 3. Filter Grid by Station Name
-    Log To Console                       [STEP 3] Filtering station list by Station Name: '${station_name}'...
-    ${filter_clicked}=                   Run Keyword And Return Status    Execute Javascript
-    ...    var th = document.querySelector("th[data-field='ChargingStationName'] a.k-grid-filter");
-    ...    if (th) { th.click(); return true; }
-    ...    return false;
-    
-    Sleep                                1s
-    ${filtered_via_ui}=                  Run Keyword And Return Status    Execute Javascript
-    ...    var inp = document.querySelector(".k-filter-menu input[data-bind*='value']") || document.querySelector(".k-filter-menu input.k-textbox");
-    ...    var btn = document.querySelector(".k-filter-menu button[type='submit']");
-    ...    if (inp && btn) {
-    ...        $(inp).val(arguments[0]).trigger('input').trigger('change');
-    ...        btn.click();
-    ...        return true;
-    ...    }
-    ...    return false;
-    ...    ARGUMENTS    ${station_name}
-
-    IF    not ${filtered_via_ui}
-        Log To Console                   [INFO] Using Kendo DataSource JS filter fallback...
-        Execute Javascript
-        ...    var grid = $('#ChargingStationKendoGrid').data('kendoGrid') || $('.k-grid').data('kendoGrid');
-        ...    if (grid) { grid.dataSource.filter({ field: 'ChargingStationName', operator: 'contains', value: arguments[0] }); }
-        ...    ARGUMENTS                 ${station_name}
-    END
-    Sleep                                2.5s
-    Capture Page Screenshot              step3_station_filtered_in_grid.png
-
-    # 4. Click Edit
-    Log To Console                       [STEP 3] Opening station in edit mode...
-    ${edit_clicked}=                     Run Keyword And Return Status    Execute Javascript
-    ...    var editLink = document.querySelector("a.roleMenuCanEditAccess") || document.querySelector("a[onclick*='LoadChargingStationInformation']");
-    ...    if (editLink) { editLink.click(); return true; }
-    ...    return false;
-
-    IF    not ${edit_clicked} and '${station_id}' != ''
-        Log To Console                   [INFO] Navigating directly to edit form for Station ID ${station_id}...
-        Go To                            ${BASE_HOST}/ChargingStationManagement/ChargingStation/LoadChargingStationEditForm?chargingStationID=${station_id}
-    END
-
-    ${form_loaded}=                      Run Keyword And Return Status    Wait Until Page Contains Element     ${STATION_NAME_INPUT}            timeout=10s
-    IF    not ${form_loaded}
-        Log To Console                   \n[INFO] Context station not found in grid or edit form failed. Falling back to first available station in grid...
-        Navigate To Charging Station List
-        Sleep                            2s
-        Execute Javascript
-        ...    var grid = $('#ChargingStationKendoGrid').data('kendoGrid') || $('.k-grid').data('kendoGrid');
-        ...    if (grid) { grid.dataSource.filter([]); }
-        Sleep                            2s
-        Click Edit Station On First Record
-        Wait Until Page Contains Element     ${STATION_NAME_INPUT}            timeout=${DEFAULT_TIMEOUT}
-    END
+    Go To                                ${BASE_HOST}/ChargingStationManagement/ChargingStation/LoadChargingStationEditForm?chargingStationID=${station_id}
+    Wait Until Page Contains Element     ${STATION_NAME_INPUT}            timeout=${DEFAULT_TIMEOUT}
+    ${shown_name}=                       Get Value                        ${STATION_NAME_INPUT}
+    Should Be Equal As Strings           ${shown_name.strip()}            ${station_name.strip()}
+    ...    msg=Station ${station_id} shows name '${shown_name}', expected '${station_name}'. Not editing a station this run did not create.
     Sleep                                1.5s
     Capture Page Screenshot              step3_station_edit_page_opened.png
 
-    # 5. Toggle 'Show Station on Map' to ON
-    Log To Console                       [STEP 3] Toggling 'Show Station on Map' to ON...
+    # 3. Toggle 'Show Station on Map' to ON and check it really is ON before saving
+    Log To Console                       [STEP 3] Toggling 'Show Station on Map' to ON for station ${station_id}...
     Execute Javascript
     ...    var chk = document.getElementById('chkDisplayOnMap') || document.querySelector("input[name*='DisplayOnMap']");
-    ...    if (chk && !chk.checked) {
-    ...        var slider = document.querySelector("span.slider.round");
+    ...    if (!chk) { throw new Error("'Show Station on Map' switch not found on the edit form"); }
+    ...    if (!chk.checked) {
+    ...        var slider = chk.parentElement ? chk.parentElement.querySelector("span.slider") : null;
     ...        if (slider) slider.click();
-    ...        else { chk.checked = true; $(chk).trigger('change'); }
+    ...        if (!chk.checked) { chk.checked = true; $(chk).trigger('change'); }
     ...    }
+    ${map_on}=                           Execute Javascript
+    ...    var chk = document.getElementById('chkDisplayOnMap') || document.querySelector("input[name*='DisplayOnMap']");
+    ...    return !!(chk && chk.checked);
+    Should Be True                       ${map_on}    msg='Show Station on Map' did not switch ON
     Sleep                                1s
     Capture Page Screenshot              step3_show_station_on_map_toggled.png
-
     # 6. Click Submit
     Log To Console                       [STEP 3] Clicking Submit button (id:btnValidate)...
     Wait Until Page Contains Element     xpath://button[@id='btnValidate' or contains(@onclick, 'PostChargingStationsInformation')]    timeout=${DEFAULT_TIMEOUT}

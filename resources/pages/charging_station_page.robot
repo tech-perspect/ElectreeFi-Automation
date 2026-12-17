@@ -4,10 +4,121 @@ Library          SeleniumLibrary
 Library          String
 Library          Collections
 Library          ../browser_options.py
+Library          ../created_stations.py
 Resource         ../../config/test_config.robot
 Resource         ../locators/charging_station_locators.robot
 
 *** Keywords ***
+Record Created Station
+    [Arguments]    ${station_name}=${EMPTY}
+    [Documentation]    Call right after a NEW station was saved: reads chargingStationID from the redirect URL and
+    ...                records it in the created-stations ledger (only these may be deleted by cleanup tests).
+    ${on_edit}=    Run Keyword And Return Status    Wait Until Location Contains    chargingStationID    timeout=15s
+    ${url}=        Get Location
+    ${sid}=        Evaluate    (__import__('re').search(r'(?i)chargingstationid=(\\d+)', '''${url}''') or [None, ''])[1]
+    Should Not Be Empty    ${sid}    msg=New station saved but no chargingStationID in the URL (${url}); cannot record it for cleanup
+    Register Created Station    ${sid}    ${station_name}
+    RETURN    ${sid}
+
+Open Automation Created Station For Edit
+    [Arguments]    ${station_id}=${EMPTY}
+    [Documentation]    Opens the edit form of a station the automation created (created-stations ledger): the given
+    ...                id, else the newest one. Never falls back to somebody else's station: Skips when the ledger is
+    ...                empty, fails for an id the automation did not create, and checks the name shown on the form.
+    IF    '''${station_id}''' == ''
+        @{ours}=    Get Created Station Ids
+        ${n}=    Get Length    ${ours}
+        IF    ${n} == 0
+            Skip    No automation-created station to edit (this test never edits a station somebody else created). The station creation test (TC01/TC02/TC04) must pass first.
+        END
+        ${station_id}=    Set Variable    ${ours}[-1]
+    END
+    ${expected}=    Get Created Station Name    ${station_id}
+    Should Not Be Empty    ${expected}    msg=Station ${station_id} was not created by the automation; this test only edits stations it created
+    Go To    ${BASE_HOST}/ChargingStationManagement/ChargingStation/LoadChargingStationEditForm?chargingStationID=${station_id}
+    Wait Until Page Contains Element    ${STATION_NAME_INPUT}    timeout=${DEFAULT_TIMEOUT}
+    ${shown}=    Get Value    ${STATION_NAME_INPUT}
+    Should Be Equal As Strings    ${shown.strip()}    ${expected.strip()}
+    ...    msg=Station ${station_id} shows '${shown}', recorded as '${expected}'; not editing it
+    Log To Console    \n[OWN STATION] Working on automation-created station ${station_id} (${expected})
+    RETURN    ${station_id}
+
+Delete Chargers Of Automation Station
+    [Arguments]    ${station_id}    ${comment}=Automated cleanup of automation-created station
+    [Documentation]    Deletes every charger of a station the automation created (ledger), via the Chargers tab
+    ...                action menu (Delete -> comment -> Yes -> Ok). Refuses stations not in the ledger or whose
+    ...                name on the edit form does not match the recorded name.
+    ${expected}=    Get Created Station Name    ${station_id}
+    Should Not Be Empty    ${expected}    msg=Station ${station_id} was not created by the automation; not touching its chargers
+    Go To    ${BASE_HOST}/ChargingStationManagement/ChargingStation/LoadChargingStationEditForm?chargingStationID=${station_id}
+    Wait Until Page Contains Element    ${STATION_NAME_INPUT}    timeout=${DEFAULT_TIMEOUT}
+    ${shown}=    Get Value    ${STATION_NAME_INPUT}
+    Should Be Equal As Strings    ${shown.strip()}    ${expected.strip()}
+    ...    msg=Station ${station_id} shows '${shown}', recorded as '${expected}'; not deleting its chargers
+    FOR    ${n}    IN RANGE    20
+        Execute Javascript    var a = document.querySelector('a[href="#tab_2"]'); if (a) { a.click(); }
+        Sleep    4s
+        ${call}=    Execute Javascript
+        ...    var c = Array.from(document.querySelectorAll('.charger-action-dropdown a')).map(function (a) { return a.getAttribute('onclick') || ''; })
+        ...        .filter(function (s) { return /ChangeChargerStatus\\([\\s\\S]*'deleted'/.test(s) && s.indexOf('${station_id}') > -1; });
+        ...    return c.length ? c[0] : '';
+        IF    '''${call}''' == ''    BREAK
+        Execute Javascript    ${call}
+        Wait Until Element Is Visible    ${STATION_CONFIRM_COMMENT_TEXTAREA}    timeout=${DEFAULT_TIMEOUT}
+        Execute Javascript    $('.ConfirmComment').val('${comment}').trigger('input').trigger('change'); $('#okButton').trigger('click');
+        Sleep    3s
+        ${msg}=    Execute Javascript    var p = document.querySelector('p.messagePara'); return p ? p.innerText.trim() : '';
+        Log To Console    \n[CHARGER] Station ${station_id}: ${msg}
+        Execute Javascript    $('#okButton').trigger('click');
+        Sleep    2s
+        Should Contain    ${msg}    deleted successfully    msg=Charger on station ${station_id} not deleted: "${msg}"    ignore_case=True
+        Reload Page
+        Wait Until Page Contains Element    ${STATION_NAME_INPUT}    timeout=${DEFAULT_TIMEOUT}
+    END
+
+Delete Automation Created Stations
+    [Arguments]    ${station_ids_string}=${EMPTY}    ${comment}=Automated cleanup of automation-created station
+    [Documentation]    Deletes ONLY stations recorded in the created-stations ledger (made by these tests).
+    ...                With ${station_ids_string} empty, every ledger station is deleted; ids that the automation
+    ...                did not create are refused and never touched. Skips when there is nothing of ours to delete.
+    IF    '''${station_ids_string}''' == '${EMPTY}'
+        @{ours}=    Get Created Station Ids
+        @{foreign}=    Create List
+    ELSE
+        ${ours}    ${foreign}=    Split Owned Station Ids    ${station_ids_string}
+    END
+    ${n_foreign}=    Get Length    ${foreign}
+    IF    ${n_foreign} > 0
+        Log To Console    \n[REFUSED] Not created by automation, will NOT delete: ${foreign}
+    END
+    ${n_ours}=    Get Length    ${ours}
+    IF    ${n_ours} == 0
+        Skip    No automation-created station to delete (refused ids: ${foreign}). Run a station creation test first.
+    END
+    ${joined}=    Evaluate    ", ".join($ours)
+    Log To Console    \n[CLEANUP] Deleting ${n_ours} automation-created station(s): ${joined}
+    @{failed}=    Create List
+    FOR    ${id}    IN    @{ours}
+        # The CMS refuses to delete a station that still has active chargers: remove our chargers first.
+        ${c_status}    ${c_err}=    Run Keyword And Ignore Error    Delete Chargers Of Automation Station    ${id}    ${comment}
+        IF    '${c_status}' != 'PASS'
+            Append To List    ${failed}    Station ${id}: could not remove its chargers first: ${c_err}
+            CONTINUE
+        END
+        ${status}    ${err}=    Run Keyword And Ignore Error    Delete Charging Station By ID    ${id}    ${comment}
+        IF    '${status}' == 'PASS'
+            Forget Created Station    ${id}
+        ELSE
+            Append To List    ${failed}    Station ${id}: ${err}
+        END
+    END
+    ${n_failed}=    Get Length    ${failed}
+    IF    ${n_failed} > 0
+        ${msg}=    Evaluate    '\\n- ' + '\\n- '.join($failed)
+        Fail    [DELETION FAILED] ${n_failed} of ${n_ours} automation-created station(s):${msg}
+    END
+    RETURN    ${joined}
+
 Navigate To Charging Station List
     [Documentation]    Navigates to the Charging Station management list page.
     Go To                               ${CHARGING_STATION_URL}
@@ -329,30 +440,11 @@ Delete Charging Station By ID
 
 Delete Multiple Charging Stations By IDs
     [Arguments]    ${station_ids_string}    ${comment}=Automated station deletion test
-    [Documentation]    Deletes multiple charging stations specified by comma-separated IDs (e.g. 300, 304, 399).
-    @{id_list}=    Split String    ${station_ids_string}    ,
-    @{failed_stations}=    Create List
-    FOR    ${raw_id}    IN    @{id_list}
-        ${id}=    Strip String    ${raw_id}
-        IF    '''${id}''' != ''
-            Log To Console    \n======================================================
-            Log To Console    [DELETING STATION] Processing ID: ${id}
-            ${status}    ${err}=    Run Keyword And Ignore Error    Delete Charging Station By ID    ${id}    ${comment}
-            IF    '${status}' == 'PASS'
-                Log To Console    [DELETED] Completed processing for Station ID: ${id}
-            ELSE
-                Log To Console    [FAILED] Could not delete Station ID ${id}: ${err}
-                Append To List    ${failed_stations}    Station ${id}: ${err}
-            END
-        END
-    END
-    Log To Console    \n======================================================
-    Log To Console    [ALL COMPLETED] All specified stations processed: ${station_ids_string}
-    ${failed_count}=    Get Length    ${failed_stations}
-    IF    ${failed_count} > 0
-        ${failures_joined}=    Evaluate    '\\n- ' + '\\n- '.join($failed_stations)
-        Fail    [DELETION FAILED] ${failed_count} station(s) failed deletion:${failures_joined}
-    END
+    [Documentation]    Older name kept for callers (station deletion suites of every client). It now goes through
+    ...                the created-stations ledger: only stations the automation created are deleted (chargers
+    ...                first); ids somebody else created are refused and never touched.
+    ${deleted}=    Delete Automation Created Stations    ${station_ids_string}    ${comment}
+    RETURN    ${deleted}
 
 Click View Station On First Record
     [Documentation]    Clicks the View link on the first record in the station grid.

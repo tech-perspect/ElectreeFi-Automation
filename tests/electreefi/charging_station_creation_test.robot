@@ -67,6 +67,7 @@ TC01: Create Charging Station - Fill All Valid Form Fields (Positive)
     Submit Charging Station Form
     Verify Charging Station Saved Successfully
     Verify Redirected To Station Edit Or List
+    Record Created Station               ${station_name}
 
     # Assert station appears in the Manage Stations grid
     Navigate To Charging Station List
@@ -119,6 +120,7 @@ TC02: Create Charging Station With 24x7 Hours Enabled (Positive)
     Submit Charging Station Form
     Verify Charging Station Saved Successfully
     Verify Redirected To Station Edit Or List
+    Record Created Station               ${station_name}
 
     # Assert 24x7 station appears in the Manage Stations grid
     Navigate To Charging Station List

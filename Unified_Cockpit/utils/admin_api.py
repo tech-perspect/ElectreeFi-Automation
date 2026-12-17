@@ -163,8 +163,11 @@ def api_admin_dashboard_stats():
     failed_executions = c.execute("SELECT COALESCE(sum(failed_count), 0) FROM test_execution_history").fetchone()[0]
 
     # Project-wise breakdown: active + runnable tests per platform
-    runnable_sql = """(LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web')
-                       OR (LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL))"""
+    # E2E counts as automated only when it has a real suite file (CMS + app suite); written-only E2E rows do not.
+    e2e_sql = f"(LOWER(tc.framework) = 'e2e' AND COALESCE(tc.suite_file, '') <> '')"
+    runnable_sql = f"""(LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web')
+                       OR (LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL)
+                       OR {e2e_sql})"""
     c.execute(f"""
     SELECT p.id, p.key, p.name, p.icon,
            SUM(CASE WHEN tc.is_active = 1 THEN 1 ELSE 0 END) AS test_count,
@@ -173,6 +176,7 @@ def api_admin_dashboard_stats():
                      AND LOWER(COALESCE(tc.platform, 'android')) = 'android' THEN 1 ELSE 0 END) AS android_count,
            SUM(CASE WHEN tc.is_active = 1 AND LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL
                      AND LOWER(tc.platform) = 'ios' THEN 1 ELSE 0 END) AS ios_count,
+           SUM(CASE WHEN tc.is_active = 1 AND {e2e_sql} THEN 1 ELSE 0 END) AS e2e_count,
            SUM(CASE WHEN tc.is_active = 1 AND NOT {runnable_sql} THEN 1 ELSE 0 END) AS not_automated,
            COUNT(DISTINCT CASE WHEN tc.is_active = 1 THEN tc.module_id END) AS module_count
     FROM projects p
@@ -183,7 +187,7 @@ def api_admin_dashboard_stats():
     """)
     projects_breakdown = [{k: (v or 0) if k.endswith("_count") or k == "not_automated" else v
                            for k, v in dict(row).items()} for row in c.fetchall()]
-    automation = {k: sum(p[f"{k}_count"] for p in projects_breakdown) for k in ("web", "android", "ios")}
+    automation = {k: sum(p[f"{k}_count"] for p in projects_breakdown) for k in ("web", "android", "ios", "e2e")}
     automation["not_automated"] = sum(p["not_automated"] for p in projects_breakdown)
     active_modules = c.execute("SELECT COUNT(DISTINCT module_id) FROM test_cases WHERE is_active = 1").fetchone()[0]
 
@@ -455,16 +459,18 @@ def api_admin_list_projects():
     # numbers the Overview shows; not_automated = active rows that have no runnable script yet.
     web = "LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web')"
     app = "LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL"
+    e2e = "LOWER(tc.framework) = 'e2e' AND COALESCE(tc.suite_file, '') <> ''"
     counts = f"""
                (SELECT count(*) FROM test_cases tc WHERE tc.project_id = p.id AND tc.is_active = 1
-                  AND ({web} OR ({app}))) as test_case_count,
+                  AND ({web} OR ({app}) OR ({e2e}))) as test_case_count,
+               (SELECT count(*) FROM test_cases tc WHERE tc.project_id = p.id AND tc.is_active = 1 AND {e2e}) as e2e_count,
                (SELECT count(*) FROM test_cases tc WHERE tc.project_id = p.id AND tc.is_active = 1 AND {web}) as web_count,
                (SELECT count(*) FROM test_cases tc WHERE tc.project_id = p.id AND tc.is_active = 1 AND {app}
                   AND LOWER(COALESCE(tc.platform, 'android')) = 'android') as android_count,
                (SELECT count(*) FROM test_cases tc WHERE tc.project_id = p.id AND tc.is_active = 1 AND {app}
                   AND LOWER(tc.platform) = 'ios') as ios_count,
                (SELECT count(*) FROM test_cases tc WHERE tc.project_id = p.id AND tc.is_active = 1
-                  AND NOT ({web} OR ({app}))) as not_automated,
+                  AND NOT ({web} OR ({app}) OR ({e2e}))) as not_automated,
                (SELECT count(DISTINCT tc.module_id) FROM test_cases tc WHERE tc.project_id = p.id AND tc.is_active = 1) as module_count,"""
     if auth_service.is_admin_role(current_u):
         c.execute(f"""
@@ -745,7 +751,11 @@ def api_admin_list_modules():
            (SELECT count(*) FROM test_cases tc WHERE tc.module_id = tm.id AND tc.is_active = 1) as test_count,
            (SELECT count(*) FROM test_cases tc WHERE tc.module_id = tm.id AND tc.is_active = 1
                AND (LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web')
-                    OR (LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL))) as runnable_count
+                    OR (LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL))) as runnable_count,
+           (SELECT count(*) FROM test_cases tc WHERE tc.module_id = tm.id AND tc.is_active = 1
+               AND (LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web')
+                    OR (LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL))
+               AND (',' || REPLACE(LOWER(COALESCE(tc.target_tags, '')), ' ', '') || ',') LIKE '%,critical,%') as critical_count
     FROM test_modules tm
     JOIN projects p ON tm.project_id = p.id
     WHERE (EXISTS (SELECT 1 FROM test_cases a WHERE a.module_id = tm.id AND a.is_active = 1)
@@ -912,8 +922,10 @@ def _parse_cron_device_fields(data):
     raw_dev = data.get("device_id")
     device_id = int(raw_dev) if str(raw_dev or "").isdigit() else None
     platform = str(data.get("platform") or "").strip().lower() or None
-    if platform and platform not in ("android", "ios"):
-        return None, None, None, "Platform must be android or ios."
+    if platform and platform not in ("web", "android", "ios"):
+        return None, None, None, "Platform must be web, android or ios."
+    if platform == "web":
+        device_id = None  # web-only run: no phone needed
     if device_id:
         conn = db_manager.get_db_connection()
         try:

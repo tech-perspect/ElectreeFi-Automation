@@ -18,6 +18,7 @@ reports_registry.json. Returns a summary dict with real counts.
 """
 
 import base64
+import contextvars
 import fnmatch
 import io
 import json
@@ -27,6 +28,7 @@ import subprocess
 import sys
 import threading
 import time
+import zipfile
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -76,22 +78,30 @@ def _ts():
 
 
 def _shot_entry(path: Path, name: str, report_dir: Path):
-    """Screenshot for the report. Compressed JPEG data-URI when Pillow is available (keeps
-    report.html small enough to email); otherwise a relative link to the file."""
+    """Screenshot for the report.
+    data : JPEG data-URI embedded in report.html (works offline / as an email attachment). Wide web
+           screenshots keep 1400 px so CMS text stays readable; portrait phone shots keep 540 px.
+    full : relative link to the original PNG next to report.html; the full-screen viewer opens it
+           (falls back to `data` when the file is not reachable, e.g. in an emailed copy)."""
+    rel = None
+    try:
+        rel = path.resolve().relative_to(report_dir.resolve()).as_posix()
+    except Exception:
+        pass
     try:
         from PIL import Image
         with Image.open(path) as im:
             im = im.convert("RGB")
-            im.thumbnail((540, 1170))
+            landscape = im.width >= im.height
+            im.thumbnail((1400, 1400) if landscape else (540, 1170), Image.LANCZOS)
             buf = io.BytesIO()
-            im.save(buf, "JPEG", quality=62, optimize=True)
-        return {"name": name, "data": "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")}
+            im.save(buf, "JPEG", quality=80 if landscape else 62, optimize=True)
+        entry = {"name": name, "data": "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")}
+        if rel:
+            entry["full"] = rel
+        return entry
     except Exception:
-        try:
-            rel = path.resolve().relative_to(report_dir.resolve()).as_posix()
-            return {"name": name, "data": rel}
-        except Exception:
-            return None
+        return {"name": name, "data": rel} if rel else None
 
 
 def _match_robot_file(tc, candidate_files):
@@ -184,7 +194,153 @@ def _handle_live(line, lookup, on_live, log):
 # ------------------------------------------------------------------------------
 # Robot Framework (web CMS)
 # ------------------------------------------------------------------------------
-def _run_robot(project_key, tests, mode, report_dir, log, is_aborted, set_active_proc, on_live=None):
+def _server_has_display():
+    return os.name == "nt" or bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+
+
+def _resolve_web_target(mode, web_device_id, log):
+    """Where the Robot suites run. Headed runs go to the Chrome of a PC that runs the Device Agent
+    (the server has no screen). Returns (mode, device_row_or_None)."""
+    if mode != "headed":
+        return mode, None
+    if web_device_id:
+        dev = _device_row(web_device_id)
+        if dev and dev["platform"] == "web" and dev["status"] != "offline" and _node_online(dev["node_last_seen"]):
+            log(f"[{_ts()}] [WEB] Headed run: Chrome opens on PC '{dev['node_name']}' ({dev['model'] or 'Chrome'}). "
+                "The PC runs the same test code as the server.")
+            return mode, dev
+        log(f"[{_ts()}] [WARN] The selected PC for the visible browser is offline (start the Device Agent on it).")
+    if _server_has_display():
+        return mode, None
+    log(f"[{_ts()}] [WARN] Headed mode needs a PC running the Device Agent (Device Lab). The server has no screen, "
+        "so this run uses headless Chrome on the server instead.")
+    return "headless", None
+
+
+_BUNDLE_EXT = {".robot", ".resource", ".py", ".js", ".json", ".yaml", ".yml", ".txt", ".csv", ".xlsx"}
+
+
+def _build_robot_bundle(project_key, job_tag):
+    """Zip of the Robot code the server runs (tests/<client>, resources, config, the created-stations
+    ledger and the live listener), handed to the PC agent for a headed run. Kept outside Reports/."""
+    root = Path(CONFIG["automation_dir"])
+    bdir = root / ".agent_bundles"
+    bdir.mkdir(exist_ok=True)
+    path = bdir / f"robot_{job_tag}.zip"
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
+        for sub in (f"tests/{project_key}", "resources", "config"):
+            base = root / sub
+            if not base.exists():
+                continue
+            for p in base.rglob("*"):
+                if p.is_file() and "__pycache__" not in p.parts and p.suffix.lower() in _BUNDLE_EXT:
+                    zf.write(p, p.relative_to(root).as_posix())
+        ledger = root / "results" / f"created_stations_{project_key}.json"
+        if ledger.exists():
+            zf.write(ledger, f"results/{ledger.name}")
+        zf.write(Path(__file__).resolve().parent / "robot_live_listener.py", "_cockpit/robot_live_listener.py")
+    return path
+
+
+def _merge_ledger(project_key, ledger_text, log):
+    """Stations a headed run on a PC created / deleted are written back to the server ledger."""
+    if not ledger_text:
+        return
+    try:
+        theirs = json.loads(ledger_text)
+        p = Path(CONFIG["automation_dir"]) / "results" / f"created_stations_{project_key}.json"
+        p.parent.mkdir(exist_ok=True)
+        p.write_text(json.dumps(theirs, indent=2), encoding="utf-8")
+        log(f"[{_ts()}] [WEB] Created-stations ledger updated from the PC run")
+    except Exception as e:
+        log(f"[{_ts()}] [WARN] Could not merge the created-stations ledger from the PC: {e}")
+
+
+def _robot_remote(dev, project_key, suite_file, patterns, variables, out_dir, lookup, log, is_aborted, on_live,
+                  run_id, source, cron_history_id, timeout):
+    """Queue the suite as a 'web' device job on the PC agent, stream its log, wait for output.xml.
+    Returns robot's exit code (None when it did not finish)."""
+    reports_root = Path(CONFIG["reports_dir"]).resolve()
+    tag = f"{int(time.time() * 1000)}"
+    bundle = _build_robot_bundle(project_key, tag)
+    payload = {
+        "kind": "robot", "client": project_key, "suite": f"tests/{project_key}/{suite_file.name}",
+        "test_patterns": list(dict.fromkeys(patterns.values())), "variables": variables,
+        "report_folder": out_dir.resolve().relative_to(reports_root).as_posix(),
+        "bundle": bundle.name, "timeout_sec": timeout,
+    }
+    conn = db_manager.get_db_connection()
+    try:
+        cur = conn.execute("""INSERT INTO device_jobs (run_id, node_id, device_id, platform, payload_json, status, source,
+                              cron_history_id, created_at) VALUES (?, ?, ?, 'web', ?, 'queued', ?, ?, ?)""",
+                           (run_id or "", dev["node_id"], dev["id"], json.dumps(payload), source, cron_history_id,
+                            datetime.now().isoformat(timespec="seconds")))
+        conn.commit()
+        job_id = cur.lastrowid
+    finally:
+        conn.close()
+    log(f"[{_ts()}] [WEB] Job #{job_id} queued on '{dev['node_name']}': {suite_file.name}, {len(patterns)} test(s). "
+        "Waiting for the PC to pick it up...")
+
+    offset, started, deadline = 0, time.time(), time.time() + timeout + 900
+    abort_sent, job = False, None
+    try:
+        while True:
+            time.sleep(2)
+            conn = db_manager.get_db_connection()
+            try:
+                job = dict(conn.execute("SELECT * FROM device_jobs WHERE id = ?", (job_id,)).fetchone())
+                node_seen = conn.execute("SELECT last_seen_at FROM device_nodes WHERE id = ?", (dev["node_id"],)).fetchone()[0]
+                text = job["log_text"] or ""
+                if len(text) > offset:
+                    chunk = text[offset:]
+                    cut = chunk.rfind("\n") + 1 if job["status"] in ("queued", "running", "abort_requested") else len(chunk)
+                    for line in chunk[:cut].splitlines():
+                        if line.strip() and not _handle_live(line, lookup, on_live, log):
+                            log(f"  │ {line.rstrip()}")
+                    offset += cut
+                if job["status"] in ("done", "failed", "aborted", "timeout"):
+                    break
+                new_status, err = None, None
+                if is_aborted() and not abort_sent:
+                    new_status = "abort_requested" if job["status"] == "running" else "aborted"
+                    abort_sent = True
+                elif job["status"] == "queued" and time.time() - started > 300:
+                    new_status, err = "timeout", f"PC '{dev['node_name']}' did not pick up the job within 5 minutes (is the Device Agent window open?)"
+                elif job["status"] in ("running", "abort_requested") and not _node_online(node_seen, CONFIG["node_lost_after_sec"]):
+                    new_status, err = "failed", f"Lost contact with PC '{dev['node_name']}' for more than 10 minutes"
+                elif time.time() > deadline:
+                    new_status, err = "timeout", "Headed run exceeded the maximum run time"
+                if new_status:
+                    conn.execute("""UPDATE device_jobs SET status = ?, error = COALESCE(?, error),
+                                    finished_at = CASE WHEN ? != 'abort_requested' THEN ? ELSE finished_at END WHERE id = ?""",
+                                 (new_status, err, new_status, datetime.now().isoformat(timespec="seconds"), job_id))
+                    if new_status != "abort_requested":
+                        conn.execute("UPDATE devices SET status = 'online' WHERE id = ? AND status = 'busy'", (dev["id"],))
+                    conn.commit()
+                    job["status"], job["error"] = new_status, err or job.get("error")
+                    if new_status in ("aborted", "timeout", "failed"):
+                        break
+            finally:
+                conn.close()
+    finally:
+        try:
+            bundle.unlink()
+        except OSError:
+            pass
+    res = {}
+    try:
+        res = json.loads(job.get("result_json") or "{}")
+    except Exception:
+        pass
+    _merge_ledger(project_key, res.get("ledger"), log)
+    log(f"[{_ts()}] [WEB] Job #{job_id} on '{dev['node_name']}' finished: {job['status'].upper()}"
+        + (f" ({job['error']})" if job.get("error") else ""))
+    return res.get("rc")
+
+
+def _run_robot(project_key, tests, mode, report_dir, log, is_aborted, set_active_proc, on_live=None,
+               web_dev=None, run_id=None, source="orchestrator", cron_history_id=None):
     robot_dir = Path(CONFIG["automation_dir"]) / "tests" / project_key
     files = sorted(robot_dir.glob("*.robot")) if robot_dir.exists() else []
     if not files:
@@ -228,20 +384,28 @@ def _run_robot(project_key, tests, mode, report_dir, log, is_aborted, set_active
         timeout = 900 + 240 * len(group)
         t0 = time.time()
         rc = None
-        try:
-            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                                    encoding="utf-8", errors="replace", cwd=str(CONFIG["automation_dir"]))
-            set_active_proc(proc)
-            for line in iter(proc.stdout.readline, ""):
-                if line.strip() and not _handle_live(line, lookup, on_live, log):
-                    log(f"  │ {line.rstrip()}")
-                if is_aborted() or time.time() - t0 > timeout:
-                    proc.terminate()
-            rc = proc.wait(timeout=60)
-        except Exception as e:
-            log(f"[{_ts()}] [ERROR] robot failed to start: {e}")
-        finally:
-            set_active_proc(None)
+        if web_dev:
+            # Headed: the PC agent runs the same suite in its visible Chrome and uploads output.xml + screenshots here
+            variables = ["HEADLESS:false", "ENV:staging", f"CLIENT:{project_key}"]
+            la = _robot_login_variables(project_key)
+            variables += [la[i + 1] for i in range(0, len(la) - 1, 2)]
+            rc = _robot_remote(web_dev, project_key, suite_file, patterns, variables, out_dir, lookup, log,
+                               is_aborted, on_live, run_id, source, cron_history_id, timeout)
+        else:
+            try:
+                proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                        encoding="utf-8", errors="replace", cwd=str(CONFIG["automation_dir"]))
+                set_active_proc(proc)
+                for line in iter(proc.stdout.readline, ""):
+                    if line.strip() and not _handle_live(line, lookup, on_live, log):
+                        log(f"  │ {line.rstrip()}")
+                    if is_aborted() or time.time() - t0 > timeout:
+                        proc.terminate()
+                rc = proc.wait(timeout=60)
+            except Exception as e:
+                log(f"[{_ts()}] [ERROR] robot failed to start: {e}")
+            finally:
+                set_active_proc(None)
 
         results = []
         out_xml = out_dir / "output.xml"
@@ -314,6 +478,11 @@ APP_ENV = {
 }
 
 
+# Whose test data this run uses: None = the shared profile (admins, cron); a user id = that team
+# member's own login. Set per run in run_tests (each run executes in its own thread).
+_RUN_DATA_OWNER = contextvars.ContextVar("run_data_owner", default=None)
+
+
 def _test_data(project_key, platform):
     """Pre-requisite test data (Execution Orchestrator > Test data) for this client/platform."""
     try:
@@ -321,7 +490,7 @@ def _test_data(project_key, platform):
             import test_data_profiles
         except Exception:
             from utils import test_data_profiles
-        return test_data_profiles.get_profile(project_key, platform)["data"] or {}
+        return test_data_profiles.get_profile(project_key, platform, _RUN_DATA_OWNER.get())["data"] or {}
     except Exception:
         return {}
 
@@ -332,7 +501,7 @@ def _test_data_line(project_key, platform):
             import test_data_profiles
         except Exception:
             from utils import test_data_profiles
-        return test_data_profiles.summary_line(project_key, platform)
+        return test_data_profiles.summary_line(project_key, platform, _RUN_DATA_OWNER.get())
     except Exception as e:
         return f"{platform} test data unavailable ({e})"
 
@@ -509,7 +678,8 @@ def _run_appium(platform, tests, device_id, run_id, report_dir, log, is_aborted,
 # ------------------------------------------------------------------------------
 def run_tests(project_key, project_name, client_name, tests, *, mode="headless", trigger="manual",
               device_ids=None, log=print, progress=None, is_aborted=lambda: False,
-              set_active_proc=lambda p: None, run_id=None, cron_history_id=None, module_label=None):
+              set_active_proc=lambda p: None, run_id=None, cron_history_id=None, module_label=None,
+              data_owner_id=None):
     """
     tests: list of dicts with id, code, name, framework, suite_file, module_code, module_name,
            target_tags, pytest_nodeid, platform.
@@ -517,6 +687,7 @@ def run_tests(project_key, project_name, client_name, tests, *, mode="headless",
     Returns summary dict: run_id, total, passed, failed, skipped, duration, status, report_url,
     report_path, folder, platform_label, device_label, executed_tests.
     """
+    _RUN_DATA_OWNER.set(data_owner_id)
     device_ids = device_ids or {}
     progress = progress or (lambda **kw: None)
     run_id = run_id or f"RUN_{int(time.time())}"
@@ -564,14 +735,22 @@ def run_tests(project_key, project_name, client_name, tests, *, mode="headless",
         push_progress(live["current"])
 
     for t in other:
-        t.update(status="SKIP", duration="0s",
-                 error_msg=f"'{t['framework']}' scenarios are not automated yet (no runnable code)")
+        if t["framework"] == "e2e" and t.get("suite_file"):
+            msg = (f"E2E suite {t['suite_file']} needs the phone and a headed browser with the reCAPTCHA ticked "
+                   "by hand; run it locally (not from the engine)")
+        else:
+            msg = f"'{t['framework']}' scenarios are not automated yet (no runnable code)"
+        t.update(status="SKIP", duration="0s", error_msg=msg)
     if other:
         log(f"[{_ts()}] [WARN] {len(other)} {other[0]['framework'].upper()} scenario(s) SKIPPED (not automated yet)")
     push_progress()
 
+    web_dev = None
     if web and not is_aborted():
-        _run_robot(project_key, web, mode, report_dir, log, is_aborted, set_active_proc, on_live)
+        mode, web_dev = _resolve_web_target(mode, device_ids.get("web"), log)
+        _run_robot(project_key, web, mode, report_dir, log, is_aborted, set_active_proc, on_live,
+                   web_dev=web_dev, run_id=run_id, source="cron" if trigger == "cron" else "orchestrator",
+                   cron_history_id=cron_history_id)
         push_progress("Web suite complete")
 
     devices_used = []
@@ -601,7 +780,9 @@ def run_tests(project_key, project_name, client_name, tests, *, mode="headless",
 
     platforms = [n for n, g in (("Robot Framework Web CMS", web), ("Appium Mobile", mobile)) if g]
     platform_label = " + ".join(platforms) or "N/A"
-    device_label = ", ".join(([f"{'Headless' if mode == 'headless' else 'Headed'} Chrome"] if web else []) + devices_used) or "N/A"
+    web_label = (f"Headed Chrome on PC '{web_dev['node_name']}'" if web_dev
+                 else f"{'Headless' if mode == 'headless' else 'Headed'} Chrome")
+    device_label = ", ".join(([web_label] if web else []) + devices_used) or "N/A"
 
     try:
         generate_execution_new_format_report(

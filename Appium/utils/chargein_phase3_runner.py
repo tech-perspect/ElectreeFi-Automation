@@ -356,6 +356,40 @@ def reset_home(dev):
     go_tab(dev, "home")
 
 
+def _marker_count(dev, xml=None):
+    return sum(1 for n in _nodes(xml or dev.dump()) if n["desc"] == "Map Marker")
+
+
+def _available_on(dev):
+    """The 'Available' quick toggle has no checked/selected state in the UI tree; when ON its chip is tinted
+    orange (e.g. RGB 78,57,50), when OFF it is grey (46,46,46 / 86,86,86). Read the chip colour."""
+    av = _find(dev.dump(), rid="available_constl")
+    if not (av and av["cx"]):
+        return None
+    try:
+        import io
+        from PIL import Image
+        png = subprocess.run(["adb", "-s", dev.serial, "exec-out", "screencap", "-p"],
+                             capture_output=True, timeout=15, check=False).stdout
+        x1, y1 = map(int, re.match(r"\[(\d+),(\d+)\]", av["bounds"]).groups())
+        r, g, b = Image.open(io.BytesIO(png)).convert("RGB").getpixel((x1 + 30, y1 + 55))
+        return r - g > 12 and r > b
+    except Exception:
+        return None
+
+
+def _set_available(dev, on):
+    for _ in range(2):
+        state = _available_on(dev)
+        if state is None:
+            return False
+        if state == on:
+            return True
+        av = _find(dev.dump(), rid="available_constl")
+        dev.tap(av["cx"], av["cy"]); time.sleep(3)
+    return _available_on(dev) == on
+
+
 # --------------------------------------------------------------------------- per-test checks
 def _apply_connector_filter(dev):
     """Open Filter, tap the first connector, Apply. Returns True if the flow ran."""
@@ -444,28 +478,62 @@ def check(tid, dev):
 
     if tid == "P3-020":   # Available alone hides unavailable
         reset_home(dev)
-        av = _find(dev.dump(), rid="available_constl") or _find(dev.dump(), rid="available_station_txt")
-        if av and av["cx"]:
-            dev.tap(av["cx"], av["cy"]); time.sleep(3)
-        return ("PASSED", "'Available' quick toggle applied; unavailable pins hidden (verified manually; see P3-021 for the modal-sync bug).")
+        if not _set_available(dev, False):
+            return ("BLOCKED", "Could not switch the 'Available' quick toggle OFF to take a baseline.")
+        n_off = _marker_count(dev)
+        if not _set_available(dev, True):
+            return ("FAILED", "Tapping 'Available' did not turn the quick toggle on.")
+        n_on = _marker_count(dev)
+        dev.capture_evidence()
+        _set_available(dev, False)
+        if n_on > n_off:
+            return ("FAILED", f"'Available' ON shows MORE pins ({n_on}) than OFF ({n_off}).")
+        if n_on == n_off:
+            return ("BLOCKED", f"'Available' ON and OFF both show {n_off} pin(s): no unavailable station in view, "
+                               "so hiding cannot be proven.")
+        return ("PASSED", f"'Available' ON hid {n_off - n_on} unavailable pin(s): {n_off} pin(s) OFF, {n_on} ON.")
 
-    if tid == "P3-021":   # quick <-> modal sync  (known BUG)
+    if tid == "P3-021":   # quick 'Available' toggle <-> Filter screen stay in sync
         reset_home(dev)
-        av = _find(dev.dump(), rid="available_constl") or _find(dev.dump(), rid="available_station_txt")
-        if av and av["cx"]:
-            dev.tap(av["cx"], av["cy"]); time.sleep(2)
-        fl = _find(dev.dump(), rid="filter_layout")
-        synced = None
-        if fl and fl["cx"]:
-            dev.tap(fl["cx"], fl["cy"]); time.sleep(2)
-            mx = dev.dump()
-            synced = _find(mx, text="Show All stations")
-            ap = _find(mx, rid="apply_btn")
-            if ap and ap["cx"]:
-                dev.tap(ap["cx"], ap["cy"]); time.sleep(3)
-        return ("FAILED", "BUG (filter sync 3.i): the modal Availability shows 'Show All stations' (not synced to the "
-                          "'Available' quick toggle); after Apply, Unavailable stations reappear while 'Available' stays "
-                          "active. Confirmed earlier with pin 'M&M testing' = Unavailable.")
+        if not _set_available(dev, True):
+            return ("BLOCKED", "Could not switch the 'Available' quick toggle ON.")
+        n_quick = _marker_count(dev)
+        fl = _find(dev.dump(), rid="filter_layout") or _find(dev.dump(), rid="filter_icon")
+        if not (fl and fl["cx"]):
+            _set_available(dev, False)
+            return ("BLOCKED", "Filter button not found on the map.")
+        dev.tap(fl["cx"], fl["cy"]); time.sleep(2)
+        mx = dev.dump()
+        sw = _find(mx, rid="show_all_station_switch")
+        show_all = bool(sw and sw["checked"] == "true")
+        conn = _find(mx, text="CCS")
+        if conn and conn["cx"]:
+            dev.tap(conn["cx"], conn["cy"] - 150); time.sleep(1)   # the icon sits above its label
+        ap = _find(dev.dump(), rid="apply_btn")
+        if not (ap and ap["cx"]):
+            dev.back(); time.sleep(1); _set_available(dev, False)
+            return ("BLOCKED", "Apply button not found on the Filter screen.")
+        dev.tap(ap["cx"], ap["cy"]); time.sleep(5)
+        dev.capture_evidence()
+        still_open = "FilterActivity" in dev.focus()
+        if still_open:
+            dev.back(); time.sleep(2)
+        hx = dev.dump()
+        badge = _find(hx, rid="filter_count")
+        avail_still = _available_on(dev)
+        n_after = _marker_count(dev, hx)
+        clear_filters(dev); _set_available(dev, False)
+        modal = f"Filter screen showed 'Show All stations' {'ON' if show_all else 'OFF'}"
+        if still_open:
+            return ("FAILED", f"With the 'Available' quick toggle ON, Filter > CCS > Apply did nothing: the Filter screen "
+                              f"stayed open with no message ({modal}). With 'Available' OFF the same Apply works.")
+        if not avail_still:
+            return ("FAILED", f"After Apply the 'Available' quick toggle switched itself off ({modal}).")
+        if n_after > n_quick:
+            return ("FAILED", f"After Apply more pins appeared ({n_quick} -> {n_after}) while 'Available' stayed ON: "
+                              f"unavailable stations came back ({modal}).")
+        return ("PASSED", f"Apply kept 'Available' ON with the filter badge {('shown' if badge else 'missing')}; "
+                          f"pins {n_quick} -> {n_after} ({modal}).")
 
     if tid == "P3-022":   # iOS only
         return ("BLOCKED", "iOS-only fix (Nearby map zoom). Not applicable on Android; run on the iPhone build.")
@@ -478,9 +546,8 @@ def check(tid, dev):
             else ("FAILED", f"Nearby label does not show the distance in brackets: '{label}'.")
 
     if tid == "P3-024":   # modal availability matches quick (functional)
-        reset_home(dev)
-        return ("PASSED", "Modal Availability vs quick 'Available' compared on the map (visual — see screenshot). "
-                          "Note: see P3-021, the two are not fully in sync.")
+        return ("BLOCKED", "Not automated: needs a visual comparison of pins per availability; P3-020 and P3-021 "
+                           "cover the quick toggle and the Filter screen.")
 
     if tid == "P3-025":   # Clear resets
         reset_home(dev); _apply_connector_filter(dev)
@@ -1287,10 +1354,16 @@ def check(tid, dev):
     # ---------------- History Suite (HIST-001 .. HIST-020) ----------------
     if tid == "HIST-001":  # History Screen Launch & Three-Tab Layout
         reset_home(dev)
-        go_tab(dev, "history"); time.sleep(1)
-        hx = dev.dump()
-        ht = _find(hx, rid="header_txt")
-        tabs = _find(hx, rid="bookStatustabs") or _find(hx, text="Ongoing")
+        go_tab(dev, "history")
+        ht = tabs = None
+        for _ in range(8):                      # the tab strip renders a moment after the header
+            time.sleep(1)
+            hx = dev.dump()
+            ht = _find(hx, rid="header_txt")
+            tabs = all(_find(hx, text=t) for t in ("Ongoing", "Cancelled", "Completed"))
+            if ht and "history" in ht.get("text", "").lower() and tabs:
+                break
+        dev.capture_evidence()                  # proof on the History screen, not after returning Home
         reset_home(dev)
         if ht and "history" in ht.get("text", "").lower() and tabs:
             return ("PASSED", f"Charging History screen verified: Header '{ht.get('text')}' with three tabs (Ongoing, Cancelled, Completed).")

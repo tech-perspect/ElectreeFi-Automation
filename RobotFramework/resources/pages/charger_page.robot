@@ -439,8 +439,8 @@ Configure And Submit Price Draft
     ${btn_seen}=    Run Keyword And Return Status    Wait Until Page Contains Element    ${PRICE_NEW_RECORD_BUTTON}    timeout=5s
     IF    not ${btn_seen}
         Execute Javascript
-        ...    var cp = document.querySelector('.ChargingPriceTreeViewContainer .k-item span.k-in') || document.querySelector('.ChargingPriceTreeViewContainer span.k-in')
-        ...    if (cp) cp.click()
+        ...    var cp = document.querySelector('.ChargingPriceTreeViewContainer .k-item span.k-in') || document.querySelector('.ChargingPriceTreeViewContainer span.k-in');
+        ...    if (cp) cp.click();
         Sleep    2s
     END
     Wait Until Page Contains Element    ${PRICE_NEW_RECORD_BUTTON}    timeout=${DEFAULT_TIMEOUT}

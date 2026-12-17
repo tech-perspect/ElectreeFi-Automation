@@ -12,6 +12,10 @@ Unified Cockpit.
   * Jobs               : claims queued Appium jobs, runs pytest LOCALLY against the
                          device, streams the log, uploads results.json + junit.xml +
                          screenshots. The Cockpit builds the new_format report & email.
+  * Headed web runs    : when Chrome is installed the PC is offered as "Chrome on <PC>".
+                         A headed Orchestrator run downloads the server's Robot code for
+                         that job, runs it in a VISIBLE Chrome here and uploads output.xml,
+                         log.html and screenshots (Robot Framework is pip-installed on first use).
 
 Only outbound HTTPS to the Cockpit is required (works behind NAT).
 
@@ -41,7 +45,7 @@ import time
 import zipfile
 from pathlib import Path
 
-AGENT_VERSION = "1.2.14"
+AGENT_VERSION = "1.3.1"
 AGENT_DIR = Path(__file__).resolve().parent
 APPIUM_DIR = AGENT_DIR.parent
 RUNS_DIR = APPIUM_DIR / ".agent_runs"
@@ -484,7 +488,7 @@ def ios_prepare(udid):
 def heartbeat_loop():
     while True:
         try:
-            devices = android_devices() + ios_devices()
+            devices = android_devices() + ios_devices() + web_runner_devices()
             r = api("POST", "/api/agent/heartbeat", json={
                 "devices": devices, "appium_status": appium_status(),
                 "host_os": f"{_platform.system()} {_platform.release()}",
@@ -763,6 +767,175 @@ def _finish_job(job_id, work, results):
         f[1].close()
 
 
+# ------------------------------------------------------------------------------
+# Headed web (Robot Framework) runs in this PC's visible Chrome
+# ------------------------------------------------------------------------------
+WEB_RUNNER = os.getenv("WEB_RUNNER", "1") != "0"
+ROBOT_PYTHON = os.getenv("ROBOT_PYTHON", PYTHON_BIN)
+ROBOT_REQS = ["robotframework>=7.0", "robotframework-seleniumlibrary>=6.3.0", "selenium>=4.20.0"]
+_chrome_cache = {"t": 0, "dev": None}
+
+
+def _chrome_path():
+    if os.name == "nt":
+        for base in (os.getenv("PROGRAMFILES"), os.getenv("PROGRAMFILES(X86)"), os.getenv("LOCALAPPDATA")):
+            if base:
+                p = Path(base) / "Google" / "Chrome" / "Application" / "chrome.exe"
+                if p.exists():
+                    return str(p)
+        return None
+    if _platform.system() == "Darwin":
+        p = Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+        return str(p) if p.exists() else None
+    if not (os.getenv("DISPLAY") or os.getenv("WAYLAND_DISPLAY")):
+        return None                                   # no screen -> nothing to watch
+    return shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
+
+
+def _chrome_version(path):
+    if os.name == "nt":
+        rc, out = run(["reg", "query", r"HKCU\Software\Google\Chrome\BLBeacon", "/v", "version"], timeout=10)
+        m = re.search(r"version\s+REG_SZ\s+([\d.]+)", out or "")
+        if m:
+            return m.group(1)
+        vers = sorted((d.name for d in Path(path).parent.iterdir() if d.is_dir() and re.match(r"^\d+\.\d+", d.name)),
+                      key=lambda v: [int(x) for x in re.findall(r"\d+", v)], reverse=True)
+        return vers[0] if vers else ""
+    rc, out = run([path, "--version"], timeout=10)
+    m = re.search(r"([\d.]{4,})", out or "")
+    return m.group(1) if m else ""
+
+
+def web_runner_devices():
+    """'Chrome on this PC' as a device, so the Orchestrator can send a headed web run here."""
+    if not WEB_RUNNER:
+        return []
+    if time.time() - _chrome_cache["t"] > 600:
+        path = _chrome_path()
+        ver = _chrome_version(path).split(".")[0] if path else ""
+        _chrome_cache["dev"] = None if not path else {
+            "udid": f"chrome-{NODE_NAME}"[:120], "platform": "web", "model": f"Chrome {ver}".strip(),
+            "os_version": f"{_platform.system()} {_platform.release()}", "connection": "local"}
+        _chrome_cache["t"] = time.time()
+    return [_chrome_cache["dev"]] if _chrome_cache["dev"] else []
+
+
+def _ensure_robot(shipper):
+    def ok():
+        rc, _ = run([ROBOT_PYTHON, "-c", "import robot, SeleniumLibrary, selenium"], timeout=60)
+        return rc == 0
+    if ok():
+        return True
+    shipper.write("[AGENT] Robot Framework is not installed on this PC yet -> installing (one time, about a minute)...\n")
+    rc, out = run([ROBOT_PYTHON, "-m", "pip", "install", "--quiet", *ROBOT_REQS], timeout=900)
+    if rc != 0:
+        shipper.write(f"[AGENT] pip install failed:\n{out[-2000:]}\n")
+        return False
+    return ok()
+
+
+def _safe_extract(zf, dest):
+    root = dest.resolve()
+    for m in zf.infolist():
+        target = (dest / m.filename).resolve()
+        if m.is_dir() or not target.is_relative_to(root):
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(zf.read(m))
+
+
+def run_robot_job(job):
+    """Headed web job: run the server's Robot suite in a visible Chrome on this PC."""
+    import io as _io
+    job_id = job["job_id"]
+    work = RUNS_DIR / f"web_{job_id}"
+    shutil.rmtree(work, ignore_errors=True)
+    code, out = work / "code", work / "out"
+    out.mkdir(parents=True)
+    shipper = LogShipper(job_id)
+    shipper.write(f"[AGENT {NODE_NAME}] Job #{job_id} | headed Chrome on this PC | {job.get('suite')} | "
+                  f"{len(job.get('test_patterns') or [])} test(s)\n")
+    results, rc = {"tests": [], "error": None}, None
+    try:
+        r = api("GET", f"/api/agent/jobs/{job_id}/bundle.zip", timeout=120)
+        r.raise_for_status()
+        with zipfile.ZipFile(_io.BytesIO(r.content)) as zf:
+            _safe_extract(zf, code)
+        if not _ensure_robot(shipper):
+            raise RuntimeError("Robot Framework could not be installed on this PC")
+        suite = (code / job["suite"]).resolve()
+        if not suite.is_relative_to(code.resolve()) or not suite.exists():
+            raise RuntimeError(f"Suite {job['suite']} missing from the code bundle")
+        cmd = [ROBOT_PYTHON, "-m", "robot", "--outputdir", str(out), "--output", "output.xml",
+               "--log", "log.html", "--report", "robot_report.html"]
+        for lst in (code / "resources" / "ScreenshotOnPassListener.py", code / "_cockpit" / "robot_live_listener.py"):
+            if lst.exists():
+                cmd += ["--listener", str(lst)]
+        for v in job.get("variables") or []:
+            cmd += ["--variable", str(v)]
+        for t in job.get("test_patterns") or []:
+            cmd += ["--test", str(t)]
+        cmd.append(str(suite))
+        env = os.environ.copy()
+        env.update({"PYTHONUNBUFFERED": "1", "CREATED_STATIONS_DIR": str(code / "results")})
+        env.pop("PYTHONIOENCODING", None)          # robot's console writer recurses with it set on Windows
+        shown = [a.split(":", 1)[0] + ":***" if ":" in a and a.split(":", 1)[0].upper().endswith("PASSWORD") else a
+                 for a in cmd[1:]]
+        shipper.write("$ " + " ".join(shown) + "\n")
+        deadline = time.time() + int(job.get("timeout_sec", 3600))
+        proc = subprocess.Popen(cmd, cwd=str(code), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True, encoding="utf-8", errors="replace", creationflags=_NO_WINDOW)
+        reader_q = queue.Queue()
+        threading.Thread(target=lambda: [reader_q.put(l) for l in iter(proc.stdout.readline, "")] + [reader_q.put(None)],
+                         daemon=True).start()
+        while True:
+            try:
+                line = reader_q.get(timeout=1)
+            except queue.Empty:
+                line = ""
+            if line is None:
+                break
+            if line:
+                shipper.write(line)
+            if shipper.abort and proc.poll() is None:
+                results["error"] = "Aborted by user"
+                shipper.write("\n[AGENT] Abort requested -> stopping robot\n")
+                proc.terminate()
+            if time.time() > deadline and proc.poll() is None:
+                results["error"] = "Run exceeded the maximum allowed time"
+                proc.terminate()
+        rc = proc.wait(timeout=60)
+        shipper.write(f"\n[AGENT] robot exited with code {rc}\n")
+    except Exception as e:
+        results["error"] = f"Headed run failed on this PC: {e}"
+        shipper.write(f"[AGENT] {results['error']}\n")
+    shipper.close()
+    results["rc"] = rc
+
+    zpath = work / "artifacts.zip"
+    with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as zf:
+        for p in (out.iterdir() if out.exists() else []):
+            if p.is_file() and p.suffix.lower() in (".xml", ".html", ".png", ".jpg", ".jpeg"):
+                zf.write(p, p.name)
+    data = {"results": json.dumps(results)}
+    ledger = code / "results" / f"created_stations_{job.get('client', '')}.json"
+    if ledger.exists():
+        data["ledger"] = ledger.read_text(encoding="utf-8", errors="replace")
+    for attempt in range(5):
+        try:
+            with zpath.open("rb") as fh:
+                r = api("POST", f"/api/agent/jobs/{job_id}/result", data=data,
+                        files={"artifacts": ("artifacts.zip", fh, "application/zip")}, timeout=300)
+            if r.ok:
+                log(f"Job #{job_id} (headed web) uploaded, robot rc={rc}")
+                break
+            log(f"Upload failed HTTP {r.status_code}: {r.text[:200]}")
+        except Exception as e:
+            log(f"Upload error: {e}")
+        time.sleep(10 * (attempt + 1))
+    shutil.rmtree(code, ignore_errors=True)        # the bundle holds the CMS config; do not keep it on the PC
+
+
 def job_loop():
     while True:
         try:
@@ -773,7 +946,10 @@ def job_loop():
                 with _busy_lock:
                     _busy_udids.add(job["udid"])
                 try:
-                    run_job(job)
+                    if job.get("platform") == "web":
+                        run_robot_job(job)
+                    else:
+                        run_job(job)
                 finally:
                     with _busy_lock:
                         _busy_udids.discard(job["udid"])

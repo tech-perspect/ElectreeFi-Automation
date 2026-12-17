@@ -440,8 +440,10 @@ NEW_FORMAT_CSS = """
     max-width: 100%; max-height: 92vh;
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-lg);
-    cursor: default;
+    cursor: zoom-in; background: #fff;
   }
+  .lightbox.zoomed { overflow: auto; align-items: flex-start; justify-content: flex-start; }
+  .lightbox.zoomed img { max-width: none; max-height: none; cursor: zoom-out; }
   .lightbox-close {
     position: absolute; top: 24px; right: 24px;
     width: 44px; height: 44px; border-radius: 50%;
@@ -605,23 +607,34 @@ NEW_FORMAT_JS = """
   const lb = document.getElementById('lightbox');
   const lbImg = document.getElementById('lightbox-img');
   const lbCap = document.getElementById('lightbox-caption');
-  const openLightbox = (src, caption) => {
-    lbImg.src = src; lbCap.textContent = caption || '';
+  // Opens the original full-resolution PNG when it sits next to the report (served report),
+  // else the embedded copy (emailed / offline report). Click the picture to toggle actual size.
+  const openLightbox = (src, caption, full) => {
+    lb.classList.remove('zoomed');
+    lbImg.onerror = null;
+    if (full) {
+      lbImg.onerror = () => { lbImg.onerror = null; lbImg.src = src; };
+      lbImg.src = full;
+    } else {
+      lbImg.src = src;
+    }
+    lbCap.textContent = (caption || '') + '  ·  click the picture to zoom';
     lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
   };
   const closeLightbox = () => {
-    lb.classList.remove('open'); lb.setAttribute('aria-hidden', 'true');
-    lbImg.src = ''; document.body.style.overflow = '';
+    lb.classList.remove('open', 'zoomed'); lb.setAttribute('aria-hidden', 'true');
+    lbImg.onerror = null; lbImg.src = ''; document.body.style.overflow = '';
   };
   document.body.addEventListener('click', (ev) => {
     const t = ev.target;
     if (t.classList && t.classList.contains('thumb')) {
-      openLightbox(t.src, t.getAttribute('data-caption'));
+      openLightbox(t.src, t.getAttribute('data-caption'), t.getAttribute('data-full'));
     }
   });
   if (lb) {
     lb.addEventListener('click', (ev) => {
+      if (ev.target === lbImg) { lb.classList.toggle('zoomed'); return; }
       if (ev.target === lb || ev.target.classList.contains('lightbox-close')) closeLightbox();
     });
   }
@@ -874,10 +887,13 @@ def render_new_format_html_page(data):
                 s_name = html.escape(s.get("name", "screenshot"))
                 shot_key = register_shot_data(s_src)
                 img_attr = f'data-shot-key="{shot_key}" src=""' if shot_key else f'src="{s_src}"'
+                s_full = s.get("full") or ""
+                if s_full and not s_full.startswith(("data:", "javascript:")) and ".." not in s_full:
+                    img_attr += f' data-full="{html.escape(s_full, quote=True)}"'
                 thumbs_html += f"""
-                <div class="evidence-item" style="max-width:480px; width:100%; border:1px solid var(--border); border-radius:8px; overflow:hidden; background:var(--bg-inset); box-shadow:var(--shadow-sm);">
-                  <div style="position:relative;">
-                    <img class="thumb" {img_attr} alt="{s_name}" data-caption="{s_name}" style="display:block; width:100%; height:220px; object-fit:cover; object-position:top center; cursor:zoom-in;">
+                <div class="evidence-item" style="max-width:520px; width:100%; border:1px solid var(--border); border-radius:8px; overflow:hidden; background:var(--bg-inset); box-shadow:var(--shadow-sm);">
+                  <div style="position:relative; background:#0b0f1a;">
+                    <img class="thumb" {img_attr} alt="{s_name}" data-caption="{s_name}" title="Click to open full size" style="display:block; width:100%; height:230px; object-fit:contain; object-position:top center; cursor:zoom-in; padding-bottom:30px; box-sizing:border-box;">
                     <div style="position:absolute; bottom:0; left:0; right:0; background:rgba(10, 14, 26, 0.90); backdrop-filter:blur(4px); padding:6px 12px; font-size:11.5px; color:#F1F5F9; border-top:1px solid rgba(148, 163, 184, 0.15); display:flex; justify-content:space-between; align-items:center;">
                       <span style="font-family:var(--font-mono); font-weight:600; color:var(--accent-info); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:68%;">🔍 {s_name}</span>
                       <span style="font-size:10px; font-weight:700; background:{badge_bg}; color:{badge_fg}; padding:2px 8px; border-radius:999px;">{badge_text}</span>

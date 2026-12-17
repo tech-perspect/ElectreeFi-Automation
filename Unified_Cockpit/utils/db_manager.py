@@ -565,6 +565,24 @@ def migrate_device_lab_schema(cursor):
         UNIQUE(project_key, platform)
     )
     """)
+    # Each Device Node (PC) belongs to one user: the Orchestrator only offers a user their own PCs/phones
+    _add_column_if_missing(cursor, "device_nodes", "owner_user_id", "INTEGER")
+    cursor.execute("""UPDATE device_nodes SET owner_user_id =
+                      (SELECT u.id FROM users u WHERE LOWER(u.email) = LOWER(device_nodes.created_by))
+                      WHERE owner_user_id IS NULL""")
+    # Team members' own test data (their CMS / app login). Admins and cron runs use test_data_profiles.
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS user_test_data (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        project_key TEXT NOT NULL,
+        platform TEXT NOT NULL,
+        data_json TEXT NOT NULL DEFAULT '{}',
+        updated_at TEXT,
+        verified_at TEXT,
+        UNIQUE(user_id, project_key, platform)
+    )
+    """)
 
 
 def ensure_device_lab_schema():

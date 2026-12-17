@@ -18,12 +18,12 @@ Resource         ../../config/test_config.robot
 Test Teardown    Close Application Browser
 
 *** Variables ***
-${CONTEXT_PATH}     D:/ElectreeFi/e2e_context.json
+${CONTEXT_PATH}     ${CURDIR}/../../results/e2e_context.json
 
 *** Test Cases ***
 TC03: Toggle Show Station On Map In CMS Web
     [Documentation]    Step 3: Toggle Show Station on Map to ON for newly onboarded station.
-    [Tags]             Smoke    Critical    Regression    e2e    step3    map_toggle    p1
+    [Tags]             Smoke    Regression    e2e    step3    map_toggle    p1
     Set Selenium Speed                   0.2s
 
     # 1. Read context

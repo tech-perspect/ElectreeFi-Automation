@@ -48,7 +48,7 @@ TC01: Master End-to-End Onboarding - Complete 11 Steps Sequential Flow (Positive
     ...                9. Site Layout tab verification
     ...                10. Additional Details tab verification
     ...                11. Audit History tab verification
-    [Tags]             Smoke    Critical    Regression    e2e    master    onboarding    complete    chained    p1    severity_critical
+    [Tags]             Smoke    Regression    e2e    master    onboarding    complete    chained    p1    severity_critical
     Set Selenium Speed                   0.2s
 
     ${profile}=                          Evaluate    __import__('sys').path.append(r'${CURDIR}/../../resources') or __import__('indian_cities_data').get_random_station_profile('''${TARGET_CITY}''')

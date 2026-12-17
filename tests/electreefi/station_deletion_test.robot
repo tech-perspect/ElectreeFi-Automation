@@ -17,15 +17,16 @@ ${STATION_IDS}    ${EMPTY}
 *** Test Cases ***
 TC01: Delete Charging Station(s) By Station ID(s) (Dynamic Data Deletion)
     [Documentation]    Deletes specified station(s) by ID from the Station Configurator grid with mandatory confirmation comments.
-    [Tags]             Smoke    Critical    Regression
     ...                Accepts single ID or comma-separated multiple IDs via variable ${STATION_IDS} (e.g. 300, 304, 399).
     [Tags]             Smoke    Critical    Regression    delete    cleanup    station_deletion    p1    severity_high
     Set Selenium Speed                   0.2s
+    # Only stations created by the automation (created-stations ledger) are deleted; other ids are refused.
     ${ids_to_delete}=                    Get Variable Value    ${STATION_IDS}    ${EMPTY}
-    IF    '''${ids_to_delete}''' == '${EMPTY}'
-        Log To Console                   \n[SKIP] No station IDs provided. Pass via --variable STATION_IDS:300,304,399
-        Pass Execution                   No station IDs provided for deletion. Pass --variable STATION_IDS:<ids> to execute.
+    @{ours}=                             Get Created Station Ids
+    ${n}=                                Get Length    ${ours}
+    IF    ${n} == 0
+        Skip                             No automation-created station to delete. Run a station creation test first.
     END
     Login To Portal
-    Delete Multiple Charging Stations By IDs    ${ids_to_delete}
-    Log To Console                       \n[SUCCESS] Deletion completed for Station ID(s): ${ids_to_delete}!
+    ${deleted}=                          Delete Automation Created Stations    ${ids_to_delete}
+    Log To Console                       \n[SUCCESS] Deleted automation-created station(s): ${deleted}
