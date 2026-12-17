@@ -565,6 +565,8 @@ def migrate_device_lab_schema(cursor):
         UNIQUE(project_key, platform)
     )
     """)
+    # 'manual' = written test case imported from Excel, no automation yet (never run, counted as not automated)
+    _add_column_if_missing(cursor, "test_cases", "automation_status", "TEXT")
     # Each Device Node (PC) belongs to one user: the Orchestrator only offers a user their own PCs/phones
     _add_column_if_missing(cursor, "device_nodes", "owner_user_id", "INTEGER")
     cursor.execute("""UPDATE device_nodes SET owner_user_id =

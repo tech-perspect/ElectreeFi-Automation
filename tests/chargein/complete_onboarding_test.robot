@@ -373,7 +373,7 @@ TC06: Standalone Step 3 - Configure Price On Existing Station
     [Tags]             Smoke    Critical    Regression    price    standalone    p2    severity_medium
     Set Selenium Speed                   0.2s
     Login To Portal
-    ${station_id}=                       Open Automation Created Station For Edit    ${EXISTING_STATION_ID}
+    ${station_id}=                       Open Own Station Without Pending Price Draft    ${EXISTING_STATION_ID}
     Configure And Submit Price Draft
     ...    category_value=1
     ...    type_value=1
@@ -434,3 +434,39 @@ TC10: Delete Charging Station(s) By Station ID(s) (Dynamic Data Deletion)
     Login To Portal
     ${deleted}=                          Delete Automation Created Stations    ${ids_to_delete}
     Log To Console                       \n[SUCCESS] TC10: Deleted automation-created station(s): ${deleted}
+
+
+*** Keywords ***
+Open Own Station Without Pending Price Draft
+    [Arguments]    ${station_id}=${EMPTY}
+    [Documentation]    The CMS allows one pending price draft per station: a station that already has one shows
+    ...                "Drafted Price" + Publish and no "New Record" button. Opens the given automation-created
+    ...                station, else the newest automation-created station that has no pending draft. Skips (with
+    ...                the reason) when every one already has a draft. Never opens somebody else's station.
+    IF    '''${station_id}''' != ''
+        ${sid}=    Open Automation Created Station For Edit    ${station_id}
+        RETURN    ${sid}
+    END
+    @{ours}=    Get Created Station Ids
+    ${n}=    Get Length    ${ours}
+    IF    ${n} == 0
+        Skip    No automation-created station to edit (this test never edits a station somebody else created). The station creation test (TC01/TC02/TC04) must pass first.
+    END
+    ${newest_first}=    Evaluate    list(reversed($ours))
+    FOR    ${sid}    IN    @{newest_first}
+        ${opened}=    Run Keyword And Return Status    Open Automation Created Station For Edit    ${sid}
+        IF    not ${opened}    CONTINUE
+        Switch To Edit Station Tab    ${EDIT_TAB_PRICE}
+        Wait Until Page Contains Element    ${PRICE_FORM_CONTAINER}    timeout=${DEFAULT_TIMEOUT}
+        Sleep    2s
+        Execute Javascript
+        ...    var cp = document.querySelector('.ChargingPriceTreeViewContainer .k-item span.k-in') || document.querySelector('.ChargingPriceTreeViewContainer span.k-in');
+        ...    if (cp) cp.click();
+        ${free}=    Run Keyword And Return Status    Wait Until Page Contains Element    ${PRICE_NEW_RECORD_BUTTON}    timeout=8s
+        IF    ${free}
+            Log To Console    \n[OWN STATION] Station ${sid} has no pending price draft; drafting the price on it
+            RETURN    ${sid}
+        END
+        Log To Console    \n[INFO] Station ${sid} already has a pending price draft (one draft at a time); trying the next automation-created station
+    END
+    Skip    Every automation-created station already has a pending price draft (the CMS allows one draft at a time), so no new price could be drafted.

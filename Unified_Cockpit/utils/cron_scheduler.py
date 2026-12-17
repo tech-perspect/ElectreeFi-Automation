@@ -203,7 +203,7 @@ def _query_cron_test_cases(cursor, project_id, module_id, module_name="", platfo
                    COALESCE(tm.name, 'Core Suite') as module_name
             FROM test_cases tc
             LEFT JOIN test_modules tm ON tc.module_id = tm.id
-            WHERE tc.project_id = ? AND tc.is_active = 1 AND LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web')
+            WHERE tc.project_id = ? AND tc.is_active = 1 AND COALESCE(tc.automation_status, '') <> 'manual' AND LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web')
         """, (project_id,))
         return cursor.fetchall()
     if not module_id and platform in ("android", "ios"):
@@ -212,7 +212,7 @@ def _query_cron_test_cases(cursor, project_id, module_id, module_name="", platfo
                    COALESCE(tm.name, 'Core Suite') as module_name
             FROM test_cases tc
             LEFT JOIN test_modules tm ON tc.module_id = tm.id
-            WHERE tc.project_id = ? AND tc.is_active = 1 AND LOWER(tc.framework) = 'appium' AND LOWER(tc.platform) = ?
+            WHERE tc.project_id = ? AND tc.is_active = 1 AND COALESCE(tc.automation_status, '') <> 'manual' AND LOWER(tc.framework) = 'appium' AND LOWER(tc.platform) = ?
         """, (project_id, platform))
         return cursor.fetchall()
     if module_id:
@@ -221,7 +221,7 @@ def _query_cron_test_cases(cursor, project_id, module_id, module_name="", platfo
                    COALESCE(tm.name, 'Core Suite') as module_name
             FROM test_cases tc
             LEFT JOIN test_modules tm ON tc.module_id = tm.id
-            WHERE tc.project_id = ? AND tc.module_id = ? AND tc.is_active = 1
+            WHERE tc.project_id = ? AND tc.module_id = ? AND tc.is_active = 1 AND COALESCE(tc.automation_status, '') <> 'manual'
         """, (project_id, module_id))
         rows = cursor.fetchall()
         if not rows and "smoke" in str(module_name or "").lower():
@@ -230,7 +230,7 @@ def _query_cron_test_cases(cursor, project_id, module_id, module_name="", platfo
                        COALESCE(tm.name, 'Smoke Tests') as module_name
                 FROM test_cases tc
                 LEFT JOIN test_modules tm ON tc.module_id = tm.id
-                WHERE tc.project_id = ? AND tc.target_tags LIKE '%Smoke%' AND tc.is_active = 1
+                WHERE tc.project_id = ? AND tc.target_tags LIKE '%Smoke%' AND tc.is_active = 1 AND COALESCE(tc.automation_status, '') <> 'manual'
             """, (project_id,))
             rows = cursor.fetchall()
         return rows
@@ -240,7 +240,7 @@ def _query_cron_test_cases(cursor, project_id, module_id, module_name="", platfo
                COALESCE(tm.name, 'Core Suite') as module_name
         FROM test_cases tc
         LEFT JOIN test_modules tm ON tc.module_id = tm.id
-        WHERE tc.project_id = ? AND tc.is_active = 1
+        WHERE tc.project_id = ? AND tc.is_active = 1 AND COALESCE(tc.automation_status, '') <> 'manual'
     """, (project_id,))
     return cursor.fetchall()
 
@@ -473,6 +473,7 @@ def execute_scheduled_job(job_id, trigger_type="scheduled"):
                 del execution_logs_list[10:1500]
 
         report_url, report_file_path, run_warning = None, None, None
+        failed_items = []
         try:
             summary = execution_engine.run_tests(
                 proj_key, project_name, job_dict.get("client_name") or project_name,
@@ -482,6 +483,10 @@ def execute_scheduled_job(job_id, trigger_type="scheduled"):
             passed_tests, failed_tests = summary["passed"], summary["failed"]
             skipped_tests, total_tests = summary["skipped"], summary["total"]
             report_url, report_file_path = summary["report_url"], summary["report_path"]
+            failed_items = [
+                {"id": str(t.get("code") or ""), "name": str(t.get("name") or ""),
+                 "error": str(t.get("error_msg") or "Test assertion failed.")[:600]}
+                for t in summary.get("executed_tests") or [] if t.get("status") == "FAIL"]
             if skipped_tests:
                 reasons = {}
                 for t in summary["executed_tests"]:
@@ -561,6 +566,14 @@ def execute_scheduled_job(job_id, trigger_type="scheduled"):
         if run_warning:
             cursor.execute("UPDATE cron_execution_history SET error_details = ? WHERE id = ?", (run_warning[:4000], history_id))
             conn.commit()
+        # Real failed tests of this run, for the morning email (never sample data)
+        try:
+            _ensure_failed_items_column(cursor)
+            cursor.execute("UPDATE cron_execution_history SET failed_items = ? WHERE id = ?",
+                           (json.dumps(failed_items)[:200000], history_id))
+            conn.commit()
+        except Exception as e_fi:
+            print(f"[CRON] Could not store failed tests: {e_fi}")
         if job_dict.get("notification_enabled") and job_dict.get("notification_recipients"):
             has_morning_dispatch = bool(job_dict.get("email_dispatch_time")) or \
                 "10 AM Morning Dispatch" in job_name or "10:00 AM Morning Dispatch" in job_name
@@ -585,6 +598,7 @@ def execute_scheduled_job(job_id, trigger_type="scheduled"):
                         "status": final_status,
                         "report_url": report_url,
                         "report_file_path": report_file_path,
+                        "failed_items": failed_items,
                         "warning": run_warning
                     })
                 except Exception as e_mail:
@@ -606,6 +620,46 @@ def execute_scheduled_job(job_id, trigger_type="scheduled"):
         with running_jobs_lock:
             running_job_ids.discard(job_id)
         conn.close()
+
+def _ensure_failed_items_column(cursor):
+    cols = [r[1] for r in cursor.execute("PRAGMA table_info(cron_execution_history)").fetchall()]
+    if "failed_items" not in cols:
+        cursor.execute("ALTER TABLE cron_execution_history ADD COLUMN failed_items TEXT")
+
+
+_LOG_FAIL_RE = re.compile(r"^\[\d\d:\d\d:\d\d\]\s+\u2717\s+FAIL\s+(\S+)\s+(.+?)(?:\s+\([\d.]+s\))?\s*$")
+
+
+def failed_items_from_logs(logs):
+    """Failed tests read back from a run's execution log (for runs stored before failed_items existed)."""
+    items, seen = [], set()
+    lines = str(logs or "").splitlines()
+    for i, line in enumerate(lines):
+        m = _LOG_FAIL_RE.match(line.strip())
+        if not m or m.group(1) in seen:
+            continue
+        seen.add(m.group(1))
+        err = ""
+        for nxt in lines[i + 1:i + 8]:
+            t = nxt.strip().lstrip("\u2502").strip()
+            if not t or t.startswith("[") or t.strip("| ").upper() == "FAIL" or set(t) <= set("-="):
+                if t.startswith("["):
+                    break
+                continue
+            err = t
+            break
+        items.append({"id": m.group(1), "name": m.group(2).strip(), "error": (err or "Test assertion failed.")[:600]})
+    return items
+
+
+def _email_warning(warning):
+    """Warning banner for the email. The 'N of M test(s) did not run: ...' skip summary is left out (the
+    skipped count and reasons are in the report); engine errors, missing test data, stale or
+    unfinished runs are still shown."""
+    parts = [p.strip() for p in str(warning or "").split(" | ")]
+    parts = [p for p in parts if p and not re.match(r"^\d+ of \d+ test\(s\) did not run", p)]
+    return " | ".join(parts)
+
 
 def send_cron_notification(job_dict, run_summary):
     """
@@ -719,7 +773,7 @@ def send_cron_notification(job_dict, run_summary):
         attachment_path = None
 
     # Visible warning when tests could not run (device offline, not linked, ...)
-    warning = run_summary.get("warning")
+    warning = _email_warning(run_summary.get("warning"))
     if warning:
         banner = ('<div style="margin:12px;padding:12px 14px;border-radius:8px;background:#FEF3C7;color:#92400E;'
                   'font:600 14px/1.4 Arial,sans-serif;border:1px solid #F59E0B;">&#9888; '
@@ -948,6 +1002,12 @@ def dispatch_morning_cron_email(job_id):
     run_summary["project_name"] = job_dict.get("project_name") or run_summary.get("project_name")
     run_summary["module_name"] = job_dict.get("module_name") or run_summary.get("module_name") or "All Modules"
     run_summary["warning"] = run_summary.get("error_details")
+    try:
+        run_summary["failed_items"] = json.loads(run_summary.get("failed_items") or "null")
+    except Exception:
+        run_summary["failed_items"] = None
+    if run_summary["failed_items"] is None:      # runs from before the column existed
+        run_summary["failed_items"] = failed_items_from_logs(run_summary.get("execution_logs"))
     try:
         started = datetime.fromisoformat(str(run_summary.get("start_time")))
         if started.tzinfo is None:

@@ -12,6 +12,12 @@ try:
 except Exception:
     pass
 
+# Every page screenshot gets a Chrome-style address bar with the page URL (see url_bar_screenshot.py)
+try:
+    import url_bar_screenshot  # noqa: F401  (installs itself on import)
+except Exception:
+    pass
+
 def get_browser_options(browser='chrome', headless=False):
     b = str(browser).lower()
     is_headless = str(headless).lower() in ['true', '1', 'yes']

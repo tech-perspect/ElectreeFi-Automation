@@ -7,6 +7,15 @@ import re
 import time
 from robot.libraries.BuiltIn import BuiltIn
 
+try:  # address bar with the page URL on every screenshot
+    import os as _os, sys as _sys
+    _here = _os.path.dirname(_os.path.abspath(__file__))
+    if _here not in _sys.path:
+        _sys.path.insert(0, _here)
+    import url_bar_screenshot  # noqa: F401
+except Exception:
+    pass
+
 
 class ScreenshotOnPassListener:
     ROBOT_LISTENER_API_VERSION = 2

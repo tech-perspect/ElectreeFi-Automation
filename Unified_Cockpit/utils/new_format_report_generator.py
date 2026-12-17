@@ -657,7 +657,7 @@ for _cj_path in CHARTJS_CANDIDATES:
             NEW_FORMAT_CHARTJS = f.read()
         break
 
-def get_base64_image(image_path, max_width=860, quality=64):
+def get_base64_image(image_path, max_width=1920, quality=88):
     """Loads, caches, and compresses screenshot to lightweight base64 JPEG so all tests embed cleanly."""
     if not image_path or not os.path.exists(image_path):
         return None
@@ -681,9 +681,15 @@ def get_base64_image(image_path, max_width=860, quality=64):
                     new_h = max(1, int(img.height * (max_width / float(img.width))))
                     img = img.resize((max_width, new_h), Image.Resampling.LANCZOS)
                 buf = io.BytesIO()
-                img.save(buf, format="JPEG", quality=quality, optimize=True)
+                mime = "image/webp"
+                try:   # lossless WebP: pixel-exact screenshots (no blur), smaller than JPEG
+                    img.save(buf, format="WEBP", lossless=True, method=2, quality=60)
+                except Exception:
+                    buf = io.BytesIO()
+                    mime = "image/jpeg"
+                    img.save(buf, format="JPEG", quality=quality, optimize=True, subsampling=0)
                 encoded = base64.b64encode(buf.getvalue()).decode("utf-8")
-                res = f"data:image/jpeg;base64,{encoded}"
+                res = f"data:{mime};base64,{encoded}"
                 _IMAGE_B64_CACHE[cache_key] = res
                 return res
         except Exception:
@@ -891,9 +897,9 @@ def render_new_format_html_page(data):
                 if s_full and not s_full.startswith(("data:", "javascript:")) and ".." not in s_full:
                     img_attr += f' data-full="{html.escape(s_full, quote=True)}"'
                 thumbs_html += f"""
-                <div class="evidence-item" style="max-width:520px; width:100%; border:1px solid var(--border); border-radius:8px; overflow:hidden; background:var(--bg-inset); box-shadow:var(--shadow-sm);">
+                <div class="evidence-item" style="max-width:820px; width:100%; border:1px solid var(--border); border-radius:8px; overflow:hidden; background:var(--bg-inset); box-shadow:var(--shadow-sm);">
                   <div style="position:relative; background:#0b0f1a;">
-                    <img class="thumb" {img_attr} alt="{s_name}" data-caption="{s_name}" title="Click to open full size" style="display:block; width:100%; height:230px; object-fit:contain; object-position:top center; cursor:zoom-in; padding-bottom:30px; box-sizing:border-box;">
+                    <img class="thumb" {img_attr} alt="{s_name}" data-caption="{s_name}" title="Click to open full size" style="display:block; width:100%; height:auto; min-height:120px; cursor:zoom-in; padding-bottom:30px; box-sizing:border-box; image-rendering:auto;">
                     <div style="position:absolute; bottom:0; left:0; right:0; background:rgba(10, 14, 26, 0.90); backdrop-filter:blur(4px); padding:6px 12px; font-size:11.5px; color:#F1F5F9; border-top:1px solid rgba(148, 163, 184, 0.15); display:flex; justify-content:space-between; align-items:center;">
                       <span style="font-family:var(--font-mono); font-weight:600; color:var(--accent-info); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:68%;">🔍 {s_name}</span>
                       <span style="font-size:10px; font-weight:700; background:{badge_bg}; color:{badge_fg}; padding:2px 8px; border-radius:999px;">{badge_text}</span>
@@ -906,7 +912,7 @@ def render_new_format_html_page(data):
                 <span style="color:var(--text-primary); font-weight:700;">Visual Evidence &amp; Verification Screenshot</span>
                 <span style="font-size:11.5px; color:var(--text-tertiary); text-transform:none; font-weight:normal;">Click thumbnail to inspect full-screen</span>
               </h4>
-              <div class="evidence-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap:14px;">{thumbs_html}</div>
+              <div class="evidence-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap:14px;">{thumbs_html}</div>
             </div>"""
 
         steps_table_html = ""

@@ -1494,9 +1494,9 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                 Sync Appium Tests from Code
               </button>
-              <button class="btn btn-primary admin-only" id="btnAddTestCase" onclick="openCreateTestCaseModal()">
+              <button class="btn btn-primary admin-only" id="btnAddTestCase" onclick="openImportTestCasesModal()" title="Import test cases from an Excel file">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                Add Test Case
+                Add Test Cases (Excel)
               </button>
             </div>
           </div>
@@ -1584,7 +1584,6 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
               Execution Orchestrator & Live Runner
             </div>
-            <a href="/runner" target="_blank" id="btnOpenLegacyCockpit" class="btn btn-secondary admin-only">Open Legacy Cockpit &nearr;</a>
           </div>
           <div class="card-panel-body">
             <div class="ex-grid">
@@ -2938,7 +2937,62 @@
     </div>
   </div>
 
-  <!-- Modal: Create / Edit Test Case -->
+  <!-- Modal: Add Test Cases by Excel import -->
+  <div id="modalImportTestCases" class="modal-backdrop">
+    <div class="modal-dialog" style="max-width: 640px;">
+      <div class="modal-header">
+        <div class="modal-title">Add Test Cases (Excel import)</div>
+        <button class="modal-close" onclick="closeModal('modalImportTestCases')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+          <div class="form-group">
+            <label class="form-label">1. Client Name *</label>
+            <select id="impProjectSelect" class="form-control" onchange="resetImportResult()"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">2. Test Cases for *</label>
+            <select id="impTypeSelect" class="form-control" onchange="resetImportResult()">
+              <option value="">-- Select --</option>
+              <option value="cms">CMS (Web)</option>
+              <option value="app">App (Android / iOS)</option>
+              <option value="e2e">E2E (CMS + App)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group" style="background: var(--t-bg-card); border: 1px dashed var(--border-subtle); border-radius: 8px; padding: 10px 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <div style="font-size: 12.5px; color: var(--text-muted);">
+              Need the format? The sample has 3 sheets (CMS, App, E2E) with example test cases.
+            </div>
+            <button type="button" class="btn btn-secondary" style="padding: 6px 12px;" onclick="downloadImportSample()">Download sample Excel</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">3. Excel file (.xlsx) *</label>
+          <input type="file" id="impFileInput" class="form-control" accept=".xlsx,.xlsm" onchange="resetImportResult()">
+          <div class="form-hint">
+            One row per test case. Required columns: <b>Title</b>, <b>Steps</b>, <b>Expected Result</b>.
+            Optional: Test Case ID, Module Name, Description, Pre-conditions, Priority, Platform (App: Android / iOS), Tags.
+            The sheet named CMS / App / E2E is used if present, otherwise the first sheet.
+            Test cases that already exist for this client are skipped.
+          </div>
+        </div>
+
+        <div id="impResult" style="display: none; font-size: 13px; border-radius: 8px; padding: 10px 12px; margin-top: 4px; max-height: 260px; overflow: auto;"></div>
+
+        <div class="modal-footer" style="padding: 16px 0 0; margin-top: 12px;">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modalImportTestCases')">Close</button>
+          <button type="button" class="btn btn-secondary" id="btnImpCheck" onclick="runTestCaseImport(true)">Check file</button>
+          <button type="button" class="btn btn-primary" id="btnImpRun" onclick="runTestCaseImport(false)">Import test cases</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Test Case -->
   <div id="modalTestCase" class="modal-backdrop">
     <div class="modal-dialog">
       <div class="modal-header">
@@ -4160,12 +4214,59 @@
             </span>
           </td>
           <td style="text-align: right;">
-            <button class="btn-icon-sm" title="Edit Project" onclick="openEditProjectModal(${p.id})">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-            </button>
+            <div class="table-actions" style="justify-content: flex-end;">
+              <button class="btn-icon-sm" title="Edit Project" onclick="openEditProjectModal(${p.id})">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+              ${isCurrentUserSuperAdmin() ? `
+              <button class="btn-icon-sm delete" title="Delete Project (Super Admin)" onclick="handleDeleteProject(${parseInt(p.id) || 0})">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>` : ''}
+            </div>
           </td>
         </tr>
       `).join('');
+    }
+
+    function isCurrentUserSuperAdmin() {
+      const u = globalState.currentUser;
+      return !!u && String(u.role_name || u.role || '').trim().toLowerCase() === 'super_admin';
+    }
+
+    // Super Admin only: delete a project with everything that belongs to it (DB is backed up first)
+    async function handleDeleteProject(projectId) {
+      let prev;
+      try {
+        prev = await (await fetch(`/api/admin/projects/${projectId}/delete-preview`)).json();
+      } catch (e) { showToast('Server connection error.', 'error'); return; }
+      if (!prev.success) { showToast(prev.error || 'Cannot delete this project.', 'error'); return; }
+      const p = prev.project, c = prev.counts;
+      const lines = [['test cases', c.test_cases], ['modules', c.modules], ['cron jobs', c.cron_jobs],
+                     ['run history records', c.run_history], ['member assignments', c.members],
+                     ['email templates', c.email_templates], ['test data profiles', c.test_data]]
+        .filter(([, n]) => n).map(([k, n]) => `  - ${n} ${k}`).join('\n') || '  - nothing else';
+      const typed = prompt(`Delete project "${p.name}" permanently?\n\nThis also deletes:\n${lines}\n\n`
+        + `Report files and the audit log are kept, and the database is backed up first.\n\n`
+        + `Type the project key "${p.key}" to confirm:`);
+      if (typed === null) return;
+      if (typed.trim().toLowerCase() !== String(p.key).toLowerCase()) {
+        showToast('The key did not match. Nothing was deleted.', 'warning');
+        return;
+      }
+      try {
+        const res = await fetch(`/api/admin/projects/${projectId}`, {
+          method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ confirm_key: typed.trim() })
+        });
+        const data = await res.json();
+        if (!data.success) { showToast(data.error || 'Delete failed.', 'error'); return; }
+        showToast(data.message || 'Project deleted.', 'success');
+        if (globalState.tcx && String(globalState.tcx.projectId) === String(projectId)) globalState.tcx.projectId = '';
+        await Promise.all([loadProjects(), loadModules(), loadStats()]);
+        if (typeof loadTestCases === 'function') loadTestCases();
+      } catch (e) {
+        showToast('Server connection error.', 'error');
+      }
     }
 
     function openCreateProjectModal() {
@@ -4591,12 +4692,13 @@
 
       tbody.innerHTML = cases.map(tc => `
         <tr>
-          <td style="font-family: var(--font-mono); font-weight: 700; color: var(--primary); font-size: 12px;">${tc.code}</td>
-          <td style="font-weight: 600; color: var(--t-tx1);">${tc.name}</td>
-          <td><span class="tag-badge" style="background: rgba(56, 189, 248, 0.15); color: var(--t-blue);">${tc.project_name}</span></td>
-          <td style="color: var(--text-muted); font-size: 12px;">${tc.module_name || 'General'}</td>
-          <td><span class="badge-subtle badge-purple" style="font-size: 10px;">${tc.framework || 'Robot'}</span></td>
-          <td>${(tc.target_tags || '').split(',').map(t => `<span class="tag-badge">${t.trim()}</span>`).join('')}</td>
+          <td style="font-family: var(--font-mono); font-weight: 700; color: var(--primary); font-size: 12px;">${escapeHtml(tc.code)}</td>
+          <td style="font-weight: 600; color: var(--t-tx1);">${escapeHtml(tc.name)}</td>
+          <td><span class="tag-badge" style="background: rgba(56, 189, 248, 0.15); color: var(--t-blue);">${escapeHtml(tc.project_name)}</span></td>
+          <td style="color: var(--text-muted); font-size: 12px;">${escapeHtml(tc.module_name || 'General')}</td>
+          <td><span class="badge-subtle badge-purple" style="font-size: 10px;">${escapeHtml(tc.framework || 'Robot')}</span>${tc.automation_status === 'manual'
+            ? ' <span class="badge-subtle badge-rose" style="font-size: 10px;" title="Imported from Excel: written, no automation script yet">Not automated</span>' : ''}</td>
+          <td>${(tc.target_tags || '').split(',').filter(t => t.trim()).map(t => `<span class="tag-badge">${escapeHtml(t.trim())}</span>`).join('')}</td>
           <td>
             <span class="badge-subtle ${tc.is_active ? 'badge-green' : 'badge-rose'}">
               ${tc.is_active ? 'Active' : 'Inactive'}
@@ -4608,7 +4710,7 @@
               <button class="btn-icon-sm" title="Edit Test Case" onclick="openEditTestCaseModal(${tc.id})">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
               </button>
-              <button class="btn-icon-sm delete" title="Delete Test Case" onclick="handleDeleteTestCase(${tc.id}, '${tc.code}')">
+              <button class="btn-icon-sm delete" title="Delete Test Case" onclick="handleDeleteTestCase(${parseInt(tc.id) || 0}, '${escapeJs(tc.code)}')">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
               </button>
             </div>
@@ -4616,6 +4718,101 @@
           ` : ''}
         </tr>
       `).join('');
+    }
+
+    // ---- Add Test Cases by Excel import ----
+    function openImportTestCasesModal() {
+      const sel = document.getElementById('impProjectSelect');
+      const cur = (globalState.tcx && globalState.tcx.projectId) || '';
+      sel.innerHTML = '<option value="">-- Select client --</option>' + (globalState.projects || []).map(p =>
+        `<option value="${parseInt(p.id) || 0}">${escapeHtml(p.name)}</option>`).join('');
+      sel.value = cur;
+      const grp = (globalState.tcx && globalState.tcx.group) || '';
+      document.getElementById('impTypeSelect').value = { robot: 'cms', appium: 'app', e2e: 'e2e' }[grp] || '';
+      document.getElementById('impFileInput').value = '';
+      resetImportResult();
+      openModal('modalImportTestCases');
+    }
+
+    function resetImportResult() {
+      const box = document.getElementById('impResult');
+      box.style.display = 'none';
+      box.innerHTML = '';
+    }
+
+    function importSelection(needFile) {
+      const projectId = document.getElementById('impProjectSelect').value;
+      const type = document.getElementById('impTypeSelect').value;
+      if (!projectId) { showToast('Select the client first.', 'warning'); return null; }
+      if (!type) { showToast('Select what the test cases are for: CMS, App or E2E.', 'warning'); return null; }
+      const file = document.getElementById('impFileInput').files[0];
+      if (needFile && !file) { showToast('Choose the Excel file to import.', 'warning'); return null; }
+      return { projectId, type, file };
+    }
+
+    function downloadImportSample() {
+      const s = importSelection(false);
+      if (!s) return;
+      const a = document.createElement('a');
+      a.href = `/api/admin/test-cases/import/sample?project_id=${encodeURIComponent(s.projectId)}&test_type=${encodeURIComponent(s.type)}`;
+      a.download = '';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function importList(items, withCode) {
+      return '<ul style="margin: 4px 0 8px 18px; padding: 0;">' + items.slice(0, 50).map(i =>
+        `<li>Row ${parseInt(i.row) || ''}: ${withCode && i.code ? '<b>' + escapeHtml(i.code) + '</b> ' : ''}${escapeHtml(i.title || '')}` +
+        `${i.reason ? ' <span style="color: var(--text-dim);">(' + escapeHtml(i.reason) + ')</span>' : ''}</li>`).join('') +
+        (items.length > 50 ? `<li>... and ${items.length - 50} more</li>` : '') + '</ul>';
+    }
+
+    async function runTestCaseImport(dryRun) {
+      const s = importSelection(true);
+      if (!s) return;
+      const fd = new FormData();
+      fd.append('project_id', s.projectId);
+      fd.append('test_type', s.type);
+      fd.append('file', s.file);
+      fd.append('dry_run', dryRun ? '1' : '0');
+      const btns = [document.getElementById('btnImpCheck'), document.getElementById('btnImpRun')];
+      btns.forEach(b => b.disabled = true);
+      const box = document.getElementById('impResult');
+      box.style.display = 'block';
+      box.style.background = 'var(--t-bg-card)';
+      box.innerHTML = dryRun ? 'Checking the file...' : 'Importing...';
+      try {
+        const res = await fetch('/api/admin/test-cases/import', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!data.success) {
+          box.style.background = 'rgba(244, 63, 94, 0.08)';
+          box.innerHTML = `<b style="color: var(--t-bad2);">${escapeHtml(data.error || 'Import failed.')}</b>`;
+          return;
+        }
+        const added = data.added || [], dup = data.duplicates || [], bad = data.invalid || [];
+        box.style.background = added.length ? 'rgba(16, 185, 129, 0.08)' : 'rgba(245, 158, 11, 0.08)';
+        let html = `<div style="margin-bottom: 6px;">Sheet <b>${escapeHtml(data.sheet)}</b>: ${parseInt(data.rows) || 0} rows read for `
+          + `<b>${escapeHtml(data.client)}</b> (${escapeHtml(data.type_label)}).</div>`;
+        html += `<div><b style="color: var(--accent-emerald);">${added.length} ${dryRun ? 'will be added' : 'added'}</b>, `
+          + `<b>${dup.length} already exist (skipped)</b>, <b style="color: var(--t-bad2);">${bad.length} with missing data (skipped)</b>.</div>`;
+        if ((data.modules_created || []).length) html += `<div>New modules: ${data.modules_created.map(escapeHtml).join(', ')}</div>`;
+        if (added.length) html += `<div style="margin-top: 6px; font-weight: 700;">${dryRun ? 'Will be added' : 'Added'}</div>` + importList(added, true);
+        if (dup.length) html += '<div style="font-weight: 700;">Already exist</div>' + importList(dup);
+        if (bad.length) html += '<div style="font-weight: 700;">Missing data</div>' + importList(bad);
+        if (!dryRun && added.length) html += '<div style="margin-top: 6px; color: var(--text-muted);">They are saved as written (not automated yet). '
+          + 'All counts in the Cockpit are updated.</div>';
+        box.innerHTML = html;
+        if (!dryRun && added.length) {
+          showToast(`${added.length} test case${added.length === 1 ? '' : 's'} imported.`, 'success');
+          await Promise.all([loadProjects(), loadModules(), loadStats()]);
+          await selectTcxClient(s.projectId);
+        }
+      } catch (e) {
+        box.innerHTML = '<b style="color: var(--t-bad2);">Server error while importing.</b>';
+      } finally {
+        btns.forEach(b => b.disabled = false);
+      }
     }
 
     function openCreateTestCaseModal() {

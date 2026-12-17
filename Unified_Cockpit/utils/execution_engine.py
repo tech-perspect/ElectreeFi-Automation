@@ -79,8 +79,9 @@ def _ts():
 
 def _shot_entry(path: Path, name: str, report_dir: Path):
     """Screenshot for the report.
-    data : JPEG data-URI embedded in report.html (works offline / as an email attachment). Wide web
-           screenshots keep 1400 px so CMS text stays readable; portrait phone shots keep 540 px.
+    data : image data-URI embedded in report.html (works offline / as an email attachment). Wide web
+           screenshots keep their full width (up to 1920 px) as lossless WebP, so CMS text is pixel-exact
+           (no blur) and the file is still smaller than the old JPEG; portrait phone shots keep 720 px.
     full : relative link to the original PNG next to report.html; the full-screen viewer opens it
            (falls back to `data` when the file is not reachable, e.g. in an emailed copy)."""
     rel = None
@@ -93,10 +94,20 @@ def _shot_entry(path: Path, name: str, report_dir: Path):
         with Image.open(path) as im:
             im = im.convert("RGB")
             landscape = im.width >= im.height
-            im.thumbnail((1400, 1400) if landscape else (540, 1170), Image.LANCZOS)
+            im.thumbnail((1920, 1920) if landscape else (720, 1560), Image.LANCZOS)
             buf = io.BytesIO()
-            im.save(buf, "JPEG", quality=80 if landscape else 62, optimize=True)
-        entry = {"name": name, "data": "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")}
+            mime = "image/webp"
+            try:
+                # lossless WebP: pixel-exact (no blur) and smaller than the old 1400 px JPEG
+                if landscape:
+                    im.save(buf, "WEBP", lossless=True, method=2, quality=60)
+                else:
+                    im.save(buf, "WEBP", quality=90, method=4)
+            except Exception:
+                buf = io.BytesIO()
+                mime = "image/jpeg"
+                im.save(buf, "JPEG", quality=88, optimize=True, subsampling=0)
+        entry = {"name": name, "data": f"data:{mime};base64," + base64.b64encode(buf.getvalue()).decode("ascii")}
         if rel:
             entry["full"] = rel
         return entry

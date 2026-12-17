@@ -180,21 +180,52 @@ List Should Have More Than One Option
 
 Pick Station And First Charger
     [Arguments]    ${station}
-    ${el}=    Get WebElement    ${ST_STATION_INPUT}
-    Execute Javascript    arguments[0].scrollIntoView({block:'center'}); arguments[0].focus(); arguments[0].value='';    ARGUMENTS    ${el}
-    Press Keys    ${ST_STATION_INPUT}    ${station}
-    ${xp}=    Set Variable    xpath://ul[contains(@class,'ui-autocomplete')]//li[starts-with(normalize-space(.), "${station}")]
-    ${shown}=    Run Keyword And Return Status    Wait Until Element Is Visible    ${xp}    timeout=15s
-    IF    not ${shown}
+    # The CMS lists each station twice with a suffix, e.g. "Testing station one (I)" and "(R)", and keeps
+    # older hidden autocomplete lists in the page: pick the first VISIBLE item whose name (suffix ignored) matches.
+    # The first typing right after the form loads often opens no list, so type again (up to 3 tries).
+    ${status}=    Set Variable    FAIL
+    FOR    ${try}    IN RANGE    3
+        ${el}=    Get WebElement    ${ST_STATION_INPUT}
+        Execute Javascript    arguments[0].scrollIntoView({block:'center'}); arguments[0].focus(); arguments[0].value='';    ARGUMENTS    ${el}
+        Sleep    1s
+        Press Keys    ${ST_STATION_INPUT}    ${station}
+        ${status}    ${picked}=    Run Keyword And Ignore Error
+        ...    Wait Until Keyword Succeeds    8x    1s    Mark Visible Station Option    ${station}
+        IF    '${status}' == 'PASS'    BREAK
+        Execute Javascript
+        ...    try { var j = jQuery(arguments[0]); if (j.autocomplete) { j.autocomplete('search', arguments[0].value); } } catch (e) {}
+        ...    ARGUMENTS    ${el}
+        ${status}    ${picked}=    Run Keyword And Ignore Error
+        ...    Wait Until Keyword Succeeds    5x    1s    Mark Visible Station Option    ${station}
+        IF    '${status}' == 'PASS'    BREAK
+    END
+    IF    '${status}' != 'PASS'
         Capture Page Screenshot
         Fail    Station '${station}' was not offered by the Station Name autocomplete.
     END
-    Click Visible Element    ${xp}
+    Log To Console    \n[SUPPORT] Station option picked: '${picked}'
+    Click Visible Element    css:li[data-auto-pick='1']
     Wait Until Keyword Succeeds    15x    1s    Charger List Is Loaded
     ${charger}=    Execute Javascript
     ...    var s = document.getElementById('ChargerId'); var o = Array.from(s.options).find(function(x){ return x.value && x.value !== '0'; });
     ...    s.value = o.value; jQuery(s).trigger('change'); return o.text;
     Log To Console    \n[SUPPORT] Station '${station}', charger '${charger}'
+
+Mark Visible Station Option
+    [Arguments]    ${station}
+    [Documentation]    Marks (data-auto-pick=1) the first visible autocomplete item equal to ${station}, or equal to it
+    ...                once a trailing " (X)" suffix is removed. Fails when there is none yet.
+    ${txt}=    Execute Javascript
+    ...    var want = arguments[0].trim().toLowerCase();
+    ...    document.querySelectorAll('li[data-auto-pick]').forEach(function (x) { x.removeAttribute('data-auto-pick'); });
+    ...    var lis = Array.from(document.querySelectorAll('ul.ui-autocomplete li')).filter(function (li) { return li.offsetParent !== null; });
+    ...    var base = function (t) { return t.trim().replace(/\\s*\\([A-Za-z]+\\)$/, '').trim().toLowerCase(); };
+    ...    var hit = lis.find(function (li) { return li.innerText.trim().toLowerCase() === want; }) || lis.find(function (li) { return base(li.innerText) === want; });
+    ...    if (!hit) { return ''; }
+    ...    hit.setAttribute('data-auto-pick', '1'); return hit.innerText.trim();
+    ...    ARGUMENTS    ${station}
+    Should Not Be Empty    ${txt}    msg=No visible autocomplete item for '${station}' yet
+    RETURN    ${txt}
 
 Charger List Is Loaded
     ${n}=    Execute Javascript

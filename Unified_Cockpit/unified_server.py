@@ -140,6 +140,13 @@ app.register_blueprint(admin_bp)
 app.register_blueprint(user_bp)
 
 # Device Lab (real Appium execution on physical devices via polling Device Agents)
+# Excel import of written test cases (Test Cases & Modules > Add Test Cases)
+try:
+    from test_case_import import test_case_import_bp
+except Exception:
+    from utils.test_case_import import test_case_import_bp
+app.register_blueprint(test_case_import_bp)
+
 try:
     import device_api
     from device_api import device_bp
@@ -1147,6 +1154,7 @@ def api_unified_execution_run():
         FROM test_cases tc
         LEFT JOIN test_modules tm ON tc.module_id = tm.id
         WHERE tc.project_id = ? AND tc.is_active = 1
+          AND COALESCE(tc.automation_status, '') <> 'manual'
     """
     params = [p_id]
     if selected_test_ids:

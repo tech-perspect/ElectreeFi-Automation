@@ -12,6 +12,10 @@ from flask import Blueprint, request, jsonify, session, render_template, redirec
 AUTOMATION_DIR = Path(__file__).resolve().parent.parent.parent
 REPORTS_DIR = AUTOMATION_DIR / "Reports"
 
+# Test cases imported from Excel (written, no script yet) are stored with automation_status = 'manual':
+# they never count as automated and are never offered for a run.
+NOT_MANUAL = "COALESCE(tc.automation_status, '') <> 'manual'"
+
 # Ensure local utils folder in sys.path
 utils_dir = Path(__file__).resolve().parent
 if str(utils_dir) not in sys.path:
@@ -165,13 +169,14 @@ def api_admin_dashboard_stats():
     # Project-wise breakdown: active + runnable tests per platform
     # E2E counts as automated only when it has a real suite file (CMS + app suite); written-only E2E rows do not.
     e2e_sql = f"(LOWER(tc.framework) = 'e2e' AND COALESCE(tc.suite_file, '') <> '')"
-    runnable_sql = f"""(LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web')
+    web_sql = f"(LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web') AND {NOT_MANUAL})"
+    runnable_sql = f"""({web_sql}
                        OR (LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL)
                        OR {e2e_sql})"""
     c.execute(f"""
     SELECT p.id, p.key, p.name, p.icon,
            SUM(CASE WHEN tc.is_active = 1 THEN 1 ELSE 0 END) AS test_count,
-           SUM(CASE WHEN tc.is_active = 1 AND LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web') THEN 1 ELSE 0 END) AS web_count,
+           SUM(CASE WHEN tc.is_active = 1 AND {web_sql} THEN 1 ELSE 0 END) AS web_count,
            SUM(CASE WHEN tc.is_active = 1 AND LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL
                      AND LOWER(COALESCE(tc.platform, 'android')) = 'android' THEN 1 ELSE 0 END) AS android_count,
            SUM(CASE WHEN tc.is_active = 1 AND LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL
@@ -457,7 +462,7 @@ def api_admin_list_projects():
     # Counts are the real catalog: active rows only (inactive copies/old rows are excluded).
     # test_case_count = automated tests (Robot web + Appium with a pytest node id), the same
     # numbers the Overview shows; not_automated = active rows that have no runnable script yet.
-    web = "LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web')"
+    web = f"LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web') AND {NOT_MANUAL}"
     app = "LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL"
     e2e = "LOWER(tc.framework) = 'e2e' AND COALESCE(tc.suite_file, '') <> ''"
     counts = f"""
@@ -536,6 +541,104 @@ def api_admin_create_project():
     db_manager.log_audit("PROJECT_CREATED", user=current_u, entity_type="Project", entity_id=p_id, project_name=name, details=f"Created project {name} (Key: {key}).")
 
     return jsonify({"success": True, "message": "Project created successfully.", "project": {"id": p_id, "key": key, "name": name}})
+
+def _is_super_admin(user):
+    return str((user or {}).get("role_name") or (user or {}).get("role") or "").strip().lower() == "super_admin"
+
+
+def _project_delete_counts(conn, project):
+    pid, key = project["id"], project["key"]
+    q = lambda sql, *a: conn.execute(sql, a).fetchone()[0]
+    return {
+        "test_cases": q("SELECT COUNT(*) FROM test_cases WHERE project_id = ?", pid),
+        "modules": q("SELECT COUNT(*) FROM test_modules WHERE project_id = ?", pid),
+        "cron_jobs": q("SELECT COUNT(*) FROM cron_jobs WHERE project_id = ?", pid),
+        "run_history": q("SELECT COUNT(*) FROM test_execution_history WHERE project_id = ?", pid),
+        "members": q("SELECT COUNT(*) FROM user_project_assignments WHERE project_id = ?", pid),
+        "email_templates": q("SELECT COUNT(*) FROM email_templates WHERE project_id = ?", pid),
+        "test_data": q("SELECT COUNT(*) FROM test_data_profiles WHERE project_key = ?", key)
+                     + q("SELECT COUNT(*) FROM user_test_data WHERE project_key = ?", key),
+    }
+
+
+@admin_bp.route("/api/admin/projects/<int:project_id>/delete-preview", methods=["GET"])
+@auth_service.super_admin_required
+def api_admin_project_delete_preview(project_id):
+    if not _is_super_admin(auth_service.get_current_user()):
+        return jsonify({"success": False, "error": "Only a Super Admin can delete a project."}), 403
+    conn = db_manager.get_db_connection()
+    try:
+        p = conn.execute("SELECT id, key, name FROM projects WHERE id = ?", (project_id,)).fetchone()
+        if not p:
+            return jsonify({"success": False, "error": "Project not found."}), 404
+        counts = _project_delete_counts(conn, p)
+    finally:
+        conn.close()
+    return jsonify({"success": True, "project": dict(p), "counts": counts})
+
+
+@admin_bp.route("/api/admin/projects/<int:project_id>", methods=["DELETE"])
+@auth_service.super_admin_required
+def api_admin_delete_project(project_id):
+    """Super Admin only. Removes the project and everything that belongs to it in the database
+    (test cases, modules, cron jobs, run history, member assignments, email templates, test data).
+    The caller must send the project key as confirmation. The database is backed up first; report
+    files on disk and the audit log are kept."""
+    import sqlite3
+    current_u = auth_service.get_current_user()
+    if not _is_super_admin(current_u):
+        return jsonify({"success": False, "error": "Only a Super Admin can delete a project."}), 403
+    data = request.get_json(silent=True) or {}
+    conn = db_manager.get_db_connection()
+    try:
+        p = conn.execute("SELECT id, key, name FROM projects WHERE id = ?", (project_id,)).fetchone()
+        if not p:
+            return jsonify({"success": False, "error": "Project not found."}), 404
+        if str(data.get("confirm_key", "")).strip().lower() != p["key"].lower():
+            return jsonify({"success": False, "error": f"Type the project key '{p['key']}' to confirm."}), 400
+        running = conn.execute("SELECT COUNT(*) FROM cron_execution_history WHERE project_name = ? "
+                               "AND LOWER(status) = 'running'", (p["name"],)).fetchone()[0]
+        if running:
+            return jsonify({"success": False, "error": "A scheduled run for this project is in progress. Try again after it finishes."}), 409
+        counts = _project_delete_counts(conn, p)
+        cron_ids = [r[0] for r in conn.execute("SELECT id FROM cron_jobs WHERE project_id = ?", (project_id,))]
+    finally:
+        conn.close()
+
+    # safety copy of the whole database before anything is removed
+    bdir = Path(db_manager.DB_PATH).parent / "backups"
+    bdir.mkdir(exist_ok=True)
+    backup = bdir / f"before_delete_project_{re.sub(r'[^a-z0-9_]+', '_', p['key'].lower())}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.db"
+    src = sqlite3.connect(str(db_manager.DB_PATH))
+    dst = sqlite3.connect(str(backup))
+    try:
+        src.backup(dst)
+    finally:
+        dst.close()
+        src.close()
+
+    for jid in cron_ids:   # stop the scheduler entries before the rows go
+        try:
+            cron_scheduler.remove_cron_job(jid)
+        except Exception:
+            pass
+    conn = db_manager.get_db_connection()
+    try:
+        conn.execute("DELETE FROM email_templates WHERE project_id = ?", (project_id,))
+        conn.execute("DELETE FROM test_data_profiles WHERE project_key = ?", (p["key"],))
+        conn.execute("DELETE FROM user_test_data WHERE project_key = ?", (p["key"],))
+        # foreign keys (ON DELETE CASCADE) remove test cases, modules, cron jobs, run history, assignments
+        conn.execute("DELETE FROM projects WHERE id = ?", (project_id,))
+        conn.commit()
+    finally:
+        conn.close()
+    summary = ", ".join(f"{v} {k.replace('_', ' ')}" for k, v in counts.items() if v) or "no related data"
+    db_manager.log_audit("PROJECT_DELETED", user=current_u, entity_type="Project", entity_id=project_id,
+                         project_name=p["name"], details=f"Deleted project {p['name']} (key {p['key']}): {summary}. "
+                                                          f"Backup: {backup.name}", ip_address=request.remote_addr)
+    return jsonify({"success": True, "message": f"Project '{p['name']}' deleted.", "deleted": counts,
+                    "backup": backup.name})
+
 
 @admin_bp.route("/api/admin/projects/<int:project_id>", methods=["PUT"])
 @auth_service.super_admin_required
@@ -746,14 +849,14 @@ def api_admin_list_modules():
 
     conn = db_manager.get_db_connection()
     c = conn.cursor()
-    base_sql = """
+    base_sql = f"""
     SELECT tm.*, p.name as project_name,
            (SELECT count(*) FROM test_cases tc WHERE tc.module_id = tm.id AND tc.is_active = 1) as test_count,
            (SELECT count(*) FROM test_cases tc WHERE tc.module_id = tm.id AND tc.is_active = 1
-               AND (LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web')
+               AND ((LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web') AND {NOT_MANUAL})
                     OR (LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL))) as runnable_count,
            (SELECT count(*) FROM test_cases tc WHERE tc.module_id = tm.id AND tc.is_active = 1
-               AND (LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web')
+               AND ((LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web') AND {NOT_MANUAL})
                     OR (LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL))
                AND (',' || REPLACE(LOWER(COALESCE(tc.target_tags, '')), ' ', '') || ',') LIKE '%,critical,%') as critical_count
     FROM test_modules tm

@@ -17,6 +17,20 @@ from selenium.webdriver.common.by import By
 from config import config  # noqa: F401  (loads .env)
 
 
+def _add_url_bar(path, driver):
+    """Draws the Chrome-style address bar (page URL) on the screenshot; shared helper of the Robot suite."""
+    try:
+        import sys
+        root = Path(__file__).resolve().parents[2]
+        for cand in (root / "RobotFramework" / "resources", root / "resources"):
+            if (cand / "url_bar_screenshot.py").is_file() and str(cand) not in sys.path:
+                sys.path.insert(0, str(cand))
+        from url_bar_screenshot import add_url_bar
+        add_url_bar(path, driver.current_url)
+    except Exception:
+        pass
+
+
 class CMSError(Exception):
     pass
 
@@ -42,7 +56,9 @@ class CMS:
     def shot(self, name):
         self.n += 1
         self.art.mkdir(parents=True, exist_ok=True)
-        self.d.save_screenshot(str(self.art / f"cms_{self.n:02d}_{name}.png"))
+        p = str(self.art / f"cms_{self.n:02d}_{name}.png")
+        self.d.save_screenshot(p)
+        _add_url_bar(p, self.d)
 
     def close(self):
         try:

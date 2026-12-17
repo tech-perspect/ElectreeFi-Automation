@@ -368,10 +368,11 @@ def build_executive_tokens(summary, client_key="chargein"):
         failed_table_html = ""
     else:
         status_pill = '<div style="display:inline-block; border:1.5px solid #ef4444; color:#dc2626; background:#ffffff; padding:4px 14px; border-radius:4px; font-weight:800; font-size:12.5px; text-transform:uppercase; letter-spacing:0.05em;">FAILED</div>'
+        # Only the run's real failed tests; never sample data
         failed_items = summary.get("failed_items") or [
-            {"id": "TC_ET_DOC_001", "name": "Complete Device Ownership Change E2E Flow", "error": "Delete Device API returned 400, expected 200/202. Body: {'errors': [{'code':'OFB003','description':'Downstream System Error'}]}"}
+            {"id": "", "name": f"{failed} test(s) failed", "error": "The failed tests and their errors are listed in the attached report."}
         ]
-        crit_lines = "".join([f'<div style="margin-top:6px; font-family:monospace; font-size:12px; color:#991b1b; word-break:break-word; overflow-wrap:anywhere;">- {html.escape(item.get("id", ""))} - {html.escape(item.get("name", ""))}</div>' for item in failed_items])
+        crit_lines = "".join([f'<div style="margin-top:6px; font-family:monospace; font-size:12px; color:#991b1b; word-break:break-word; overflow-wrap:anywhere;">- {(html.escape(item.get("id", "")) + " - ") if item.get("id") else ""}{html.escape(item.get("name", ""))}</div>' for item in failed_items])
         risk_box_html = f"""
         <div style="margin-top:18px; border:1px solid #fecaca; border-radius:8px; overflow:hidden;">
           <div style="background:#dc2626; color:#ffffff; padding:10px 16px; font-size:12.5px; font-weight:800; text-transform:uppercase; letter-spacing:0.05em;">
