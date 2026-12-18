@@ -367,6 +367,11 @@ def IOS_HM_05(app, ctx):
     time.sleep(2.5)
     has_places = app.find_onscreen_rect(r"Uttar Pradesh|New Delhi", timeout=0.5) is not None
     app.s.hide_keyboard()
+    for btn_rx in (r"^Clear text$", r"^Done$", r"^Cancel$"):
+        b = app.find(P_regex(btn_rx, "Button"), 0.5)
+        if b is not None:
+            app.s.click(b)
+            time.sleep(0.6)
     if not app.on_home(1):
         app.relaunch()
     if has_places:
@@ -375,12 +380,19 @@ def IOS_HM_05(app, ctx):
 
 
 def IOS_HM_06(app, ctx):
-    """Charging Stations list shows sort chips (Availability, Rating, Favourites) and Show All button."""
+    """Charging Stations list shows sort chips (Availability, Rating, Favourite/s) and Show All button."""
     _login(app, ctx)
     app.tap_onscreen(r"^ShowList$", "'ShowList' icon", kind="Image", timeout=4.0)
     time.sleep(2.0)
-    wanted = ["Charging Stations", "Availability", "Rating", "Favourites", "Frequently Visited", "Show All Charging Stations"]
-    missing = [w for w in wanted if app.find_onscreen_rect(re.escape(w)) is None]
+    wanted = [
+        ("Charging Stations", r"Charging Stations"),
+        ("Availability", r"Availability"),
+        ("Rating", r"Rating"),
+        ("Favourite", r"Favourit"),
+        ("Frequently Visited", r"Frequently Visited"),
+        ("Show All Charging Stations", r"Show All Charging Stations"),
+    ]
+    missing = [label for label, rx in wanted if app.find_onscreen_rect(rx) is None]
     app.go_home()
     if missing:
         raise StepFailed(f"Charging Stations sort/controls missing: {', '.join(missing)}")

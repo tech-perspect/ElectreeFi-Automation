@@ -188,6 +188,10 @@ class IOSApp:
     def on_home(self, timeout=2):
         if self.find(P_label("Search Location"), timeout) is None:
             return False
+        if self.find(P_label("Clear text", "Button"), 0) is not None:
+            return False
+        if self.find("type == 'XCUIElementTypeKeyboard'", 0) is not None:
+            return False
         return self.find(P_regex("drop_down|Charging Stations|Quick Charge"), 0) is None
 
     def relaunch(self):
