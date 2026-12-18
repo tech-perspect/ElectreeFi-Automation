@@ -155,11 +155,11 @@ def IOS_05(app, ctx):
     if lmv is not None:
         app.s.click(lmv)
         time.sleep(1.2)
-    man = app.find(P_regex("select manufacturer|manufacturer"), 3)
+    man = app.find_onscreen_rect(r"^Select Manufacturer$", kind="TextField", timeout=3.0)
     options = []
     if man is not None:
-        app.s.click(man)
-        time.sleep(2.0)
+        app.s.tap_xy(man[0] + man[2] // 2, man[1] + man[3] // 2)
+        time.sleep(2.5)
         options = [
             l for l in app.labels(60)
             if any(m in l.upper() for m in ("MAHINDRA", "TATA", "KIA", "HYUNDAI", "MG", "MORRIS", "VINFAST", "BYD", "MARUTI"))
@@ -274,7 +274,7 @@ def IOS_12(app, ctx):
     if not app.on_home(10):
         raise StepFailed(f"Apply did not return to the Home map. Visible: {', '.join(app.labels(20))}")
     _open_filter(app)
-    app.tap_regex("^clear$|reset", "'Clear'", kind="Button")
+    app.tap_regex(r"^clear(\s+all)?$|^reset$", "'Clear'", timeout=6, kind="Button")
     app.handle_alerts(2)
     ap = app.find(P_regex("^apply$", "Button"), 2)
     if ap is not None:
