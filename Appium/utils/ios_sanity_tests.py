@@ -57,15 +57,30 @@ def IOS_02(app, ctx):
     return f"PASSED: Logged in with {ctx['mobile']} and PIN; Home map displayed."
 
 
+def _find_on_more(app, pattern, what, scroll_first="top"):
+    if scroll_first == "top":
+        app.scroll_up()
+    hit = app.find_onscreen_rect(pattern, timeout=2.0)
+    if hit is None:
+        app.scroll_down()
+        hit = app.find_onscreen_rect(pattern, timeout=2.0)
+    if hit is None and scroll_first != "top":
+        app.scroll_up()
+        hit = app.find_onscreen_rect(pattern, timeout=2.0)
+    if hit is None:
+        raise StepFailed(f"{what} not found on More screen. Visible: {', '.join(app.labels(25))}")
+    return hit
+
+
+def _tap_on_more(app, pattern, what, scroll_first="top"):
+    x, y, w, h, _ = _find_on_more(app, pattern, what, scroll_first=scroll_first)
+    app.s.tap_xy(x + w // 2, y + h // 2)
+    time.sleep(1.5)
+
+
 def _logout(app):
     app.tab("More")
-    btn = app.find_scroll(P_regex("^logout$|log out", "Button"), scrolls=2, timeout=3)
-    if btn is None:
-        btn = app.find_scroll(P_regex("^logout$|log out"), scrolls=1, timeout=2)
-    if btn is None:
-        raise StepFailed(f"'Logout' not found on More screen. Visible: {', '.join(app.labels(25))}")
-    app.s.click(btn)
-    time.sleep(1.0)
+    _tap_on_more(app, r"^logout$|log out", "'Logout'", scroll_first="none")
     app.tap_regex("^ok$|^yes$|^logout$|log out", "Logout confirmation", timeout=6, kind="Button")
     if app.find(P_regex("mobile|login"), 10) is None:
         raise StepFailed("Logout did not return to the Login screen.")
@@ -77,14 +92,15 @@ def IOS_03(app, ctx):
     """More tab: profile name, mobile number and menu items."""
     _login(app, ctx)
     app.tab("More")
-    wanted = {"Change PIN": "change pin", "Manage vehicles": "manage vehicle", "Logout": "logout|log out"}
-    found = {k for k, rx in wanted.items() if app.find(P_regex(rx), 2) is not None}
+    app.scroll_up()
+    wanted = {"Change PIN": r"change pin", "Manage vehicles": r"manage vehicle", "Logout": r"^logout$|log out"}
+    found = {k for k, rx in wanted.items() if app.find_onscreen_rect(rx) is not None}
     for _ in range(2):
         if len(found) == len(wanted):
             break
         app.scroll_down()
         for k, rx in wanted.items():
-            if k not in found and app.find(P_regex(rx), 1.5) is not None:
+            if k not in found and app.find_onscreen_rect(rx) is not None:
                 found.add(k)
     missing = [k for k in wanted if k not in found]
     mob = app.has(ctx["mobile"], 1.5)
@@ -99,7 +115,7 @@ def IOS_04(app, ctx):
     """PIN: Change PIN screen opens and blank submit is rejected."""
     _login(app, ctx)
     app.tab("More")
-    app.tap_regex("change pin", "'Change PIN'", timeout=8)
+    _tap_on_more(app, r"change pin", "'Change PIN'", scroll_first="top")
     if app.find(P_regex("current pin|new pin"), 8) is None:
         raise StepFailed(f"Change PIN screen did not open. Visible: {', '.join(app.labels(20))}")
     fields = app.text_fields()
@@ -112,7 +128,6 @@ def IOS_04(app, ctx):
     if str(enabled).lower() == "false":
         msg = "Submit button disabled for blank PIN fields"
     else:
-        # Click without sleeping so short-lived toasts are captured right away
         app.s.click(btn)
         msg = app.message_after(before, 4)
         if not msg and app.find(P_regex("current pin|new pin"), 1) is not None:
@@ -129,7 +144,7 @@ def IOS_05(app, ctx):
     """Add new vehicle: form opens with Vehicle Number, Manufacturer and Model (not submitted)."""
     _login(app, ctx)
     app.tab("More")
-    app.tap_regex("manage vehicle", "'Manage vehicles'", timeout=8)
+    _tap_on_more(app, r"manage vehicle", "'Manage vehicles'", scroll_first="top")
     add = app.find(P_regex("add|\\+|plus", "Button"), 6)
     if add is None:
         raise StepFailed(f"Add vehicle button not found. Visible: {', '.join(app.labels(20))}")
@@ -154,13 +169,7 @@ def IOS_06(app, ctx):
     """Logout dialog opens and Cancel keeps the user logged in."""
     _login(app, ctx)
     app.tab("More")
-    btn = app.find_scroll(P_regex("^logout$|log out", "Button"), scrolls=2, timeout=3)
-    if btn is None:
-        btn = app.find_scroll(P_regex("^logout$|log out"), scrolls=1, timeout=2)
-    if btn is None:
-        raise StepFailed(f"'Logout' not found on More screen. Visible: {', '.join(app.labels(25))}")
-    app.s.click(btn)
-    time.sleep(1.0)
+    _tap_on_more(app, r"^logout$|log out", "'Logout'", scroll_first="none")
     if not app.s.alert_text() and app.find(P_regex("are you sure|log out"), 4) is None:
         raise StepFailed("Logout confirmation did not appear.")
     app.tap_regex("^cancel$|^no$", "'Cancel'", timeout=5, kind="Button")
@@ -202,8 +211,13 @@ def IOS_10(app, ctx):
 
 
 def _open_filter(app):
-    btn = app.find(P_label("Filter", "Button"), 2) or app.button_right_of("Search Location", 0)
-    app.s.click(btn)
+    hit = app.find_onscreen_rect(r"^mapplsFilter$", kind="Image", timeout=3.0)
+    if hit is not None:
+        x, y, w, h, _ = hit
+        app.s.tap_xy(x + w // 2, y + h // 2)
+    else:
+        btn = app.find(P_label("Filter", "Button"), 2) or app.button_right_of("Search Location", 0)
+        app.s.click(btn)
     time.sleep(2)
     if app.find(P_regex("radius|connectors|apply"), 8) is None:
         raise StepFailed(f"Filter screen did not open. Visible: {', '.join(app.labels(20))}")
@@ -252,23 +266,37 @@ def IOS_12(app, ctx):
 def IOS_13(app, ctx):
     """Available stations filter."""
     _login(app, ctx)
-    app.tap("Available", "'Available' chip")
-    time.sleep(2)
+    app.tap_onscreen(r"^Available$", "'Available' chip", kind="StaticText")
+    time.sleep(1.5)
+    # Tapping Available toggles the map chip (button becomes '1'); open ShowList to verify Available rows
+    _open_station_list(app)
     shown = app.labels(40)
     statuses = [l for l in shown if "available" in l.lower()]
+    app.back()
     app.go_home()
+    # Untoggle Available filter if still active ('Button:1')
+    active_chip = app.find_onscreen_rect(r"^1$", kind="Button")
+    if active_chip is not None:
+        ax, ay, aw, ah, _ = active_chip
+        app.s.tap_xy(ax + aw // 2, ay + ah // 2)
+        time.sleep(1.0)
     if not statuses:
         raise StepFailed(f"No 'Available' station shown after the Available filter. Visible: {', '.join(shown[:15])}")
-    return f"PASSED: Available filter shows available stations ({len(statuses)} 'Available' labels on screen)."
+    return f"PASSED: Available filter shows available stations ({len(statuses)} 'Available' labels on list)."
 
 
 def IOS_14(app, ctx):
     """Nearby Stations shows stations near the user with distances."""
     _login(app, ctx)
-    app.tap("Nearby Stations", "'Nearby Stations' chip")
-    time.sleep(2.5)
-    shown = app.labels(50)
+    app.tap_onscreen(r"Nearby Stations", "'Nearby Stations' chip", kind="StaticText")
+    time.sleep(1.5)
+    shown = app.labels(40)
     dist = [l for l in shown if " km" in l.lower()]
+    if not dist:
+        _open_station_list(app)
+        shown = app.labels(50)
+        dist = [l for l in shown if " km" in l.lower()]
+        app.back()
     app.go_home()
     if not dist:
         raise StepFailed(f"No station distances shown for Nearby Stations. Visible: {', '.join(shown[:15])}")
@@ -288,12 +316,17 @@ def IOS_15(app, ctx):
 
 
 def _open_station_list(app):
-    btn = app.find(P_regex("list|charging station", "Button"), 2)
-    if btn is not None:
-        app.s.click(btn)
+    hit = app.find_onscreen_rect(r"^ShowList$", kind="Image", timeout=3.0)
+    if hit is not None:
+        x, y, w, h, _ = hit
+        app.s.tap_xy(x + w // 2, y + h // 2)
     else:
-        app.tap("Available", "'Available' chip")
-    time.sleep(2.5)
+        btn = app.find(P_regex("list|charging station", "Button"), 2)
+        if btn is not None:
+            app.s.click(btn)
+        else:
+            app.tap_onscreen(r"^Available$", "'Available' chip")
+    time.sleep(2.0)
     if app.find(P_regex("charging stations"), 8) is None:
         raise StepFailed(f"'Charging Stations' list did not open. Visible: {', '.join(app.labels(20))}")
 
@@ -346,6 +379,8 @@ def IOS_18(app, ctx):
     sugg = [l for l in app.labels(60) if l not in before]
     app.s.hide_keyboard()
     app.back()
+    if not app.on_home(2):
+        app.relaunch()
     app.go_home()
     _open_filter(app)
     sf = app.find(P_label("Search by Station"), 5)

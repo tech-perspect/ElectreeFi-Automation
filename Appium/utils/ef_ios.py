@@ -11,6 +11,7 @@ import re
 import time
 import xml.etree.ElementTree as ET
 
+from utils import ios_device
 from utils.wda_client import WDASession
 
 
@@ -48,8 +49,58 @@ class IOSApp:
     def find(self, predicate, timeout=8):
         return self.s.find(predicate, timeout)
 
+    def _onscreen_elements(self):
+        """Parse current WDA XML and return visible OR on-screen elements within window bounds."""
+        src = self.s.source()
+        if not src:
+            return []
+        try:
+            root = ET.fromstring(src)
+        except Exception:
+            return []
+        win_w, win_h = self.s.window_size()
+        out = []
+        for n in root.iter():
+            tag = n.tag.replace("XCUIElementType", "")
+            x = int(n.get("x", 0) or 0)
+            y = int(n.get("y", 0) or 0)
+            w = int(n.get("width", 0) or 0)
+            h = int(n.get("height", 0) or 0)
+            if w <= 0 or h <= 0 or x < 0 or y < 0 or x >= win_w or y >= win_h:
+                continue
+            txt = n.get("label") or n.get("name") or n.get("value") or ""
+            if txt:
+                out.append((tag, txt, x, y, w, h, n.get("visible") == "true"))
+        return out
+
+    def find_onscreen_rect(self, pattern, kind=None, timeout=0.0):
+        rx = re.compile(pattern, re.IGNORECASE)
+        deadline = time.time() + timeout
+        while True:
+            for tag, txt, x, y, w, h, _ in self._onscreen_elements():
+                if kind and tag != kind:
+                    continue
+                if rx.search(txt):
+                    return x, y, w, h, txt
+            if time.time() >= deadline:
+                return None
+            time.sleep(0.5)
+
+    def tap_onscreen(self, pattern, what=None, kind=None, timeout=6.0):
+        hit = self.find_onscreen_rect(pattern, kind=kind, timeout=timeout)
+        if hit is None:
+            raise StepFailed(f"{what or pattern} not found on screen. Visible: {', '.join(self.labels(25))}")
+        x, y, w, h, _ = hit
+        self.s.tap_xy(x + w // 2, y + h // 2)
+        time.sleep(1.2)
+        return hit
+
     def has(self, text, timeout=0.0, kind=None):
-        return self.find(P_label(text, kind), timeout) is not None
+        if self.find(P_label(text, kind), timeout) is not None:
+            return True
+        if kind is None:
+            return self.find_onscreen_rect(re.escape(text)) is not None
+        return False
 
     def need(self, text, what=None, timeout=10, kind=None):
         el = self.find(P_label(text, kind), timeout)
@@ -94,6 +145,11 @@ class IOSApp:
             self.s.alert_click(pick)
             time.sleep(1)
 
+    def scroll_up(self):
+        w, h = self.s.window_size()
+        self.s.swipe(w // 2, int(h * 0.30), w // 2, int(h * 0.78), 0.35)
+        time.sleep(1.0)
+
     def scroll_down(self):
         w, h = self.s.window_size()
         self.s.swipe(w // 2, int(h * 0.72), w // 2, int(h * 0.28), 0.35)
@@ -130,7 +186,21 @@ class IOSApp:
         self.dismiss_popups()
 
     def on_home(self, timeout=2):
-        return self.has("Search Location", timeout) or self.has("Nearby Stations", 0.5)
+        if self.find(P_label("Search Location"), timeout) is not None:
+            return self.find(P_regex("drop_down"), 0) is None
+        return self.find_onscreen_rect(r"Nearby Stations") is not None
+
+    def relaunch(self):
+        """Kill and relaunch the app when an overlay or phone call blocks navigation."""
+        ios_device.kill(self.bundle)
+        time.sleep(1.0)
+        ios_device.launch(self.bundle)
+        for _ in range(15):
+            time.sleep(1.0)
+            self.handle_alerts(1)
+            self.dismiss_popups()
+            if self.on_home(0.5) or self.on_login_screen():
+                return
 
     def back(self):
         for pred in ("type == 'XCUIElementTypeButton' AND (label ==[c] 'Back' OR name ==[c] 'Back' OR name CONTAINS[c] 'back')",
@@ -162,6 +232,8 @@ class IOSApp:
                 if self.on_home(2):
                     return
             self.back()
+        if not self.on_home(1):
+            self.relaunch()
         if not self.on_home(2):
             raise StepFailed(f"Could not get back to the Home map. Visible: {', '.join(self.labels(20))}")
 
@@ -195,7 +267,7 @@ class IOSApp:
         if self.is_logged_in():
             self.emit("   ✅ [LOGIN] Already logged in")
             return
-        # If the previous test stopped inside a sub-screen (e.g. Manage Vehicles), navigate back to Home first
+        # If the previous test stopped inside a sub-screen or overlay, recover cleanly first
         if not self.on_login_screen():
             for _ in range(5):
                 self.back()
@@ -206,6 +278,11 @@ class IOSApp:
                     return
                 if self.on_login_screen():
                     break
+        if not self.is_logged_in() and not self.on_login_screen():
+            self.relaunch()
+            if self.is_logged_in():
+                self.emit("   ✅ [LOGIN] Relaunched into logged-in session")
+                return
         fields = self.text_fields()
         if not fields:
             raise StepFailed(f"Mobile number field not found on the login screen. Visible: {', '.join(self.labels(20))}")
