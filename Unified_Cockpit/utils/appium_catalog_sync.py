@@ -110,7 +110,7 @@ _DEVICE_PREFIX = {"LOG": "login", "SGN": "signup", "MV": "vehicles", "LD": "lega
                   "SR": "home_saved_route", "PRF": "profile", "EP": "profile", "DP": "profile"}
 # Hidden from the UI on the user's request (2026-12-04): rows are kept in the DB (never deleted) with
 # is_active = 0, so the catalog, counts, Orchestrator and exports skip them. Remove a code to show it again.
-HIDDEN_MODULES = {"mob_map_station_charging", "mob_scan_qr_charging", "mob_charging_payments", "ios_ios_sanity",
+HIDDEN_MODULES = {"mob_map_station_charging", "mob_scan_qr_charging", "mob_charging_payments",
                   "mob_rfid_plug_charge", "mob_wallet_payments", "mob_bookings_routes", "mob_miscellaneous",
                   "mob_app_subscriptions", "mob_static_pages"}
 # Phase 3 device checks split into the Homepage feature they test (by check number)
