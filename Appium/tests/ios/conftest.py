@@ -47,6 +47,25 @@ def wda_session(request):
         pass
 
 
+def _ensure_wda_alive(wda_session):
+    """Verify WDA session is reachable and recreate it cleanly if WDA dropped."""
+    if ios_device.wda_status():
+        try:
+            r = wda_session._req("GET", "/window/size", timeout=5)
+            if isinstance(r, dict) and r.get("width"):
+                return
+        except Exception:
+            pass
+    if not ios_device.ensure_wda():
+        raise Blocked(
+            ios_device.last_error
+            or "WebDriverAgent disconnected (iPhone unplugged or locked)."
+        )
+    fresh = WDASession(BUNDLE_ID)
+    wda_session.sid = fresh.sid
+    wda_session.url = fresh.url
+
+
 def execute_ios_handler(tid, handlers, wda_session, request, recover_home=True):
     """Run one iOS handler, capture a PASS/FAIL screenshot, and recover to Home."""
     out_dir = Path(request.config.getoption("--artifacts-dir"))
@@ -55,6 +74,7 @@ def execute_ios_handler(tid, handlers, wda_session, request, recover_home=True):
     app = IOSApp(wda_session, BUNDLE_ID, emit=print)
     passed = False
     try:
+        _ensure_wda_alive(wda_session)
         app.handle_alerts()
         print(handlers[tid](app, ctx_from_env()))
         passed = True
