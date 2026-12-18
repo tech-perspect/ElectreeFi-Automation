@@ -38,6 +38,7 @@ def _check_legal_doc(app, ctx, doc_label):
     app.tap_onscreen(re.escape(doc_label), f"'{doc_label}'")
     time.sleep(2.5)
     els = [txt for _, txt, *_ in app._onscreen_elements() if txt not in ("Charge_iN", "me4u_bg")]
+    app.capture_evidence()
     app.back()
     returned = app.find_onscreen_rect(r"Legal Documents", timeout=4.0) is not None
     app.go_home()
@@ -55,6 +56,7 @@ def IOS_LD_01(app, ctx):
     _open_more_item(app, r"legal document", "'Legal Documents'", "top")
     wanted = ["Privacy Policy", "Refund And Cancellation Policy", "Terms And Conditions", "About Us"]
     missing = [w for w in wanted if app.find_onscreen_rect(re.escape(w)) is None]
+    app.capture_evidence()
     app.go_home()
     if missing:
         raise StepFailed(f"Legal Documents missing items: {', '.join(missing)}")
@@ -83,6 +85,7 @@ def IOS_LD_05(app, ctx):
     _open_more_item(app, r"legal document", "'Legal Documents'", "top")
     app.back()
     on_more = app.find_onscreen_rect(r"Other Settings|Logout", timeout=3.0) is not None
+    app.capture_evidence()
     app.go_home()
     if not on_more:
         raise StepFailed("Back from Legal Documents did not return to More.")
@@ -96,6 +99,7 @@ def IOS_CU_01(app, ctx):
     _open_more_item(app, r"contact us", "'Contact Us'", "top")
     wanted = ["Contact Us", "ChargeIn Logo", "Send an email", "Call us"]
     missing = [w for w in wanted if app.find_onscreen_rect(re.escape(w)) is None]
+    app.capture_evidence()
     app.go_home()
     if missing:
         raise StepFailed(f"Contact Us missing: {', '.join(missing)}")
@@ -108,6 +112,7 @@ def IOS_CU_02(app, ctx):
     _open_more_item(app, r"contact us", "'Contact Us'", "top")
     has_addr = app.find_onscreen_rect(r"Our location", timeout=2.0) is not None \
         and app.find_onscreen_rect(r"Mumbai 400101|Kandivali", timeout=2.0) is not None
+    app.capture_evidence()
     app.back()
     on_more = app.find_onscreen_rect(r"Other Settings|Logout", timeout=3.0) is not None
     app.go_home()
@@ -123,6 +128,7 @@ def IOS_FAQ_01(app, ctx):
     _open_more_item(app, r"^FAQ", "'FAQ's'", "top")
     has_intro = app.find_onscreen_rect(r"Introduction:", timeout=3.0) is not None
     has_q = app.find_onscreen_rect(r"What is Charge_iN", timeout=3.0) is not None
+    app.capture_evidence()
     app.go_home()
     if not (has_intro and has_q):
         raise StepFailed("FAQ's missing Introduction or Charge_iN questions.")
@@ -137,6 +143,7 @@ def IOS_FAQ_02(app, ctx):
     app.tap_onscreen(r"What is Charge_iN by Mahindra", "FAQ question", timeout=3.0)
     time.sleep(1.0)
     after = len(app.labels(60))
+    app.capture_evidence()
     app.back()
     on_more = app.find_onscreen_rect(r"Other Settings|Logout", timeout=3.0) is not None
     app.go_home()
@@ -152,6 +159,7 @@ def IOS_CG_01(app, ctx):
     _open_more_item(app, r"complaint", "'Complaint or Grievance'", "down")
     wanted = ["Complaint", "Open", "Closed", "Create a Ticket"]
     missing = [w for w in wanted if app.find_onscreen_rect(re.escape(w)) is None]
+    app.capture_evidence()
     app.go_home()
     if missing:
         raise StepFailed(f"Complaint screen missing: {', '.join(missing)}")
@@ -168,6 +176,7 @@ def IOS_CG_02(app, ctx):
     app.tap_onscreen(r"^Open$", "'Open' tab")
     time.sleep(1.2)
     open_ok = app.find_onscreen_rect(r"Open|complaint", timeout=3.0) is not None
+    app.capture_evidence()
     app.go_home()
     if not (closed_ok and open_ok):
         raise StepFailed("Complaint Open/Closed tab switching failed.")
@@ -181,6 +190,7 @@ def IOS_CG_03(app, ctx):
     app.tap_onscreen(r"^Create a Ticket$", "'Create a Ticket' button")
     time.sleep(1.5)
     form_els = [txt for _, txt, *_ in app._onscreen_elements() if txt not in ("Charge_iN", "me4u_bg")]
+    app.capture_evidence()
     app.back()
     returned = app.find_onscreen_rect(r"Create a Ticket|Complaint", timeout=3.0) is not None
     app.go_home()
@@ -196,6 +206,7 @@ def IOS_HIS_01(app, ctx):
     app.tab("History")
     wanted = ["Charging History", "Ongoing", "Cancelled", "Completed"]
     missing = [w for w in wanted if app.find_onscreen_rect(re.escape(w)) is None]
+    app.capture_evidence()
     app.go_home()
     if missing:
         raise StepFailed(f"History screen missing: {', '.join(missing)}")
@@ -212,6 +223,7 @@ def IOS_HIS_02(app, ctx):
         if app.find_onscreen_rect(r"Charging History", timeout=3.0) is None:
             app.go_home()
             raise StepFailed(f"History lost header after switching to {tab_name}.")
+    app.capture_evidence()
     app.go_home()
     return "PASSED: Switched across Ongoing, Cancelled and Completed History tabs cleanly."
 
@@ -223,6 +235,7 @@ def IOS_HIS_03(app, ctx):
     app.tap_onscreen(r"^Refresh$", "'Refresh' button", timeout=3.0)
     time.sleep(1.5)
     ok = app.find_onscreen_rect(r"Charging History", timeout=3.0) is not None
+    app.capture_evidence()
     app.go_home()
     if not ok:
         raise StepFailed("History header missing after Refresh.")
@@ -237,6 +250,7 @@ def IOS_WAL_01(app, ctx):
     wanted = ["Wallet", "Balance", "Add Money", "razorpay_white"]
     missing = [w for w in wanted if app.find_onscreen_rect(re.escape(w)) is None]
     has_currency = app.find_onscreen_rect(r"₹") is not None
+    app.capture_evidence()
     app.go_home()
     if missing or not has_currency:
         raise StepFailed(f"Wallet missing: {missing}, has_currency={has_currency}")
@@ -250,6 +264,7 @@ def IOS_WAL_02(app, ctx):
     app.tap_onscreen(r"^info$", "Wallet info icon", kind="Button", timeout=3.0)
     time.sleep(1.0)
     ok = app.find_onscreen_rect(r"Wallet|Balance|Cross|OK", timeout=3.0) is not None
+    app.capture_evidence()
     app.handle_alerts(1)
     app.go_home()
     if not ok:
@@ -263,6 +278,7 @@ def IOS_WAL_03(app, ctx):
     app.tab("Wallet")
     wanted = ["Transaction history", "Grievance policy", "Help and support"]
     missing = [w for w in wanted if app.find_onscreen_rect(re.escape(w)) is None]
+    app.capture_evidence()
     app.go_home()
     if missing:
         raise StepFailed(f"Wallet missing links: {', '.join(missing)}")
@@ -276,6 +292,7 @@ def IOS_WAL_04(app, ctx):
     app.tap_onscreen(r"^Add Money$", "'Add Money' button", kind="Button", timeout=4.0)
     time.sleep(1.5)
     els = [txt for _, txt, *_ in app._onscreen_elements() if txt not in ("Charge_iN", "me4u_bg")]
+    app.capture_evidence()
     app.back()
     returned = app.find_onscreen_rect(r"Wallet|Balance", timeout=4.0) is not None
     app.go_home()
@@ -291,6 +308,7 @@ def IOS_QR_01(app, ctx):
     app.tab("Scan QR")
     wanted = ["Scan QR", "Scan the QR code", "gallery", "battery flash"]
     missing = [w for w in wanted if app.find_onscreen_rect(re.escape(w)) is None]
+    app.capture_evidence()
     app.go_home()
     if missing:
         raise StepFailed(f"Scan QR missing controls: {', '.join(missing)}")
@@ -304,6 +322,7 @@ def IOS_HM_01(app, ctx):
     app.tap_onscreen(r"^info$", "Legend icon", kind="Image", timeout=4.0)
     wanted = ["Legend", "Available", "Busy", "Unavailable", "CrossWhite"]
     missing = [w for w in wanted if app.find_onscreen_rect(re.escape(w)) is None]
+    app.capture_evidence()
     cross = app.find_onscreen_rect(r"^CrossWhite$", kind="Button")
     if cross is not None:
         app.s.tap_xy(cross[0] + cross[2] // 2, cross[1] + cross[3] // 2)
@@ -320,6 +339,7 @@ def IOS_HM_02(app, ctx):
     app.tap_onscreen(r"^fav$", "Favourites icon", kind="Image", timeout=4.0)
     time.sleep(1.5)
     els = [txt for _, txt, *_ in app._onscreen_elements() if txt not in ("Charge_iN", "me4u_bg")]
+    app.capture_evidence()
     app.back()
     if not app.on_home(2):
         app.go_home()
@@ -334,6 +354,7 @@ def IOS_HM_03(app, ctx):
     app.tap_onscreen(r"^route_planner$", "Route Planner icon", kind="Image", timeout=4.0)
     time.sleep(1.5)
     els = [txt for _, txt, *_ in app._onscreen_elements() if txt not in ("Charge_iN", "me4u_bg")]
+    app.capture_evidence()
     app.back()
     if not app.on_home(2):
         app.go_home()
@@ -366,6 +387,7 @@ def IOS_HM_05(app, ctx):
     app.s.type(tf[0], "zzzzqqqxxx999")
     time.sleep(2.5)
     has_places = app.find_onscreen_rect(r"Uttar Pradesh|New Delhi", timeout=0.5) is not None
+    app.capture_evidence()
     app.s.hide_keyboard()
     for btn_rx in (r"^Clear text$", r"^Done$", r"^Cancel$"):
         b = app.find(P_regex(btn_rx, "Button"), 0.5)
@@ -393,6 +415,7 @@ def IOS_HM_06(app, ctx):
         ("Show All Charging Stations", r"Show All Charging Stations"),
     ]
     missing = [label for label, rx in wanted if app.find_onscreen_rect(rx) is None]
+    app.capture_evidence()
     app.go_home()
     if missing:
         raise StepFailed(f"Charging Stations sort/controls missing: {', '.join(missing)}")

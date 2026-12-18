@@ -289,6 +289,32 @@ SMTP_TEST_EMAIL_HTML_TEMPLATE = f"""<!DOCTYPE html>
 </html>
 """
 
+def _failure_severity_rank(item, orig_idx):
+    """Rank failed tests by severity (P0/Critical/Sanity -> Auth/Payment -> High/Error -> Standard)."""
+    tags = str(item.get("tags") or "").lower()
+    tid = str(item.get("id") or "").lower()
+    name = str(item.get("name") or "").lower()
+    mod = str(item.get("module") or "").lower()
+    err = str(item.get("error") or "").lower()
+    blob = f"{tags} {tid} {name} {mod} {err}"
+    if any(k in tags for k in ("critical", "p0", "blocker", "sanity", "smoke")) or "sanity" in tid:
+        tier = 0
+    elif any(k in blob for k in ("login", "sign_up", "signup", "change_pin", "wallet", "payment", "razorpay", "add money", "booking", "charging")):
+        tier = 1
+    elif any(k in blob for k in ("p1", "high", "500", "crash", "exception", "e2e", "timeout")):
+        tier = 2
+    else:
+        tier = 3
+    return (tier, orig_idx)
+
+
+def _prioritize_failed_items(failed_items, limit=5):
+    """Return top `limit` failed test items sorted highest severity first."""
+    indexed = list(enumerate(failed_items or []))
+    indexed.sort(key=lambda pair: _failure_severity_rank(pair[1], pair[0]))
+    return [item for _, item in indexed[:limit]]
+
+
 def build_executive_tokens(summary, client_key="chargein"):
     defaults = CLIENT_DEFAULTS.get(client_key, CLIENT_DEFAULTS["default"])
 
@@ -368,35 +394,59 @@ def build_executive_tokens(summary, client_key="chargein"):
         failed_table_html = ""
     else:
         status_pill = '<div style="display:inline-block; border:1.5px solid #ef4444; color:#dc2626; background:#ffffff; padding:4px 14px; border-radius:4px; font-weight:800; font-size:12.5px; text-transform:uppercase; letter-spacing:0.05em;">FAILED</div>'
-        # Only the run's real failed tests; never sample data
-        failed_items = summary.get("failed_items") or [
+        # Only the run's real failed tests, prioritized top 5 by severity
+        all_failed_items = summary.get("failed_items") or [
             {"id": "", "name": f"{failed} test(s) failed", "error": "The failed tests and their errors are listed in the attached report."}
         ]
-        crit_lines = "".join([f'<div style="margin-top:6px; font-family:monospace; font-size:12px; color:#991b1b; word-break:break-word; overflow-wrap:anywhere;">- {(html.escape(item.get("id", "")) + " - ") if item.get("id") else ""}{html.escape(item.get("name", ""))}</div>' for item in failed_items])
+        failed_items = _prioritize_failed_items(all_failed_items, limit=5)
+        total_failed_cnt = max(failed, len(all_failed_items))
+        more_failed_cnt = max(0, total_failed_cnt - len(failed_items))
+        crit_heading = (
+            f"&#9888; {total_failed_cnt} test(s) failing (Top {len(failed_items)} by severity):"
+            if more_failed_cnt > 0
+            else f"&#9888; {total_failed_cnt} critical-path test(s) failing:"
+        )
+        crit_lines = "".join([
+            f'<div style="margin-top:6px; font-family:monospace; font-size:12px; color:#991b1b; word-break:break-word; overflow-wrap:anywhere;">- {(html.escape(item.get("id", "")) + " - ") if item.get("id") else ""}{html.escape(item.get("name", ""))}</div>'
+            for item in failed_items
+        ])
+        crit_more_html = (
+            f'<div style="margin-top:8px; font-size:12px; font-style:italic; color:#7f1d1d;">... and {more_failed_cnt} more failed test(s) listed in attached report.html.</div>'
+            if more_failed_cnt > 0 else ""
+        )
         risk_box_html = f"""
         <div style="margin-top:18px; border:1px solid #fecaca; border-radius:8px; overflow:hidden;">
           <div style="background:#dc2626; color:#ffffff; padding:10px 16px; font-size:12.5px; font-weight:800; text-transform:uppercase; letter-spacing:0.05em;">
             RISK ASSESSMENT - CRITICAL
           </div>
           <div style="background:#fef2f2; padding:12px 16px; text-align:left;">
-            <div style="color:#b91c1c; font-size:13px; font-weight:700;">&#9888; {failed} critical-path test(s) failing:</div>
+            <div style="color:#b91c1c; font-size:13px; font-weight:700;">{crit_heading}</div>
             {crit_lines}
+            {crit_more_html}
           </div>
         </div>"""
 
         rows_html = ""
         for idx, item in enumerate(failed_items, 1):
             t_full_name = f"{html.escape(item.get('id', ''))} - {html.escape(item.get('name', ''))}" if item.get('id') else html.escape(item.get('name', ''))
+            raw_err = str(item.get('error') or 'Test assertion failed.').strip()
+            short_err = (raw_err[:280] + "...") if len(raw_err) > 280 else raw_err
             rows_html += f"""
             <tr>
               <td class="stack-col mob-fail-cell" style="padding:10px 12px; font-size:12.5px; color:#475569; border-bottom:1px solid #f1f5f9; vertical-align:top; font-weight:700;">#{idx} {t_full_name}</td>
-              <td class="stack-col mob-fail-cell" style="padding:10px 12px; font-size:12px; font-family:monospace; color:#dc2626; border-bottom:1px solid #f1f5f9; vertical-align:top; line-height:1.45; word-break:break-word; overflow-wrap:anywhere;">{html.escape(item.get('error', 'Test assertion failed.'))}</td>
+              <td class="stack-col mob-fail-cell" style="padding:10px 12px; font-size:12px; font-family:monospace; color:#dc2626; border-bottom:1px solid #f1f5f9; vertical-align:top; line-height:1.45; word-break:break-word; overflow-wrap:anywhere;">{html.escape(short_err)}</td>
+            </tr>"""
+        if more_failed_cnt > 0:
+            rows_html += f"""
+            <tr>
+              <td colspan="2" style="padding:10px 12px; font-size:12px; color:#64748b; background:#f8fafc; text-align:center; font-style:italic;">... and {more_failed_cnt} more failed test case(s) with full details &amp; screenshots in attached report.html</td>
             </tr>"""
 
+        fail_header = f"FAILED TEST CASES (TOP {len(failed_items)} OF {total_failed_cnt} BY SEVERITY)" if more_failed_cnt > 0 else f"FAILED TEST CASES ({failed})"
         failed_table_html = f"""
         <div style="margin-top:20px; border:1px solid #fecaca; border-radius:8px; overflow:hidden;">
           <div style="background:#dc2626; color:#ffffff; padding:10px 16px; font-size:12.5px; font-weight:800; text-transform:uppercase; letter-spacing:0.05em;">
-            FAILED TEST CASES ({failed})
+            {fail_header}
           </div>
           <table role="presentation" width="100%" style="width:100%; border-collapse:collapse; background:#ffffff; text-align:left; table-layout:fixed;" border="0" cellspacing="0" cellpadding="0">
             <tbody>

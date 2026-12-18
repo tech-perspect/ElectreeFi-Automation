@@ -92,6 +92,7 @@ def IOS_LOG_01(app, ctx):
     _logout_to_login(app)
     wanted = ["Registered Mobile Number", "+91", "Mobile number", "Login", "Sign Up", "App Version"]
     missing = [w for w in wanted if app.find_onscreen_rect(re.escape(w)) is None]
+    app.capture_evidence()
     _restore_login(app, ctx)
     if missing:
         raise StepFailed(f"Login screen missing: {', '.join(missing)}")
@@ -109,6 +110,7 @@ def IOS_LOG_02(app, ctx):
     app.tap_regex("^login$|^continue$|^next$", "'Login' button", kind="Button")
     time.sleep(1.0)
     still_on_login = app.on_login_screen() or app.find_onscreen_rect(r"Registered Mobile Number") is not None
+    app.capture_evidence()
     _restore_login(app, ctx)
     if not still_on_login:
         raise StepFailed("Blank mobile login left the Login screen unexpectedly.")
@@ -128,6 +130,7 @@ def IOS_LOG_03(app, ctx):
     app.tap_regex("^login$|^continue$|^next$", "'Login' button", kind="Button")
     time.sleep(1.0)
     opened_pin = app.find(P_regex(r"enter.*pin|pin verification|verify"), 1.5) is not None
+    app.capture_evidence()
     _restore_login(app, ctx)
     if opened_pin:
         raise StepFailed("Short mobile number (98765) unexpectedly opened PIN screen.")
@@ -143,6 +146,7 @@ def IOS_LOG_04(app, ctx):
     app.s.hide_keyboard()
     app.tap_regex("^login$|^continue$|^next$", "'Login' button", kind="Button")
     has_pin = app.find(P_regex("pin"), 10) is not None
+    app.capture_evidence()
     _restore_login(app, ctx)
     if not has_pin:
         raise StepFailed("PIN screen did not open after entering valid registered mobile.")
@@ -173,6 +177,7 @@ def IOS_LOG_05(app, ctx):
         app.s.click(btn)
     time.sleep(2.5)
     entered_home = app.is_logged_in()
+    app.capture_evidence()
     _restore_login(app, ctx)
     if entered_home:
         raise StepFailed("Wrong PIN unexpectedly logged into the app.")
@@ -193,6 +198,7 @@ def IOS_SGN_01(app, ctx):
     has_field = bool(app.text_fields())
     has_btn = app.find_onscreen_rect(r"register|sign up|continue|next", timeout=2.0) is not None
     els = app.labels(20)
+    app.capture_evidence()
     _restore_login(app, ctx)
     if not (has_field and has_btn):
         raise StepFailed(f"Sign Up form missing mobile field or submit button. Visible: {', '.join(els)}")
@@ -205,6 +211,7 @@ def IOS_SGN_02(app, ctx):
     has_title = app.find_onscreen_rect(r"sign up|register|create account", timeout=2.0) is not None
     app.back()
     back_to_login = app.find_onscreen_rect(r"Registered Mobile Number|Sign Up", timeout=3.0) is not None
+    app.capture_evidence()
     _restore_login(app, ctx)
     if not (has_title and back_to_login):
         raise StepFailed("Sign Up title or Back to Login navigation failed.")
@@ -216,6 +223,7 @@ def IOS_SGN_03(app, ctx):
     _open_signup(app, ctx)
     has_terms = app.find_onscreen_rect(r"terms|privacy|agree", timeout=2.5) is not None
     els = app.labels(20)
+    app.capture_evidence()
     _restore_login(app, ctx)
     if not has_terms:
         raise StepFailed(f"Sign Up agreement/legal text not visible. Visible: {', '.join(els)}")
@@ -230,6 +238,7 @@ def IOS_SGN_04(app, ctx):
         app.s.click(btn)
         time.sleep(1.2)
     on_otp = app.find(P_regex(r"enter.*otp|resend otp|otp verification"), 1.5) is not None
+    app.capture_evidence()
     _restore_login(app, ctx)
     if on_otp:
         raise StepFailed("Blank Sign Up submit unexpectedly moved to OTP screen.")
@@ -250,6 +259,7 @@ def IOS_SGN_05(app, ctx):
         app.s.click(btn)
         time.sleep(1.2)
     on_otp = app.find(P_regex(r"enter.*otp|resend otp|otp verification"), 1.5) is not None
+    app.capture_evidence()
     _restore_login(app, ctx)
     if on_otp:
         raise StepFailed("Short mobile number (12345) unexpectedly opened OTP screen.")
@@ -270,6 +280,7 @@ def IOS_CP_01(app, ctx):
     fields = app.text_fields()
     wanted = ["Change PIN", "Current PIN", "New PIN", "Re-enter New PIN", "Clear", "Submit"]
     missing = [w for w in wanted if app.find_onscreen_rect(re.escape(w)) is None]
+    app.capture_evidence()
     app.go_home()
     if missing or len(fields) < 3:
         raise StepFailed(f"Change PIN missing elements {missing}, fields={len(fields)}")
@@ -280,6 +291,7 @@ def IOS_CP_02(app, ctx):
     """Change PIN displays eye masking toggle buttons for PIN fields."""
     _open_change_pin(app, ctx)
     eyes = [e for t, txt, *_ in app._onscreen_elements() if t == "Button" and "eye" in txt.lower() for e in [txt]]
+    app.capture_evidence()
     app.go_home()
     if len(eyes) < 3:
         raise StepFailed(f"Expected 3 eye mask buttons on Change PIN, found {len(eyes)}.")
@@ -301,6 +313,7 @@ def IOS_CP_03(app, ctx):
     btn = app.find(P_regex(r"^Submit$", "Button"), 3)
     submit_disabled = btn is not None and str(app.s.attr(btn, "enabled")).lower() == "false"
     still_there = app.find(P_regex("current pin|new pin"), 2) is not None
+    app.capture_evidence()
     app.go_home()
     if not still_there:
         raise StepFailed("Change PIN navigated away unexpectedly on Clear.")
@@ -320,6 +333,7 @@ def IOS_CP_04(app, ctx):
         app.s.click(btn)
         time.sleep(1.5)
     still_open = app.find(P_regex("current pin|new pin"), 2) is not None
+    app.capture_evidence()
     app.go_home()
     if not still_open:
         raise StepFailed("Mismatched New/Confirm PIN did not remain rejected on Change PIN.")
@@ -331,6 +345,7 @@ def IOS_CP_05(app, ctx):
     _open_change_pin(app, ctx)
     app.back()
     on_more = app.find_onscreen_rect(r"Other Settings|Logout", timeout=3.0) is not None
+    app.capture_evidence()
     app.go_home()
     if not on_more:
         raise StepFailed("Back from Change PIN did not return to More screen.")
@@ -344,6 +359,7 @@ def IOS_MV_01(app, ctx):
     _open_more_item(app, r"manage vehicle", "'Manage vehicles'", "top")
     wanted = ["Manage Vehicles", "MY VEHICLE(S)", "Vehicle No:", "Manufacturer", "Model", "Capacity", "Connector Type"]
     missing = [w for w in wanted if app.find_onscreen_rect(re.escape(w)) is None]
+    app.capture_evidence()
     app.go_home()
     if missing:
         raise StepFailed(f"Manage Vehicles missing fields: {', '.join(missing)}")
@@ -358,6 +374,7 @@ def IOS_MV_02(app, ctx):
     time.sleep(1.0)
     app.tap_onscreen(r"MY VEHICLE", "'MY VEHICLE(S)' tab")
     has_my = app.find_onscreen_rect(r"Vehicle No:|plusButton", timeout=3.0) is not None
+    app.capture_evidence()
     app.go_home()
     if not has_my:
         raise StepFailed("Switching Assigned Vehicles <-> My Vehicles did not restore vehicle view.")
@@ -372,6 +389,7 @@ def IOS_MV_03(app, ctx):
         b = app.find(P_regex(f"^{t}", "Button"), 1)
         if b is not None:
             app.s.click(b)
+    app.capture_evidence()
     _close_add_vehicle(app)
     app.go_home()
     if missing:
@@ -405,6 +423,7 @@ def IOS_MV_04(app, ctx):
         app.s.tap_xy(mod[0] + mod[2] // 2, mod[1] + mod[3] // 2)
         time.sleep(1.5)
     models = [l for l in app.labels(50) if any(x in l.upper() for x in ("XUV", "BE6", "XEV", "E2O", "VERITO", "KUV"))]
+    app.capture_evidence()
     _close_add_vehicle(app)
     app.go_home()
     if not models:
@@ -424,6 +443,7 @@ def IOS_MV_05(app, ctx):
         app.s.click(sub)
         time.sleep(1.0)
     still_modal = app.find_onscreen_rect(r"^Add Vehicle$", timeout=2.0) is not None
+    app.capture_evidence()
     _close_add_vehicle(app)
     app.go_home()
     if not still_modal:
@@ -436,6 +456,7 @@ def IOS_MV_06(app, ctx):
     _open_add_vehicle(app, ctx)
     _close_add_vehicle(app)
     has_list = app.find_onscreen_rect(r"^Manage Vehicles$", timeout=3.0) is not None
+    app.capture_evidence()
     app.back()
     on_more = app.find_onscreen_rect(r"Other Settings|Logout", timeout=3.0) is not None
     app.go_home()
@@ -456,6 +477,7 @@ def IOS_EP_01(app, ctx):
     """Pencil icon on More opens Edit Profile screen with Edit Profile header and button."""
     _open_edit_profile(app, ctx)
     has_btn = app.find_onscreen_rect(r"^EDIT PROFILE$", timeout=3.0) is not None
+    app.capture_evidence()
     app.go_home()
     if not has_btn:
         raise StepFailed("EDIT PROFILE action button not found.")
@@ -467,6 +489,7 @@ def IOS_EP_02(app, ctx):
     _open_edit_profile(app, ctx)
     wanted = ["Name *", "Mobile Number", ctx["mobile"], "Address", "State/UT *", "City *", "PIN Code *"]
     missing = [w for w in wanted if app.find_onscreen_rect(re.escape(w)) is None]
+    app.capture_evidence()
     app.go_home()
     if missing:
         raise StepFailed(f"Edit Profile missing fields: {', '.join(missing)}")
@@ -477,6 +500,7 @@ def IOS_EP_03(app, ctx):
     """Edit Profile displays GSTIN customer support note and Back returns cleanly to More."""
     _open_edit_profile(app, ctx)
     has_note = app.find_onscreen_rect(r"GSTIN", timeout=2.0) is not None
+    app.capture_evidence()
     app.back()
     on_more = app.find_onscreen_rect(r"Other Settings|Logout", timeout=3.0) is not None
     app.go_home()

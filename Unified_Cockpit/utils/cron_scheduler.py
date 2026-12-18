@@ -485,6 +485,8 @@ def execute_scheduled_job(job_id, trigger_type="scheduled"):
             report_url, report_file_path = summary["report_url"], summary["report_path"]
             failed_items = [
                 {"id": str(t.get("code") or ""), "name": str(t.get("name") or ""),
+                 "tags": str(t.get("target_tags") or ""),
+                 "module": str(t.get("module_name") or ""),
                  "error": str(t.get("error_msg") or "Test assertion failed.")[:600]}
                 for t in summary.get("executed_tests") or [] if t.get("status") == "FAIL"]
             if skipped_tests:

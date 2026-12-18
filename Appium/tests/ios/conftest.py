@@ -72,6 +72,8 @@ def execute_ios_handler(tid, handlers, wda_session, request, recover_home=True):
     out_dir.mkdir(parents=True, exist_ok=True)
     shot = re.sub(r"[^A-Za-z0-9_.-]+", "_", request.node.nodeid)[-150:]
     app = IOSApp(wda_session, BUNDLE_ID, emit=print)
+    app._evidence_path = out_dir / f"{shot}__PASS.png"
+    app._evidence_captured = False
     passed = False
     try:
         _ensure_wda_alive(wda_session)
@@ -85,7 +87,9 @@ def execute_ios_handler(tid, handlers, wda_session, request, recover_home=True):
     finally:
         try:
             name = f"{shot}__{'PASS' if passed else 'FAIL'}.png"
-            wda_session.screenshot(out_dir / name)
+            final_path = out_dir / name
+            if not (passed and app._evidence_captured and final_path.exists()):
+                wda_session.screenshot(final_path)
             request.node.user_properties.append(("screenshot", name))
         except Exception:
             pass

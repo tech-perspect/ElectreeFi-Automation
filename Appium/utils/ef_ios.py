@@ -43,6 +43,18 @@ def P_regex(rx, kind=None):
 class IOSApp:
     def __init__(self, session: WDASession, bundle_id, emit, artifact=None):
         self.s, self.bundle, self.emit = session, bundle_id, emit
+        self._evidence_path = None
+        self._evidence_captured = False
+
+    def capture_evidence(self):
+        """Capture the active feature screen before cleanup navigates back to Home."""
+        if not self._evidence_path:
+            return
+        try:
+            self.s.screenshot(self._evidence_path)
+            self._evidence_captured = True
+        except Exception:
+            pass
         self.artifact = artifact or (lambda name: None)
 
     # ------------------------------------------------------------ finding

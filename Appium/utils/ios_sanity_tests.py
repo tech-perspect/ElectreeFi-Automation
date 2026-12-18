@@ -105,6 +105,7 @@ def IOS_03(app, ctx):
     missing = [k for k in wanted if k not in found]
     mob = app.has(ctx["mobile"], 1.5)
     shown_more = app.labels(25)
+    app.capture_evidence()
     app.go_home()
     if missing:
         raise StepFailed(f"More screen is missing: {', '.join(missing)}. Visible: {', '.join(shown_more)}")
@@ -132,6 +133,7 @@ def IOS_04(app, ctx):
         msg = app.message_after(before, 4)
         if not msg and app.find(P_regex("current pin|new pin"), 1) is not None:
             msg = "Blank submit rejected cleanly (remained on Change PIN screen)"
+    app.capture_evidence()
     app.go_home()
     if len(fields) < 3:
         raise StepFailed(f"Expected 3 PIN fields (current / new / re-enter), found {len(fields)}.")
@@ -164,6 +166,7 @@ def IOS_05(app, ctx):
             l for l in app.labels(60)
             if any(m in l.upper() for m in ("MAHINDRA", "TATA", "KIA", "HYUNDAI", "MG", "MORRIS", "VINFAST", "BYD", "MARUTI"))
         ]
+    app.capture_evidence()
     cross = app.find(P_regex(r"CrossBlack", "Button"), 1)
     if cross is not None:
         app.s.click(cross)
@@ -183,6 +186,7 @@ def IOS_06(app, ctx):
     _tap_on_more(app, r"^logout$|log out", "'Logout'", scroll_first="none")
     if not app.s.alert_text() and app.find(P_regex("are you sure|log out"), 4) is None:
         raise StepFailed("Logout confirmation did not appear.")
+    app.capture_evidence()
     app.tap_regex("^cancel$|^no$", "'Cancel'", timeout=5, kind="Button")
     time.sleep(1)
     if app.find(P_regex("mobile number|registered mobile"), 2) is not None and not app.has("More", 1, "Button"):
@@ -198,6 +202,7 @@ def _tab_check(name, expect_rx, label):
         app.tab(name)
         el = app.find(P_regex(expect_rx), 10)
         shown = app.labels(12)
+        app.capture_evidence()
         app.go_home()
         if el is None:
             raise StepFailed(f"{label} did not show the expected content. Visible: {', '.join(shown)}")
@@ -248,6 +253,7 @@ def IOS_11(app, ctx):
     wanted = {"Radius": "radius", "Connectors": "connector", "Availability": "availability|show all stations",
               "Clear": "^clear$|reset", "Apply": "^apply$"}
     missing = [k for k, rx in wanted.items() if app.find(P_regex(rx), 3) is None]
+    app.capture_evidence()
     app.back()
     app.go_home()
     if missing:
@@ -273,6 +279,7 @@ def IOS_12(app, ctx):
     app.handle_alerts(1)
     if not app.on_home(10):
         raise StepFailed(f"Apply did not return to the Home map. Visible: {', '.join(app.labels(20))}")
+    app.capture_evidence()
     _open_filter(app)
     app.tap_regex(r"^clear(\s+all)?$|^reset$", "'Clear'", timeout=6, kind="Button")
     app.handle_alerts(2)
@@ -304,6 +311,7 @@ def IOS_13(app, ctx):
     _open_station_list(app)
     shown = app.labels(40)
     statuses = [l for l in shown if "available" in l.lower()]
+    app.capture_evidence()
     app.back()
     app.go_home()
     # Untoggle Available filter if still active ('Button:1')
@@ -329,7 +337,10 @@ def IOS_14(app, ctx):
         _open_station_list(app)
         shown = app.labels(50)
         dist = [l for l in shown if " km" in l.lower()]
+        app.capture_evidence()
         app.back()
+    else:
+        app.capture_evidence()
     app.go_home()
     if not dist:
         raise StepFailed(f"No station distances shown for Nearby Stations. Visible: {', '.join(shown[:15])}")
@@ -343,6 +354,7 @@ def IOS_15(app, ctx):
     app.s.click(btn)
     if app.find(P_regex("notification"), 8) is None:
         raise StepFailed(f"Notifications page did not open. Visible: {', '.join(app.labels(15))}")
+    app.capture_evidence()
     app.back()
     app.go_home()
     return "PASSED: Notifications page opened."
@@ -370,6 +382,7 @@ def IOS_16(app, ctx):
     _open_station_list(app)
     shown = app.labels(50)
     rows = [l for l in shown if " km" in l.lower()]
+    app.capture_evidence()
     app.go_home()
     if not rows:
         raise StepFailed("Charging Stations list shows no stations.")
@@ -387,6 +400,7 @@ def IOS_17(app, ctx):
     app.s.tap_xy(r["x"] - 200 if r["x"] > 220 else r["x"] + 10, r["y"] - 30)
     time.sleep(3)
     ok = app.find(P_regex("^connectors$|^details$"), 8)
+    app.capture_evidence()
     app.back()
     back_ok = app.find(P_regex("charging stations"), 5) is not None
     app.go_home()
@@ -426,6 +440,7 @@ def IOS_18(app, ctx):
     app.s.type(tf2[0], ctx.get("station_query", "MP"))
     time.sleep(3)
     sugg2 = [l for l in app.labels(60) if l not in before2]
+    app.capture_evidence()
     app.s.hide_keyboard()
     app.back()
     app.go_home()
