@@ -148,6 +148,36 @@ def wda_bundle():
     return ""
 
 
+def _free_stale_forward_port():
+    """Stop any leftover go-ios forwarder already listening on WDA_PORT."""
+    p = _BACKGROUND.get("forward")
+    if p and p.poll() is None:
+        return
+    try:
+        if os.name == "nt":
+            out = subprocess.check_output(
+                ["netstat", "-ano", "-p", "tcp"],
+                text=True, creationflags=_NO_WINDOW, stderr=subprocess.DEVNULL, timeout=10,
+            )
+            pids = set()
+            for line in out.splitlines():
+                parts = line.split()
+                if len(parts) >= 5 and parts[3] == "LISTENING" and parts[1].endswith(f":{WDA_PORT}"):
+                    if parts[4].isdigit():
+                        pids.add(parts[4])
+            for pid in pids:
+                tl = subprocess.run(
+                    ["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"],
+                    capture_output=True, text=True, creationflags=_NO_WINDOW, timeout=10,
+                )
+                if "ios.exe" in (tl.stdout or "").lower():
+                    subprocess.run(["taskkill", "/PID", pid, "/F"], capture_output=True, creationflags=_NO_WINDOW)
+        else:
+            subprocess.run(["pkill", "-f", f"forward {WDA_PORT} 8100"], capture_output=True, timeout=5)
+    except Exception:
+        pass
+
+
 def ensure_wda(wait=90):
     """Start WebDriverAgent on the phone via go-ios and forward its port to localhost."""
     global last_error
@@ -163,6 +193,7 @@ def ensure_wda(wait=90):
     if not bid:
         last_error = "WebDriverAgent is not installed on the iPhone. Install the signed WDA IPA first (see DEVICE_LAB_SETUP.md)."
         return False
+    _free_stale_forward_port()
     _spawn("wda", "runwda", f"--bundleid={bid}", f"--testrunnerbundleid={bid}",
            "--xctestconfig=WebDriverAgentRunner.xctest")
     _spawn("forward", "forward", str(WDA_PORT), "8100")
