@@ -151,12 +151,23 @@ def IOS_05(app, ctx):
     app.s.click(add)
     time.sleep(1.5)
     missing = [k for k in ("Vehicle Number", "manufacturer", "Submit") if not app.has(k, 3)]
-    man = app.find(P_regex("select manufacturer|manufacturer"), 2)
+    lmv = app.find(P_regex(r"^LMV", "Button"), 3)
+    if lmv is not None:
+        app.s.click(lmv)
+        time.sleep(1.2)
+    man = app.find(P_regex("select manufacturer|manufacturer"), 3)
     options = []
     if man is not None:
         app.s.click(man)
-        time.sleep(1.5)
-        options = [l for l in app.labels(60) if any(m in l.upper() for m in ("MAHINDRA", "TATA", "KIA", "HYUNDAI", "MG", "MORRIS"))]
+        time.sleep(2.0)
+        options = [
+            l for l in app.labels(60)
+            if any(m in l.upper() for m in ("MAHINDRA", "TATA", "KIA", "HYUNDAI", "MG", "MORRIS", "VINFAST", "BYD", "MARUTI"))
+        ]
+    cross = app.find(P_regex(r"CrossBlack", "Button"), 1)
+    if cross is not None:
+        app.s.click(cross)
+        time.sleep(1.0)
     app.go_home()
     if missing:
         raise StepFailed("Add Vehicle form is missing: " + ", ".join(missing))
@@ -211,13 +222,20 @@ def IOS_10(app, ctx):
 
 
 def _open_filter(app):
-    hit = app.find_onscreen_rect(r"^mapplsFilter$", kind="Image", timeout=3.0)
+    hit = app.find_onscreen_rect(r"^mapplsFilter$", kind="Image", timeout=2.0)
     if hit is not None:
         x, y, w, h, _ = hit
         app.s.tap_xy(x + w // 2, y + h // 2)
     else:
-        btn = app.find(P_label("Filter", "Button"), 2) or app.button_right_of("Search Location", 0)
-        app.s.click(btn)
+        sf = app.find_onscreen_rect(r"^Search Location$", kind="SearchField")
+        nf = app.find_onscreen_rect(r"^Notifications$", kind="Button")
+        if sf and nf and nf[0] > sf[0] + sf[2]:
+            fx = (sf[0] + sf[2] + nf[0]) // 2
+            fy = sf[1] + sf[3] // 2
+            app.s.tap_xy(fx, fy)
+        else:
+            btn = app.find(P_label("Filter", "Button"), 2) or app.button_right_of("Search Location", 0)
+            app.s.click(btn)
     time.sleep(2)
     if app.find(P_regex("radius|connectors|apply"), 8) is None:
         raise StepFailed(f"Filter screen did not open. Visible: {', '.join(app.labels(20))}")
@@ -252,21 +270,35 @@ def IOS_12(app, ctx):
     if toggled is None:
         raise StepFailed("No availability switch found to change on the Filter screen.")
     app.tap_regex("^apply$", "'Apply'", kind="Button")
+    app.handle_alerts(1)
     if not app.on_home(10):
         raise StepFailed(f"Apply did not return to the Home map. Visible: {', '.join(app.labels(20))}")
     _open_filter(app)
     app.tap_regex("^clear$|reset", "'Clear'", kind="Button")
+    app.handle_alerts(2)
     ap = app.find(P_regex("^apply$", "Button"), 2)
     if ap is not None:
         app.s.click(ap)
+        app.handle_alerts(1)
     app.go_home()
+    fc = app.find_onscreen_rect(r"filter clear", kind="Button")
+    if fc is not None:
+        app.s.tap_xy(fc[0] + fc[2] // 2, fc[1] + fc[3] // 2)
+        time.sleep(1.0)
+        app.handle_alerts(2)
     return f"PASSED: Changed '{toggled}', applied (back on Home map without error), then cleared the filters."
 
 
 def IOS_13(app, ctx):
     """Available stations filter."""
     _login(app, ctx)
+    fc = app.find_onscreen_rect(r"filter clear", kind="Button")
+    if fc is not None:
+        app.s.tap_xy(fc[0] + fc[2] // 2, fc[1] + fc[3] // 2)
+        time.sleep(1.0)
+        app.handle_alerts(2)
     app.tap_onscreen(r"^Available$", "'Available' chip", kind="StaticText")
+    app.handle_alerts(1)
     time.sleep(1.5)
     # Tapping Available toggles the map chip (button becomes '1'); open ShowList to verify Available rows
     _open_station_list(app)
@@ -280,6 +312,7 @@ def IOS_13(app, ctx):
         ax, ay, aw, ah, _ = active_chip
         app.s.tap_xy(ax + aw // 2, ay + ah // 2)
         time.sleep(1.0)
+        app.handle_alerts(1)
     if not statuses:
         raise StepFailed(f"No 'Available' station shown after the Available filter. Visible: {', '.join(shown[:15])}")
     return f"PASSED: Available filter shows available stations ({len(statuses)} 'Available' labels on list)."

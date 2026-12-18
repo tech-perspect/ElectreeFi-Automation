@@ -186,9 +186,9 @@ class IOSApp:
         self.dismiss_popups()
 
     def on_home(self, timeout=2):
-        if self.find(P_label("Search Location"), timeout) is not None:
-            return self.find(P_regex("drop_down"), 0) is None
-        return self.find_onscreen_rect(r"Nearby Stations") is not None
+        if self.find(P_label("Search Location"), timeout) is None:
+            return False
+        return self.find(P_regex("drop_down|Charging Stations|Quick Charge"), 0) is None
 
     def relaunch(self):
         """Kill and relaunch the app when an overlay or phone call blocks navigation."""
