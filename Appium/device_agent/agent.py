@@ -45,7 +45,7 @@ import time
 import zipfile
 from pathlib import Path
 
-AGENT_VERSION = "1.3.1"
+AGENT_VERSION = "1.3.3"
 AGENT_DIR = Path(__file__).resolve().parent
 APPIUM_DIR = AGENT_DIR.parent
 RUNS_DIR = APPIUM_DIR / ".agent_runs"
@@ -368,9 +368,15 @@ def ios_devices():
     rc, out = run([GO_IOS, "list"], timeout=15)
     if rc != 0 or not out:
         return []
-    try:
-        data = json.loads(out.strip().splitlines()[-1])
-    except Exception:
+    data = {}
+    for line in reversed(out.splitlines()):
+        if '"deviceList"' in line:
+            try:
+                data = json.loads(line)
+                break
+            except Exception:
+                pass
+    if not data:
         return []
     devs = []
     for d in data.get("deviceList", []):
@@ -879,6 +885,14 @@ def run_robot_job(job):
         env = os.environ.copy()
         env.update({"PYTHONUNBUFFERED": "1", "CREATED_STATIONS_DIR": str(code / "results")})
         env.pop("PYTHONIOENCODING", None)          # robot's console writer recurses with it set on Windows
+        if job.get("e2e"):
+            # E2E (CMS + App): the suite drives this phone over adb next to the browser
+            env["ANDROID_UDID"] = str(job.get("udid") or "")
+            env["APPIUM_DIR"] = str(code / "Appium")
+            pin = (job.get("env") or {}).get("DEVICE_UNLOCK_PIN")
+            if pin:
+                env["CIA_DEVICE_UNLOCK_PIN"] = str(pin)
+            shipper.write(f"[AGENT] E2E: phone {job.get('udid')} + browser on this PC\n")
         shown = [a.split(":", 1)[0] + ":***" if ":" in a and a.split(":", 1)[0].upper().endswith("PASSWORD") else a
                  for a in cmd[1:]]
         shipper.write("$ " + " ".join(shown) + "\n")
@@ -921,6 +935,9 @@ def run_robot_job(job):
     ledger = code / "results" / f"created_stations_{job.get('client', '')}.json"
     if ledger.exists():
         data["ledger"] = ledger.read_text(encoding="utf-8", errors="replace")
+    tickets = code / "results" / "created_support_tickets.txt"
+    if job.get("e2e") and tickets.exists():
+        data["support_tickets"] = tickets.read_text(encoding="utf-8", errors="replace")
     for attempt in range(5):
         try:
             with zpath.open("rb") as fh:
