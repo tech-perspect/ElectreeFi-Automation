@@ -1603,12 +1603,13 @@
                     <button class="ex-pill" data-platform="android" onclick="setExecPlatform('android')">&#128241; Android App <span class="ex-count" id="execCountAndroid">0</span></button>
                     <button class="ex-pill" data-platform="ios" onclick="setExecPlatform('ios')">&#127823; iOS App <span class="ex-count" id="execCountIos">0</span></button>
                     <button class="ex-pill" data-platform="web" onclick="setExecPlatform('web')">&#127760; Web (CMS) <span class="ex-count" id="execCountWeb">0</span></button>
+                    <button class="ex-pill" data-platform="e2e" onclick="setExecPlatform('e2e')" title="End-to-end: CMS in Chrome + Charge_IN app on the phone">&#128279; E2E (Web + App) <span class="ex-count" id="execCountE2e">0</span></button>
                   </div>
                 </div>
 
                 <!-- 3a. Device (Android / iOS) -->
                 <div class="ex-step" id="execDevicePanel" style="display: none;">
-                  <div class="ex-label"><span class="ex-num">3</span> Phone to run on
+                  <div class="ex-label"><span class="ex-num">3</span> <span id="execDevicePanelTitle">Phone to run on</span>
                     <a href="#" style="margin-left: auto; font-size: 12px; font-weight: 600;" onclick="refreshExecutionDevicePanel(); return false;">Refresh</a></div>
                   <select id="execAndroidDevice" class="form-control"><option value="">No Android phone</option></select>
                   <select id="execIosDevice" class="form-control" style="display: none;"><option value="">No iPhone</option></select>
@@ -1617,7 +1618,7 @@
 
                 <!-- 3b. Browser mode (Web) -->
                 <div class="ex-step" id="execWebPanel" style="display: none;">
-                  <div class="ex-label"><span class="ex-num">3</span> Browser mode</div>
+                  <div class="ex-label"><span class="ex-num" id="execWebPanelNum">3</span> Browser mode</div>
                   <select id="execModeSelect" class="form-control" onchange="refreshExecWebTarget()">
                     <option value="headless">Headless (server background, recommended)</option>
                     <option value="headed">Headed (visible browser window)</option>
@@ -1633,7 +1634,7 @@
 
                 <!-- 4. Pre-requisite test data -->
                 <div class="ex-step" id="execTestDataPanel">
-                  <div class="ex-label"><span class="ex-num">4</span> <span id="execTestDataTitle">Test data used in this run</span>
+                  <div class="ex-label"><span class="ex-num" id="execTestDataNum">4</span> <span id="execTestDataTitle">Test data used in this run</span>
                     <a href="#" style="margin-left: auto; font-size: 12px; font-weight: 600;" onclick="openTestDataModal(); return false;">Edit test data</a></div>
                   <div class="ex-td">
                     <div id="execTestDataBox" style="font-size: 12px; color: var(--text-dim);">Loading test data...</div>
@@ -4933,7 +4934,15 @@
       if (code.startsWith('mob_') || name.startsWith('mobile')) return 'android';
       return '';
     }
-    function modulePlatformKey(m) { return mobileModulePlatform(m) || 'web'; }
+    // E2E (CMS + App) modules: every runnable test is an E2E Robot suite that needs the phone + browser
+    function modulePlatformKey(m) {
+      const mob = mobileModulePlatform(m);
+      if (mob) return mob;
+      const e2e = parseInt(m.e2e_count) || 0;
+      return e2e > 0 && e2e >= runnableCount(m) ? 'e2e' : 'web';
+    }
+    function execNeedsPhone(p) { return p === 'android' || p === 'ios' || p === 'e2e'; }
+    function execPhonePlatform(p) { return p === 'e2e' ? 'android' : p; }
     function runnableCount(m) {
       const v = (m.runnable_count !== undefined && m.runnable_count !== null) ? m.runnable_count : m.test_count;
       return parseInt(v) || 0;
@@ -4993,16 +5002,17 @@
 
       // only modules with tests that can really run (E2E-only / unlinked modules would run 0 tests)
       const mods = pObj ? (globalState.modules || []).filter(m => m.project_id === pObj.id && runnableCount(m) > 0) : [];
-      const counts = { android: 0, ios: 0, web: 0 };
+      const counts = { android: 0, ios: 0, web: 0, e2e: 0 };
       mods.forEach(m => { counts[modulePlatformKey(m)] += execCount(m); });
       document.getElementById('execCountAndroid').textContent = counts.android;
       document.getElementById('execCountIos').textContent = counts.ios;
       document.getElementById('execCountWeb').textContent = counts.web;
+      document.getElementById('execCountE2e').textContent = counts.e2e;
 
       // pick a sensible platform once modules are loaded: keep the user's choice if it has tests
       const modulesLoaded = (globalState.modules || []).length > 0;
       if (modulesLoaded && (!execPlatformChosen || !counts[execPlatform])) {
-        if (!counts[execPlatform] || !execPlatformChosen) execPlatform = ['android', 'web', 'ios'].find(k => counts[k]) || 'web';
+        if (!counts[execPlatform] || !execPlatformChosen) execPlatform = ['android', 'web', 'ios', 'e2e'].find(k => counts[k]) || 'web';
       }
       if (!execPlatform) execPlatform = 'android';
       document.querySelectorAll('#execPlatformPills .ex-pill').forEach(b => {
@@ -5013,9 +5023,14 @@
       });
 
       const isMobile = execPlatform === 'android' || execPlatform === 'ios';
-      document.getElementById('execDevicePanel').style.display = isMobile ? '' : 'none';
+      const isE2e = execPlatform === 'e2e';
+      // E2E: the phone to run on + browser mode (Chrome opens on the PC the phone is plugged into)
+      document.getElementById('execDevicePanel').style.display = isMobile || isE2e ? '' : 'none';
       document.getElementById('execWebPanel').style.display = isMobile ? 'none' : '';
-      document.getElementById('execAndroidDevice').style.display = execPlatform === 'android' ? '' : 'none';
+      document.getElementById('execDevicePanelTitle').textContent = isE2e ? 'Phone + PC to run on' : 'Phone to run on';
+      document.getElementById('execWebPanelNum').textContent = isE2e ? '4' : '3';
+      document.getElementById('execTestDataNum').textContent = isE2e ? '5' : '4';
+      document.getElementById('execAndroidDevice').style.display = execPlatform === 'android' || isE2e ? '' : 'none';
       document.getElementById('execIosDevice').style.display = execPlatform === 'ios' ? '' : 'none';
 
       const shown = mods.filter(m => modulePlatformKey(m) === execPlatform && execCount(m) > 0);
@@ -5053,8 +5068,8 @@
       }
       updateModuleSelectionStats();
       loadExecTestData();
-      if (isMobile) refreshExecutionDevicePanel();
-      else refreshExecWebTarget();
+      if (isMobile || isE2e) refreshExecutionDevicePanel();
+      if (!isMobile) refreshExecWebTarget();
     }
 
     // Headed web runs: the server has no screen, so the visible Chrome opens on a PC that runs the Device Agent
@@ -5090,8 +5105,9 @@
     }
 
     async function refreshExecutionDevicePanel() {
-      if (execPlatform !== 'android' && execPlatform !== 'ios') { updateTriggerState(); return; }
-      const plat = execPlatform;
+      if (!execNeedsPhone(execPlatform)) { updateTriggerState(); return; }
+      const plat = execPhonePlatform(execPlatform);
+      const isE2e = execPlatform === 'e2e';
       const sel = document.getElementById(plat === 'ios' ? 'execIosDevice' : 'execAndroidDevice');
       const status = document.getElementById('execDeviceStatus');
       const label = plat === 'ios' ? 'iPhone' : 'Android phone';
@@ -5120,7 +5136,10 @@
         status.className = 'ex-device-status ' + (busy === devs.length ? 'warn' : 'ok');
         status.innerHTML = `&#10003; ${devs.length} ${label}${devs.length > 1 ? 's' : ''} connected` +
           (busy ? ` (${busy} busy: a new run waits for the current one)` : '') +
-          `. Tip: run <b>Night mode</b> in ${isCurrentUserAdmin() ? goLab : 'Device Lab'} before long runs.`;
+          (isE2e
+            ? '. E2E runs on the PC this phone is plugged into: Chrome opens there for the CMS and the app is driven on the phone. '
+              + 'Keep the Charge_IN app logged in with the test account.'
+            : `. Tip: run <b>Night mode</b> in ${isCurrentUserAdmin() ? goLab : 'Device Lab'} before long runs.`);
       }
       updateTriggerState();
     }
@@ -5131,9 +5150,8 @@
       if (!btn) return;
       const checked = Array.from(document.querySelectorAll('#execModulesList input[name="exec_module"]:checked'));
       const tests = checked.reduce((s, cb) => s + (parseInt(cb.getAttribute('data-tests')) || 0), 0);
-      const isMobile = execPlatform === 'android' || execPlatform === 'ios';
-      const noDevice = isMobile && !(execDeviceState[execPlatform] || []).length;
-      const where = { android: 'on Android phone', ios: 'on iPhone', web: 'on Web (CMS)' }[execPlatform] || '';
+      const noDevice = execNeedsPhone(execPlatform) && !(execDeviceState[execPhonePlatform(execPlatform)] || []).length;
+      const where = { android: 'on Android phone', ios: 'on iPhone', web: 'on Web (CMS)', e2e: 'E2E (Web + App)' }[execPlatform] || '';
       const td = currentTestDataProfile();
       const tdMissing = !td || (td.missing || []).length > 0;
       const confirmBox = document.getElementById('execTestDataConfirm');
@@ -5152,8 +5170,11 @@
     // ---- Orchestrator: pre-requisite test data (web login / app login) ----
     let execTestData = { projectKey: '', profiles: null, loading: false };
 
+    // E2E (CMS + App) uses the Web (CMS) login; the app account is the one logged in on the phone
+    function execDataPlatform() { return execPlatform === 'e2e' ? 'web' : execPlatform; }
+
     function currentTestDataProfile() {
-      return execTestData.profiles ? execTestData.profiles[execPlatform] : null;
+      return execTestData.profiles ? execTestData.profiles[execDataPlatform()] : null;
     }
 
     function resetTestDataConfirm() {
@@ -5190,7 +5211,8 @@
       const title = document.getElementById('execTestDataTitle');
       if (!box) return;
       const pObj = (globalState.projects || []).find(p => p.key === execTestData.projectKey);
-      const what = { web: 'Web (CMS) login', android: 'Android app login', ios: 'iOS app login' }[execPlatform] || 'Test data';
+      const what = { web: 'Web (CMS) login', android: 'Android app login', ios: 'iOS app login',
+                     e2e: 'Web (CMS) login (the app uses the account logged in on the phone)' }[execPlatform] || 'Test data';
       title.textContent = `Test data: ${what}${pObj ? ' for ' + pObj.name : ''}`;
       const prof = currentTestDataProfile();
       if (!prof) {
@@ -5229,7 +5251,7 @@
       try {
         const res = await fetch('/api/test-data/reveal', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ project_key: execTestData.projectKey, platform: execPlatform })
+          body: JSON.stringify({ project_key: execTestData.projectKey, platform: execDataPlatform() })
         });
         const data = await res.json();
         if (!data.success) { showToast(data.error || 'Could not show the value.', 'error'); return; }
@@ -5246,7 +5268,7 @@
       const prof = currentTestDataProfile();
       if (!prof) { showToast('Test data is still loading. Try again in a moment.', 'warning'); return; }
       const pObj = (globalState.projects || []).find(p => p.key === execTestData.projectKey);
-      const what = { web: 'Web (CMS) login', android: 'Android app login', ios: 'iOS app login' }[execPlatform];
+      const what = { web: 'Web (CMS) login', android: 'Android app login', ios: 'iOS app login' }[execDataPlatform()];
       document.getElementById('tdModalTitle').textContent = `${what}: ${pObj ? pObj.name : execTestData.projectKey}`;
       document.getElementById('tdModalError').style.display = 'none';
       document.getElementById('tdModalFields').innerHTML = prof.fields.map(f => {
@@ -5283,7 +5305,7 @@
       try {
         const res = await fetch('/api/test-data', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ project_key: execTestData.projectKey, platform: execPlatform, data: payload })
+          body: JSON.stringify({ project_key: execTestData.projectKey, platform: execDataPlatform(), data: payload })
         });
         const data = await res.json();
         if (!data.success) {
@@ -5291,7 +5313,7 @@
           errBox.style.display = '';
           return;
         }
-        execTestData.profiles[execPlatform] = data.profile;
+        execTestData.profiles[execDataPlatform()] = data.profile;
         resetTestDataConfirm();
         closeModal('modalTestData');
         renderExecTestData();
@@ -5523,7 +5545,7 @@
         return;
       }
 
-      const isMobileRun = execPlatform === 'android' || execPlatform === 'ios';
+      const isMobileRun = execNeedsPhone(execPlatform);       // android / ios / e2e (CMS + app on the phone)
       const runDeviceId = isMobileRun ? document.getElementById(execPlatform === 'ios' ? 'execIosDevice' : 'execAndroidDevice').value : '';
       if (isMobileRun && !runDeviceId) {
         showToast(`No ${execPlatform === 'ios' ? 'iPhone' : 'Android phone'} connected. Go to Device Lab and connect one first.`, 'error');
@@ -5608,7 +5630,7 @@
             platform: execPlatform,
             test_data_confirmed: !!document.getElementById('execTestDataConfirm').checked,
             device_ids: {
-              android: execPlatform === 'android' ? (runDeviceId || null) : null,
+              android: execPlatform === 'android' || execPlatform === 'e2e' ? (runDeviceId || null) : null,
               ios: execPlatform === 'ios' ? (runDeviceId || null) : null,
               web: execPlatform === 'web' && mode === 'headed' ? (document.getElementById('execWebDevice').value || null) : null
             }
@@ -6174,7 +6196,7 @@
         await loadCronDeviceOptions(j.device_id || '');
 
         document.getElementById('cronRetrySelect').value = String(j.retry_count || '0');
-        document.getElementById('cronStatusField').value = j.status || 'active';
+        document.getElementById('cronStatusField').value = ['active', 'paused'].includes(j.status) ? j.status : 'active';
 
         openModal('modalCronJob');
       } catch (err) {

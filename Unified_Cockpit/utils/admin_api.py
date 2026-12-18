@@ -15,6 +15,8 @@ REPORTS_DIR = AUTOMATION_DIR / "Reports"
 # Test cases imported from Excel (written, no script yet) are stored with automation_status = 'manual':
 # they never count as automated and are never offered for a run.
 NOT_MANUAL = "COALESCE(tc.automation_status, '') <> 'manual'"
+# E2E (CMS + App) test cases that have a Robot suite the Orchestrator can run on a phone's PC
+E2E_RUNNABLE = "(LOWER(tc.framework) = 'e2e' AND LOWER(COALESCE(tc.suite_file, '')) LIKE '%.robot')"
 
 # Ensure local utils folder in sys.path
 utils_dir = Path(__file__).resolve().parent
@@ -854,10 +856,14 @@ def api_admin_list_modules():
            (SELECT count(*) FROM test_cases tc WHERE tc.module_id = tm.id AND tc.is_active = 1) as test_count,
            (SELECT count(*) FROM test_cases tc WHERE tc.module_id = tm.id AND tc.is_active = 1
                AND ((LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web') AND {NOT_MANUAL})
-                    OR (LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL))) as runnable_count,
+                    OR (LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL)
+                    OR ({E2E_RUNNABLE} AND {NOT_MANUAL}))) as runnable_count,
+           (SELECT count(*) FROM test_cases tc WHERE tc.module_id = tm.id AND tc.is_active = 1
+               AND {E2E_RUNNABLE} AND {NOT_MANUAL}) as e2e_count,
            (SELECT count(*) FROM test_cases tc WHERE tc.module_id = tm.id AND tc.is_active = 1
                AND ((LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web') AND {NOT_MANUAL})
-                    OR (LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL))
+                    OR (LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL)
+                    OR ({E2E_RUNNABLE} AND {NOT_MANUAL}))
                AND (',' || REPLACE(LOWER(COALESCE(tc.target_tags, '')), ' ', '') || ',') LIKE '%,critical,%') as critical_count
     FROM test_modules tm
     JOIN projects p ON tm.project_id = p.id
@@ -1110,7 +1116,9 @@ def api_admin_create_cron_job():
         retry_count = 1
 
     raw_status = data.get("status")
-    status = raw_status.strip().lower() if isinstance(raw_status, str) else "active"
+    status = (raw_status.strip().lower() if isinstance(raw_status, str) else "") or "active"
+    if status not in ("active", "paused"):
+        status = "active"
 
     device_id, dev_platform, email_dispatch_time, dev_err = _parse_cron_device_fields(data)
     if dev_err:
@@ -1257,7 +1265,9 @@ def api_admin_update_cron_job(job_id):
         retry_count = 1
 
     raw_status = data.get("status")
-    status = raw_status.strip().lower() if isinstance(raw_status, str) else "active"
+    status = (raw_status.strip().lower() if isinstance(raw_status, str) else "") or "active"
+    if status not in ("active", "paused"):
+        status = "active"
 
     if not job_name or not project_id or not execution_time:
         return jsonify({"success": False, "error": "Name, Project, and Time are required."}), 400
