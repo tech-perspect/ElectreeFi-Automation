@@ -45,7 +45,7 @@ import time
 import zipfile
 from pathlib import Path
 
-AGENT_VERSION = "1.3.3"
+AGENT_VERSION = "1.3.4"
 AGENT_DIR = Path(__file__).resolve().parent
 APPIUM_DIR = AGENT_DIR.parent
 RUNS_DIR = APPIUM_DIR / ".agent_runs"

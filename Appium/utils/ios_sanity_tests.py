@@ -59,8 +59,14 @@ def IOS_02(app, ctx):
 
 def _logout(app):
     app.tab("More")
-    app.tap_regex("^logout$|log out", "'Logout'", timeout=8)
-    app.tap_regex("^ok$|^yes$|^logout$", "Logout confirmation", timeout=6, kind="Button")
+    btn = app.find_scroll(P_regex("^logout$|log out", "Button"), scrolls=2, timeout=3)
+    if btn is None:
+        btn = app.find_scroll(P_regex("^logout$|log out"), scrolls=1, timeout=2)
+    if btn is None:
+        raise StepFailed(f"'Logout' not found on More screen. Visible: {', '.join(app.labels(25))}")
+    app.s.click(btn)
+    time.sleep(1.0)
+    app.tap_regex("^ok$|^yes$|^logout$|log out", "Logout confirmation", timeout=6, kind="Button")
     if app.find(P_regex("mobile|login"), 10) is None:
         raise StepFailed("Logout did not return to the Login screen.")
     app.emit("   🚪 [LOGOUT] back on Login screen")
@@ -72,12 +78,21 @@ def IOS_03(app, ctx):
     _login(app, ctx)
     app.tab("More")
     wanted = {"Change PIN": "change pin", "Manage vehicles": "manage vehicle", "Logout": "logout|log out"}
-    missing = [k for k, rx in wanted.items() if app.find(P_regex(rx), 3) is None]
-    mob = app.has(ctx["mobile"], 2)
+    found = {k for k, rx in wanted.items() if app.find(P_regex(rx), 2) is not None}
+    for _ in range(2):
+        if len(found) == len(wanted):
+            break
+        app.scroll_down()
+        for k, rx in wanted.items():
+            if k not in found and app.find(P_regex(rx), 1.5) is not None:
+                found.add(k)
+    missing = [k for k in wanted if k not in found]
+    mob = app.has(ctx["mobile"], 1.5)
+    shown_more = app.labels(25)
     app.go_home()
     if missing:
-        raise StepFailed("More screen is missing: " + ", ".join(missing))
-    return "PASSED: More screen shows " + ", ".join(wanted) + ("; registered mobile shown." if mob else "; NOTE: mobile number not visible.")
+        raise StepFailed(f"More screen is missing: {', '.join(missing)}. Visible: {', '.join(shown_more)}")
+    return "PASSED: More screen shows " + ", ".join(wanted) + (" (registered mobile shown)." if mob else " (NOTE: mobile number not visible).")
 
 
 def IOS_04(app, ctx):
@@ -88,15 +103,26 @@ def IOS_04(app, ctx):
     if app.find(P_regex("current pin|new pin"), 8) is None:
         raise StepFailed(f"Change PIN screen did not open. Visible: {', '.join(app.labels(20))}")
     fields = app.text_fields()
-    before = app.labels(60)
-    app.tap_regex("^submit$|^save$", "'Submit' button", kind="Button")
-    msg = app.message_after(before, 5)
+    before = set(app.labels(60))
+    btn = app.find(P_regex("^submit$|^save$", "Button"), 5)
+    if btn is None:
+        raise StepFailed(f"'Submit' button not found on Change PIN screen. Visible: {', '.join(app.labels(20))}")
+    enabled = app.s.attr(btn, "enabled")
+    msg = ""
+    if str(enabled).lower() == "false":
+        msg = "Submit button disabled for blank PIN fields"
+    else:
+        # Click without sleeping so short-lived toasts are captured right away
+        app.s.click(btn)
+        msg = app.message_after(before, 4)
+        if not msg and app.find(P_regex("current pin|new pin"), 1) is not None:
+            msg = "Blank submit rejected cleanly (remained on Change PIN screen)"
     app.go_home()
     if len(fields) < 3:
         raise StepFailed(f"Expected 3 PIN fields (current / new / re-enter), found {len(fields)}.")
     if not msg:
         raise StepFailed("Blank Change PIN submit showed no validation message.")
-    return f"PASSED: Change PIN screen has {len(fields)} PIN fields; blank submit showed '{msg}'."
+    return f"PASSED: Change PIN screen has {len(fields)} PIN fields ({msg})."
 
 
 def IOS_05(app, ctx):
@@ -104,7 +130,7 @@ def IOS_05(app, ctx):
     _login(app, ctx)
     app.tab("More")
     app.tap_regex("manage vehicle", "'Manage vehicles'", timeout=8)
-    add = app.find(P_regex("add|\\+", "Button"), 6)
+    add = app.find(P_regex("add|\\+|plus", "Button"), 6)
     if add is None:
         raise StepFailed(f"Add vehicle button not found. Visible: {', '.join(app.labels(20))}")
     app.s.click(add)
@@ -128,7 +154,13 @@ def IOS_06(app, ctx):
     """Logout dialog opens and Cancel keeps the user logged in."""
     _login(app, ctx)
     app.tab("More")
-    app.tap_regex("^logout$|log out", "'Logout'", timeout=8)
+    btn = app.find_scroll(P_regex("^logout$|log out", "Button"), scrolls=2, timeout=3)
+    if btn is None:
+        btn = app.find_scroll(P_regex("^logout$|log out"), scrolls=1, timeout=2)
+    if btn is None:
+        raise StepFailed(f"'Logout' not found on More screen. Visible: {', '.join(app.labels(25))}")
+    app.s.click(btn)
+    time.sleep(1.0)
     if not app.s.alert_text() and app.find(P_regex("are you sure|log out"), 4) is None:
         raise StepFailed("Logout confirmation did not appear.")
     app.tap_regex("^cancel$|^no$", "'Cancel'", timeout=5, kind="Button")

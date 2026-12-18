@@ -94,6 +94,20 @@ class IOSApp:
             self.s.alert_click(pick)
             time.sleep(1)
 
+    def scroll_down(self):
+        w, h = self.s.window_size()
+        self.s.swipe(w // 2, int(h * 0.72), w // 2, int(h * 0.28), 0.35)
+        time.sleep(1.0)
+
+    def find_scroll(self, predicate, scrolls=2, timeout=2.0):
+        el = self.find(predicate, timeout)
+        for _ in range(scrolls):
+            if el is not None:
+                return el
+            self.scroll_down()
+            el = self.find(predicate, timeout)
+        return el
+
     def dismiss_popups(self):
         """In-app popups seen on Charge_IN (wallet top-up suggestion, 'Not Now')."""
         for rx in ("may be later|maybe later", "^not now$", "^skip$"):
@@ -138,7 +152,9 @@ class IOSApp:
         time.sleep(1.2)
 
     def go_home(self):
-        for _ in range(4):
+        for _ in range(6):
+            self.handle_alerts(1)
+            self.dismiss_popups()
             if self.on_home(1):
                 return
             if self.has("Home", 0.5, "Button"):
@@ -168,7 +184,10 @@ class IOSApp:
 
     # ------------------------------------------------------------ login
     def is_logged_in(self):
-        return self.on_home(2) or self.has("History", 0.5, "Button")
+        return self.on_home(1.5) or self.has("History", 0.5, "Button")
+
+    def on_login_screen(self):
+        return self.find(P_regex("^login$|^continue$", "Button"), 0.5) is not None and bool(self.text_fields())
 
     def login(self, mobile, pin):
         self.handle_alerts()
@@ -176,6 +195,17 @@ class IOSApp:
         if self.is_logged_in():
             self.emit("   ✅ [LOGIN] Already logged in")
             return
+        # If the previous test stopped inside a sub-screen (e.g. Manage Vehicles), navigate back to Home first
+        if not self.on_login_screen():
+            for _ in range(5):
+                self.back()
+                self.handle_alerts(1)
+                self.dismiss_popups()
+                if self.is_logged_in():
+                    self.emit("   ✅ [LOGIN] Returned from sub-screen, already logged in")
+                    return
+                if self.on_login_screen():
+                    break
         fields = self.text_fields()
         if not fields:
             raise StepFailed(f"Mobile number field not found on the login screen. Visible: {', '.join(self.labels(20))}")

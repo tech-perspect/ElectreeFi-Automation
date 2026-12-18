@@ -65,3 +65,8 @@ def test_ios_sanity(tid, wda_session, request):
             request.node.user_properties.append(("screenshot", name))
         except Exception:
             pass
+        try:
+            if not app.on_home(0.5):
+                app.go_home()
+        except Exception:
+            pass
