@@ -767,9 +767,9 @@ def send_cron_notification(job_dict, run_summary):
                     attachment_path = str(cand)
                     break
     if not attachment_path:
-        print(f"[CRON NOTIFICATION] report.html for history {run_summary.get('history_id')} not found; sending email without attachment")
-    elif os.path.getsize(attachment_path) > 20 * 1024 * 1024:
-        print(f"[CRON NOTIFICATION] report.html is {os.path.getsize(attachment_path) // (1024 * 1024)} MB (> 20 MB mail limit); sending link only")
+        print(f"[CRON NOTIFICATION] report.html for history {run_summary.get('history_id')} not found; sending email without attachment", flush=True)
+    elif os.path.getsize(attachment_path) > 12 * 1024 * 1024:
+        print(f"[CRON NOTIFICATION] report.html is {os.path.getsize(attachment_path) // (1024 * 1024)} MB (> 12 MB raw limit); sending link only", flush=True)
         attachment_path = None
 
     # Visible warning when tests could not run (device offline, not linked, ...)
@@ -785,6 +785,14 @@ def send_cron_notification(job_dict, run_summary):
 
     # Send email to all configured recipients together so 'To:' includes all addresses
     ok, error_msg = send_email_via_smtp(recipients, subject, html_content, text_content=text_content, attachment_path=attachment_path)
+    if not ok and attachment_path:
+        print(
+            f"[CRON NOTIFICATION] Delivery with attachment failed ({error_msg}), retrying without attachment",
+            flush=True,
+        )
+        ok, error_msg = send_email_via_smtp(
+            recipients, subject, html_content, text_content=text_content, attachment_path=None
+        )
     delivery_status = "sent" if ok else "failed"
 
     for recipient in recipients:
@@ -803,6 +811,35 @@ def send_cron_notification(job_dict, run_summary):
             print(f"[NOTIFICATION LOG ERROR] {exc}")
 
     conn.close()
+
+def _smtp_deliver(host, port, security, auth_required, username, password, from_email, recipient_list, raw_msg, timeout=240):
+    """Connects to the SMTP server and sends raw_msg in one session."""
+    server = None
+    try:
+        if security == "SSL" or port == 465:
+            import ssl
+            ssl_ctx = ssl.create_default_context()
+            server = smtplib.SMTP_SSL(host, port, context=ssl_ctx, timeout=timeout)
+        else:
+            server = smtplib.SMTP(host, port, timeout=timeout)
+            server.ehlo()
+            if security in ["TLS", "STARTTLS"] or port == 587:
+                server.starttls()
+                server.ehlo()
+
+        if auth_required:
+            server.login(username, password)
+
+        server.sendmail(from_email, recipient_list, raw_msg)
+        server.quit()
+        server = None
+    finally:
+        if server is not None:
+            try:
+                server.close()
+            except Exception:
+                pass
+
 
 def send_email_via_smtp(to_recipients, subject, html_content, text_content=None, custom_from=None, attachment_path=None):
     """
@@ -875,27 +912,24 @@ def send_email_via_smtp(to_recipients, subject, html_content, text_content=None,
             if html_content:
                 msg.attach(MIMEText(html_content, "html"))
 
-        # Connect with SSL or TLS
-        if security == "SSL" or port == 465:
-            import ssl
-            ssl_ctx = ssl.create_default_context()
-            server = smtplib.SMTP_SSL(host, port, context=ssl_ctx, timeout=90)
-        else:
-            server = smtplib.SMTP(host, port, timeout=90)
-            server.ehlo()
-            if security in ["TLS", "STARTTLS"] or port == 587:
-                server.starttls()
-                server.ehlo()
-
-        if auth_required:
-            server.login(username, password)
-
-        server.sendmail(from_email, recipient_list, msg.as_string())
-        server.quit()
-        return True, None
+        raw_msg = msg.as_string()
+        transient_errors = (smtplib.SMTPServerDisconnected, TimeoutError, OSError)
+        for attempt in range(2):
+            try:
+                _smtp_deliver(
+                    host, port, security, auth_required,
+                    username, password, from_email, recipient_list, raw_msg, timeout=240
+                )
+                return True, None
+            except transient_errors as exc:
+                if attempt == 0:
+                    print(f"[SMTP RETRY] Transient error ({exc}), retrying in 2s", flush=True)
+                    time.sleep(2)
+                    continue
+                raise
     except Exception as exc:
         err_str = str(exc)
-        print(f"[SMTP DISPATCH ERROR] {err_str}")
+        print(f"[SMTP DISPATCH ERROR] {err_str}", flush=True)
         return False, err_str
 
 def test_smtp_connection(target_recipient=None):
