@@ -1,5 +1,6 @@
 import os
 import html
+import json
 from datetime import datetime
 
 CLIENT_DEFAULTS = {
@@ -448,9 +449,21 @@ def _failure_severity_rank(item, orig_idx):
     return (tier, orig_idx)
 
 
+def _coerce_failed_items(raw):
+    """Normalize failed_items whether supplied as a list of dicts or JSON string."""
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except Exception:
+            return []
+    if not isinstance(raw, (list, tuple)):
+        return []
+    return [x for x in raw if isinstance(x, dict)]
+
+
 def _prioritize_failed_items(failed_items, limit=5):
     """Return top `limit` failed test items sorted highest severity first."""
-    indexed = list(enumerate(failed_items or []))
+    indexed = list(enumerate(_coerce_failed_items(failed_items)))
     indexed.sort(key=lambda pair: _failure_severity_rank(pair[1], pair[0]))
     return [item for _, item in indexed[:limit]]
 
@@ -531,7 +544,7 @@ def _extract_device_disconnect_reason(summary):
         summary.get("error"),
         summary.get("device_reason"),
     ]
-    for item in (summary.get("failed_items") or []):
+    for item in _coerce_failed_items(summary.get("failed_items")):
         chunks.append(item.get("error"))
     for ch in chunks:
         txt = str(ch or "").strip()
@@ -742,7 +755,7 @@ def build_executive_tokens(summary, client_key="chargein"):
         rate_bg, rate_border, rate_color, rate_sub_color = "#fef2f2", "#fecaca", "#dc2626", "#991b1b"
         status_pill = '<div style="display:inline-block; border:1.5px solid #ef4444; color:#dc2626; background:#ffffff; padding:4px 14px; border-radius:4px; font-weight:800; font-size:12.5px; text-transform:uppercase; letter-spacing:0.05em;">FAILED</div>'
         # Only the run's real failed tests, prioritized top 5 by severity
-        all_failed_items = summary.get("failed_items") or [
+        all_failed_items = _coerce_failed_items(summary.get("failed_items")) or [
             {"id": "", "name": f"{failed} test(s) failed", "error": "The failed tests and their errors are listed in the report."}
         ]
         failed_items = _prioritize_failed_items(all_failed_items, limit=5)
