@@ -225,6 +225,7 @@ def api_admin_dashboard_stats():
                  ORDER BY CASE WHEN j.next_execution_at IS NULL THEN 1 ELSE 0 END, j.next_execution_at ASC""")
     schedules = [dict(r) for r in c.fetchall()]
     active_schedules = [s for s in schedules if str(s.get("status") or "").lower() == "active"]
+    ordered_schedules = active_schedules + [s for s in schedules if str(s.get("status") or "").lower() != "active"]
 
     # Device Lab
     devices = {"nodes_total": 0, "nodes_online": 0, "android_online": 0, "ios_online": 0, "phones": []}
@@ -270,7 +271,7 @@ def api_admin_dashboard_stats():
                 "recent": [_public_run(r) for r in runs[:8]],
                 "last": _public_run(runs[0]) if runs else None,
             },
-            "schedules": {"active": len(active_schedules), "total": len(schedules), "upcoming": active_schedules[:5]},
+            "schedules": {"active": len(active_schedules), "disabled": max(0, len(schedules) - len(active_schedules)), "total": len(schedules), "upcoming": ordered_schedules[:8]},
             "devices": devices,
         }
     })
@@ -985,8 +986,11 @@ def api_admin_list_cron_jobs():
         params.append(int(project_id))
 
     if status and status != "all":
-        query += " AND c.status = ?"
-        params.append(status)
+        if status.lower() in ("disabled", "paused", "inactive"):
+            query += " AND LOWER(COALESCE(c.status, '')) IN ('disabled', 'paused', 'inactive')"
+        else:
+            query += " AND LOWER(COALESCE(c.status, '')) = ?"
+            params.append(status.lower())
 
     query += " ORDER BY c.id DESC"
     c.execute(query, params)
@@ -994,8 +998,9 @@ def api_admin_list_cron_jobs():
 
     # Summary metrics
     total_jobs = c.execute("SELECT count(*) FROM cron_jobs").fetchone()[0]
-    active_jobs = c.execute("SELECT count(*) FROM cron_jobs WHERE status = 'active'").fetchone()[0]
-    running_jobs = c.execute("SELECT count(*) FROM cron_jobs WHERE status = 'running'").fetchone()[0]
+    active_jobs = c.execute("SELECT count(*) FROM cron_jobs WHERE LOWER(COALESCE(status, '')) = 'active'").fetchone()[0]
+    disabled_jobs = c.execute("SELECT count(*) FROM cron_jobs WHERE LOWER(COALESCE(status, '')) IN ('disabled', 'paused', 'inactive')").fetchone()[0]
+    running_jobs = c.execute("SELECT count(*) FROM cron_jobs WHERE LOWER(COALESCE(status, '')) = 'running'").fetchone()[0]
 
     c.execute("""
         SELECT count(*) FROM cron_jobs
@@ -1019,6 +1024,7 @@ def api_admin_list_cron_jobs():
         "metrics": {
             "total_jobs": total_jobs,
             "active_jobs": active_jobs,
+            "disabled_jobs": disabled_jobs,
             "running_jobs": running_jobs,
             "upcoming_count": upcoming_count,
             "success_rate": success_rate
@@ -1117,7 +1123,9 @@ def api_admin_create_cron_job():
 
     raw_status = data.get("status")
     status = (raw_status.strip().lower() if isinstance(raw_status, str) else "") or "active"
-    if status not in ("active", "paused"):
+    if status in ("paused", "inactive"):
+        status = "disabled"
+    elif status not in ("active", "disabled"):
         status = "active"
 
     device_id, dev_platform, email_dispatch_time, dev_err = _parse_cron_device_fields(data)
@@ -1266,7 +1274,9 @@ def api_admin_update_cron_job(job_id):
 
     raw_status = data.get("status")
     status = (raw_status.strip().lower() if isinstance(raw_status, str) else "") or "active"
-    if status not in ("active", "paused"):
+    if status in ("paused", "inactive"):
+        status = "disabled"
+    elif status not in ("active", "disabled"):
         status = "active"
 
     if not job_name or not project_id or not execution_time:
