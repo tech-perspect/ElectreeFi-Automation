@@ -1168,7 +1168,8 @@ def api_unified_execution_run():
         params.extend(selected_module_ids)
         # same rule as the module list count: only tests with runnable code (Robot web / linked Appium)
         query += """ AND (LOWER(COALESCE(tc.framework, 'robot')) IN ('robot', 'web')
-                          OR (LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL))"""
+                          OR (LOWER(tc.framework) = 'appium' AND tc.pytest_nodeid IS NOT NULL)
+                          OR (LOWER(tc.framework) = 'e2e' AND LOWER(COALESCE(tc.suite_file, '')) LIKE '%.robot'))"""
     elif category and category not in ["all", "all scenarios"]:
         query += " AND LOWER(tc.framework) = ?"
         params.append(category)
@@ -1192,12 +1193,16 @@ def api_unified_execution_run():
 
     if not target_tests:
         return jsonify({"success": False, "error": "No test cases found for execution."}), 400
+    if any((t.get("framework") or "").lower() == "e2e" for t in target_tests) and not device_ids.get("android"):
+        return jsonify({"success": False, "error": "E2E tests need an Android phone with the Charge_IN app logged in. "
+                        "Connect one in Device Lab and pick it under 'Run on'."}), 400
 
     # Pre-requisite test data: must be complete and confirmed by the user for this run
     needed_data = []
     for t in target_tests:
         fw = (t.get("framework") or "robot").lower()
-        plat = "web" if fw in ("robot", "web") else ((t.get("platform") or "android").lower() if fw == "appium" else None)
+        # E2E uses the CMS (web) login; the app account is the one already logged in on the phone
+        plat = "web" if fw in ("robot", "web", "e2e") else ((t.get("platform") or "android").lower() if fw == "appium" else None)
         if plat and plat not in needed_data:
             needed_data.append(plat)
     data_owner = test_data_profiles.owner_for(current_u)   # team members use their own login
@@ -3118,7 +3123,16 @@ def api_send_report_email():
         passed_tests = int(passed_tests or 0)
         failed_tests = int(failed_tests or 0)
         skipped_tests = int(skipped_tests or 0)
-        status = "FAILED" if failed_tests > 0 else "PASSED"
+        if failed_tests > 0:
+            status = "FAILED"
+        elif passed_tests == 0 and skipped_tests > 0:
+            status = "SKIPPED"
+        elif passed_tests > 0 and skipped_tests > 0:
+            status = "PARTIAL"
+        else:
+            status = "PASSED"
+
+    all_failed_or_skipped = (total_tests > 0 and passed_tests == 0)
 
     report_path = None
     if report_url:
@@ -3163,11 +3177,14 @@ def api_send_report_email():
 
     # Build executive email summary
     now_str = datetime.now().strftime("%I:%M %p, %b %d, %Y IST")
+    all_failed_or_skipped = (int(total_tests or 0) > 0 and int(passed_tests or 0) == 0)
     summary = {
         "project_name": p_name,
         "client_name": c_name,
         "app_environment": f"{c_name} - Staging Environment",
-        "test_type": "Automated CMS Test Execution Suite",
+        "test_type": data.get("module_name") or "Automated Test Execution Suite",
+        "platform": data.get("platform") or "",
+        "platforms": data.get("platforms") or [],
         "start_time": now_str,
         "trigger_type": "Manual",
         "total_tests": total_tests,
@@ -3177,31 +3194,42 @@ def api_send_report_email():
         "status": status,
         "duration_seconds": 30,
         "report_url": report_url or f"/reports/{client_key}/report.html",
-        "failed_items": []
+        "failed_items": data.get("failed_items") or [],
+        "warning": data.get("warning") or ""
     }
 
-    from utils.email_template_builder import build_executive_tokens
+    from utils.email_template_builder import (
+        build_executive_tokens,
+        build_device_not_connected_email,
+        is_device_not_connected_failure,
+    )
     from utils import cron_scheduler
 
-    exec_tokens = build_executive_tokens(summary, client_key=client_key)
+    if is_device_not_connected_failure(summary):
+        subject_template, html_body, _ = build_device_not_connected_email(summary, client_key=client_key)
+        attach_file = None
+    else:
+        exec_tokens = build_executive_tokens(summary, client_key=client_key)
 
-    tmpl = db_manager.get_email_template_for_project(project_key=client_key)
-    if not tmpl:
-        tmpl = db_manager.get_email_template_by_key("default")
+        tmpl = db_manager.get_email_template_for_project(project_key=client_key)
+        if not tmpl:
+            tmpl = db_manager.get_email_template_by_key("default")
 
-    html_body = tmpl.get("html_body", "") if tmpl else ""
-    default_subj = f"[{p_name}] Automated Test Execution Report: {status}"
-    subject_template = custom_subject or (tmpl.get("subject_template", default_subj) if tmpl else default_subj)
+        html_body = tmpl.get("html_body", "") if tmpl else ""
+        default_subj = f"[{p_name}] Automated Test Execution Report: {status}"
+        subject_template = custom_subject or (tmpl.get("subject_template", default_subj) if tmpl else default_subj)
 
-    for token, val in exec_tokens.items():
-        html_body = html_body.replace(token, str(val))
-        subject_template = subject_template.replace(token, str(val))
+        for token, val in exec_tokens.items():
+            html_body = html_body.replace(token, str(val))
+            subject_template = subject_template.replace(token, str(val))
+
+        attach_file = None if all_failed_or_skipped else (str(report_path) if report_path.exists() else None)
 
     ok, err = cron_scheduler.send_email_via_smtp(
         to_recipients=recipient_emails,
         subject=subject_template,
         html_content=html_body,
-        attachment_path=str(report_path) if report_path.exists() else None
+        attachment_path=attach_file
     )
 
     if not ok:
@@ -3212,7 +3240,7 @@ def api_send_report_email():
         user=current_u,
         entity_type="Report",
         project_name=p_name,
-        details=f"Emailed execution report to {recipient_emails} with new_format report attached."
+        details=f"Emailed execution report to {recipient_emails} ({'attachment omitted' if not attach_file else 'with new_format report attached'})."
     )
 
     return jsonify({
@@ -3220,7 +3248,7 @@ def api_send_report_email():
         "message": f"Execution report successfully sent to {recipient_emails}!",
         "recipient": recipient_emails,
         "subject": subject_template,
-        "attachment": os.path.basename(str(report_path)) if report_path.exists() else "None"
+        "attachment": os.path.basename(attach_file) if attach_file else "None"
     })
 
 

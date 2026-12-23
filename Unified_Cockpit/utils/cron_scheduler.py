@@ -18,9 +18,19 @@ elif "utils.cron_scheduler" in sys.modules and "cron_scheduler" not in sys.modul
     sys.modules["cron_scheduler"] = sys.modules["utils.cron_scheduler"]
 
 try:
-    from email_template_builder import build_executive_tokens, CLIENT_DEFAULTS
+    from email_template_builder import (
+        build_executive_tokens,
+        build_device_not_connected_email,
+        is_device_not_connected_failure,
+        CLIENT_DEFAULTS,
+    )
 except ImportError:
-    from utils.email_template_builder import build_executive_tokens, CLIENT_DEFAULTS
+    from utils.email_template_builder import (
+        build_executive_tokens,
+        build_device_not_connected_email,
+        is_device_not_connected_failure,
+        CLIENT_DEFAULTS,
+    )
 
 try:
     from new_format_report_generator import generate_execution_new_format_report
@@ -584,11 +594,14 @@ def execute_scheduled_job(job_id, trigger_type="scheduled"):
                       f"{job_dict.get('email_dispatch_time') or '10:00'} IST delivery.")
             else:
                 try:
+                    run_platforms = sorted({str(dict(r).get("platform") or "").lower() for r in test_records if dict(r).get("platform")})
                     send_cron_notification(job_dict, {
                         "history_id": history_id,
                         "job_name": job_name,
                         "project_name": project_name,
                         "module_name": module_name,
+                        "platform": job_dict.get("platform"),
+                        "platforms": run_platforms,
                         "trigger_type": trigger_type,
                         "start_time": start_time_iso,
                         "end_time": end_time_iso,
@@ -601,6 +614,7 @@ def execute_scheduled_job(job_id, trigger_type="scheduled"):
                         "report_url": report_url,
                         "report_file_path": report_file_path,
                         "failed_items": failed_items,
+                        "execution_logs": full_logs_text,
                         "warning": run_warning
                     })
                 except Exception as e_mail:
@@ -708,82 +722,105 @@ def send_cron_notification(job_dict, run_summary):
     module_name = run_summary.get("module_name", "All Modules")
     environment = "Staging (Mahi-Staging)"
 
-    exec_tokens = build_executive_tokens(run_summary, client_key=client_key)
-
-    token_map = {
-        "{job_name}": str(job_name),
-        "{project_name}": exec_tokens["{project_name}"],
-        "{client_name}": exec_tokens["{client_name}"],
-        "{module_name}": str(module_name),
-        "{test_type}": exec_tokens["{test_type}"],
-        "{status}": exec_tokens["{status}"],
-        "{status_pill}": exec_tokens["{status_pill}"],
-        "{status_color}": str(status_color),
-        "{app_environment}": exec_tokens["{app_environment}"],
-        "{browser_info}": exec_tokens["{browser_info}"],
-        "{total_tests}": exec_tokens["{total_tests}"],
-        "{passed_tests}": exec_tokens["{passed_tests}"],
-        "{failed_tests}": exec_tokens["{failed_tests}"],
-        "{skipped_tests}": exec_tokens["{skipped_tests}"],
-        "{passed_pct}": exec_tokens["{passed_pct}"],
-        "{failed_pct}": exec_tokens["{failed_pct}"],
-        "{skipped_pct}": exec_tokens["{skipped_pct}"],
-        "{pass_rate}": exec_tokens["{pass_rate}"],
-        "{rate_trend}": exec_tokens["{rate_trend}"],
-        "{duration_seconds}": str(duration_sec),
-        "{duration_formatted}": exec_tokens["{duration_formatted}"],
-        "{perf_label}": exec_tokens["{perf_label}"],
-        "{perf_color}": exec_tokens["{perf_color}"],
-        "{avg_test_time}": exec_tokens["{avg_test_time}"],
-        "{risk_box_html}": exec_tokens["{risk_box_html}"],
-        "{failed_table_html}": exec_tokens["{failed_table_html}"],
-        "{start_time}": exec_tokens["{start_time}"],
-        "{trigger_type}": exec_tokens["{trigger_type}"],
-        "{environment}": exec_tokens["{app_environment}"],
-        "{report_url}": str(report_url)
-    }
-
-    subject = template.get("subject_template", "[TechPerspect Automation] Scheduled Test Report: {job_name}") if template else f"[TechPerspect Automation] Scheduled Run {status_label}: {job_name}"
-    html_content = template.get("html_body", "") if template else ""
-    text_content = template.get("text_body", "") if template else ""
-
-    for token, val in token_map.items():
-        subject = subject.replace(token, val)
-        html_content = html_content.replace(token, val)
-        if text_content:
-            text_content = text_content.replace(token, val)
+    all_failed_or_skipped = (int(total_tests or 0) > 0 and int(passed_tests or 0) == 0)
+    run_summary_with_platform = dict(run_summary)
+    if not run_summary_with_platform.get("platform") and job_dict.get("platform"):
+        run_summary_with_platform["platform"] = job_dict.get("platform")
 
     conn = db_manager.get_db_connection()
     c = conn.cursor()
 
-    # Resolve the report.html produced by THIS run (never regenerate / fabricate a report here)
-    attachment_path = run_summary.get("report_file_path")
-    if not attachment_path or not os.path.exists(attachment_path):
+    if is_device_not_connected_failure(run_summary_with_platform, job_dict=job_dict):
+        subject, html_content, text_content = build_device_not_connected_email(
+            run_summary_with_platform, client_key=client_key, job_name=job_name, job_dict=job_dict
+        )
         attachment_path = None
-        rep_url = str(run_summary.get("report_url") or "")
-        if rep_url:
-            clean_rel = rep_url.replace("/reports/", "").replace("/Reports/", "").lstrip("/")
-            for base in (Path(execution_engine.CONFIG["reports_dir"]), REPORTS_DIR):
-                cand = (base / clean_rel).resolve()
-                if cand.is_relative_to(base.resolve()) and cand.is_file():
-                    attachment_path = str(cand)
-                    break
-    if not attachment_path:
-        print(f"[CRON NOTIFICATION] report.html for history {run_summary.get('history_id')} not found; sending email without attachment", flush=True)
-    elif os.path.getsize(attachment_path) > 12 * 1024 * 1024:
-        print(f"[CRON NOTIFICATION] report.html is {os.path.getsize(attachment_path) // (1024 * 1024)} MB (> 12 MB raw limit); sending link only", flush=True)
-        attachment_path = None
+        print(f"[CRON NOTIFICATION] Real device not connected for history {run_summary.get('history_id')}, sending fallback alert without attachment", flush=True)
+    else:
+        exec_tokens = build_executive_tokens(run_summary_with_platform, client_key=client_key)
 
-    # Visible warning when tests could not run (device offline, not linked, ...)
-    warning = _email_warning(run_summary.get("warning"))
-    if warning:
-        banner = ('<div style="margin:12px;padding:12px 14px;border-radius:8px;background:#FEF3C7;color:#92400E;'
-                  'font:600 14px/1.4 Arial,sans-serif;border:1px solid #F59E0B;">&#9888; '
-                  + html_lib.escape(str(warning)) + '</div>')
-        html_content = re.sub(r"(<body[^>]*>)", r"\1" + banner.replace("\\", "\\\\"), html_content, count=1, flags=re.I) \
-            if re.search(r"<body[^>]*>", html_content, flags=re.I) else banner + html_content
-        if text_content:
-            text_content = f"WARNING: {warning}\n\n{text_content}"
+        token_map = {
+            "{job_name}": str(job_name),
+            "{project_name}": exec_tokens["{project_name}"],
+            "{client_name}": exec_tokens["{client_name}"],
+            "{platform_label}": exec_tokens["{platform_label}"],
+            "{module_name}": str(module_name),
+            "{test_type}": exec_tokens["{test_type}"],
+            "{status}": exec_tokens["{status}"],
+            "{status_pill}": exec_tokens["{status_pill}"],
+            "{status_color}": str(status_color),
+            "{app_environment}": exec_tokens["{app_environment}"],
+            "{browser_info}": exec_tokens["{browser_info}"],
+            "{total_tests}": exec_tokens["{total_tests}"],
+            "{passed_tests}": exec_tokens["{passed_tests}"],
+            "{failed_tests}": exec_tokens["{failed_tests}"],
+            "{skipped_tests}": exec_tokens["{skipped_tests}"],
+            "{passed_pct}": exec_tokens["{passed_pct}"],
+            "{failed_pct}": exec_tokens["{failed_pct}"],
+            "{skipped_pct}": exec_tokens["{skipped_pct}"],
+            "{pass_rate}": exec_tokens["{pass_rate}"],
+            "{rate_trend}": exec_tokens["{rate_trend}"],
+            "{rate_bg}": exec_tokens["{rate_bg}"],
+            "{rate_border}": exec_tokens["{rate_border}"],
+            "{rate_color}": exec_tokens["{rate_color}"],
+            "{rate_sub_color}": exec_tokens["{rate_sub_color}"],
+            "{duration_seconds}": str(duration_sec),
+            "{duration_formatted}": exec_tokens["{duration_formatted}"],
+            "{perf_label}": exec_tokens["{perf_label}"],
+            "{perf_color}": exec_tokens["{perf_color}"],
+            "{avg_test_time}": exec_tokens["{avg_test_time}"],
+            "{risk_box_html}": exec_tokens["{risk_box_html}"],
+            "{failed_table_html}": exec_tokens["{failed_table_html}"],
+            "{attachment_notice}": exec_tokens["{attachment_notice}"],
+            "{start_time}": exec_tokens["{start_time}"],
+            "{trigger_type}": exec_tokens["{trigger_type}"],
+            "{environment}": exec_tokens["{app_environment}"],
+            "{report_url}": str(report_url)
+        }
+
+        subject = template.get("subject_template", "[TechPerspect Automation] Scheduled Test Report: {job_name}") if template else f"[TechPerspect Automation] Scheduled Run {status_label}: {job_name}"
+        html_content = template.get("html_body", "") if template else ""
+        text_content = template.get("text_body", "") if template else ""
+
+        for token, val in token_map.items():
+            subject = subject.replace(token, val)
+            html_content = html_content.replace(token, val)
+            if text_content:
+                text_content = text_content.replace(token, val)
+
+        # Omit report.html when every test case failed or was skipped (0 passed)
+        attachment_path = None
+        if all_failed_or_skipped:
+            print(f"[CRON NOTIFICATION] All tests failed/skipped (0 passed) for history {run_summary.get('history_id')}, skipping report.html attachment", flush=True)
+        else:
+            cand_path = run_summary.get("report_file_path")
+            if cand_path and os.path.exists(cand_path):
+                attachment_path = cand_path
+            else:
+                rep_url = str(run_summary.get("report_url") or "")
+                if rep_url:
+                    clean_rel = rep_url.replace("/reports/", "").replace("/Reports/", "").lstrip("/")
+                    for base in (Path(execution_engine.CONFIG["reports_dir"]), REPORTS_DIR):
+                        cand = (base / clean_rel).resolve()
+                        if cand.is_relative_to(base.resolve()) and cand.is_file():
+                            attachment_path = str(cand)
+                            break
+            if not attachment_path:
+                print(f"[CRON NOTIFICATION] report.html for history {run_summary.get('history_id')} not found, sending email without attachment", flush=True)
+            elif os.path.getsize(attachment_path) > 12 * 1024 * 1024:
+                print(f"[CRON NOTIFICATION] report.html is {os.path.getsize(attachment_path) // (1024 * 1024)} MB (> 12 MB raw limit), sending link only", flush=True)
+                attachment_path = None
+
+        # Visible warning when tests could not run (device offline, not linked, ...)
+        warning = _email_warning(run_summary.get("warning"))
+        if warning:
+            banner = ('<div style="margin:12px;padding:12px 14px;border-radius:8px;background:#FEF3C7;color:#92400E;'
+                      'font:600 14px/1.4 Arial,sans-serif;border:1px solid #F59E0B;">&#9888; '
+                      + html_lib.escape(str(warning)) + '</div>')
+            html_content = re.sub(r"(<body[^>]*>)", r"\1" + banner.replace("\\", "\\\\"), html_content, count=1, flags=re.I) \
+                if re.search(r"<body[^>]*>", html_content, flags=re.I) else banner + html_content
+            if text_content:
+                text_content = f"WARNING: {warning}\n\n{text_content}"
 
     # Send email to all configured recipients together so 'To:' includes all addresses
     ok, error_msg = send_email_via_smtp(recipients, subject, html_content, text_content=text_content, attachment_path=attachment_path)
@@ -1037,6 +1074,7 @@ def dispatch_morning_cron_email(job_id):
     run_summary["project_id"] = job_dict.get("project_id")
     run_summary["project_name"] = job_dict.get("project_name") or run_summary.get("project_name")
     run_summary["module_name"] = job_dict.get("module_name") or run_summary.get("module_name") or "All Modules"
+    run_summary["platform"] = job_dict.get("platform")
     run_summary["warning"] = run_summary.get("error_details")
     try:
         run_summary["failed_items"] = json.loads(run_summary.get("failed_items") or "null")

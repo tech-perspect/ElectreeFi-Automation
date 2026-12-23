@@ -32,7 +32,7 @@ DEFAULT_EMAIL_TEMPLATES = {
         "client_name": "Mahindra",
         "project_id": 1,
         "subject_template": "[Mahindra Charge_IN] Automated Test Report: {test_type} ({status})",
-        "available_tokens": "{project_name}, {client_name}, {test_type}, {start_time}, {trigger_type}, {status}, {status_pill}, {app_environment}, {browser_info}, {total_tests}, {passed_tests}, {failed_tests}, {skipped_tests}, {passed_pct}, {failed_pct}, {skipped_pct}, {pass_rate}, {rate_trend}, {duration_formatted}, {perf_label}, {perf_color}, {avg_test_time}, {risk_box_html}, {failed_table_html}, {report_url}",
+        "available_tokens": "{project_name}, {client_name}, {platform_label}, {test_type}, {start_time}, {trigger_type}, {status}, {status_pill}, {app_environment}, {browser_info}, {total_tests}, {passed_tests}, {failed_tests}, {skipped_tests}, {passed_pct}, {failed_pct}, {skipped_pct}, {pass_rate}, {rate_trend}, {rate_bg}, {rate_border}, {rate_color}, {rate_sub_color}, {duration_formatted}, {perf_label}, {perf_color}, {avg_test_time}, {risk_box_html}, {failed_table_html}, {attachment_notice}, {report_url}",
         "html_body": EXECUTIVE_EMAIL_HTML_TEMPLATE,
         "text_body": "Charge_IN (Mahindra) Test Execution Report: {status} (Pass Rate: {pass_rate}%). Total: {total_tests}, Passed: {passed_tests}, Failed: {failed_tests}, Skipped: {skipped_tests}."
     },
@@ -41,7 +41,7 @@ DEFAULT_EMAIL_TEMPLATES = {
         "client_name": "Hero MotoCorp (VIDA)",
         "project_id": 3,
         "subject_template": "[Hero VIDA World] Smart Mobility Execution Report: {test_type} ({status})",
-        "available_tokens": "{project_name}, {client_name}, {test_type}, {start_time}, {trigger_type}, {status}, {status_pill}, {app_environment}, {browser_info}, {total_tests}, {passed_tests}, {failed_tests}, {skipped_tests}, {passed_pct}, {failed_pct}, {skipped_pct}, {pass_rate}, {rate_trend}, {duration_formatted}, {perf_label}, {perf_color}, {avg_test_time}, {risk_box_html}, {failed_table_html}, {report_url}",
+        "available_tokens": "{project_name}, {client_name}, {platform_label}, {test_type}, {start_time}, {trigger_type}, {status}, {status_pill}, {app_environment}, {browser_info}, {total_tests}, {passed_tests}, {failed_tests}, {skipped_tests}, {passed_pct}, {failed_pct}, {skipped_pct}, {pass_rate}, {rate_trend}, {rate_bg}, {rate_border}, {rate_color}, {rate_sub_color}, {duration_formatted}, {perf_label}, {perf_color}, {avg_test_time}, {risk_box_html}, {failed_table_html}, {attachment_notice}, {report_url}",
         "html_body": EXECUTIVE_EMAIL_HTML_TEMPLATE,
         "text_body": "Hero VIDA World Test Execution Report: {status} (Pass Rate: {pass_rate}%). Total: {total_tests}, Passed: {passed_tests}, Failed: {failed_tests}, Skipped: {skipped_tests}."
     },
@@ -50,7 +50,7 @@ DEFAULT_EMAIL_TEMPLATES = {
         "client_name": "ElectreeFi",
         "project_id": 2,
         "subject_template": "[ElectreeFi CMS] Network Platform Execution Report: {test_type} ({status})",
-        "available_tokens": "{project_name}, {client_name}, {test_type}, {start_time}, {trigger_type}, {status}, {status_pill}, {app_environment}, {browser_info}, {total_tests}, {passed_tests}, {failed_tests}, {skipped_tests}, {passed_pct}, {failed_pct}, {skipped_pct}, {pass_rate}, {rate_trend}, {duration_formatted}, {perf_label}, {perf_color}, {avg_test_time}, {risk_box_html}, {failed_table_html}, {report_url}",
+        "available_tokens": "{project_name}, {client_name}, {platform_label}, {test_type}, {start_time}, {trigger_type}, {status}, {status_pill}, {app_environment}, {browser_info}, {total_tests}, {passed_tests}, {failed_tests}, {skipped_tests}, {passed_pct}, {failed_pct}, {skipped_pct}, {pass_rate}, {rate_trend}, {rate_bg}, {rate_border}, {rate_color}, {rate_sub_color}, {duration_formatted}, {perf_label}, {perf_color}, {avg_test_time}, {risk_box_html}, {failed_table_html}, {attachment_notice}, {report_url}",
         "html_body": EXECUTIVE_EMAIL_HTML_TEMPLATE,
         "text_body": "ElectreeFi Core CMS Test Execution Report: {status} (Pass Rate: {pass_rate}%). Total: {total_tests}, Passed: {passed_tests}, Failed: {failed_tests}, Skipped: {skipped_tests}."
     },
@@ -59,7 +59,7 @@ DEFAULT_EMAIL_TEMPLATES = {
         "client_name": "Havells (Motoron)",
         "project_id": 4,
         "subject_template": "[Motoron Havells] Fleet Platform Execution Report: {test_type} ({status})",
-        "available_tokens": "{project_name}, {client_name}, {test_type}, {start_time}, {trigger_type}, {status}, {status_pill}, {app_environment}, {browser_info}, {total_tests}, {passed_tests}, {failed_tests}, {skipped_tests}, {passed_pct}, {failed_pct}, {skipped_pct}, {pass_rate}, {rate_trend}, {duration_formatted}, {perf_label}, {perf_color}, {avg_test_time}, {risk_box_html}, {failed_table_html}, {report_url}",
+        "available_tokens": "{project_name}, {client_name}, {platform_label}, {test_type}, {start_time}, {trigger_type}, {status}, {status_pill}, {app_environment}, {browser_info}, {total_tests}, {passed_tests}, {failed_tests}, {skipped_tests}, {passed_pct}, {failed_pct}, {skipped_pct}, {pass_rate}, {rate_trend}, {rate_bg}, {rate_border}, {rate_color}, {rate_sub_color}, {duration_formatted}, {perf_label}, {perf_color}, {avg_test_time}, {risk_box_html}, {failed_table_html}, {attachment_notice}, {report_url}",
         "html_body": EXECUTIVE_EMAIL_HTML_TEMPLATE,
         "text_body": "Motoron Fleet Platform Test Execution Report: {status} (Pass Rate: {pass_rate}%). Total: {total_tests}, Passed: {passed_tests}, Failed: {failed_tests}, Skipped: {skipped_tests}."
     },
@@ -68,7 +68,7 @@ DEFAULT_EMAIL_TEMPLATES = {
         "client_name": "Enterprise Client",
         "project_id": None,
         "subject_template": "[TechPerspect Automation] Test Execution Report: {project_name} - {test_type} ({status})",
-        "available_tokens": "{project_name}, {client_name}, {test_type}, {start_time}, {trigger_type}, {status}, {status_pill}, {app_environment}, {browser_info}, {total_tests}, {passed_tests}, {failed_tests}, {skipped_tests}, {passed_pct}, {failed_pct}, {skipped_pct}, {pass_rate}, {rate_trend}, {duration_formatted}, {perf_label}, {perf_color}, {avg_test_time}, {risk_box_html}, {failed_table_html}, {report_url}",
+        "available_tokens": "{project_name}, {client_name}, {platform_label}, {test_type}, {start_time}, {trigger_type}, {status}, {status_pill}, {app_environment}, {browser_info}, {total_tests}, {passed_tests}, {failed_tests}, {skipped_tests}, {passed_pct}, {failed_pct}, {skipped_pct}, {pass_rate}, {rate_trend}, {rate_bg}, {rate_border}, {rate_color}, {rate_sub_color}, {duration_formatted}, {perf_label}, {perf_color}, {avg_test_time}, {risk_box_html}, {failed_table_html}, {attachment_notice}, {report_url}",
         "html_body": EXECUTIVE_EMAIL_HTML_TEMPLATE,
         "text_body": "TechPerspect Test Execution Report: {status} (Pass Rate: {pass_rate}%). Total: {total_tests}, Passed: {passed_tests}, Failed: {failed_tests}, Skipped: {skipped_tests}."
     },
@@ -375,11 +375,12 @@ def init_database():
     )
     """)
 
-    # Seed default client-wise and system templates if missing
+    # Seed default client-wise and system templates if missing, and upgrade old stock HTML lacking platform_label
     for t_key, t_data in DEFAULT_EMAIL_TEMPLATES.items():
-        cursor.execute("SELECT id FROM email_templates WHERE template_key = ?", (t_key,))
-        if not cursor.fetchone():
-            now_iso = datetime.now().isoformat()
+        cursor.execute("SELECT id, html_body FROM email_templates WHERE template_key = ?", (t_key,))
+        existing_tpl = cursor.fetchone()
+        now_iso = datetime.now().isoformat()
+        if not existing_tpl:
             cursor.execute("""
             INSERT INTO email_templates (
                 template_key, template_name, client_name, project_id,
@@ -391,6 +392,15 @@ def init_database():
                 t_data["subject_template"], t_data["html_body"], t_data.get("text_body", ""),
                 t_data.get("available_tokens", ""), now_iso, now_iso
             ))
+        elif t_key != "smtp_test" and (
+            "{platform_label}" not in (existing_tpl["html_body"] or "")
+            or "{attachment_notice}" not in (existing_tpl["html_body"] or "")
+        ):
+            cursor.execute("""
+            UPDATE email_templates
+            SET html_body = ?, available_tokens = ?, updated_at = ?, updated_by = 'system_upgrade'
+            WHERE id = ?
+            """, (t_data["html_body"], t_data.get("available_tokens", ""), now_iso, existing_tpl["id"]))
 
     # 16-19. Device Lab (real Appium execution on physical devices) + column migrations
     migrate_device_lab_schema(cursor)
