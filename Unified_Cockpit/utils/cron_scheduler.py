@@ -21,6 +21,7 @@ try:
     from email_template_builder import (
         build_executive_tokens,
         build_device_not_connected_email,
+        build_report_attachment_filename,
         is_device_not_connected_failure,
         CLIENT_DEFAULTS,
     )
@@ -28,6 +29,7 @@ except ImportError:
     from utils.email_template_builder import (
         build_executive_tokens,
         build_device_not_connected_email,
+        build_report_attachment_filename,
         is_device_not_connected_failure,
         CLIENT_DEFAULTS,
     )
@@ -668,8 +670,8 @@ def failed_items_from_logs(logs):
     return items
 
 
-def _build_email_safe_report_copy(report_path, max_bytes=12 * 1024 * 1024):
-    """Return (path_to_attach, temp_dir_to_cleanup) compacting oversized screenshots so report.html fits SMTP limits."""
+def _build_email_safe_report_copy(report_path, max_bytes=12 * 1024 * 1024, target_filename="report.html"):
+    """Return (path_to_attach, temp_dir_to_cleanup) compacting oversized screenshots so report fits SMTP limits."""
     if not report_path or not os.path.exists(report_path):
         return None, None
     if os.path.getsize(report_path) <= max_bytes:
@@ -686,6 +688,7 @@ def _build_email_safe_report_copy(report_path, max_bytes=12 * 1024 * 1024):
         store = json.loads(m.group(2) or "{}")
         if not store:
             return None, None
+        safe_name = os.path.basename(target_filename or "report.html") or "report.html"
         for max_w, qual in ((1280, 78), (960, 62)):
             compact_store = {}
             for k, uri in store.items():
@@ -706,7 +709,7 @@ def _build_email_safe_report_copy(report_path, max_bytes=12 * 1024 * 1024):
             compact_html = txt[:m.start(2)] + json.dumps(compact_store) + txt[m.end(2):]
             if len(compact_html.encode("utf-8")) <= max_bytes:
                 tmp_dir = tempfile.mkdtemp(prefix="cron_rep_")
-                tmp_file = os.path.join(tmp_dir, "report.html")
+                tmp_file = os.path.join(tmp_dir, safe_name)
                 with open(tmp_file, "w", encoding="utf-8") as f:
                     f.write(compact_html)
                 return tmp_file, tmp_dir
@@ -773,6 +776,8 @@ def send_cron_notification(job_dict, run_summary):
     run_summary_with_platform = dict(run_summary)
     if not run_summary_with_platform.get("platform") and job_dict.get("platform"):
         run_summary_with_platform["platform"] = job_dict.get("platform")
+    att_filename = build_report_attachment_filename(run_summary_with_platform, client_key=client_key, job_dict=job_dict)
+    run_summary_with_platform["attachment_filename"] = att_filename
 
     conn = db_manager.get_db_connection()
     c = conn.cursor()
@@ -783,6 +788,7 @@ def send_cron_notification(job_dict, run_summary):
             run_summary_with_platform, client_key=client_key, job_name=job_name, job_dict=job_dict
         )
         attachment_path = None
+        att_filename = None
         print(f"[CRON NOTIFICATION] Real device not connected for history {run_summary.get('history_id')}, sending fallback alert without attachment", flush=True)
     else:
         exec_tokens = build_executive_tokens(run_summary_with_platform, client_key=client_key)
@@ -858,10 +864,10 @@ def send_cron_notification(job_dict, run_summary):
                 print(f"[CRON NOTIFICATION] report.html for history {run_summary.get('history_id')} not found, sending email without attachment", flush=True)
             elif os.path.getsize(attachment_path) > 12 * 1024 * 1024:
                 orig_mb = round(os.path.getsize(attachment_path) / (1024 * 1024), 1)
-                comp_path, cleanup_dir = _build_email_safe_report_copy(attachment_path)
+                comp_path, cleanup_dir = _build_email_safe_report_copy(attachment_path, target_filename=att_filename)
                 if comp_path:
                     comp_mb = round(os.path.getsize(comp_path) / (1024 * 1024), 1)
-                    print(f"[CRON NOTIFICATION] Compacted report.html for email attachment ({orig_mb} MB -> {comp_mb} MB)", flush=True)
+                    print(f"[CRON NOTIFICATION] Compacted {att_filename} for email attachment ({orig_mb} MB -> {comp_mb} MB)", flush=True)
                     attachment_path = comp_path
                 else:
                     print(f"[CRON NOTIFICATION] report.html is {orig_mb} MB (> 12 MB raw limit), sending link only", flush=True)
@@ -880,7 +886,7 @@ def send_cron_notification(job_dict, run_summary):
 
     # Send email to all configured recipients together so 'To:' includes all addresses
     try:
-        ok, error_msg = send_email_via_smtp(recipients, subject, html_content, text_content=text_content, attachment_path=attachment_path)
+        ok, error_msg = send_email_via_smtp(recipients, subject, html_content, text_content=text_content, attachment_path=attachment_path, attachment_name=att_filename)
         if not ok and attachment_path:
             print(
                 f"[CRON NOTIFICATION] Delivery with attachment failed ({error_msg}), retrying without attachment",
@@ -940,7 +946,7 @@ def _smtp_deliver(host, port, security, auth_required, username, password, from_
                 pass
 
 
-def send_email_via_smtp(to_recipients, subject, html_content, text_content=None, custom_from=None, attachment_path=None):
+def send_email_via_smtp(to_recipients, subject, html_content, text_content=None, custom_from=None, attachment_path=None, attachment_name=None):
     """
     Sends an email using dynamic SMTP settings configured by the Super Admin in the database.
     Supports TLS (587), SSL (465), or plain SMTP.
@@ -993,7 +999,7 @@ def send_email_via_smtp(to_recipients, subject, html_content, text_content=None,
             msg.attach(alt_part)
 
             try:
-                att_filename = os.path.basename(attachment_path)
+                att_filename = os.path.basename(attachment_name) if attachment_name else os.path.basename(attachment_path)
                 with open(attachment_path, "rb") as af:
                     att_part = MIMEApplication(af.read(), Name=att_filename)
                 att_part["Content-Disposition"] = f'attachment; filename="{att_filename}"'

@@ -1,4 +1,5 @@
 import os
+import re
 import html
 import json
 from datetime import datetime
@@ -558,6 +559,42 @@ def _extract_device_disconnect_reason(summary):
     return ""
 
 
+def build_report_attachment_filename(summary, client_key="chargein", job_dict=None):
+    """Build DDMMYYYY_HHMMSS_<Client Name>_<Platform Name>.html filename for email attachments."""
+    defaults = CLIENT_DEFAULTS.get(client_key, CLIENT_DEFAULTS["default"])
+
+    ts_part = ""
+    for candidate in (summary.get("report_url"), summary.get("report_file_path")):
+        m = re.search(r"(\d{8}_\d{6})", str(candidate or ""))
+        if m:
+            ts_part = m.group(1)
+            break
+    if not ts_part:
+        raw_start = summary.get("start_time")
+        if raw_start:
+            try:
+                ts_part = datetime.fromisoformat(str(raw_start).replace("T", " ")).strftime("%d%m%Y_%H%M%S")
+            except Exception:
+                ts_part = ""
+    if not ts_part:
+        ts_part = datetime.now().strftime("%d%m%Y_%H%M%S")
+
+    raw_client = str(summary.get("client_name") or defaults["client_name"]).strip()
+    if client_key == "chargein" or "mahindra" in raw_client.lower():
+        raw_client = "Mahindra"
+    elif client_key == "vida" or "hero" in raw_client.lower() or "vida" in raw_client.lower():
+        raw_client = "Hero_VIDA"
+    elif client_key == "electreefi" or "electreefi" in raw_client.lower():
+        raw_client = "ElectreeFi"
+    elif client_key == "motoron" or "motoron" in raw_client.lower() or "havells" in raw_client.lower():
+        raw_client = "Motoron"
+    clean_client = re.sub(r"[^A-Za-z0-9]+", "_", raw_client).strip("_") or "Client"
+
+    plat_label, _, _ = resolve_platform_info(summary, job_dict=job_dict)
+    clean_plat = re.sub(r"[^A-Za-z0-9]+", "_", str(plat_label)).strip("_") or "Automation"
+    return f"{ts_part}_{clean_client}_{clean_plat}.html"
+
+
 def is_device_not_connected_failure(summary, job_dict=None):
     """True when Android/iOS tests could not run at all (0 passed) because no physical phone was connected."""
     total = int(summary.get("total_tests", 0) or 0)
@@ -704,6 +741,7 @@ def build_executive_tokens(summary, client_key="chargein"):
         avg_test_time = f"{int(avg_sec // 60)}m {int(avg_sec % 60)}s"
 
     all_failed_or_skipped = (total > 0 and passed == 0)
+    att_filename = str(summary.get("attachment_filename") or build_report_attachment_filename(summary, client_key=client_key))
     raw_status = str(summary.get("status") or "").upper().strip()
     if failed > 0:
         status = "FAILED"
@@ -771,7 +809,7 @@ def build_executive_tokens(summary, client_key="chargein"):
             for item in failed_items
         ])
         crit_more_html = (
-            f'<div style="margin-top:8px; font-size:12px; font-style:italic; color:#7f1d1d;">... and {more_failed_cnt} more failed test(s) listed in attached report.html.</div>'
+            f'<div style="margin-top:8px; font-size:12px; font-style:italic; color:#7f1d1d;">... and {more_failed_cnt} more failed test(s) listed in attached {html.escape(att_filename)}.</div>'
             if (more_failed_cnt > 0 and not all_failed_or_skipped) else ""
         )
         risk_box_html = f"""
@@ -800,7 +838,7 @@ def build_executive_tokens(summary, client_key="chargein"):
             note_txt = (
                 f"... and {more_failed_cnt} more failed test case(s) in this run"
                 if all_failed_or_skipped
-                else f"... and {more_failed_cnt} more failed test case(s) with full details &amp; screenshots in attached report.html"
+                else f"... and {more_failed_cnt} more failed test case(s) with full details &amp; screenshots in attached {html.escape(att_filename)}"
             )
             rows_html += f"""
             <tr>
@@ -829,7 +867,7 @@ def build_executive_tokens(summary, client_key="chargein"):
     else:
         attachment_notice = (
             '<p style="font-size:13px; font-style:italic; color:#64748b; margin:20px 0 0 0; text-align:left; line-height:1.5;">'
-            'For the complete interactive report with visual charts and screenshots, download and open the attached <strong>report.html</strong>.'
+            f'For the complete interactive report with visual charts and screenshots, download and open the attached <strong>{html.escape(att_filename)}</strong>.'
             '</p>'
         )
 

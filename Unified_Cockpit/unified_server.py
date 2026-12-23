@@ -3201,9 +3201,13 @@ def api_send_report_email():
     from utils.email_template_builder import (
         build_executive_tokens,
         build_device_not_connected_email,
+        build_report_attachment_filename,
         is_device_not_connected_failure,
     )
     from utils import cron_scheduler
+
+    att_filename = build_report_attachment_filename(summary, client_key=client_key)
+    summary["attachment_filename"] = att_filename
 
     if is_device_not_connected_failure(summary):
         subject_template, html_body, _ = build_device_not_connected_email(summary, client_key=client_key)
@@ -3227,14 +3231,15 @@ def api_send_report_email():
 
     cleanup_dir = None
     if attach_file:
-        attach_file, cleanup_dir = cron_scheduler._build_email_safe_report_copy(attach_file)
+        attach_file, cleanup_dir = cron_scheduler._build_email_safe_report_copy(attach_file, target_filename=att_filename)
 
     try:
         ok, err = cron_scheduler.send_email_via_smtp(
             to_recipients=recipient_emails,
             subject=subject_template,
             html_content=html_body,
-            attachment_path=attach_file
+            attachment_path=attach_file,
+            attachment_name=att_filename
         )
     finally:
         if cleanup_dir and os.path.isdir(cleanup_dir):
@@ -3249,7 +3254,7 @@ def api_send_report_email():
         user=current_u,
         entity_type="Report",
         project_name=p_name,
-        details=f"Emailed execution report to {recipient_emails} ({'attachment omitted' if not attach_file else 'with new_format report attached'})."
+        details=f"Emailed execution report to {recipient_emails} ({'attachment omitted' if not attach_file else f'attached {att_filename}'})."
     )
 
     return jsonify({
@@ -3257,7 +3262,7 @@ def api_send_report_email():
         "message": f"Execution report successfully sent to {recipient_emails}!",
         "recipient": recipient_emails,
         "subject": subject_template,
-        "attachment": os.path.basename(attach_file) if attach_file else "None"
+        "attachment": att_filename if attach_file else "None"
     })
 
 
