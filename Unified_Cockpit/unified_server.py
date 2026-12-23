@@ -3225,12 +3225,21 @@ def api_send_report_email():
 
         attach_file = None if all_failed_or_skipped else (str(report_path) if report_path.exists() else None)
 
-    ok, err = cron_scheduler.send_email_via_smtp(
-        to_recipients=recipient_emails,
-        subject=subject_template,
-        html_content=html_body,
-        attachment_path=attach_file
-    )
+    cleanup_dir = None
+    if attach_file:
+        attach_file, cleanup_dir = cron_scheduler._build_email_safe_report_copy(attach_file)
+
+    try:
+        ok, err = cron_scheduler.send_email_via_smtp(
+            to_recipients=recipient_emails,
+            subject=subject_template,
+            html_content=html_body,
+            attachment_path=attach_file
+        )
+    finally:
+        if cleanup_dir and os.path.isdir(cleanup_dir):
+            import shutil
+            shutil.rmtree(cleanup_dir, ignore_errors=True)
 
     if not ok:
         return jsonify({"success": False, "error": f"Failed to send email: {err}"}), 500

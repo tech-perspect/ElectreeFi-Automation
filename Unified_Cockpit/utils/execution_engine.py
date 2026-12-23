@@ -94,15 +94,15 @@ def _shot_entry(path: Path, name: str, report_dir: Path):
         with Image.open(path) as im:
             im = im.convert("RGB")
             landscape = im.width >= im.height
-            im.thumbnail((1920, 1920) if landscape else (720, 1560), Image.LANCZOS)
+            im.thumbnail((1440, 1440) if landscape else (720, 1560), Image.LANCZOS)
             buf = io.BytesIO()
             mime = "image/webp"
             try:
-                # lossless WebP: pixel-exact (no blur) and smaller than the old 1400 px JPEG
+                # Sharp WebP keeps reports crisp while staying compact enough for SMTP attachments
                 if landscape:
-                    im.save(buf, "WEBP", lossless=True, method=2, quality=60)
+                    im.save(buf, "WEBP", quality=82, method=4)
                 else:
-                    im.save(buf, "WEBP", quality=90, method=4)
+                    im.save(buf, "WEBP", quality=88, method=4)
             except Exception:
                 buf = io.BytesIO()
                 mime = "image/jpeg"
@@ -119,8 +119,9 @@ def _match_robot_file(tc, candidate_files):
     """Same matching rules the orchestrator has always used (suite_file, then module code)."""
     matched = candidate_files[0]
     if tc.get("suite_file"):
+        want = str(tc["suite_file"]).replace("\\", "/").rsplit("/", 1)[-1].lower()
         for cf in candidate_files:
-            if cf.name.lower() == str(tc["suite_file"]).lower():
+            if cf.name.lower() == want:
                 matched = cf
                 break
     m_code = (tc.get("module_code") or "").lower()
@@ -231,15 +232,17 @@ def _resolve_web_target(mode, web_device_id, log):
 _BUNDLE_EXT = {".robot", ".resource", ".py", ".js", ".json", ".yaml", ".yml", ".txt", ".csv", ".xlsx"}
 
 
-def _build_robot_bundle(project_key, job_tag):
+def _build_robot_bundle(project_key, job_tag, e2e=False):
     """Zip of the Robot code the server runs (tests/<client>, resources, config, the created-stations
-    ledger and the live listener), handed to the PC agent for a headed run. Kept outside Reports/."""
+    ledger and the live listener), handed to the PC agent for a headed run. Kept outside Reports/.
+    E2E (CMS + App) suites also need the adb app helpers in Appium/utils."""
     root = Path(CONFIG["automation_dir"])
     bdir = root / ".agent_bundles"
     bdir.mkdir(exist_ok=True)
     path = bdir / f"robot_{job_tag}.zip"
+    subs = [f"tests/{project_key}", "resources", "config"] + (["Appium/utils"] if e2e else [])
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
-        for sub in (f"tests/{project_key}", "resources", "config"):
+        for sub in subs:
             base = root / sub
             if not base.exists():
                 continue
@@ -249,6 +252,9 @@ def _build_robot_bundle(project_key, job_tag):
         ledger = root / "results" / f"created_stations_{project_key}.json"
         if ledger.exists():
             zf.write(ledger, f"results/{ledger.name}")
+        tickets = root / "results" / "created_support_tickets.txt"
+        if e2e and tickets.exists():
+            zf.write(tickets, f"results/{tickets.name}")
         zf.write(Path(__file__).resolve().parent / "robot_live_listener.py", "_cockpit/robot_live_listener.py")
     return path
 
@@ -268,17 +274,19 @@ def _merge_ledger(project_key, ledger_text, log):
 
 
 def _robot_remote(dev, project_key, suite_file, patterns, variables, out_dir, lookup, log, is_aborted, on_live,
-                  run_id, source, cron_history_id, timeout):
+                  run_id, source, cron_history_id, timeout, e2e=False):
     """Queue the suite as a 'web' device job on the PC agent, stream its log, wait for output.xml.
+    For an E2E (CMS + App) suite `dev` is the Android phone: the job runs on the PC the phone is
+    plugged into and the agent hands the phone's serial to the suite (ANDROID_UDID).
     Returns robot's exit code (None when it did not finish)."""
     reports_root = Path(CONFIG["reports_dir"]).resolve()
     tag = f"{int(time.time() * 1000)}"
-    bundle = _build_robot_bundle(project_key, tag)
+    bundle = _build_robot_bundle(project_key, tag, e2e=e2e)
     payload = {
         "kind": "robot", "client": project_key, "suite": f"tests/{project_key}/{suite_file.name}",
         "test_patterns": list(dict.fromkeys(patterns.values())), "variables": variables,
         "report_folder": out_dir.resolve().relative_to(reports_root).as_posix(),
-        "bundle": bundle.name, "timeout_sec": timeout,
+        "bundle": bundle.name, "timeout_sec": timeout, "e2e": bool(e2e),
     }
     conn = db_manager.get_db_connection()
     try:
@@ -345,13 +353,21 @@ def _robot_remote(dev, project_key, suite_file, patterns, variables, out_dir, lo
     except Exception:
         pass
     _merge_ledger(project_key, res.get("ledger"), log)
+    if e2e and res.get("support_tickets"):
+        try:
+            p = Path(CONFIG["automation_dir"]) / "results" / "created_support_tickets.txt"
+            p.parent.mkdir(exist_ok=True)
+            p.write_text(res["support_tickets"], encoding="utf-8")
+            log(f"[{_ts()}] [E2E] Test-ticket ledger updated from the PC run")
+        except Exception as e:
+            log(f"[{_ts()}] [WARN] Could not save the test-ticket ledger from the PC: {e}")
     log(f"[{_ts()}] [WEB] Job #{job_id} on '{dev['node_name']}' finished: {job['status'].upper()}"
         + (f" ({job['error']})" if job.get("error") else ""))
     return res.get("rc")
 
 
 def _run_robot(project_key, tests, mode, report_dir, log, is_aborted, set_active_proc, on_live=None,
-               web_dev=None, run_id=None, source="orchestrator", cron_history_id=None):
+               web_dev=None, run_id=None, source="orchestrator", cron_history_id=None, e2e=False):
     robot_dir = Path(CONFIG["automation_dir"]) / "tests" / project_key
     files = sorted(robot_dir.glob("*.robot")) if robot_dir.exists() else []
     if not files:
@@ -397,11 +413,12 @@ def _run_robot(project_key, tests, mode, report_dir, log, is_aborted, set_active
         rc = None
         if web_dev:
             # Headed: the PC agent runs the same suite in its visible Chrome and uploads output.xml + screenshots here
-            variables = ["HEADLESS:false", "ENV:staging", f"CLIENT:{project_key}"]
+            variables = [f"HEADLESS:{'true' if e2e and mode == 'headless' else 'false'}", "ENV:staging",
+                         f"CLIENT:{project_key}"]
             la = _robot_login_variables(project_key)
             variables += [la[i + 1] for i in range(0, len(la) - 1, 2)]
             rc = _robot_remote(web_dev, project_key, suite_file, patterns, variables, out_dir, lookup, log,
-                               is_aborted, on_live, run_id, source, cron_history_id, timeout)
+                               is_aborted, on_live, run_id, source, cron_history_id, timeout, e2e=e2e)
         else:
             try:
                 proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
@@ -718,12 +735,14 @@ def run_tests(project_key, project_name, client_name, tests, *, mode="headless",
 
     web = [t for t in tests if t["framework"] in ("robot", "web")]
     mobile = [t for t in tests if t["framework"] == "appium"]
-    other = [t for t in tests if t not in web and t not in mobile]
+    # E2E (CMS + App): a Robot suite that drives the CMS in Chrome and the phone over adb
+    e2e = [t for t in tests if t["framework"] == "e2e" and str(t.get("suite_file") or "").lower().endswith(".robot")]
+    other = [t for t in tests if t not in web and t not in mobile and t not in e2e]
 
-    log(f"[{_ts()}] [INFO] Run {run_id}: {len(web)} web, {len(mobile)} appium, {len(other)} other "
+    log(f"[{_ts()}] [INFO] Run {run_id}: {len(web)} web, {len(mobile)} appium, {len(e2e)} e2e, {len(other)} other "
         f"| report folder {report_dir}")
 
-    data_platforms = (["web"] if web else []) + sorted({(t.get("platform") or "android").lower() for t in mobile})
+    data_platforms = (["web"] if web or e2e else []) + sorted({(t.get("platform") or "android").lower() for t in mobile})
     test_data_used = [_test_data_line(project_key, p) for p in data_platforms]
     for line in test_data_used:
         log(f"[{_ts()}] [TEST DATA] {line}")
@@ -765,6 +784,25 @@ def run_tests(project_key, project_name, client_name, tests, *, mode="headless",
         push_progress("Web suite complete")
 
     devices_used = []
+    if e2e and not is_aborted():
+        phone = _device_row(device_ids.get("android")) if device_ids.get("android") else None
+        if not phone or phone["platform"] != "android" or phone["status"] == "offline" \
+                or not _node_online(phone["node_last_seen"]):
+            why = ("No Android phone was selected for the E2E run" if not phone else
+                   f"The phone {phone['model'] or phone['udid']} is offline (its PC's Device Agent is not running)")
+            for t in e2e:
+                t.update(status="SKIP", duration="0s", error_msg=f"{why}. E2E tests need the phone with the "
+                         "Charge_IN app logged in, plugged into a PC that runs the Device Agent.")
+            log(f"[{_ts()}] [WARN] {len(e2e)} E2E test(s) SKIPPED: {why}")
+        else:
+            log(f"[{_ts()}] [E2E] {len(e2e)} test(s): Chrome and the phone {phone['model'] or phone['udid']} "
+                f"on PC '{phone['node_name']}' ({'headless' if mode == 'headless' else 'visible'} browser)")
+            _run_robot(project_key, e2e, mode, report_dir, log, is_aborted, set_active_proc, on_live,
+                       web_dev=phone, run_id=run_id, source="cron" if trigger == "cron" else "orchestrator",
+                       cron_history_id=cron_history_id, e2e=True)
+            devices_used.append(f"{phone['model'] or phone['udid']} (android, {phone['connection']}, E2E)")
+        push_progress("E2E suite complete")
+
     for plat in ("android", "ios"):
         group = [t for t in mobile if (t.get("platform") or "android").lower() == plat]
         if not group:
@@ -789,7 +827,8 @@ def run_tests(project_key, project_name, client_name, tests, *, mode="headless",
     duration = round(time.time() - start, 2)
     status = "ABORTED" if is_aborted() else ("COMPLETED" if failed == 0 else "FAILED")
 
-    platforms = [n for n, g in (("Robot Framework Web CMS", web), ("Appium Mobile", mobile)) if g]
+    platforms = [n for n, g in (("Robot Framework Web CMS", web), ("Appium Mobile", mobile),
+                                ("E2E (CMS + App)", e2e)) if g]
     platform_label = " + ".join(platforms) or "N/A"
     web_label = (f"Headed Chrome on PC '{web_dev['node_name']}'" if web_dev
                  else f"{'Headless' if mode == 'headless' else 'Headed'} Chrome")

@@ -657,8 +657,8 @@ for _cj_path in CHARTJS_CANDIDATES:
             NEW_FORMAT_CHARTJS = f.read()
         break
 
-def get_base64_image(image_path, max_width=1920, quality=88):
-    """Loads, caches, and compresses screenshot to lightweight base64 JPEG so all tests embed cleanly."""
+def get_base64_image(image_path, max_width=1440, quality=82):
+    """Loads, caches, and compresses screenshot to lightweight base64 WebP/JPEG so all tests embed cleanly."""
     if not image_path or not os.path.exists(image_path):
         return None
     cache_key = (os.path.abspath(image_path), max_width, quality)
@@ -682,8 +682,8 @@ def get_base64_image(image_path, max_width=1920, quality=88):
                     img = img.resize((max_width, new_h), Image.Resampling.LANCZOS)
                 buf = io.BytesIO()
                 mime = "image/webp"
-                try:   # lossless WebP: pixel-exact screenshots (no blur), smaller than JPEG
-                    img.save(buf, format="WEBP", lossless=True, method=2, quality=60)
+                try:   # Sharp WebP keeps reports crisp and within SMTP email attachment size
+                    img.save(buf, format="WEBP", quality=quality, method=4)
                 except Exception:
                     buf = io.BytesIO()
                     mime = "image/jpeg"

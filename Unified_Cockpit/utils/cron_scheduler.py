@@ -668,6 +668,53 @@ def failed_items_from_logs(logs):
     return items
 
 
+def _build_email_safe_report_copy(report_path, max_bytes=12 * 1024 * 1024):
+    """Return (path_to_attach, temp_dir_to_cleanup) compacting oversized screenshots so report.html fits SMTP limits."""
+    if not report_path or not os.path.exists(report_path):
+        return None, None
+    if os.path.getsize(report_path) <= max_bytes:
+        return report_path, None
+    try:
+        import base64
+        import io
+        import tempfile
+        from PIL import Image
+        txt = Path(report_path).read_text(encoding="utf-8", errors="ignore")
+        m = re.search(r'(<script id="screenshot-store"[^>]*>)(.*?)(</script>)', txt, re.S)
+        if not m:
+            return None, None
+        store = json.loads(m.group(2) or "{}")
+        if not store:
+            return None, None
+        for max_w, qual in ((1280, 78), (960, 62)):
+            compact_store = {}
+            for k, uri in store.items():
+                if not isinstance(uri, str) or "," not in uri:
+                    compact_store[k] = uri
+                    continue
+                try:
+                    raw_b = base64.b64decode(uri.split(",", 1)[1])
+                    with Image.open(io.BytesIO(raw_b)) as im:
+                        im = im.convert("RGB")
+                        if im.width > max_w:
+                            im = im.resize((max_w, max(1, int(im.height * max_w / im.width))), Image.LANCZOS)
+                        buf = io.BytesIO()
+                        im.save(buf, format="WEBP", quality=qual, method=4)
+                        compact_store[k] = "data:image/webp;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+                except Exception:
+                    compact_store[k] = uri
+            compact_html = txt[:m.start(2)] + json.dumps(compact_store) + txt[m.end(2):]
+            if len(compact_html.encode("utf-8")) <= max_bytes:
+                tmp_dir = tempfile.mkdtemp(prefix="cron_rep_")
+                tmp_file = os.path.join(tmp_dir, "report.html")
+                with open(tmp_file, "w", encoding="utf-8") as f:
+                    f.write(compact_html)
+                return tmp_file, tmp_dir
+    except Exception as e_cmp:
+        print(f"[CRON NOTIFICATION] Failed to compact report.html: {e_cmp}", flush=True)
+    return None, None
+
+
 def _email_warning(warning):
     """Warning banner for the email. The 'N of M test(s) did not run: ...' skip summary is left out (the
     skipped count and reasons are in the report); engine errors, missing test data, stale or
@@ -729,6 +776,7 @@ def send_cron_notification(job_dict, run_summary):
 
     conn = db_manager.get_db_connection()
     c = conn.cursor()
+    cleanup_dir = None
 
     if is_device_not_connected_failure(run_summary_with_platform, job_dict=job_dict):
         subject, html_content, text_content = build_device_not_connected_email(
@@ -790,6 +838,7 @@ def send_cron_notification(job_dict, run_summary):
 
         # Omit report.html when every test case failed or was skipped (0 passed)
         attachment_path = None
+        cleanup_dir = None
         if all_failed_or_skipped:
             print(f"[CRON NOTIFICATION] All tests failed/skipped (0 passed) for history {run_summary.get('history_id')}, skipping report.html attachment", flush=True)
         else:
@@ -808,8 +857,15 @@ def send_cron_notification(job_dict, run_summary):
             if not attachment_path:
                 print(f"[CRON NOTIFICATION] report.html for history {run_summary.get('history_id')} not found, sending email without attachment", flush=True)
             elif os.path.getsize(attachment_path) > 12 * 1024 * 1024:
-                print(f"[CRON NOTIFICATION] report.html is {os.path.getsize(attachment_path) // (1024 * 1024)} MB (> 12 MB raw limit), sending link only", flush=True)
-                attachment_path = None
+                orig_mb = round(os.path.getsize(attachment_path) / (1024 * 1024), 1)
+                comp_path, cleanup_dir = _build_email_safe_report_copy(attachment_path)
+                if comp_path:
+                    comp_mb = round(os.path.getsize(comp_path) / (1024 * 1024), 1)
+                    print(f"[CRON NOTIFICATION] Compacted report.html for email attachment ({orig_mb} MB -> {comp_mb} MB)", flush=True)
+                    attachment_path = comp_path
+                else:
+                    print(f"[CRON NOTIFICATION] report.html is {orig_mb} MB (> 12 MB raw limit), sending link only", flush=True)
+                    attachment_path = None
 
         # Visible warning when tests could not run (device offline, not linked, ...)
         warning = _email_warning(run_summary.get("warning"))
@@ -823,15 +879,19 @@ def send_cron_notification(job_dict, run_summary):
                 text_content = f"WARNING: {warning}\n\n{text_content}"
 
     # Send email to all configured recipients together so 'To:' includes all addresses
-    ok, error_msg = send_email_via_smtp(recipients, subject, html_content, text_content=text_content, attachment_path=attachment_path)
-    if not ok and attachment_path:
-        print(
-            f"[CRON NOTIFICATION] Delivery with attachment failed ({error_msg}), retrying without attachment",
-            flush=True,
-        )
-        ok, error_msg = send_email_via_smtp(
-            recipients, subject, html_content, text_content=text_content, attachment_path=None
-        )
+    try:
+        ok, error_msg = send_email_via_smtp(recipients, subject, html_content, text_content=text_content, attachment_path=attachment_path)
+        if not ok and attachment_path:
+            print(
+                f"[CRON NOTIFICATION] Delivery with attachment failed ({error_msg}), retrying without attachment",
+                flush=True,
+            )
+            ok, error_msg = send_email_via_smtp(
+                recipients, subject, html_content, text_content=text_content, attachment_path=None
+            )
+    finally:
+        if cleanup_dir and os.path.isdir(cleanup_dir):
+            shutil.rmtree(cleanup_dir, ignore_errors=True)
     delivery_status = "sent" if ok else "failed"
 
     for recipient in recipients:
