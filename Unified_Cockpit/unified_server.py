@@ -3210,7 +3210,8 @@ def api_send_report_email():
     summary["attachment_filename"] = att_filename
 
     if is_device_not_connected_failure(summary):
-        subject_template, html_body, _ = build_device_not_connected_email(summary, client_key=client_key)
+        fallback_tpl = db_manager.get_email_template_by_key("device_not_connected")
+        subject_template, html_body, _ = build_device_not_connected_email(summary, client_key=client_key, template_override=fallback_tpl)
         attach_file = None
     else:
         exec_tokens = build_executive_tokens(summary, client_key=client_key)

@@ -24,7 +24,11 @@ def get_db_connection():
     conn.execute("PRAGMA journal_mode = WAL")
     return conn
 
-from email_template_builder import EXECUTIVE_EMAIL_HTML_TEMPLATE, SMTP_TEST_EMAIL_HTML_TEMPLATE
+from email_template_builder import (
+    EXECUTIVE_EMAIL_HTML_TEMPLATE,
+    SMTP_TEST_EMAIL_HTML_TEMPLATE,
+    DEVICE_NOT_CONNECTED_EMAIL_HTML_TEMPLATE,
+)
 
 DEFAULT_EMAIL_TEMPLATES = {
     "chargein": {
@@ -80,6 +84,15 @@ DEFAULT_EMAIL_TEMPLATES = {
         "available_tokens": "{smtp_host}, {smtp_port}, {security_type}, {username}, {from_name}, {from_email}, {recipient_email}, {verified_at}",
         "html_body": SMTP_TEST_EMAIL_HTML_TEMPLATE,
         "text_body": "TechPerspect SMTP Gateway Connectivity Verification Test successfully delivered."
+    },
+    "device_not_connected": {
+        "template_name": "Real Device Not Connected - Fallback Alert",
+        "client_name": "Mobile (Android / iOS)",
+        "project_id": None,
+        "subject_template": "[{client_name} {project_name}] Automated Test Report: {platform_label} - Real {device_kind} Device Not Connected (FAILED)",
+        "available_tokens": "{project_name}, {client_name}, {platform_label}, {test_type}, {start_time}, {trigger_type}, {total_tests}, {device_kind}, {device_reason}, {app_environment}, {browser_info}",
+        "html_body": DEVICE_NOT_CONNECTED_EMAIL_HTML_TEMPLATE,
+        "text_body": "Project: {project_name}\nClient: {client_name}\nPlatform: {platform_label}\nStatus: FAILED\n\nAll {total_tests} test cases failed because the Real {device_kind} Device was not connected.\nDetails: {device_reason}"
     }
 }
 

@@ -784,8 +784,13 @@ def send_cron_notification(job_dict, run_summary):
     cleanup_dir = None
 
     if is_device_not_connected_failure(run_summary_with_platform, job_dict=job_dict):
+        fallback_tpl = db_manager.get_email_template_by_key("device_not_connected")
         subject, html_content, text_content = build_device_not_connected_email(
-            run_summary_with_platform, client_key=client_key, job_name=job_name, job_dict=job_dict
+            run_summary_with_platform,
+            client_key=client_key,
+            job_name=job_name,
+            job_dict=job_dict,
+            template_override=fallback_tpl,
         )
         attachment_path = None
         att_filename = None

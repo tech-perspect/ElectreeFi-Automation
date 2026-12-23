@@ -608,7 +608,7 @@ def is_device_not_connected_failure(summary, job_dict=None):
     return bool(_extract_device_disconnect_reason(summary))
 
 
-def build_device_not_connected_email(summary, client_key="chargein", job_name="", job_dict=None):
+def build_device_not_connected_email(summary, client_key="chargein", job_name="", job_dict=None, template_override=None):
     """Render fallback subject, html, and plain-text email when a real Android/iOS device is not connected."""
     defaults = CLIENT_DEFAULTS.get(client_key, CLIENT_DEFAULTS["default"])
     project_name = summary.get("project_name")
@@ -659,12 +659,8 @@ def build_device_not_connected_email(summary, client_key="chargein", job_name=""
         "{browser_info}": str(summary.get("browser_info") or browser_info),
     }
 
-    html_body = DEVICE_NOT_CONNECTED_EMAIL_HTML_TEMPLATE
-    for tok, val in token_map.items():
-        html_body = html_body.replace(tok, val)
-
-    subject = f"[{client_name} {project_name}] Automated Test Report: {plat_label} - Real {device_kind} Device Not Connected (FAILED)"
-    text_body = (
+    default_subj = f"[{client_name} {project_name}] Automated Test Report: {plat_label} - Real {device_kind} Device Not Connected (FAILED)"
+    default_txt = (
         f"Project: {project_name}\n"
         f"Client: {client_name}\n"
         f"Platform: {plat_label}\n"
@@ -672,6 +668,14 @@ def build_device_not_connected_email(summary, client_key="chargein", job_name=""
         f"All {total} test cases failed because the Real {device_kind} Device was not connected.\n"
         f"Details: {reason}\n"
     )
+    tpl = template_override if isinstance(template_override, dict) else {}
+    html_body = tpl.get("html_body") or DEVICE_NOT_CONNECTED_EMAIL_HTML_TEMPLATE
+    subject = tpl.get("subject_template") or default_subj
+    text_body = tpl.get("text_body") or default_txt
+    for tok, val in token_map.items():
+        html_body = html_body.replace(tok, val)
+        subject = subject.replace(tok, val)
+        text_body = text_body.replace(tok, val)
     return subject, html_body, text_body
 
 

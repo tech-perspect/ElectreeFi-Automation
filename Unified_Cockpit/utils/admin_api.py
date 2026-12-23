@@ -1687,6 +1687,51 @@ def api_admin_update_email_template(template_id):
     db_manager.log_audit("EMAIL_TEMPLATE_UPDATED", user=current_u, entity_type="EmailTemplate", entity_id=template_id, details=f"Updated email template ID {template_id}")
     return jsonify({"success": True, "message": "Email template updated successfully."})
 
+def _build_template_mock_map(tmpl, smtp_cfg, recipient="amit.sheoran@techperspect.com"):
+    """Build realistic token replacements for previewing or sending sample email templates."""
+    now_str = datetime.now().strftime("%I:%M %p, %b %d, %Y IST")
+    tmpl_key = tmpl.get("template_key", "default")
+    is_fallback = (tmpl_key == "device_not_connected")
+    defs = CLIENT_DEFAULTS.get("chargein" if is_fallback else tmpl_key, CLIENT_DEFAULTS["default"])
+
+    mock_summary = {
+        "project_name": defs["project_name"] if is_fallback else (tmpl.get("project_name") or defs["project_name"]),
+        "client_name": defs["client_name"] if is_fallback else (tmpl.get("client_name") or defs["client_name"]),
+        "test_type": "All Modules" if is_fallback else defs["test_type"],
+        "app_environment": defs["app_environment"],
+        "platform": "ios" if is_fallback else "web",
+        "start_time": now_str,
+        "trigger_type": "Auto via Cron",
+        "total_tests": 68 if is_fallback else 20,
+        "passed_tests": 0 if is_fallback else 18,
+        "failed_tests": 0 if is_fallback else 1,
+        "skipped_tests": 68 if is_fallback else 1,
+        "status": "FAILED" if is_fallback else "FAILED",
+        "duration_seconds": 2709,
+        "report_url": "/reports/ChargeIN_Phase3_Staging_Test_Report.html",
+        "failed_items": [
+            {"id": "TC_ET_DOC_001", "name": "Complete Device Ownership Change E2E Flow", "error": "Delete Device API returned 400, expected 200/202. Body: {'errors': [{'code':'OFB003','description':'Downstream System Error'}]}"}
+        ]
+    }
+    exec_tokens = build_executive_tokens(mock_summary, client_key="chargein" if is_fallback else tmpl_key)
+    mock_map = {
+        "{job_name}": "Nightly Regression Automation Suite",
+        "{module_name}": mock_summary["test_type"],
+        "{device_kind}": "iOS",
+        "{device_reason}": "Device Amit's iPhone on node 'amit-Iphone' is offline",
+        "{smtp_host}": smtp_cfg.get("smtp_host", "smtp.gmail.com"),
+        "{smtp_port}": str(smtp_cfg.get("smtp_port", 587)),
+        "{security_type}": smtp_cfg.get("security_type", "TLS"),
+        "{username}": smtp_cfg.get("username", "techperspect.noida@gmail.com"),
+        "{from_name}": smtp_cfg.get("from_name", "TechPerspect Quality Engineering"),
+        "{from_email}": smtp_cfg.get("from_email", "techperspect.noida@gmail.com"),
+        "{recipient_email}": recipient,
+        "{verified_at}": f"{now_str}",
+    }
+    mock_map.update(exec_tokens)
+    return mock_map
+
+
 @admin_bp.route("/api/admin/email-templates/<int:template_id>/preview", methods=["POST"])
 @auth_service.super_admin_required
 def api_admin_preview_email_template(template_id):
@@ -1696,46 +1741,7 @@ def api_admin_preview_email_template(template_id):
 
     data = request.get_json() or {}
     smtp_cfg = db_manager.get_smtp_settings()
-    now_dt = datetime.now()
-    now_str = now_dt.strftime("%I:%M %p, %b %d, %Y IST")
-
-    tmpl_key = tmpl.get("template_key", "default")
-    defs = CLIENT_DEFAULTS.get(tmpl_key, CLIENT_DEFAULTS["default"])
-
-    mock_summary = {
-        "project_name": tmpl.get("project_name") or defs["project_name"],
-        "client_name": tmpl.get("client_name") or defs["client_name"],
-        "test_type": defs["test_type"],
-        "app_environment": defs["app_environment"],
-        "start_time": now_str,
-        "trigger_type": "Auto via Cron",
-        "total_tests": 20,
-        "passed_tests": 18,
-        "failed_tests": 1,
-        "skipped_tests": 1,
-        "status": "FAILED",
-        "duration_seconds": 2709,
-        "report_url": "/reports/ChargeIN_Phase3_Staging_Test_Report.html",
-        "failed_items": [
-            {"id": "TC_ET_DOC_001", "name": "Complete Device Ownership Change E2E Flow", "error": "Delete Device API returned 400, expected 200/202. Body: {'errors': [{'code':'OFB003','description':'Downstream System Error'}]}"}
-        ]
-    }
-
-    exec_tokens = build_executive_tokens(mock_summary, client_key=tmpl_key)
-
-    mock_map = {
-        "{job_name}": "Nightly Regression Automation Suite",
-        "{module_name}": defs["test_type"],
-        "{smtp_host}": smtp_cfg.get("smtp_host", "smtp.gmail.com"),
-        "{smtp_port}": str(smtp_cfg.get("smtp_port", 587)),
-        "{security_type}": smtp_cfg.get("security_type", "TLS"),
-        "{username}": smtp_cfg.get("username", "techperspect.noida@gmail.com"),
-        "{from_name}": smtp_cfg.get("from_name", "TechPerspect Quality Engineering"),
-        "{from_email}": smtp_cfg.get("from_email", "techperspect.noida@gmail.com"),
-        "{recipient_email}": "amit.sheoran@techperspect.com",
-        "{verified_at}": f"{now_str}"
-    }
-    mock_map.update(exec_tokens)
+    mock_map = _build_template_mock_map(tmpl, smtp_cfg)
 
     for k, v in data.items():
         token_key = f"{{{k}}}" if not k.startswith("{") else k
@@ -1768,46 +1774,8 @@ def api_admin_send_test_email_template(template_id):
         recipient = (current_u.get("email") if current_u else None) or "amit.sheoran@techperspect.com"
 
     smtp_cfg = db_manager.get_smtp_settings()
-    now_dt = datetime.now()
-    now_str = now_dt.strftime("%I:%M %p, %b %d, %Y IST")
-
     tmpl_key = tmpl.get("template_key", "default")
-    defs = CLIENT_DEFAULTS.get(tmpl_key, CLIENT_DEFAULTS["default"])
-
-    mock_summary = {
-        "project_name": tmpl.get("project_name") or defs["project_name"],
-        "client_name": tmpl.get("client_name") or defs["client_name"],
-        "test_type": defs["test_type"],
-        "app_environment": defs["app_environment"],
-        "start_time": now_str,
-        "trigger_type": "Auto via Cron",
-        "total_tests": 20,
-        "passed_tests": 18,
-        "failed_tests": 1,
-        "skipped_tests": 1,
-        "status": "FAILED",
-        "duration_seconds": 2709,
-        "report_url": "/reports/ChargeIN_Phase3_Staging_Test_Report.html",
-        "failed_items": [
-            {"id": "TC_ET_DOC_001", "name": "Complete Device Ownership Change E2E Flow", "error": "Delete Device API returned 400, expected 200/202. Body: {'errors': [{'code':'OFB003','description':'Downstream System Error'}]}"}
-        ]
-    }
-
-    exec_tokens = build_executive_tokens(mock_summary, client_key=tmpl_key)
-
-    mock_map = {
-        "{job_name}": "Sample Scheduled Automation Suite",
-        "{module_name}": defs["test_type"],
-        "{smtp_host}": smtp_cfg.get("smtp_host", "smtp.gmail.com"),
-        "{smtp_port}": str(smtp_cfg.get("smtp_port", 587)),
-        "{security_type}": smtp_cfg.get("security_type", "TLS"),
-        "{username}": smtp_cfg.get("username", "techperspect.noida@gmail.com"),
-        "{from_name}": smtp_cfg.get("from_name", "TechPerspect Quality Engineering"),
-        "{from_email}": smtp_cfg.get("from_email", "techperspect.noida@gmail.com"),
-        "{recipient_email}": recipient,
-        "{verified_at}": f"{now_str}"
-    }
-    mock_map.update(exec_tokens)
+    mock_map = _build_template_mock_map(tmpl, smtp_cfg, recipient=recipient)
 
     subj = data.get("subject_template") or tmpl.get("subject_template", "")
     html = data.get("html_body") or tmpl.get("html_body", "")
@@ -1819,14 +1787,15 @@ def api_admin_send_test_email_template(template_id):
         if text:
             text = text.replace(token, val)
 
-    # Attach report.html if available on server
+    # Omit attachment on smtp_test / device_not_connected sample templates
     attachment_path = None
-    sample_cand = AUTOMATION_DIR / "Appium" / "reports" / "ChargeIN_Phase3_Staging_Test_Report.html"
-    sample_cand2 = AUTOMATION_DIR / "results" / "e2e_step1" / "report.html"
-    if sample_cand.exists():
-        attachment_path = str(sample_cand)
-    elif sample_cand2.exists():
-        attachment_path = str(sample_cand2)
+    if tmpl_key not in ("smtp_test", "device_not_connected"):
+        sample_cand = AUTOMATION_DIR / "Appium" / "reports" / "ChargeIN_Phase3_Staging_Test_Report.html"
+        sample_cand2 = AUTOMATION_DIR / "results" / "e2e_step1" / "report.html"
+        if sample_cand.exists():
+            attachment_path = str(sample_cand)
+        elif sample_cand2.exists():
+            attachment_path = str(sample_cand2)
 
     try:
         from cron_scheduler import send_email_via_smtp
