@@ -354,6 +354,9 @@ def _web_job_result(conn, row, payload, reports_root):
     ledger = request.form.get("ledger")
     if ledger and len(ledger) < 2_000_000:
         results["ledger"] = ledger
+    tickets = request.form.get("support_tickets")       # E2E runs: test tickets created on the PC
+    if tickets and len(tickets) < 2_000_000:
+        results["support_tickets"] = tickets
     final_status = "done" if got_xml else "failed"
     if not got_xml and not results.get("error"):
         results["error"] = "The PC produced no output.xml (see log)"

@@ -1,41 +1,638 @@
 [
   {
+    "id": "RTC-003",
+    "test_case_id": "RTC-003",
+    "bug_id": "BUG-003",
+    "sharepoint_item_id": "9050",
+    "sharepoint_url": "https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=9050",
+    "title": "[Roaming] Charging Details menu page returns 404 Not Found",
+    "module": "MenuLinks",
+    "platform": "Android",
+    "status": "pending_fix",
+    "last_result": "FAILED",
+    "last_run": "2026-11-03 13:11",
+    "description": "Description: Roaming > Charging Details returns HTTP 404.\n\nPrecondition:\n- User is logged in to ElectreeFi staging with the Roaming menu.\n\nSteps to Reproduce:\n1. Log in to https://ev.electreefi.com\n2. Expand Roaming in the sidebar.\n3. Click Charging Details.\n\nActual Result:\nHTTP 404 - This ev.electreefi.com page can't be found.\n\nExpected Result:\nThe Roaming Charging Details page opens and lists the records.",
+    "precondition": [
+      "User is logged in to ElectreeFi staging (https://ev.electreefi.com) with an account that has the Roaming menu."
+    ],
+    "steps": [
+      "Log in to https://ev.electreefi.com",
+      "In the left sidebar, expand Roaming.",
+      "Click Charging Details."
+    ],
+    "expected_result": "The Roaming Charging Details (OCPI booking records) page opens and lists the records.",
+    "actual_result": "The server responds with HTTP 404 (Not Found) and Chrome shows 'This ev.electreefi.com page can't be found ... HTTP ERROR 404'. Browser console: 'Failed to load resource: the server responded with a status of 404 (Not Found)'.",
+    "priority": "Medium",
+    "verification_script": "D:\\ElectreeFi\\Automation\\Appium\\tests\\android\\staging\\test_regression_003.py"
+  },
+  {
+    "id": "RTC-002",
+    "test_case_id": "RTC-002",
+    "bug_id": "BUG-002",
+    "sharepoint_item_id": "9053",
+    "sharepoint_url": "https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=9053",
+    "title": "[Roaming] Charging Stations Analysis menu page returns 404 Not Found",
+    "module": "MenuLinks",
+    "platform": "Android",
+    "status": "pending_fix",
+    "last_result": "FAILED",
+    "last_run": "Pending Re-test",
+    "description": "Description: Roaming > Charging Stations Analysis returns HTTP 404.\n\nPrecondition:\n- User is logged in to ElectreeFi staging with the Roaming menu.\n\nSteps to Reproduce:\n1. Log in to https://ev.electreefi.com\n2. Expand Roaming in the sidebar.\n3. Click Charging Stations Analysis.\n\nActual Result:\nHTTP 404 - This ev.electreefi.com page can't be found.\n\nExpected Result:\nThe Roaming Charging Stations Analysis page opens and shows the report.",
+    "precondition": [
+      "User is logged in to ElectreeFi staging (https://ev.electreefi.com) with an account that has the Roaming menu."
+    ],
+    "steps": [
+      "Log in to https://ev.electreefi.com",
+      "In the left sidebar, expand Roaming.",
+      "Click Charging Stations Analysis."
+    ],
+    "expected_result": "The Roaming Charging Stations Analysis page opens and shows the report.",
+    "actual_result": "The server responds with HTTP 404 (Not Found) and Chrome shows 'This ev.electreefi.com page can't be found ... HTTP ERROR 404'. Browser console: 'Failed to load resource: the server responded with a status of 404 (Not Found)'.",
+    "priority": "Medium",
+    "verification_script": "D:\\ElectreeFi\\Automation\\Appium\\tests\\android\\staging\\test_regression_002.py"
+  },
+  {
+    "id": "RTC-004",
+    "test_case_id": "RTC-004",
+    "bug_id": "BUG-004",
+    "sharepoint_item_id": "9086",
+    "sharepoint_url": "https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=9086",
+    "title": "[Charging Options] iOS app crashes on tapping BOOK AND PAY when the user's wallet is not active",
+    "module": "ChargingOptions",
+    "platform": "Android",
+    "status": "pending_fix",
+    "last_result": "FAILED",
+    "last_run": "Pending Re-test",
+    "description": "Description: On the Charge_IN iOS staging app (1.0.7), a newly signed-up user whose wallet is not active (wallet KYC not done) cannot book a charging session: tapping BOOK AND PAY on the Charging Options screen makes the app crash. The user is blocked from charging.\n\nPrecondition:\n- Charge_IN iOS staging build 1.0.7 installed on iPhone 15 Pro.\n- A freshly signed-up user who did not opt for wallet KYC during sign-up (wallet status: Not Active).\n- User is logged in to the app.\n\nSteps to Reproduce:\n1. Launch the Charge_IN iOS app and log in with mobile number 8824444866 and the user's PIN.\n2. On the Home (map) screen, open the available chargers (\"Available\").\n3. In the Charging Stations list, select an available station (station used: MP Test Nizamuddin 123).\n4. On the Connectors tab, select a connector to proceed with charging.\n5. On the Charging Options screen, tap BOOK AND PAY.\n\nTest Data:\n- Mobile number: 8824444866\n- PIN: ******** (masked)\n- Wallet status: Not Active (wallet KYC not done)\n- Station: MP Test Nizamuddin 123\n- Charging Options screen (screenshot 4): Connector: Electreefi, 60 kW DC, Rs 0.0/kWh, Available; Vehicle No.: not selected; Amount: 0.0; Grand Total: Rs 0.0; Wallet Balance: Rs 0.00\n- App version: 1.0.7 (staging)\n- Device: iPhone 15 Pro\n\nActual Result:\nThe app crashes (closes) immediately after tapping BOOK AND PAY, with no error message. Screenshot 4 shows the Charging Options screen just before the tap: wallet balance Rs 0.00, no vehicle selected, amount 0.0. The crash reproduced on every attempt (8 crash logs between 14:41 and 14:57 on 16-Oct-2026). Crash log (8 of 8 attempts, 16-Oct-2026 14:41-14:57, Charge_iN 1.0.7 (1), iOS 26.4): EXC_BREAKPOINT (SIGTRAP) - Swift runtime assertion (_assertionFailure) in AppSDK NewBookingCriteriaVC.submitBookingDetails(), called from NewBookingCriteriaVC.payNowAction(_:) (BOOK AND PAY tap). This signature is typical of a force-unwrap of a nil value, fatalError or precondition failure.\n\nExpected Result:\nThe app must not crash. Tapping BOOK AND PAY with an inactive wallet should be handled gracefully, for example by showing a clear message that the wallet is not active / KYC is required (or asking the user to select a vehicle and amount, or another payment option), and the user should be able to continue as per the booking rules.\n\nEnvironment: Charge_IN iOS app 1.0.7 (staging) | iPhone 15 Pro | Detected 2026-10-16\nAttachments: 04_charging_options_before_BOOK_AND_PAY.jpg, 01_home_map_available_chargers.jpg, 02_charging_stations_list.jpg, 03_station_connectors_MP_Test_Nizamuddin_123.jpg, Electreefi-2026-10-16-145741_crash.ips",
+    "precondition": [
+      "Charge_IN iOS staging build 1.0.7 installed on iPhone 15 Pro.",
+      "A freshly signed-up user who did not opt for wallet KYC during sign-up (wallet status: Not Active).",
+      "User is logged in to the app."
+    ],
+    "steps": [
+      "Launch the Charge_IN iOS app and log in with mobile number 8824444866 and the user's PIN.",
+      "On the Home (map) screen, open the available chargers (\"Available\").",
+      "In the Charging Stations list, select an available station (station used: MP Test Nizamuddin 123).",
+      "On the Connectors tab, select a connector to proceed with charging.",
+      "On the Charging Options screen, tap BOOK AND PAY."
+    ],
+    "expected_result": "The app must not crash. Tapping BOOK AND PAY with an inactive wallet should be handled gracefully, for example by showing a clear message that the wallet is not active / KYC is required (or asking the user to select a vehicle and amount, or another payment option), and the user should be able to continue as per the booking rules.",
+    "actual_result": "The app crashes (closes) immediately after tapping BOOK AND PAY, with no error message. Screenshot 4 shows the Charging Options screen just before the tap: wallet balance Rs 0.00, no vehicle selected, amount 0.0. The crash reproduced on every attempt (8 crash logs between 14:41 and 14:57 on 16-Oct-2026). Crash log (8 of 8 attempts, 16-Oct-2026 14:41-14:57, Charge_iN 1.0.7 (1), iOS 26.4): EXC_BREAKPOINT (SIGTRAP) - Swift runtime assertion (_assertionFailure) in AppSDK NewBookingCriteriaVC.submitBookingDetails(), called from NewBookingCriteriaVC.payNowAction(_:) (BOOK AND PAY tap). This signature is typical of a force-unwrap of a nil value, fatalError or precondition failure.",
+    "priority": "Medium",
+    "verification_script": "D:\\ElectreeFi\\Automation\\Appium\\tests\\android\\staging\\test_regression_004.py"
+  },
+  {
+    "id": "RTC-010",
+    "test_case_id": "RTC-010",
+    "bug_id": "BUG-010",
+    "sharepoint_item_id": "9139",
+    "sharepoint_url": "https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=9139",
+    "title": "[Edit Profile] SMS sent to customer when Submit is tapped without changing any field (Android & iOS)",
+    "module": "EditProfile",
+    "platform": "Android",
+    "status": "pending_fix",
+    "last_result": "FAILED",
+    "last_run": "Pending Re-test",
+    "description": "Description: In the Charge_IN app (Android and iOS), when a registered customer opens Edit Profile, taps Edit Profile and then taps Submit without changing anything, the profile is saved again and the customer receives the SMS \"Dear Customer,Your profile details have been updated successfully. -M & M Ltd.\". Nothing changed, so no update should be made and no SMS should be sent. It happens on every Submit, misleads the customer and adds SMS cost.\n\nPrecondition:\n- Charge_IN Android app 1.1.13 (versionCode 41) or Charge_IN iOS app 1.0.7 installed.\n- Registered customer with mobile 8824444866 and a PIN set.\n\nSteps to Reproduce:\n1. Open the Charge_IN app and log in with mobile number 8824444866 (tap Login).\n2. Enter the PIN and tap Verify. The Home screen opens.\n3. Tap More on the Home screen.\n4. Tap the edit (pencil) icon next to the user name. The Edit Profile page opens.\n5. Tap the Edit Profile button at the bottom right. The fields become editable and the buttons change to Cancel and Submit.\n6. Wait 2-3 seconds. Do not change any field.\n7. Tap Submit.\n8. Watch the phone with the registered SIM (8824444866) for an SMS.\n\nTest Data:\n- Mobile number: 8824444866\n- PIN: ******** (masked)\n- Name: amit sheoran\n- Address: New Colony South Block Street No 5 Ward No 30 loharu Road Pilani\n- State/UT: Rajasthan | City: Pilani | PIN Code: 333031\n- Email / GSTIN / Company: blank\n- Apps: Android 1.1.13 (versionCode 41), iOS 1.0.7; staging API api-chargein.m-devsecops.com\n- Devices: OnePlus 11R 5G, Android 16; iPhone 15 Pro, iOS 26.4 (holds the 8824444866 SIM)\n\nActual Result:\nThe app shows \"Profile updated successfully\" although no field was changed, and about 3.5 seconds later the SMS arrives from sender MNMCIN-S: \"Dear Customer,Your profile details have been updated successfully. -M & M Ltd.\" (screenshot 00, iPhone, Submit at 16:27:58). On Submit the app sends POST https://api-chargein.m-devsecops.com/api/UserLogin/UpdateProfile and the server returns 200 with body 704 (the user ID). The request body is identical to the profile the app had just loaded with GetUserInfoById (name, mobile, address, StateId 27, CityId 1251, blank email/GSTIN); neither the app nor the server checks whether anything changed. UpdateProfile is the only call made on Submit and the app has no permission to send SMS, so the SMS is sent by the server when UpdateProfile is called. Reproduced with automation on Android (15:36:59, 16:00:26) and iOS (16:22:19, 16:27:58).\n\nExpected Result:\nThe server (UpdateProfile API) must not send the \"profile details updated\" SMS, or rewrite the record, when it receives values identical to the saved profile. Secondary app-side improvement (Android and iOS): do not call UpdateProfile when no field has changed (disable Submit until something changes, or show \"No changes to update\").\n\nEnvironment: Charge_IN Android 1.1.13 and iOS 1.0.7 (staging, api-chargein.m-devsecops.com) | OnePlus 11R 5G Android 16, iPhone 15 Pro iOS 26.4 | Detected 2026-10-22\nAttachments: 00_SMS_received_3s_after_unchanged_submit_iOS.png, 06_step7_submit_profile_updated_successfully.png, ios_05_step5-6_edit_mode_no_changes.png, 05_step5-6_edit_mode_no_changes.png, api_UpdateProfile_unchanged_submit.json, api_logcat_okhttp.txt",
+    "precondition": [
+      "Charge_IN Android app 1.1.13 (versionCode 41) or Charge_IN iOS app 1.0.7 installed.",
+      "Registered customer with mobile 8824444866 and a PIN set."
+    ],
+    "steps": [
+      "Open the Charge_IN app and log in with mobile number 8824444866 (tap Login).",
+      "Enter the PIN and tap Verify. The Home screen opens.",
+      "Tap More on the Home screen.",
+      "Tap the edit (pencil) icon next to the user name. The Edit Profile page opens.",
+      "Tap the Edit Profile button at the bottom right. The fields become editable and the buttons change to Cancel and Submit.",
+      "Wait 2-3 seconds. Do not change any field.",
+      "Tap Submit.",
+      "Watch the phone with the registered SIM (8824444866) for an SMS."
+    ],
+    "expected_result": "The server (UpdateProfile API) must not send the \"profile details updated\" SMS, or rewrite the record, when it receives values identical to the saved profile. Secondary app-side improvement (Android and iOS): do not call UpdateProfile when no field has changed (disable Submit until something changes, or show \"No changes to update\").",
+    "actual_result": "The app shows \"Profile updated successfully\" although no field was changed, and about 3.5 seconds later the SMS arrives from sender MNMCIN-S: \"Dear Customer,Your profile details have been updated successfully. -M & M Ltd.\" (screenshot 00, iPhone, Submit at 16:27:58). On Submit the app sends POST https://api-chargein.m-devsecops.com/api/UserLogin/UpdateProfile and the server returns 200 with body 704 (the user ID). The request body is identical to the profile the app had just loaded with GetUserInfoById (name, mobile, address, StateId 27, CityId 1251, blank email/GSTIN); neither the app nor the server checks whether anything changed. UpdateProfile is the only call made on Submit and the app has no permission to send SMS, so the SMS is sent by the server when UpdateProfile is called. Reproduced with automation on Android (15:36:59, 16:00:26) and iOS (16:22:19, 16:27:58).",
+    "priority": "Medium",
+    "verification_script": "D:\\ElectreeFi\\Automation\\Appium\\tests\\android\\staging\\test_regression_010.py"
+  },
+  {
+    "id": "RTC-011",
+    "test_case_id": "RTC-011",
+    "bug_id": "BUG-011",
+    "sharepoint_item_id": "9149",
+    "sharepoint_url": "https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=9149",
+    "title": "[Wallet] \"see more..\" expands notes beyond screen viewport without vertical scroll (ScrollView scrollable=false)",
+    "module": "Wallet",
+    "platform": "Android",
+    "status": "pending_fix",
+    "last_result": "FAILED",
+    "last_run": "Pending Re-test",
+    "description": "Description: In the Charge_IN Android app, navigating to the Wallet screen and tapping \"see more..\" expands the complete list of RBI / KYC notes. However, the screen layout does not allow vertical scrolling (ScrollView scrollable=false). Consequently, the expanded notes overflow beyond the viewport and are truncated behind the bottom navigation bar, making the remainder of Note 8 and any subsequent content completely inaccessible to the user.\n\nPrecondition:\n- Charge_IN Android app v1.0.11 (versionCode 30) installed.\n- Registered user with mobile 8824444866 and PIN 1234.\n\nSteps to Reproduce:\n1. Open the Charge_IN app.\n2. If already logged in, go to More -> Logout.\n3. Make a fresh login with mobile number 8824444866 and tap Login.\n4. Enter PIN 1234 on the PIN Verification screen and tap Verify.\n5. On the Home screen, tap the \"Wallet\" tab in the bottom navigation bar.\n6. On the Wallet introductory page, observe the 3 initial bullet points under \"Note:\".\n7. Tap \"see more..\".\n8. Observe the expanded notes and attempt to scroll vertically down.\n\nTest Data:\n- Mobile: 8824444866\n- PIN: 1234\n- App: Charge_IN v1.0.11 (versionCode 30)\n- API: api-chargein.m-devsecops.com (GET /api/RazorPay/GetUserPgStatus?UserId=704 -> 200)\n- Device: OnePlus 11R 5G (CPH2487), Android 16\n\nActual Result:\nThe expanded notes extend beyond the visible screen area. Note 8 (\"All Minimum KYC Wallet Users must comply with the applicable KYC requirements within the aforesaid validity period, failing which the Wallet shall expire.\") is cut off at the bottom border of the page (y=2422) right behind the bottom navigation bar. Swiping up (attempting to scroll down) has no effect because the ScrollView has scrollable=\"false\" and the root container does not support scrolling.\n\nExpected Result:\nThe Wallet page or the notes container should support vertical scrolling so the user can smoothly scroll down to read all KYC notes and terms completely.\n\nEnvironment: Charge_IN Android 1.0.11 (versionCode 30) | OnePlus 11R 5G, Android 16 | Staging API api-chargein.m-devsecops.com | Detected 2026-10-23\nAttachments: 01_step1_login_mobile_entered.png, 02_step2_pin_screen.png, 03_step3_home_screen.png, 04_step4_wallet_screen_before_expand.png, 05_step5_wallet_notes_expanded.png, 06_step6_wallet_scroll_failed.png, api_GetUserPgStatus.json, api_logcat_okhttp.txt, wallet_layout_dump.xml",
+    "precondition": [
+      "Charge_IN Android app v1.0.11 (versionCode 30) installed.",
+      "Registered user with mobile 8824444866 and PIN 1234."
+    ],
+    "steps": [
+      "Open Charge_IN app.",
+      "Log out if currently logged in.",
+      "Login with mobile 8824444866 and PIN 1234.",
+      "Navigate to the Wallet tab.",
+      "Tap \"see more..\" under the Note section.",
+      "Attempt to scroll down to view the remaining notes."
+    ],
+    "expected_result": "The Wallet screen / notes container should be scrollable, enabling users to read all notes and terms in full.",
+    "actual_result": "Notes list expands beyond the viewport, cutting off the 8th note behind the bottom navigation bar. Vertical scroll does not work (scrollable=false), leaving the full text inaccessible.",
+    "priority": "Medium",
+    "verification_script": "D:\\ElectreeFi\\Automation\\Appium\\tests\\android\\staging\\test_regression_011.py"
+  },
+  {
+    "id": "RTC-013",
+    "test_case_id": "RTC-013",
+    "bug_id": "BUG-013",
+    "sharepoint_item_id": "9181",
+    "sharepoint_url": "https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=9181",
+    "title": "[Manage Vehicles] Duplicate vehicle registration numbers are permitted when switching manufacturer / whitespace variant",
+    "module": "Manage Vehicles",
+    "platform": "ChargeIn",
+    "status": "pending_fix",
+    "last_result": "FAILED",
+    "last_run": "Pending Re-test",
+    "description": "[Manage Vehicles] Duplicate vehicle registration numbers are permitted when switching manufacturer / whitespace variant",
+    "precondition": [
+      "Charge_IN Android application (v1.0.14, versionCode 33) installed on the device.",
+      "Logged in user with mobile 8824444866 / PIN 1234.",
+      "User has at least one vehicle already registered in the account (e.g. HR88A9216 under MAHINDRA / HR26DQ1111 under MAHINDRA)."
+    ],
+    "steps": [
+      "Launch Charge_IN and log in with mobile 8824444866 and PIN 1234.",
+      "Tap More in the bottom navigation bar and select 'Manage vehicles'.",
+      "Observe the existing vehicle in the list (e.g., HR88A9216 under MAHINDRA).",
+      "Tap the '+' (Add Vehicle) Floating Action Button to open the Add Vehicle dialog.",
+      "Enter the exact same registration number (e.g., HR88A9216 or HR26DQ1111), select MAHINDRA (same manufacturer), select model XUV400EL, and tap Submit.",
+      "Observe that the request is blocked by the backend (returns -1) and vehicle is not added. [Validation working only for identical manufacturer].",
+      "Tap '+' (Add Vehicle) again. Enter the same registration number, but select a different manufacturer (e.g., TATA / Maruti Suzuki), select any valid model, and tap Submit.",
+      "Observe that the duplicate check is bypassed; the backend accepts the request (HTTP 200, returns new VehicleID e.g. 370), and dismisses the dialog.",
+      "Navigate back to My Vehicles list and observe multiple active vehicle cards with the identical vehicle registration number under different manufacturers."
+    ],
+    "expected_result": "Vehicle registration numbers must be globally unique per vehicle record across all manufacturers and models. The application must sanitize input (TRIM and UPPERCASE), perform client-side duplicate verification against existing vehicles, and the backend API must reject duplicate registration numbers with an informative error message (e.g., 'Vehicle with registration number <REG> already exists') regardless of the manufacturer selected.",
+    "actual_result": "Duplicate vehicle registration numbers are permitted across different vehicle manufacturers and whitespace variants. The app allows multiple vehicle cards with the identical registration number to be added to the user's profile, causing conflicting vehicle specifications, charging connector mismatches, and confusion during charging slot bookings.",
+    "priority": "Critical",
+    "verification_script": "D:\\ElectreeFi\\Automation\\Appium\\tests\\android\\staging\\test_regression_013.py"
+  },
+  {
+    "id": "RTC-016",
+    "test_case_id": "RTC-016",
+    "bug_id": "BUG-016",
+    "sharepoint_item_id": "9184",
+    "sharepoint_url": "https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=9184",
+    "title": "[Manage Vehicles] 'Edit Vehicle' Modal Displays All Input Fields as Disabled/Read-Only, Preventing Any Edits",
+    "module": "Manage Vehicles",
+    "platform": "ChargeIn",
+    "status": "pending_fix",
+    "last_result": "FAILED",
+    "last_run": "Pending Re-test",
+    "description": "[Manage Vehicles] 'Edit Vehicle' Modal Displays All Input Fields as Disabled/Read-Only, Preventing Any Edits",
+    "precondition": [
+      "Charge_IN Android application (v1.0.14, versionCode 33) installed on device.",
+      "Logged-in user with registered vehicles in account."
+    ],
+    "steps": [
+      "Navigate to More > Manage vehicles.",
+      "Tap the 3-dots popup menu on any vehicle card.",
+      "Tap 'Edit'.",
+      "Observe the 'Edit Vehicle' modal dialog fields.",
+      "Attempt to modify the Vehicle Number, Manufacturer, or Model.",
+      "Toggle vehicle type radio buttons (2W, 3W, LMV, HMV) and re-check fields."
+    ],
+    "expected_result": "The user should be able to edit editable vehicle details (such as model, preferred connector type, or registration updates if supported), or the 'Edit' action should not be offered if vehicles cannot be modified.",
+    "actual_result": "All input fields (addregistrationnumbertxt, manufacturerSpinner, modelSpinner) are disabled (enabled='false'). The user cannot tap or edit any field.",
+    "priority": "High",
+    "verification_script": "D:\\ElectreeFi\\Automation\\Appium\\tests\\android\\staging\\test_regression_016.py"
+  },
+  {
+    "id": "RTC-014",
+    "test_case_id": "RTC-014",
+    "bug_id": "BUG-014",
+    "sharepoint_item_id": "9185",
+    "sharepoint_url": "https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=9185",
+    "title": "[Manage Vehicles] Vehicle Battery Capacity Displayed with Incorrect Power Unit 'kW' Instead of Energy Unit 'kWh'",
+    "module": "Manage Vehicles",
+    "platform": "ChargeIn",
+    "status": "pending_fix",
+    "last_result": "FAILED",
+    "last_run": "Pending Re-test",
+    "description": "[Manage Vehicles] Vehicle Battery Capacity Displayed with Incorrect Power Unit 'kW' Instead of Energy Unit 'kWh'",
+    "precondition": [
+      "Charge_IN Android application (v1.0.14, versionCode 33) installed on device.",
+      "Logged-in user with registered EV vehicles in account (e.g. mobile 8824444866 / PIN 1234)."
+    ],
+    "steps": [
+      "Launch Charge_IN app and log in with registered credentials.",
+      "Tap 'More' on the bottom navigation bar.",
+      "Tap 'Manage vehicles' to open UserVehicleListActivity.",
+      "Inspect the 'Capacity' specification displayed on each vehicle card."
+    ],
+    "expected_result": "Battery energy capacity should be displayed with the correct energy unit 'kWh' (e.g. 'Capacity: 70.0 kWh', '50.0 kWh').",
+    "actual_result": "Battery capacity is erroneously labeled with power unit 'kW' ('Capacity: 70.0 kW', '50.0 kW', '60.0 kW') across all vehicle cards.",
+    "priority": "Medium",
+    "verification_script": "D:\\ElectreeFi\\Automation\\Appium\\tests\\android\\staging\\test_regression_014.py"
+  },
+  {
+    "id": "RTC-019",
+    "test_case_id": "RTC-019",
+    "bug_id": "BUG-019",
+    "sharepoint_item_id": "9189",
+    "sharepoint_url": "https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=9189",
+    "title": "[Legal Documents] Chevron right-arrow icons hardcode contentDescription='Privacy Policy' on all 4 document rows",
+    "module": "Legal Documents",
+    "platform": "ChargeIn",
+    "status": "pending_fix",
+    "last_result": "FAILED",
+    "last_run": "Pending Re-test",
+    "description": "[Legal Documents] Chevron right-arrow icons hardcode contentDescription='Privacy Policy' on all 4 document rows",
+    "precondition": [
+      "User is logged into Charge_IN Android app.",
+      "User navigates to More menu > Legal Documents."
+    ],
+    "steps": [
+      "1. Open Charge_IN app and go to 'More' menu.",
+      "2. Tap 'Legal Documents' to open the Legal Documents screen (LegalDocumentActivity).",
+      "3. Turn on TalkBack or inspect the UI view hierarchy with UI Automator.",
+      "4. Focus on the arrow icons for 'Refund And Cancellation Policy', 'Terms And Conditions', and 'About Us'."
+    ],
+    "expected_result": "Each chevron arrow should either have an appropriate document-specific label (e.g. 'View Refund Policy', 'View Terms and Conditions', 'View About Us') or be hidden from accessibility by setting android:contentDescription=\"@null\" and android:importantForAccessibility=\"no\" because the adjacent TextView already names the document.",
+    "actual_result": "All 4 right-arrow ImageViews hardcode android:contentDescription=\"Privacy Policy\":\n- Privacy Policy arrow: content-desc='Privacy Policy' (Normal)\n- Refund & Cancellation Policy arrow: content-desc='Privacy Policy' (BUG - Mismatch)\n- Terms & Conditions arrow: content-desc='Privacy Policy' (BUG - Mismatch)\n- About Us arrow: content-desc='Privacy Policy' (BUG - Mismatch)\nScreen readers repeatedly announce 'Privacy Policy' on all rows.",
+    "priority": "Medium",
+    "verification_script": "D:\\ElectreeFi\\Automation\\Appium\\tests\\android\\staging\\test_regression_019.py"
+  },
+  {
+    "id": "RTC-023",
+    "test_case_id": "RTC-023",
+    "bug_id": "BUG-023",
+    "sharepoint_item_id": "9193",
+    "sharepoint_url": "https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=9193",
+    "title": "[Saved Routes] Typo 'Deparcture SOC -' in route itinerary bottom sheet",
+    "module": "Saved Routes",
+    "platform": "ChargeIn",
+    "status": "pending_fix",
+    "last_result": "FAILED",
+    "last_run": "Pending Re-test",
+    "description": "[Saved Routes] Typo 'Deparcture SOC -' in route itinerary bottom sheet",
+    "precondition": [
+      "User expands route itinerary on RouteAnimationGoogleMapActivity."
+    ],
+    "steps": [
+      "1. Plan a route and advance to RouteAnimationGoogleMapActivity.",
+      "2. Swipe up the bottom sheet.",
+      "3. Observe the origin waypoint details."
+    ],
+    "expected_result": "Text should read 'Departure SOC -'.",
+    "actual_result": "Text reads 'Deparcture SOC -' with an extraneous 'c'.",
+    "priority": "Low",
+    "verification_script": "D:\\ElectreeFi\\Automation\\Appium\\tests\\android\\staging\\test_regression_023.py"
+  },
+  {
+    "id": "RTC-022",
+    "test_case_id": "RTC-022",
+    "bug_id": "BUG-022",
+    "sharepoint_item_id": "9194",
+    "sharepoint_url": "https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=9194",
+    "title": "[Saved Routes] Action icons (Delete, Navigate, Share) hardcode generic contentDescription='Image'",
+    "module": "Saved Routes",
+    "platform": "ChargeIn",
+    "status": "pending_fix",
+    "last_result": "FAILED",
+    "last_run": "Pending Re-test",
+    "description": "[Saved Routes] Action icons (Delete, Navigate, Share) hardcode generic contentDescription='Image'",
+    "precondition": [
+      "User is on SavedRouteActivity with saved routes displayed."
+    ],
+    "steps": [
+      "1. Open SavedRouteActivity.",
+      "2. Enable TalkBack or inspect accessibility properties with UI Automator.",
+      "3. Focus on delete_route_img, navigateImg, and shareRouteImg."
+    ],
+    "expected_result": "Icons must have distinct accessibility labels (e.g. 'Delete Route', 'Start Navigation', 'Share Route').",
+    "actual_result": "All three ImageViews report generic content-desc='Image'.",
+    "priority": "Medium",
+    "verification_script": "D:\\ElectreeFi\\Automation\\Appium\\tests\\android\\staging\\test_regression_022.py"
+  },
+  {
+    "id": "RTC-021",
+    "test_case_id": "RTC-021",
+    "bug_id": "BUG-021",
+    "sharepoint_item_id": "9195",
+    "sharepoint_url": "https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=9195",
+    "title": "[Saved Routes] 'Save for later' and 'Save & Start' action buttons overlap Android system navigation bar",
+    "module": "Saved Routes",
+    "platform": "ChargeIn",
+    "status": "pending_fix",
+    "last_result": "FAILED",
+    "last_run": "Pending Re-test",
+    "description": "[Saved Routes] 'Save for later' and 'Save & Start' action buttons overlap Android system navigation bar",
+    "precondition": [
+      "User is planning a route on SelectRouteGoogleMapActivity.",
+      "User selects a route and advances to RouteAnimationGoogleMapActivity."
+    ],
+    "steps": [
+      "1. Plan a route and tap 'Select' to open RouteAnimationGoogleMapActivity.",
+      "2. Swipe up the bottom sheet to view full itinerary and save buttons.",
+      "3. Attempt to tap the 'Save for later' or 'Save & Start' button at the bottom of the screen."
+    ],
+    "expected_result": "Action buttons should respect window insets (fitsSystemWindows / WindowInsetsCompat) and sit comfortably above the system navigation bar.",
+    "actual_result": "Buttons are rendered behind the system navigation bar; tapping them triggers Android system navigation actions.",
+    "priority": "High",
+    "verification_script": "D:\\ElectreeFi\\Automation\\Appium\\tests\\android\\staging\\test_regression_021.py"
+  },
+  {
+    "id": "RTC-020",
+    "test_case_id": "RTC-020",
+    "bug_id": "BUG-020",
+    "sharepoint_item_id": "9196",
+    "sharepoint_url": "https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=9196",
+    "title": "[Saved Routes] Distance field displays duplicated unit '206 km Kms' on saved route card",
+    "module": "Saved Routes",
+    "platform": "ChargeIn",
+    "status": "pending_fix",
+    "last_result": "FAILED",
+    "last_run": "Pending Re-test",
+    "description": "[Saved Routes] Distance field displays duplicated unit '206 km Kms' on saved route card",
+    "precondition": [
+      "User is logged into Charge_IN app.",
+      "User has saved at least one route in Saved Routes."
+    ],
+    "steps": [
+      "1. From Home screen map, tap the 'Route Plan details' icon (routePlanner).",
+      "2. Observe the saved route card on SavedRouteActivity.",
+      "3. Inspect the distance value below the route title (id: trip_time_distance)."
+    ],
+    "expected_result": "Distance should display with a single unit (e.g. '206 km' or '206 Kms').",
+    "actual_result": "Distance renders with duplicated unit: '206 km Kms'.",
+    "priority": "Medium",
+    "verification_script": "D:\\ElectreeFi\\Automation\\Appium\\tests\\android\\staging\\test_regression_020.py"
+  },
+  {
+    "id": "RTC-025",
+    "test_case_id": "RTC-025",
+    "bug_id": "BUG-025",
+    "sharepoint_item_id": "9210",
+    "sharepoint_url": "https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=9210",
+    "title": "[Home Map] Multiple floating action buttons (Info, Favorites, Station List) hardcode identical contentDescription='Refresh'",
+    "module": "Home Map",
+    "platform": "ChargeIn",
+    "status": "pending_fix",
+    "last_result": "FAILED",
+    "last_run": "Pending Re-test",
+    "description": "[Home Map] Multiple floating action buttons (Info, Favorites, Station List) hardcode identical contentDescription='Refresh'",
+    "precondition": [
+      "User is on BottomNavigationBarActivity Home Map screen."
+    ],
+    "steps": [
+      "1. Launch Charge_IN app and land on Home screen.",
+      "2. Enable TalkBack or inspect node attributes using UI Automator dump.",
+      "3. Inspect content-desc attribute on information_legends, favourite, and chargingStationBottom FABs."
+    ],
+    "expected_result": "Each FAB must have a distinct, descriptive contentDescription (e.g. 'Map Legend', 'Favorite Stations', 'Station List View').",
+    "actual_result": "All three FABs contain copy-pasted contentDescription='Refresh'.",
+    "priority": "Medium",
+    "verification_script": "D:\\ElectreeFi\\Automation\\Appium\\tests\\android\\staging\\test_regression_025.py"
+  },
+  {
+    "id": "RTC-028",
+    "test_case_id": "RTC-028",
+    "bug_id": "BUG-028",
+    "sharepoint_item_id": "9213",
+    "sharepoint_url": "https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=9213",
+    "title": "[Station Details] Redundant time formatting appends 'PM' to 24-hour timestamp (e.g. '13:30 PM', '16:42 PM')",
+    "module": "Station Details",
+    "platform": "ChargeIn",
+    "status": "pending_fix",
+    "last_result": "FAILED",
+    "last_run": "Pending Re-test",
+    "description": "[Station Details] Redundant time formatting appends 'PM' to 24-hour timestamp (e.g. '13:30 PM', '16:42 PM')",
+    "precondition": [
+      "User opens StationDetailsActivityNew for any station with last used history."
+    ],
+    "steps": [
+      "1. Open Station Details for 'M&M testing' or 'MPC Delhi staiton 01'.",
+      "2. Inspect last_use_time text below the station title."
+    ],
+    "expected_result": "Time should format as 12-hour ('1:30 PM', '4:42 PM') or standard 24-hour ('13:30', '16:42').",
+    "actual_result": "Displays '13:30 PM' and '16:42 PM'.",
+    "priority": "Low",
+    "verification_script": "D:\\ElectreeFi\\Automation\\Appium\\tests\\android\\staging\\test_regression_028.py"
+  },
+  {
+    "id": "RTC-027",
+    "test_case_id": "RTC-027",
+    "bug_id": "BUG-027",
+    "sharepoint_item_id": "9214",
+    "sharepoint_url": "https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=9214",
+    "title": "[Station Details] 'Leave a comment' allows submission of whitespace-only / blank reviews without validation trimming",
+    "module": "Station Details",
+    "platform": "ChargeIn",
+    "status": "pending_fix",
+    "last_result": "FAILED",
+    "last_run": "Pending Re-test",
+    "description": "[Station Details] 'Leave a comment' allows submission of whitespace-only / blank reviews without validation trimming",
+    "precondition": [
+      "User navigates to Review(s) tab on StationDetailsActivityNew."
+    ],
+    "steps": [
+      "1. Tap 'Leave a comment' button.",
+      "2. Select a rating and type only multiple space characters or punctuation.",
+      "3. Tap Submit."
+    ],
+    "expected_result": "Submit button should remain disabled or form should show validation error 'Please enter a valid review comment' if trimmed text length is 0.",
+    "actual_result": "Form accepts whitespace-only review and publishes it to the reviews feed.",
+    "priority": "Medium",
+    "verification_script": "D:\\ElectreeFi\\Automation\\Appium\\tests\\android\\staging\\test_regression_027.py"
+  },
+  {
     "id": "RTC-032",
     "test_case_id": "RTC-032",
     "bug_id": "BUG-032",
     "sharepoint_item_id": "9224",
     "sharepoint_url": "https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=9224",
     "title": "[Wallet] Discrepancy between Wallet Tab and Charger Popup: Inconsistent Logos (Lightning vs Mahindra Twin Peaks), Titles ('Wallet' vs 'Mahindra Wallet'), and Navigation Stack",
-    "module": "Wallet & Station Details",
-    "platform": "Android",
+    "module": "Wallet",
+    "platform": "ChargeIn",
     "status": "pending_fix",
     "last_result": "FAILED",
-    "last_run": "2026-10-29 12:04",
-    "description": "Verify whether clicking 'GO TO WALLET' on the 'Please activate wallet' charger popup opens a unified wallet activation screen identical to the bottom navigation 'Wallet' tab, with matching branding logo (ElectreeFi lightning vs Mahindra Twin Peaks), screen title ('Wallet'), CTA button text ('Activate Wallet'), and active bottom navigation tabs.",
+    "last_run": "Pending Re-test",
+    "description": "[Wallet] Discrepancy between Wallet Tab and Charger Popup: Inconsistent Logos (Lightning vs Mahindra Twin Peaks), Titles ('Wallet' vs 'Mahindra Wallet'), and Navigation Stack",
     "precondition": [
-      "Charge_IN app installed and logged in on Android device.",
-      "Wallet is in inactive state for user account.",
-      "Station 'ChargeIN Gurgaon Hub 155040' is online with Available connector."
+      "Charge_IN Android application installed and logged in with valid credentials.",
+      "User wallet is not yet activated on the account.",
+      "Network connectivity is available."
     ],
     "steps": [
-      "1. Tap 'Wallet' tab in bottom navigation bar and observe ElectreeFi lightning logo, title, and CTA label.",
-      "2. Return to Home map and tap search filter.",
-      "3. In search filter, enter starting 3-4 characters of station name ('Char') and select 'ChargeIN Gurgaon Hub 155040' from suggestions.",
-      "4. Tap available connector ('TYPE-2 AC Connector 1 PCS155040') to trigger 'Please activate wallet' dialog.",
-      "5. Tap 'GO TO WALLET' button.",
-      "6. Compare brand logo (Mahindra Twin Peaks vs Lightning), title ('Mahindra Wallet' vs 'Wallet'), CTA button ('Activate Mahindra Wallet' vs 'Activate Wallet'), top toolbar, and bottom navigation."
+      "1. Launch the Charge_IN application on the Android device and land on the Home map screen.",
+      "2. Tap on the 'Wallet' tab in the bottom navigation bar and observe the ElectreeFi lightning logo, screen title 'Wallet', CTA button 'Activate Wallet', and bottom navigation bar.",
+      "3. Tap the 'Home' tab to return to the Home map screen.",
+      "4. Tap the filter search icon at the top right of the map screen.",
+      "5. In the 'Search by Station' field, enter the first 3-4 characters of the station name (e.g. 'Char') and select 'ChargeIN Gurgaon Hub 155040' from the dropdown suggestions list.",
+      "6. On the Station Details screen, locate the available charger card ('TYPE-2 AC Connector 1 PCS155040') and tap on it.",
+      "7. Observe the modal popup dialog displaying the text 'Please activate wallet' with buttons 'GO TO HOME' and 'GO TO WALLET'.",
+      "8. Tap on the 'GO TO WALLET' button.",
+      "9. Observe the newly opened wallet screen, comparing the Mahindra Twin Peaks logo, 'Mahindra Wallet' title, 'Activate Mahindra Wallet' CTA button, top back toolbar, and missing bottom navigation against the direct Wallet screen from step 2."
     ],
-    "expected_result": "Both paths lead to a unified Wallet screen with consistent branding logo, title 'Wallet', CTA button 'Activate Wallet', and active bottom navigation bar.",
-    "actual_result": "Divergent screens: direct tab has lightning logo, 'Wallet', and 'Activate Wallet' with bottom nav, whereas popup launches standalone RazorPayIntroActivity titled 'Mahindra Wallet' with Mahindra Twin Peaks logo, 'Activate Mahindra Wallet', and no bottom nav.",
-    "verification_script": "D:\\ElectreeFi\\appium\\reverify_bug032.py",
-    "comparison_image": "/bugs/BUG-032/file/step6_wallet_screens_comparison.png",
-    "attachments": [
-      "step1_direct_wallet.png",
-      "step2_filter_search_dropdown.png",
-      "step3_station_details.png",
-      "step4_activate_wallet_popup.png",
-      "step5_external_photo_mahindra_wallet.png",
-      "step6_wallet_screens_comparison.png"
-    ]
+    "expected_result": "The application should present a single, consistent wallet activation screen across all entry points. Both the bottom navigation tab and the charger popup should display identical branding logos, identical screen titles ('Wallet'), matching activation CTA button labels ('Activate Wallet'), and preserve the bottom navigation bar.",
+    "actual_result": "Two divergent wallet screens open depending on navigation path. The direct tab displays the ElectreeFi lightning logo with 'Wallet' and 'Activate Wallet' with bottom tabs visible, while the popup launches RazorPayIntroActivity displaying the Mahindra Twin Peaks logo with 'Mahindra Wallet', 'Activate Mahindra Wallet', and strips bottom navigation.",
+    "priority": "High",
+    "verification_script": "D:\\ElectreeFi\\Automation\\Appium\\tests\\android\\staging\\test_regression_032.py"
+  },
+  {
+    "id": "RTC-034",
+    "test_case_id": "RTC-034",
+    "bug_id": "BUG-034",
+    "sharepoint_item_id": "9233",
+    "sharepoint_url": "https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=9233",
+    "title": "[Charging Initiation] Selecting Charging Connector Triggers Raw Technical Java Exception Toast Alongside 'Please Activate Wallet' Modal",
+    "module": "Charging Options",
+    "platform": "ChargeIn",
+    "status": "pending_fix",
+    "last_result": "FAILED",
+    "last_run": "Pending Re-test",
+    "description": "[Charging Initiation] Selecting Charging Connector Triggers Raw Technical Java Exception Toast Alongside 'Please Activate Wallet' Modal",
+    "precondition": [
+      "Charge_IN Android application installed on OnePlus 11R 5G (Android 16 API 36).",
+      "User logged in with mobile 8824444866 and PIN 1234.",
+      "User account wallet is unactivated or holds zero initial balance."
+    ],
+    "steps": [
+      "1. Launch the Charge_IN Android application logged in with mobile 8824444866 and PIN 1234.",
+      "2. On the Home map screen, tap on the 'Charging Stations' bottom action button (resource-id: chargingStationBottom).",
+      "3. Select and tap on a charging station to open its Station Details screen (RoamingStationDetailsActivityNew).",
+      "4. Under the Connectors tab, observe the list of registered charging connectors.",
+      "5. Tap on an available charging connector card to initiate charging.",
+      "6. Observe the immediate screen transition to the booking estimate criteria screen (EstimateCriteriaActivity).",
+      "7. Observe the modal popup dialog displaying 'Please activate wallet' with buttons 'GO TO HOME' and 'GO TO WALLET'.",
+      "8. Simultaneously observe the bottom region of the screen where an unhandled raw technical Java exception string flashes as a system toast banner."
+    ],
+    "expected_result": "The application should handle wallet prerequisite checks gracefully by displaying the friendly 'Please activate wallet' modal dialog without exposing unhandled internal Java exceptions or technical toast messages to the end user.",
+    "actual_result": "The application simultaneously surfaces a 'Please activate wallet' popup dialog and flashes raw technical Java exception text via an unhandled Android system toast banner at the bottom of the device screen during session initiation.",
+    "priority": "High",
+    "verification_script": "D:\\ElectreeFi\\Automation\\Appium\\tests\\android\\staging\\test_regression_034.py"
+  },
+  {
+    "id": "RTC-033",
+    "test_case_id": "RTC-033",
+    "bug_id": "BUG-033",
+    "sharepoint_item_id": "9234",
+    "sharepoint_url": "https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=9234",
+    "title": "[Station Details] Back Button Requires Multiple Taps to Return to Home Map Due to Persistent Station List Modal Stack",
+    "module": "Station Details",
+    "platform": "ChargeIn",
+    "status": "pending_fix",
+    "last_result": "FAILED",
+    "last_run": "Pending Re-test",
+    "description": "[Station Details] Back Button Requires Multiple Taps to Return to Home Map Due to Persistent Station List Modal Stack",
+    "precondition": [
+      "Charge_IN Android application installed on OnePlus 11R 5G (Android 16 API 36).",
+      "User authenticated with registered mobile 8824444866 and PIN 1234.",
+      "Network connectivity and GPS location services enabled."
+    ],
+    "steps": [
+      "1. Launch the Charge_IN Android application and verify authenticated landing on the Home map screen.",
+      "2. On the Home map, locate and tap on the 'Charging Stations' bottom action button (resource-id: chargingStationBottom).",
+      "3. Observe the bottom sheet modal sliding up and displaying nearby charging stations (e.g. 'MP Test Nizamuddin 123').",
+      "4. Tap on the station card 'MP Test Nizamuddin 123' to view its details.",
+      "5. Verify that the app transitions successfully into the Station Details screen (RoamingStationDetailsActivityNew).",
+      "6. Locate the top-left toolbar back navigation arrow (resource-id: backBtn).",
+      "7. Tap the back button once and observe that the app returns to the persistent station listing bottom sheet rather than the Home map.",
+      "8. Tap the back button a second time to finally dismiss the modal sheet and regain access to the Home map."
+    ],
+    "expected_result": "Tapping the Back button once on the Station Details screen should immediately return the user directly to the interactive Home map view, automatically dismissing any underlying modal drawer or station listing bottom sheet.",
+    "actual_result": "Tapping the Back button once only closes the Station Details activity and lands on the persistent station list modal dialog. The user must tap a second time to dismiss the sheet and return to the Home map.",
+    "priority": "Medium",
+    "verification_script": "D:\\ElectreeFi\\Automation\\Appium\\tests\\android\\staging\\test_regression_033.py"
+  },
+  {
+    "id": "RTC-037",
+    "test_case_id": "RTC-037",
+    "bug_id": "BUG-037",
+    "sharepoint_item_id": "9249",
+    "sharepoint_url": "https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=9249",
+    "title": "[History / Charging Logs] Incorrect Physical Unit 'kW' Used for Energy Consumed and Premature Charging End Time Rendered on Active Ongoing Sessions",
+    "module": "History",
+    "platform": "ChargeIn",
+    "status": "pending_fix",
+    "last_result": "FAILED",
+    "last_run": "Pending Re-test",
+    "description": "On the Charging Logs screen for an ongoing session accessed via 'View Status', the 'Energy Consumed' metric card displays the value in kilowatts ('0.9680 kW') instead of kilowatt-hours ('kWh'). Kilowatt is a unit of instantaneous power rather than accumulated energy consumption. In addition, while the session is actively marked as 'Status : Charging in Progress' and running for 110 days, the screen prematurely displays a fixed 'Charging End Time: 17:09 PM'.",
+    "precondition": [
+      "Charge_IN Android application installed on OnePlus 11R 5G.",
+      "User logged in with mobile 7310816868 and active ongoing session."
+    ],
+    "steps": [
+      "1. Open target screen in mobile application.",
+      "2. Perform user action described in defect.",
+      "3. Verify system response."
+    ],
+    "expected_result": "Energy consumed should be displayed in 'kWh' (kilowatt-hours), and the Charging End Time on an ongoing active session should either remain empty or indicate 'In Progress'.",
+    "actual_result": "Energy consumed is labeled with instantaneous power unit 'kW' ('0.9680 kW') instead of 'kWh', and an active ongoing charging session displays a fixed 'Charging End Time' despite being in progress.",
+    "priority": "Medium",
+    "verification_script": "D:\\ElectreeFi\\Automation\\Appium\\tests\\android\\staging\\test_regression_037.py"
+  },
+  {
+    "id": "RTC-038",
+    "test_case_id": "RTC-038",
+    "bug_id": "BUG-038",
+    "sharepoint_item_id": "9250",
+    "sharepoint_url": "https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=9250",
+    "title": "[History / Completed Booking] Raw Backend OCPP Schema Keys ('StopTriggerMessage', 'AuthorizeStatus') Exposed to End Users and Bottom Content Clipped on Transaction Details Screen",
+    "module": "History",
+    "platform": "ChargeIn",
+    "status": "pending_fix",
+    "last_result": "FAILED",
+    "last_run": "Pending Re-test",
+    "description": "During regression testing of the Charging History module on the Charge_IN mobile application, a critical information disclosure and UI rendering defect was observed on the Transaction Details screen.\n\nWhen a user navigates to History -> Completed and selects any completed charging session (e.g., Booking ID #1795 at station 'M&M testing'), the application launches the Transaction Details activity/screen. This screen serves as the customer-facing summary of the completed charge cycle. However, rather than displaying properly curated, human-readable labels with formatted values, the user interface directly renders raw, internal camelCase developer schema keys from the backend OCPP 1.6J payload.\n\nSpecifically, the following major defects were identified on this screen:\n1. Raw OCPP / Developer Schema Keys Exposed: The screen displays technical keys such as 'StopTriggerMessage' (an internal OCPP StopTransaction trigger diagnostic key) and 'AuthorizeStatus' (an internal RFID/Token authorization state key) with raw camelCase casing and no user-friendly phrasing.\n2. Unpopulated Hyphen Placeholders: Both 'StopTriggerMessage' and 'AuthorizeStatus' display a plain hyphen '-' as their value, exposing unpopulated backend database fields that provide zero value to the consumer.\n3. Missing Units on State of Charge (SOC): 'Initial SOC' is displayed as '50' and 'Final SOC' is displayed as '60' without the mandatory percentage symbol ('%'), violating standard automotive EV display conventions.\n4. Viewport Clipping & Missing Bottom Padding: The bottom-most field row ('Authentication Reason' / 'Authorization...') is severely clipped by the device viewport boundary and Android system navigation bar. The ScrollView lacks bottom content padding (clipToPadding=false), making it impossible for the user to scroll up far enough to read the final row.",
+    "precondition": [
+      "Charge_IN Android application installed on OnePlus 11R 5G (Android 14 API 34).",
+      "User logged in with mobile 7310816868 and PIN 1111.",
+      "User has at least one completed charging session record in Charging History."
+    ],
+    "steps": [
+      "Launch the Charge_IN mobile app on Android (OnePlus 11R 5G) and log in with registered credentials (Mobile: 7310816868, PIN: 1111).",
+      "Tap the 'History' tab icon in the bottom navigation bar.",
+      "In the Charging History screen, select the 'Completed' tab from the top segment bar (Ongoing | Cancelled | Completed).",
+      "Locate any completed charging card (e.g., Station: 'M&M testing', Booking ID: 1795).",
+      "Tap on the transaction record card to open the 'Transaction Details' screen.",
+      "Scroll down to the bottom of the key-value parameter list.",
+      "Inspect the bottom parameter rows: Observe the raw camelCase keys ('StopTriggerMessage', 'AuthorizeStatus') with hyphen values ('-').",
+      "Observe that the final parameter row at the bottom is cut off horizontally by the screen boundary."
+    ],
+    "expected_result": "1. All labels on the Transaction Details screen must be human-readable and consumer-oriented (e.g., 'StopTriggerMessage' should be mapped to 'Session End Reason' or omitted; 'AuthorizeStatus' should be mapped to 'Authorization Status').\n2. Internal diagnostic parameters that are empty or unpopulated (value '-') should be conditionally hidden from the consumer UI.\n3. Battery percentages must explicitly include units (e.g., 'Initial SOC: 50%', 'Final SOC: 60%').\n4. The scrollable container (ScrollView / RecyclerView) must have proper bottom padding (e.g., paddingBottom='24dp', clipToPadding='false') to ensure the last item is fully visible above system navigation bars.",
+    "actual_result": "1. Technical backend schema parameter names ('StopTriggerMessage' and 'AuthorizeStatus') are directly exposed to end users in raw camelCase.\n2. Unpopulated internal parameters are rendered with meaningless hyphen ('-') placeholders.\n3. State of Charge values ('Initial SOC: 50', 'Final SOC: 60') are missing the '%' percentage unit suffix.\n4. The bottom row of the Transaction Details list is partially cut off / clipped by the bottom screen edge due to missing bottom scroll padding.",
+    "priority": "Medium",
+    "verification_script": "D:\\ElectreeFi\\Automation\\Appium\\tests\\android\\staging\\test_regression_038.py"
+  },
+  {
+    "id": "RTC-039",
+    "test_case_id": "RTC-039",
+    "bug_id": "BUG-039",
+    "sharepoint_item_id": "9251",
+    "sharepoint_url": "https://technologyperspective.sharepoint.com/electreefi/Lists/PortalIssuesV2/DispForm.aspx?ID=9251",
+    "title": "[Security / Invoice Management] Production 'InvoicePartialView' endpoint is vulnerable to IDOR (BOLA) - any BookingId can be substituted to view other customers' tax invoices without authorization",
+    "module": "Invoice Management",
+    "platform": "ChargeIn",
+    "status": "pending_fix",
+    "last_result": "FAILED",
+    "last_run": "Pending Re-test",
+    "description": "The production invoice viewer endpoint https://web-chargein.mahindra.com/InvoiceManagement/MobileInvoiceDetail/InvoicePartialView accepts a raw, sequential integer 'BookingId' query parameter and performs NO authorization check to confirm the requesting user actually owns that booking. By changing the BookingId value in the URL (e.g. 274033, 274060, 274001), any party can retrieve invoices belonging to other customers. This is confirmed on the LIVE PRODUCTION host (web-chargein.mahindra.com), not only staging. Because booking IDs are sequential integers, the entire invoice set is enumerable. Each invoice exposes customer PII (full name, mobile number, vehicle registration, charging station / location) and official tax invoice data. This is the production manifestation of the IDOR previously documented against staging (web-chargein.m-devsecops.com) in the View Invoice security audit.",
+    "precondition": [
+      "An authenticated Charge_IN account with at least one completed booking (to obtain a valid BookingId reference).",
+      "Access to the production invoice viewer endpoint."
+    ],
+    "steps": [
+      "Step 1: As an authenticated Charge_IN user, open the invoice for one of your own completed bookings; note the BookingId integer in the invoice URL.",
+      "Step 2: Observe the production URL pattern: https://web-chargein.mahindra.com/InvoiceManagement/MobileInvoiceDetail/InvoicePartialView?BookingId=<id>",
+      "Step 3: Substitute a different BookingId value that does not belong to your account (e.g. 274033, 274060, 274001).",
+      "Step 4: Request the endpoint with the substituted BookingId.",
+      "Step 5: Observe that the invoice for a booking you do not own is returned, exposing another customer's invoice details without any ownership / authorization error."
+    ],
+    "expected_result": "The endpoint must enforce object-level authorization: a request for an invoice must verify that the BookingId belongs to the authenticated caller, returning 403 Forbidden (or 404) otherwise. Invoice identifiers should additionally be non-sequential (e.g. GUID) and invoice links should be short-lived signed URLs with TTL.",
+    "actual_result": "The production endpoint returns the invoice for whatever BookingId is supplied, regardless of whether the authenticated caller owns that booking. No 401/403/ownership error is raised. Sequential integer IDs make all customers' invoices enumerable, exposing name, mobile number, vehicle registration, station/location and tax invoice data.",
+    "priority": "High",
+    "verification_script": "D:\\ElectreeFi\\Automation\\Appium\\tests\\android\\staging\\test_regression_039.py"
   }
 ]
