@@ -167,10 +167,11 @@ Verify Login Successful
     Wait Until Page Contains Element        xpath://*[contains(text(),'Charger Status') or contains(text(),'Charging') or contains(text(),'Dashboard') or contains(text(),'Live')]    timeout=${DEFAULT_TIMEOUT}
 
 Fail If Login Blocked By Captcha
-    [Documentation]    Checks if the server returned a Captcha error alert after clicking Sign In.
-    ${alert_visible}=    Run Keyword And Return Status
-    ...    Wait Until Page Contains Element    ${LOGIN_ALERT_MESSAGE}    timeout=3s
-    IF    ${alert_visible}
+    [Documentation]    Checks if the server returned a Captcha error alert without triggering failure screenshots.
+    ${cur_url}=    Get Location
+    IF    'Account/Login' not in '''${cur_url}'''    RETURN
+    ${cnt}=    Get Element Count    ${LOGIN_ALERT_MESSAGE}
+    IF    ${cnt} > 0
         ${alert_txt}=    Get Text    ${LOGIN_ALERT_MESSAGE}
         IF    'Captcha' in '''${alert_txt}'''
             Skip If Captcha Cannot Be Solved
@@ -256,12 +257,30 @@ Wait For OTP If Required
 Login To Portal
     [Arguments]    ${username}=${LOGIN_USERNAME}    ${password}=${LOGIN_PASSWORD}
     [Documentation]    Performs complete login sequence with provided credentials and verifies dashboard.
+    ...                Retries once cleanly if staging holds the browser on Account/Login with no error alert.
     Navigate To Login Page
     Enter Username    ${username}
     Enter Password    ${password}
     Wait For Manual Captcha And Sign In
     Wait For OTP If Required
-    Verify Login Successful
+    ${prev_fail_kw}=    Register Keyword To Run On Failure    Nothing
+    ${ok}=    Run Keyword And Return Status    Verify Login Successful
+    Register Keyword To Run On Failure    ${prev_fail_kw}
+    IF    not ${ok}
+        ${cur_url}=    Get Location
+        ${alert_cnt}=    Get Element Count    ${LOGIN_ALERT_MESSAGE}
+        ${srv_err}=    Get Server Error On Page
+        IF    'Account/Login' in '''${cur_url}''' and ${alert_cnt} == 0 and '''${srv_err}''' == ''
+            Log To Console    \n[LOGIN RETRY] Still on Account/Login without error popup - reloading and retrying Sign In once...
+            Go To    ${LOGIN_URL}
+            Wait Until Page Contains Element    ${LOGIN_USERNAME_INPUT}    timeout=${DEFAULT_TIMEOUT}
+            Enter Username    ${username}
+            Enter Password    ${password}
+            Wait For Manual Captcha And Sign In
+            Wait For OTP If Required
+        END
+        Verify Login Successful
+    END
 
 # Older names kept so existing callers keep working
 Navigate To ElectreeFi Login Page

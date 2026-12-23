@@ -465,12 +465,21 @@ def _run_robot(project_key, tests, mode, report_dir, log, is_aborted, set_active
             st = {"PASS": "PASS", "FAIL": "FAIL"}.get(hit.status, "SKIP")
             tc.update(status=st, error_msg=hit.message or "", duration=f"{round(hit.elapsedtime / 1000, 2)}s"
                       if hasattr(hit, "elapsedtime") else f"{round(hit.elapsed_time.total_seconds(), 2)}s")
-            tc_shots = _robot_test_shots(hit, out_dir)[-3:]          # last 3 = up to and including the final state
+            tc_shots = _robot_test_shots(hit, out_dir)
             if not tc_shots:                                          # fallback: listener naming convention
                 safe = re.sub(r"[^A-Za-z0-9_-]+", "_", hit.name).strip("_")[:48]
                 tc_shots = [s for s in shots if s.stem.endswith(safe)][:3]
-            tc["screenshots"] = [e for e in (_shot_entry(s, f"{tc['code']} - {s.stem.replace('_', ' ')}", report_dir)
-                                             for s in tc_shots) if e]
+            raw_entries = [e for e in (_shot_entry(s, f"{tc['code']} - {s.stem.replace('_', ' ')}", report_dir)
+                                       for s in tc_shots) if e]
+            dedup_entries, seen_data = [], set()
+            for e in raw_entries:
+                dkey = e.get("data")
+                if dkey and dkey in seen_data:
+                    continue
+                if dkey:
+                    seen_data.add(dkey)
+                dedup_entries.append(e)
+            tc["screenshots"] = dedup_entries[-3:]
         log(f"[{_ts()}] [ROBOT] {suite_file.name} done (exit {rc})")
 
 
