@@ -970,7 +970,7 @@ def send_email_via_smtp(to_recipients, subject, html_content, text_content=None,
         # Remove spaces from app password if present
         password = (smtp_cfg.get("password") or "").strip().replace(" ", "")
 
-        from_email = custom_from or smtp_cfg.get("from_email") or "techperspect.noida@gmail.com"
+        from_email = custom_from or smtp_cfg.get("from_email") or "electreefiautomation@gmail.com"
         from_name = smtp_cfg.get("from_name") or "TechPerspect Quality Engineering"
 
         # Resolve recipients
@@ -1068,7 +1068,7 @@ def test_smtp_connection(target_recipient=None):
         "{security_type}": str(smtp_cfg.get("security_type", "TLS")),
         "{username}": str(smtp_cfg.get("username", "")),
         "{from_name}": str(smtp_cfg.get("from_name", "TechPerspect Quality Engineering")),
-        "{from_email}": str(smtp_cfg.get("from_email", "techperspect.noida@gmail.com")),
+        "{from_email}": str(smtp_cfg.get("from_email", "electreefiautomation@gmail.com")),
         "{recipient_email}": str(recipient),
         "{verified_at}": str(now_str)
     }

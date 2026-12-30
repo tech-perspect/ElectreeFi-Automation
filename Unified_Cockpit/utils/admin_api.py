@@ -1722,9 +1722,9 @@ def _build_template_mock_map(tmpl, smtp_cfg, recipient="amit.sheoran@techperspec
         "{smtp_host}": smtp_cfg.get("smtp_host", "smtp.gmail.com"),
         "{smtp_port}": str(smtp_cfg.get("smtp_port", 587)),
         "{security_type}": smtp_cfg.get("security_type", "TLS"),
-        "{username}": smtp_cfg.get("username", "techperspect.noida@gmail.com"),
+        "{username}": smtp_cfg.get("username", "electreefiautomation@gmail.com"),
         "{from_name}": smtp_cfg.get("from_name", "TechPerspect Quality Engineering"),
-        "{from_email}": smtp_cfg.get("from_email", "techperspect.noida@gmail.com"),
+        "{from_email}": smtp_cfg.get("from_email", "electreefiautomation@gmail.com"),
         "{recipient_email}": recipient,
         "{verified_at}": f"{now_str}",
     }

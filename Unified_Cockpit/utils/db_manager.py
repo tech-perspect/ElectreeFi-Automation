@@ -337,9 +337,9 @@ def init_database():
         smtp_port INTEGER NOT NULL DEFAULT 587,
         authentication_required INTEGER NOT NULL DEFAULT 1,
         security_type TEXT NOT NULL DEFAULT 'TLS',
-        username TEXT NOT NULL DEFAULT 'techperspect.noida@gmail.com',
-        password TEXT NOT NULL DEFAULT 'dcft rglc lkkq cmri',
-        from_email TEXT NOT NULL DEFAULT 'techperspect.noida@gmail.com',
+        username TEXT NOT NULL DEFAULT 'electreefiautomation@gmail.com',
+        password TEXT NOT NULL DEFAULT 'znuj skeu xwiw eeaw',
+        from_email TEXT NOT NULL DEFAULT 'electreefiautomation@gmail.com',
         from_name TEXT NOT NULL DEFAULT 'TechPerspect Quality Engineering',
         default_subject TEXT NOT NULL DEFAULT '[TechPerspect Automation] Scheduled Test Execution Report',
         default_to_emails TEXT NOT NULL DEFAULT 'amit.sheoran@techperspect.com, anup.kumar@techperspect.com',
@@ -362,7 +362,7 @@ def init_database():
             default_to_emails, is_active, updated_at, updated_by
         ) VALUES (
             1, 'smtp.gmail.com', 587, 1, 'TLS',
-            'techperspect.noida@gmail.com', 'dcft rglc lkkq cmri', 'techperspect.noida@gmail.com',
+            'electreefiautomation@gmail.com', 'znuj skeu xwiw eeaw', 'electreefiautomation@gmail.com',
             'TechPerspect Quality Engineering', '[TechPerspect Automation] Scheduled Test Execution Report',
             'amit.sheoran@techperspect.com, anup.kumar@techperspect.com', 1, ?, 'system_seed'
         )
@@ -726,9 +726,9 @@ def get_smtp_settings():
         "smtp_port": 587,
         "authentication_required": 1,
         "security_type": "TLS",
-        "username": "techperspect.noida@gmail.com",
-        "password": "dcft rglc lkkq cmri",
-        "from_email": "techperspect.noida@gmail.com",
+        "username": "electreefiautomation@gmail.com",
+        "password": "znuj skeu xwiw eeaw",
+        "from_email": "electreefiautomation@gmail.com",
         "from_name": "TechPerspect Quality Engineering",
         "default_subject": "[TechPerspect Automation] Scheduled Test Execution Report",
         "default_to_emails": "amit.sheoran@techperspect.com, anup.kumar@techperspect.com",
