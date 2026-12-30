@@ -732,6 +732,11 @@ def send_cron_notification(job_dict, run_summary):
     Sends HTML email report to configured notification recipients using client-wise email templates.
     Logs delivery status in cron_notification_logs.
     """
+    run_status = str(run_summary.get("status") or "").strip().lower()
+    if run_status in ("cancelled", "aborted"):
+        print(f"[CRON NOTIFICATION] Skipping email for history {run_summary.get('history_id')} (status={run_status})", flush=True)
+        return
+
     recipients_raw = job_dict.get("notification_recipients", "")
     recipients = [r.strip() for r in recipients_raw.split(",") if "@" in r]
 
@@ -1137,6 +1142,9 @@ def dispatch_morning_cron_email(job_id):
 
     if not hist:
         print(f"[CRON MORNING EMAIL] No execution history found for job {job_id}")
+        return
+    if str(hist.get("status") or "").strip().lower() in ("cancelled", "aborted"):
+        print(f"[CRON MORNING EMAIL] Skipping email for job {job_id}: latest execution {hist.get('id')} was {hist.get('status')}", flush=True)
         return
 
     run_summary = dict(hist)
