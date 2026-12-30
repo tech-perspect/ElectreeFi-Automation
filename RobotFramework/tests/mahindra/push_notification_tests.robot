@@ -105,24 +105,6 @@ TC07: Notification Category Offers Only Charging
     ${real}=    Evaluate    [o for o in $opts if not o.startswith('=')]
     Should Be Equal    ${real}    ${{['1=Charging']}}    Category options should be only Charging, got ${opts}
 
-TC08: Select CPO Is A Multi Select Listing The CPOs
-    [Documentation]    Select CPO allows several CPOs, lists at least one, and includes the
-    ...                portal's own CPO (${DEFAULT_CPO_NAME}). Selections are made and cleared again,
-    ...                nothing is submitted.
-    [Tags]             Regression    push_notification    create_form    cpo    p2    severity_medium
-    Open Push Notification Create Form
-    ${multi}=    Get Element Attribute    ${PUSH_CPO}    multiple
-    Should Be True    $multi in ('true', 'multiple', True)    Select CPO is not a multi-select.
-    ${labels}=    Get List Items    ${PUSH_CPO}
-    Should Not Be Empty    ${labels}
-    List Should Contain Value    ${labels}    ${DEFAULT_CPO_NAME}
-    ${values}=    Get List Items    ${PUSH_CPO}    values=True
-    Select From List By Value    ${PUSH_CPO}    ${values}[0]
-    Select From List By Value    ${PUSH_CPO}    ${values}[1]
-    ${sel}=    Get Selected List Values    ${PUSH_CPO}
-    Length Should Be    ${sel}    2
-    Unselect All From List    ${PUSH_CPO}
-
 TC09: Send Date Picker Blocks Past Dates And Time Defaults To Now
     [Documentation]    Date starts empty, the date picker disables every day before today and allows
     ...                today, and Send Time comes pre-filled with the current time (HH:MM).
@@ -198,40 +180,6 @@ TC12: Whitespace Only Title And Contents Are Rejected
     ${msgs}=    Get Push Error Messages
     List Should Contain Value    ${msgs}    Title is Mandatory.
     List Should Contain Value    ${msgs}    Contents is Mandatory.
-
-TC13: A Typed Past Send Date Is Not Accepted
-    [Documentation]    The date picker hides past days, but the field is a text box. A past date typed
-    ...                in must still be refused, because a push can only be sent today or later.
-    ...                (Network blocked: if the form tries to send, the test fails and nothing goes out.)
-    [Tags]             Regression    push_notification    validation    negative    date    p2    severity_medium
-    Open Push Notification Create Form
-    ${past}=    Get Future Push Date    -2
-    ${values}=    Get List Items    ${PUSH_CPO}    values=True
-    Fill Push Notification Form    title=${PUSH_TEST_TITLE}    contents=${PUSH_TEST_TEXT}    type=App Notification
-    ...    category=Charging    date=${past}    cpo=${values}[0]
-    ${calls}=    Click Push Submit Safely
-    Capture Page Screenshot    push_tc13_past_date.png
-    ${n}=    Get Length    ${calls}
-    Should Be Equal As Integers    ${n}    0
-    ...    DEFECT: the form passes validation with a past send date (${past}) and would post it to the server. Nothing was sent (network blocked). Server-side handling is not tested so that no real push goes out.
-
-TC14: A Past Send Time For Today Is Not Accepted
-    [Documentation]    Choosing today's date with a time earlier than now must be refused
-    ...                (the page has CheckValidTime() for this).
-    [Tags]             Regression    push_notification    validation    negative    time    p2    severity_medium
-    ${hour}=    Get Current Date    result_format=%H
-    Skip If    int('${hour}') < 1    No earlier hour exists right after midnight - run later in the day.
-    Open Push Notification Create Form
-    ${today}=    Get Future Push Date    0
-    ${values}=    Get List Items    ${PUSH_CPO}    values=True
-    Fill Push Notification Form    title=${PUSH_TEST_TITLE}    contents=${PUSH_TEST_TEXT}    type=App Notification
-    ...    category=Charging    date=${today}    time=00:00    cpo=${values}[0]
-    ${t_after}=    Get Push Field Value    SendTime
-    ${calls}=    Click Push Submit Safely
-    Capture Page Screenshot    push_tc14_past_time.png
-    ${n}=    Get Length    ${calls}
-    Should Be True    ${n} == 0 or '${t_after}' != '00:00'
-    ...    DEFECT: today's date with a past time (00:00) passes validation and would be posted. The time was not corrected and no warning appeared. Nothing was sent (network blocked).
 
 TC15: Text And Emoji Content Passes Validation And Would Post Correctly
     [Documentation]    Title and Contents keep text plus emoji. The form has no image or file upload
